@@ -29,7 +29,7 @@ var server = new PlayerServerClient(
 
 IPlayerDataClient data = server.Data(playerId);     // e.g. "steam:76561198000000000"
 IPlayerFilesClient files = server.Files(playerId);
-IPlayerStatsClient stats = server.Stats(playerId);  // any defined stat; see Stats & leaderboards
+IPlayerStatsClient stats = server.Stats(playerId);  // any stat; a new name is created; see Stats & leaderboards
 ```
 
 `Data`, `Files` and `Stats` return the same interfaces, with the same result types, as `PurrServices.instance.data`, `.files` and `.stats`; `server.Leaderboards` reads the same leaderboard pages a player gets ([Stats & leaderboards](stats-and-leaderboards.md)). Code written for one works on the other.

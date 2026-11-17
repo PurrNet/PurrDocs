@@ -49,7 +49,7 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 
 | Limit | Value | Over it |
 | --- | --- | --- |
-| Stats per project and scope | **50** | 400 `invalid_stats` |
+| Stats per project and scope | **50** | 400 `invalid_stats`; 403 `stat_limit` (with `limit`) when your server's write would create one more |
 | Stat description | **200** characters | 400 `invalid_stats` |
 | Stat name | the same rule as key names | 400 `invalid_stat_name` |
 | A value | a whole number from **-9007199254740991 to 9007199254740991** (±(2^53 - 1)) | 400 `invalid_stat_value`; a sum past it: 400 `stat_out_of_range` |
@@ -141,7 +141,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 500 | `internal_error` | a failure on our side; nothing else is said |
 | 503 | `identity_unavailable`, `unavailable` | a part of the service is unreachable for a moment |
 | 503 | `file_changing` | the file is being replaced right now: retry after a second |
-| 503 | `not_recorded` | the change was made but its record could not be written; sending it again is safe |
+| 503 | `not_recorded` | the change was made but its record could not be written; sending it again is safe, except a stats write from your server that created a stat: it was applied, so don't send it again (a `sum` would count twice) |
 | 503 | `publisher_unknown` | the service can't tell which account owns the project, so shared data is unavailable |
 | 502, 503 | `account_not_deleted` | the data is deleted, the account not yet: send the same deletion again |
 
@@ -155,7 +155,8 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 400 | `stat_out_of_range` | a sum would leave ±(2^53 - 1) (`index`, `name`); nothing was changed | |
 | 400 | `invalid_offset`, `invalid_radius`, `invalid_period` | a leaderboard parameter out of range (`min`, `max`), or `previous` of a stat that never resets | |
 | 403 | `server_only` | the player wrote a stat only your server may write (`index`, `name`) | write it from your [game server](game-servers.md) |
-| 404 | `unknown_stat` | no stat of that name is defined in this project and scope, or it was removed | check the [stat definitions](stats-and-leaderboards.md#defining-stats) |
+| 403 | `stat_limit` | your server's write would create a stat, and the project and scope already have 50 (`limit`, `index`, `name`); nothing was changed | remove stats you no longer use, or write one that exists |
+| 404 | `unknown_stat` | no stat of that name is defined in this project and scope, or it was removed (a player's write or a leaderboard read; your server's write creates it) | check the [stat definitions](stats-and-leaderboards.md#defining-stats) |
 | 409 | `definitions_changed` | the stat definitions kept changing while the update was written; nothing was changed | send it again |
 
 ### Sign-in and account links

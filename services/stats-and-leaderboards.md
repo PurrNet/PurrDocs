@@ -6,6 +6,8 @@ icon: ranking-star
 
 A stat is a number kept per player: a best score, kills this week, games played. A leaderboard is one stat ranked across the players of your project. Which stats exist is your project's configuration; the values are the players'.
 
+The quickest start needs no configuration at all: your [game server](game-servers.md) writes a stat, and the first write creates it (see [Creating a stat by writing it](#creating-a-stat-by-writing-it)).
+
 | | |
 | --- | --- |
 | Stats per project and scope | **50** |
@@ -16,6 +18,29 @@ A stat is a number kept per player: a best score, kills this week, games played.
 | Around me | **0 to 25** entries above and below (5 by default) |
 | Periods kept | the current one and the previous one |
 | Requests | **120 per player per minute**, **1200** per minute for your game server |
+
+## Creating a stat by writing it
+
+When your game server (secret key) writes a stat that is not defined yet, the write creates it, in the same step, with the defaults:
+
+| Field | Created as |
+| --- | --- |
+| `aggregation` | `set`: each write replaces the value |
+| `order` | `desc`: the highest ranks first |
+| `reset` | `never` |
+| `writes` | `server`: only your game server writes it |
+| `description` | none |
+
+```csharp
+// Nothing defined yet: this creates "wins" and stores 1 for the player.
+await server.Stats(playerId).UpdateAsync(new[] { new StatUpdate("wins", 1) });
+```
+
+- **To change the defaults**, change the definition afterwards, like any other: with the admin key (below). For a counter, set `aggregation` to `sum`; for a best score, `max`. Changing `aggregation`, `order`, `writes` or `description` keeps the values; changing `reset` starts the stat over. If the defaults are not what you want from the very first write, define the stat before your server writes it.
+- **The name rule and the limit still hold**: at most 50 stats per project and scope. A write that would create one more is refused with 403 `stat_limit` (`PlayerDataErrors.StatLimit`, with `limit`, `index` and `name`), and nothing changes, the stats that are defined included.
+- Each stat created this way is in the project's change history (`created`, the stat's name, by `server_key`).
+- Two servers creating the same stat at the same moment end with one stat, and both writes applied.
+- **A player's game never creates a stat.** A write from the game to a stat that is not defined is refused with 404 `unknown_stat`, and so is reading a leaderboard of one. Otherwise a modified client could fill your 50 stats with junk.
 
 ## Defining stats
 
@@ -51,12 +76,12 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 {% endhint %}
 
 {% hint style="warning" %}
-**Removing a stat deletes every value held for it**, at once. Reading it answers 404 `unknown_stat` and writing it is refused; defined again, it starts empty. Changing a stat's `reset` starts it over too, because its periods no longer mean the same thing. Changing `aggregation`, `order`, `writes` or `description` keeps the values. Changes are in force on every server immediately.
+**Removing a stat deletes every value held for it**, at once. Reading it answers 404 `unknown_stat` and a player's write is refused; defined again, it starts empty. If your game server still writes it, that write creates it again, with the defaults and no old values. Changing a stat's `reset` starts it over too, because its periods no longer mean the same thing. Changing `aggregation`, `order`, `writes` or `description` keeps the values. Changes are in force on every server immediately.
 {% endhint %}
 
 ## Writing stats
 
-From your game server, with the secret key:
+From your game server, with the secret key (a stat that is not defined yet is created by the write, see above):
 
 ```csharp
 var server = new PlayerServerClient(PurrServicesSettings.backendUrl, Environment.GetEnvironmentVariable("PURR_SECRET_KEY"), scope);
@@ -142,7 +167,8 @@ Stats are the player's. [Deleting the account](accounts.md) deletes every stat v
 | 400 | `stat_out_of_range` | a sum would leave ±(2^53 - 1); nothing changed |
 | 400 | `invalid_limit`, `invalid_offset`, `invalid_radius`, `invalid_period` | a leaderboard parameter out of range (`min`, `max`) |
 | 403 | `server_only` | a player's write to a stat only your server writes (`index`, `name`) |
-| 404 | `unknown_stat` | no stat of that name is defined (or it was removed) |
+| 403 | `stat_limit` | your server's write would create a stat past the 50 a project may have (`limit`, `index`, `name`); nothing changed |
+| 404 | `unknown_stat` | no stat of that name is defined (or it was removed): a player's write, or a leaderboard read |
 | 409 | `definitions_changed` | the definitions kept changing while the update was written; nothing changed: send it again |
 
 The full list is on [Limits & errors](limits-and-errors.md).
