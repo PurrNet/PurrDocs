@@ -171,6 +171,7 @@
   * [Access policy](services/access-policy.md)
   * [Game servers](services/game-servers.md)
   * [Shared data](services/shared-data.md)
+  * [Stats & leaderboards](services/stats-and-leaderboards.md)
   * [Deleting & exporting accounts](services/accounts.md)
   * [Limits & errors](services/limits-and-errors.md)
 * [Plug n' play components](plug-n-play-components/README.md)

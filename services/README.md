@@ -4,7 +4,7 @@ icon: cloud
 
 # PurrNet Services
 
-PurrNet Services keeps what your game needs to remember about its players: [sign-in](sign-in/README.md), small saved values ([player data](player-data.md)), saved files ([player files](player-files.md)), and values shared by all your games ([shared data](shared-data.md)). Lobbies, matchmaking and everything here know a player by the same session.
+PurrNet Services keeps what your game needs to remember about its players: [sign-in](sign-in/README.md), small saved values ([player data](player-data.md)), saved files ([player files](player-files.md)), values shared by all your games ([shared data](shared-data.md)), and numbers ranked into leaderboards ([stats & leaderboards](stats-and-leaderboards.md)). Lobbies, matchmaking and everything here know a player by the same session.
 
 The game talks to it through PurrServices:
 
@@ -24,6 +24,7 @@ var loadout = await purr.data.GetAsync<Loadout>("loadout");
 | [Access policy](access-policy.md) | what a player may read and change; server-only and hidden values |
 | [Game servers](game-servers.md) | your dedicated server acting on any player with the secret key |
 | [Shared data](shared-data.md) | values every game of your account reads: news, a minimum version |
+| [Stats & leaderboards](stats-and-leaderboards.md) | numbers per player (a best score, kills this week) and leaderboards of them |
 | [Deleting & exporting accounts](accounts.md) | what the app stores require, and what is kept |
 | [Limits & errors](limits-and-errors.md) | every limit, with its value, and every error code |
 
@@ -35,7 +36,7 @@ A project has three kinds of key. Each one does one job, and none can do another
 | --- | --- | --- | --- |
 | public `pk_pub_...` | the game, in every build | act for the signed-in player, within the [access policy](access-policy.md) | anything else |
 | secret `sk_...` | your game server only | read and change any player's data and files | change configuration |
-| admin `ak_...` | your own tooling: an editor script, a deploy step, CI | change configuration (the access policy, shared data) | read or change any player's data, sign a player in |
+| admin `ak_...` | your own tooling: an editor script, a deploy step, CI | change configuration (the access policy, stat definitions, shared data) | read or change any player's data, sign a player in |
 
 - **The public key is not a secret.** It names your project; what it can do is limited to the signed-in player and what the access policy allows.
 - **The secret key never goes in a game build.** Anyone who has the build can read it, and with it every player's data. The service refuses a secret key on the routes a game client uses, so a key shipped by mistake is noticed on the first request (`public_key_required`).
@@ -60,8 +61,9 @@ The backend has its own address, set in PurrServices as the `PurrServices.backen
 
 ## Not available yet
 
-- **Leaderboards, remote config, friends, economy.** Planned, not built.
-- **Counters and partial updates.** A value is replaced whole. The service does not add to a number for you or change one field inside a value: read it, change it, write it back with its version.
+- **Remote config, friends, economy.** Planned, not built.
+- **Leaderboards of friends or groups, and prizes at a reset.** [Leaderboards](stats-and-leaderboards.md) rank all of a project's players; only the current and the previous period are kept.
+- **Partial updates.** A value is replaced whole. The service does not change one field inside a value: read it, change it, write it back with its version. A number the service adds to or compares is a [stat](stats-and-leaderboards.md), not player data.
 - **Changes across two players** (a trade), and several changes as one for files or shared data.
 - **Per-player data shared across your games** (a wallet two games both use). An account belongs to one project.
 - **Limits per project or plan.** Every project has the same [limits](limits-and-errors.md).

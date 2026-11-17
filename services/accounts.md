@@ -25,7 +25,7 @@ else
 }
 ```
 
-It removes every value and every file held for the player, including what your server wrote and what was hidden from the player, and then the account itself with its sign-ins and sessions. It works for every way in, device sign-in included. There is no "deactivate".
+It removes every value and every file held for the player, including what your server wrote and what was hidden from the player, every [stat](stats-and-leaderboards.md) and the name they had on leaderboards, and then the account itself with its sign-ins and sessions. It works for every way in, device sign-in included. There is no "deactivate".
 
 The answer (`PlayerDeleteResult`):
 
@@ -70,10 +70,11 @@ bool DeleteIsConfirmed() =>
 
 ```csharp
 var export = await PurrServices.instance.account.ExportAsync();
-// export.data.player, export.data.data (values), export.data.files (with where to download each)
+// export.data.player, export.data.data (values), export.data.files (with where to download each),
+// export.data.stats (every period held) and export.data.leaderboardName
 ```
 
-One JSON document with what is saved for the player: their profile, every value and the list of their files with the path to download each (`PlayerFilesService.DownloadAsync` by name). It holds what the player's own client can see; hidden (`private.*`) values are left out.
+One JSON document with what is saved for the player: their profile, every value, the list of their files with the path to download each (`PlayerFilesService.DownloadAsync` by name), their [stats](stats-and-leaderboards.md) in every period still held and the name they have on leaderboards. It holds what the player's own client can see; hidden (`private.*`) values are left out.
 
 ## Requests that reach you another way
 

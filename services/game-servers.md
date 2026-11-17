@@ -29,9 +29,10 @@ var server = new PlayerServerClient(
 
 IPlayerDataClient data = server.Data(playerId);     // e.g. "steam:76561198000000000"
 IPlayerFilesClient files = server.Files(playerId);
+IPlayerStatsClient stats = server.Stats(playerId);  // any defined stat; see Stats & leaderboards
 ```
 
-`Data` and `Files` return the same interfaces, with the same result types, as `PurrServices.instance.data` and `.files`. Code written for one works on the other.
+`Data`, `Files` and `Stats` return the same interfaces, with the same result types, as `PurrServices.instance.data`, `.files` and `.stats`; `server.Leaderboards` reads the same leaderboard pages a player gets ([Stats & leaderboards](stats-and-leaderboards.md)). Code written for one works on the other.
 
 The constructor refuses a key that does not start with `sk_`, and a backend URL that isn't HTTPS (plain HTTP only for your own machine). Make calls from Unity's main thread.
 

@@ -6,7 +6,7 @@ icon: gauge
 
 Every limit PurrNet Services holds a game to, with its value, and every error code with what to do about it. Every refusal names the limit it hit: there are no hidden ones. If you hit a limit that is not on this page, tell us: that is a bug in this page.
 
-Today every project has the same limits. In Unity they are constants on `PlayerDataLimits`, and a refusal carries the limit it hit in `result.errorDetail` (`limit`, `maxBytes`), so you never have to find one by trial.
+Today every project has the same limits. In Unity they are constants on `PlayerDataLimits`, and a refusal carries the limit it hit in `result.errorDetail` (`limit`, `maxBytes`, `min`, `max`), so you never have to find one by trial.
 
 ## Limits
 
@@ -45,11 +45,25 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 | Rule description | **200** characters | 400 `invalid_policy` |
 | Time for a change to reach every server | up to **10 seconds** | |
 
+### Stats & leaderboards
+
+| Limit | Value | Over it |
+| --- | --- | --- |
+| Stats per project and scope | **50** | 400 `invalid_stats` |
+| Stat description | **200** characters | 400 `invalid_stats` |
+| Stat name | the same rule as key names | 400 `invalid_stat_name` |
+| A value | a whole number from **-9007199254740991 to 9007199254740991** (±(2^53 - 1)) | 400 `invalid_stat_value`; a sum past it: 400 `stat_out_of_range` |
+| Stats changed in one request | **25**, each stat once; each counts as one request | 400 `too_many_updates`, `duplicate_stat` |
+| Leaderboard page | **1 to 100** entries (10 by default) | 400 `invalid_limit` (with `min`, `max`) |
+| Leaderboard offset | **0 to 10000** | 400 `invalid_offset` (with `min`, `max`) |
+| Around me | **0 to 25** entries above and below (5 by default) | 400 `invalid_radius` (with `min`, `max`) |
+| Periods kept | the current and the previous one | older ones are removed |
+
 ### Requests per minute
 
 | Budget | Value | Counted per |
 | --- | --- | --- |
-| A player's requests | **120** | player, project and scope. Data, files, shared data, export and deletion all count; several changes as one count one per change |
+| A player's requests | **120** | player, project and scope. Data, files, shared data, stats, leaderboards, export and deletion all count; several changes as one count one per change, and so does each stat of an update |
 | From one network address | **600** | IP address, across every route and every player behind it |
 | Sign-ins and session checks | **120** | network (an IPv4 address, or an IPv6 /64), before a player exists. Counted by the sign-in service; we may raise it for an event such as a game jam |
 | Game server (secret key) | **1200** | project and scope, apart from every player's |
@@ -74,11 +88,11 @@ Over a budget: 429 `rate_limited`, with `retry_after_seconds` and a `Retry-After
 
 ## Errors
 
-Every error answer is JSON: `{ "error": "<for a person>", "code": "<for your code>", ... }`. Switch on `code`, never on the message: codes are stable, messages may change. In Unity, `HttpResult<T>.errorCode` is the code and `error` the message; `PlayerDataErrors` (and `PlayerAuthErrors` for account links) has a constant for every code below. The extra fields (`limit`, `max_bytes`, `index`, `key`, `version`, `field`, `allowed`) are in `HttpResult<T>.errorDetail`.
+Every error answer is JSON: `{ "error": "<for a person>", "code": "<for your code>", ... }`. Switch on `code`, never on the message: codes are stable, messages may change. In Unity, `HttpResult<T>.errorCode` is the code and `error` the message; `PlayerDataErrors` (and `PlayerAuthErrors` for account links) has a constant for every code below. The extra fields (`limit`, `max_bytes`, `index`, `key`, `version`, `field`, `allowed`, `name`, `min`, `max`, `parameter`) are in `HttpResult<T>.errorDetail`.
 
 A code never tells a caller more than they may know: a hidden value is `not_found` exactly like a missing one, and `server_only` is the same whether the value exists or not.
 
-PurrServices checks names, player ids and `ifVersion` before anything is sent, and throws an `ArgumentException` (or `ArgumentOutOfRangeException`) instead of making the request.
+PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard ranges before anything is sent, and throws an `ArgumentException` (or `ArgumentOutOfRangeException`) instead of making the request.
 
 ### Your request
 
@@ -91,6 +105,7 @@ PurrServices checks names, player ids and `ifVersion` before anything is sent, a
 | 400 | `invalid_operation`, `duplicate_key`, `too_many_operations` | a "several changes as one" request is malformed (`index`, `key`, `limit`) | each key once, at most 25 changes |
 | 400 | `invalid_scope`, `invalid_player_id`, `invalid_url`, `invalid_limit`, `invalid_cursor`, `invalid_display_name` | that header, path part or parameter | fix the value |
 | 400 | `invalid_policy` | the access policy does not validate (`problems` lists each with where and why) | fix what `problems` names; nothing was changed |
+| 400 | `unknown_parameter`, `duplicate_parameter` | a query parameter the route does not take, or one given twice (`parameter`, `allowed`) | check the spelling; it is refused so a typo never reads something else |
 | 404 | `no_such_route` | no such route | check the path |
 | 405 | `method_not_allowed` | the route exists, the method does not (writing shared data from a game, for one) | |
 | 413 | `body_too_large`, `value_too_large` | the body, or one value, is over its limit (`max_bytes`) | make it smaller, or split it |
@@ -129,6 +144,19 @@ PurrServices checks names, player ids and `ifVersion` before anything is sent, a
 | 503 | `not_recorded` | the change was made but its record could not be written; sending it again is safe |
 | 503 | `publisher_unknown` | the service can't tell which account owns the project, so shared data is unavailable |
 | 502, 503 | `account_not_deleted` | the data is deleted, the account not yet: send the same deletion again |
+
+### Stats & leaderboards
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 400 | `invalid_stats` | the stat definitions do not validate (`problems` lists each with where and why) | fix what `problems` names; nothing was changed |
+| 400 | `invalid_stat_name`, `invalid_stat_value` | a stat name or value breaks its rule (`index`, `name`, `min`, `max`) | a whole number within ±(2^53 - 1), a name like a key |
+| 400 | `invalid_update`, `duplicate_stat`, `too_many_updates` | an update is malformed, names a stat twice, or has more than 25 (`index`, `name`, `limit`) | each stat once, at most 25 per request |
+| 400 | `stat_out_of_range` | a sum would leave ±(2^53 - 1) (`index`, `name`); nothing was changed | |
+| 400 | `invalid_offset`, `invalid_radius`, `invalid_period` | a leaderboard parameter out of range (`min`, `max`), or `previous` of a stat that never resets | |
+| 403 | `server_only` | the player wrote a stat only your server may write (`index`, `name`) | write it from your [game server](game-servers.md) |
+| 404 | `unknown_stat` | no stat of that name is defined in this project and scope, or it was removed | check the [stat definitions](stats-and-leaderboards.md#defining-stats) |
+| 409 | `definitions_changed` | the stat definitions kept changing while the update was written; nothing was changed | send it again |
 
 ### Sign-in and account links
 
