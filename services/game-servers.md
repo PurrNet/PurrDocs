@@ -1,0 +1,102 @@
+---
+icon: server
+---
+
+# Game servers
+
+Your dedicated server, or your studio's own backend, acts on any player of the project with the project's **secret key**. No player session is involved, and the [access policy](access-policy.md) does not apply: this is what writes the coins, the rank and the bans in a server-authoritative game.
+
+| | |
+| --- | --- |
+| Key | the project's secret key, `sk_...` |
+| Reaches | every player of its own project, in the scope it is sent with |
+| Can't | change configuration (the access policy, shared data); be used from a game client |
+| Requests | **1200 per minute** per project and scope, apart from every player's budget |
+| Limits per player | the same as for the player: 100 keys, 64 KiB per value, 20 files, 5 MiB per file, 50 MiB in all |
+
+{% hint style="danger" %}
+The secret key belongs on your server only. Read it from the environment or a launch argument when the server starts. Never put it in a settings asset, a scene, a `.cs` file or anything else in the project: PurrServices stops the build if it finds one, and the service refuses it on the routes a game uses (`public_key_required`). If a secret key was ever in a build or in version control, revoke it.
+{% endhint %}
+
+## PlayerServerClient
+
+```csharp
+// On the server only. The key comes from the server's environment.
+var server = new PlayerServerClient(
+    PurrServicesSettings.backendUrl,
+    Environment.GetEnvironmentVariable("PURR_SECRET_KEY"),
+    PurrServices.instance.environmentScope);
+
+IPlayerDataClient data = server.Data(playerId);     // e.g. "steam:76561198000000000"
+IPlayerFilesClient files = server.Files(playerId);
+```
+
+`Data` and `Files` return the same interfaces, with the same result types, as `PurrServices.instance.data` and `.files`. Code written for one works on the other.
+
+The constructor refuses a key that does not start with `sk_`, and a backend URL that isn't HTTPS (plain HTTP only for your own machine). Make calls from Unity's main thread.
+
+`playerId` is the id sign-in returns (in the game, `PurrServices.instance.auth.playerId`). A server may write to a player before they ever sign in.
+
+{% hint style="warning" %}
+The server can act on any player, so be sure which player you are acting for. A modified client can claim any player id: don't grant coins to an id just because a client sent it.
+{% endhint %}
+
+## Granting coins safely
+
+Two grants at the same moment must add up, not overwrite each other. Write with the version you read and retry on a conflict:
+
+```csharp
+public async Task<HttpResult<PlayerDataEntry<int>>> GrantCoinsAsync(string playerId, int amount)
+{
+    IPlayerDataClient data = server.Data(playerId);
+
+    for (int attempt = 0; ; attempt++)
+    {
+        var current = await data.GetAsync<int>("server.coins");
+        if (!current.success && current.errorCode != PlayerDataErrors.NotFound)
+            return current;
+
+        int balance = current.success ? current.data.value : 0;
+        int version = current.success ? current.data.version : 0;
+
+        var written = await data.SetAsync("server.coins", balance + amount, ifVersion: version);
+        if (written.success || written.errorCode != PlayerDataErrors.VersionConflict || attempt >= 4)
+            return written;
+    }
+}
+```
+
+The player's game reads `server.coins` with `PurrServices.instance.data.GetAsync<int>("server.coins")` and can't change it.
+
+## Erasing and exporting
+
+```csharp
+await server.DeleteAllAsync(playerId);        // every value, every file and the account, whatever the policy keeps
+var copy = await server.ExportAsync(playerId); // everything held for the player, hidden values included
+```
+
+These are for answering a player's request that reached you some other way. See [Deleting & exporting accounts](accounts.md).
+
+## Shared data
+
+`server.Publisher` reads your account's [shared data](shared-data.md), `private.*` names included. It is read-only here too: a game server can't change what your other games are told.
+
+## Signing players in
+
+A server can also sign players in by ids of its own. That is a separate switch, off by default: see [Your game server](sign-in/game-server.md).
+
+## Over HTTP
+
+Without Unity, send `Authorization: Bearer <secret key>` and `X-Purr-Scope` to the same routes under `/api/server/players/<playerId>/...`, with the player id URL-encoded:
+
+| Route | |
+| --- | --- |
+| `GET`, `POST /api/server/players/<id>/data` | list; several changes as one |
+| `GET`, `PUT`, `DELETE /api/server/players/<id>/data/<key>` | one value, `ifVersion` included |
+| `GET /api/server/players/<id>/files` | list |
+| `GET`, `PUT`, `DELETE /api/server/players/<id>/files/<name>` | one file |
+| `DELETE /api/server/players/<id>` | erase the player |
+| `GET /api/server/players/<id>/export` | everything held for the player |
+| `GET /api/server/publisher/data[/<key>]` | shared data, `private.*` included |
+
+The answers are the same JSON as the player's own routes. A public or admin key on these routes is refused with `secret_key_required`.
