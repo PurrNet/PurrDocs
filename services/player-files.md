@@ -33,7 +33,7 @@ foreach (var file in list.data.files)
 await files.DeleteAsync("slot1.sav");
 ```
 
-`PlayerFileInfo.etag` is the SHA-256 of the content, in lower-case hex. Keep it with the copy you saved, and download with it the next time: the file only crosses the network if it changed.
+`PlayerFileInfo` also has `visibility`: see below. `PlayerFileInfo.etag` is the SHA-256 of the content, in lower-case hex. Keep it with the copy you saved, and download with it the next time: the file only crosses the network if it changed.
 
 ```csharp
 var result = await files.DownloadIfChangedAsync("slot1.sav", savedEtag);
@@ -57,6 +57,21 @@ Replacing a file counts its new size, not both. A refused upload changes nothing
 ## Files the player must not change
 
 The [access policy](access-policy.md) covers files too. With nothing configured, `server.*` files are read-only for the player (an authoritative save your server writes), `private.*` files do not exist for them, and everything else is theirs.
+
+## Files other players may download
+
+A file is owner-only unless it is uploaded as public. Pass a visibility with the upload; an upload without one keeps what the file had (owner-only for a new file):
+
+```csharp
+await PurrServices.instance.files.UploadAsync("emblem.png", png, "image/png", PlayerVisibility.Public);
+
+// Another player's client, by their player id:
+var files = PurrServices.instance.players.Files(otherPlayerId);
+var list = await files.ListAsync();                         // their public files only
+var emblem = await files.DownloadAsync("emblem.png");      // not_found when it is missing or not public
+```
+
+On the wire the upload is `PUT /api/player/files/<name>?visibility=public` (`owner` or `public`; any other value is 400 `invalid_visibility`). `players.Files(id)` only reads (`ListAsync`, `DownloadAsync`, `DownloadIfChangedAsync`), and the access policy keeps the last word exactly as for [values](player-data.md#values-other-players-may-read): a `private.*` file is never shown to another player, whatever its visibility, and only your server makes a `server.*` file public. Downloads by other players are served with the same safe headers as the player's own.
 
 ## Good to know
 

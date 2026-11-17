@@ -30,7 +30,7 @@ else if (loaded.errorCode == PlayerDataErrors.NotFound)
     Apply(new Settings()); // never written: use the default
 ```
 
-Every call returns an `HttpResult<T>`: check `success`, and switch on `errorCode` (constants in `PlayerDataErrors`), never on the `error` text. An entry (`PlayerDataEntry<T>`) has `key`, `value`, `version` and `updatedAt` (ISO 8601, UTC).
+Every call returns an `HttpResult<T>`: check `success`, and switch on `errorCode` (constants in `PlayerDataErrors`), never on the `error` text. An entry (`PlayerDataEntry<T>`) has `key`, `value`, `version`, `updatedAt` (ISO 8601, UTC) and `visibility` (see [Values other players may read](#values-other-players-may-read)).
 
 ```csharp
 var all = await data.ListAsync();            // every value the player may see, ordered by key
@@ -92,7 +92,7 @@ else if (result.errorCode == PlayerDataErrors.VersionConflict)
     Debug.Log($"{result.errorDetail.key} changed first (now version {result.errorDetail.version}): nothing was written");
 ```
 
-`PlayerDataOperation.Delete(key)` and `Delete(key, ifVersion)` delete inside a batch. `BatchAsync` throws an `ArgumentException` before sending anything when there are no operations, more than `PlayerDataLimits.MaxBatchOperations` (25), or a key twice: split a bigger change into several batches.
+`PlayerDataOperation.Set(key, value, new PlayerDataWriteOptions { ifVersion = ..., visibility = ... })` sets a visibility inside a batch. `PlayerDataOperation.Delete(key)` and `Delete(key, ifVersion)` delete inside a batch. `BatchAsync` throws an `ArgumentException` before sending anything when there are no operations, more than `PlayerDataLimits.MaxBatchOperations` (25), or a key twice: split a bigger change into several batches.
 
 ## Deleting only the value you read
 
@@ -109,6 +109,40 @@ In a server-authoritative game, the coins should be written by your server and o
 | anything else | read, write, delete |
 
 A player writing `server.coins` gets 403 `server_only`. See [Access policy](access-policy.md) to change these rules, and [Game servers](game-servers.md) for writing them.
+
+## Values other players may read
+
+Every value has a **visibility**: `PlayerVisibility.Owner` (the default: only the player and your servers read it) or `PlayerVisibility.Public` (every signed-in player of the same game and [scope](README.md#scopes) reads it too). Whoever writes the value chooses; a write that leaves it out keeps what is stored.
+
+```csharp
+// The player's own client: their appearance, for everyone to see.
+await PurrServices.instance.data.SetAsync("appearance", look,
+    new PlayerDataWriteOptions { visibility = PlayerVisibility.Public });
+
+// Another player's client: read it by their player id (from a lobby, a leaderboard, a match).
+var players = PurrServices.instance.players;
+var theirs = await players.Data(otherPlayerId).GetAsync<Look>("appearance");
+if (theirs.success) ShowLook(theirs.data.value);
+else if (theirs.errorCode == PlayerDataErrors.NotFound) ShowDefaultLook();  // not there, or not public
+
+var all = await players.Data(otherPlayerId).ListAsync();                 // every public value of theirs
+```
+
+`PlayerDataWriteOptions` also takes `ifVersion`, so a guarded write can set a visibility too. `players.Data(id)` only reads (`GetAsync`, `ListAsync`): no call writes or deletes another player's values.
+
+The [access policy](access-policy.md) keeps the last word, so a visibility never opens what you closed:
+
+| Name, by the access policy | The player's own client | Other players | Your server |
+| --- | --- | --- | --- |
+| anything else (`write`) | read, write, choose visibility | only if `public` | everything |
+| `server.*` (`read`) | read | only if your server made it `public` | everything |
+| `private.*` (`none`) | nothing | nothing, whatever the visibility | everything |
+
+- To another player, a value that is not public, or that the policy hides, answers `not_found` exactly like one that was never written: nothing is learned about it.
+- Setting a visibility is a write: a player who tries it on `server.coins` gets 403 `server_only`. Your [server](game-servers.md) sets any visibility with the same `SetAsync`.
+- Only players of the same game and scope: the same player id in another project or scope is another player.
+- Each read counts against the reading player's own 120 requests per minute, not the other player's.
+- A value kept after the account is deleted (a `retain` rule of the access policy) is made owner-only first: a deleted player shows nothing to others.
 
 ## Good to know
 

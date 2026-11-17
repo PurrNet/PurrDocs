@@ -103,6 +103,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 400 | `unknown_field` | the body has a field this request does not take (`field`, `allowed`) | check the spelling; it is refused so a typo never changes what a write means |
 | 400 | `invalid_key`, `invalid_file_name` | the name breaks the naming rule | use 1 to 64 letters, digits, `.` `_` `-` |
 | 400 | `invalid_if_version` | `ifVersion` is not a whole number from 0 (writes) or 1 (deletes) | pass the `version` you read, or 0 for "only if new" |
+| 400 | `invalid_visibility` | a visibility that is not `owner` or `public` (`field`; `index`, `key` in a batch) | use `PlayerVisibility.Owner` or `PlayerVisibility.Public`; the Unity client checks it before sending |
 | 400 | `invalid_operation`, `duplicate_key`, `too_many_operations` | a "several changes as one" request is malformed (`index`, `key`, `limit`) | each key once, at most 25 changes |
 | 400 | `invalid_scope`, `invalid_player_id`, `invalid_url`, `invalid_limit`, `invalid_cursor`, `invalid_display_name` | that header, path part or parameter | fix the value |
 | 400 | `invalid_policy` | the access policy does not validate (`problems` lists each with where and why) | fix what `problems` names; nothing was changed |
@@ -131,7 +132,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 403 | `key_limit` | 100 keys per player (200 for shared data) | delete keys you no longer need, or combine small values into one |
 | 403 | `file_limit` | 20 files per player | delete old files |
 | 403 | `byte_limit` | 50 MiB of files per player | delete or shrink files |
-| 404 | `not_found` | no such value or file, or one hidden from this caller | for a game, usually "use the default" |
+| 404 | `not_found` | no such value or file, or one hidden from this caller (for another player: anything not public) | for a game, usually "use the default" |
 | 409 | `version_conflict` | the stored version is not your `ifVersion` (`version`: what is stored, 0 = nothing; `index`, `key` in a batch) | read again, merge, retry |
 | 429 | `rate_limited` | over a request budget (`retry_after_seconds`) | wait that long, then retry; batch your changes |
 
