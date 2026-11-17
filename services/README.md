@@ -66,6 +66,5 @@ The backend has its own address, set in PurrServices as the `PurrServices.backen
 - **Per-player data shared across your games** (a wallet two games both use). An account belongs to one project.
 - **Limits per project or plan.** Every project has the same [limits](limits-and-errors.md).
 - **Direct downloads from storage.** Files go through the service, which is why a file is at most 5 MiB.
-- **A way for your server to check who connected, outside matchmaking.** Matchmade games have one ([game servers](game-servers.md)); a player who connects directly or through a lobby can't yet prove their player id to your server.
 - **An audit log of what a secret key did.** Deletions and exports are recorded; other server writes are not.
 - **A dashboard browser that edits players' data.** The dashboard can [look at](accounts.md#looking-at-a-players-data) a player's data, not change it.

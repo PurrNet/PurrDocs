@@ -105,7 +105,7 @@ Every account deletion and every data export leaves a record: what happened, whe
 - A deletion's record is the one thing that outlives the account. A player's export records go with the account.
 - At most one export record per player per hour.
 - Read it with an admin key: `BackendAdminClient.GetPrivacyLogAsync(playerId)` in an editor script, or `GET /api/admin/privacy-log` (`?playerId=` for one player, `?limit=` 1 to 200, 50 by default, `?before=` with the previous page's `next`).
-- How long deletion records are kept is not decided yet; for now nothing removes them.
+- Records are kept **3 years**, then removed. No law sets a period; three years is the general time limit for claims in Germany and several other EU countries, so you can still show a deletion happened for as long as someone could ask.
 
 ## Looking at a player's data
 

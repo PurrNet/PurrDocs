@@ -44,7 +44,38 @@ The server can act on any player, so be sure which player you are acting for. A 
 How your server learns who connected, today:
 
 - **Matchmade games:** each matched player gets a `connectionToken` with the match. The player sends it when they connect, and your server checks it with `MatchmakingServerClient.VerifyAdmissionAsync(matchId, playerId, connectionToken)`. Act for the player only when the answer is `valid`, and use the `playerId` the answer gives.
-- **Players who connect directly or through a lobby:** PurrNet Services has no built-in check for this yet (see [Not available yet](README.md#not-available-yet)). Don't ask players to send their session token to your server instead: it opens their whole account, deletion included, to whoever runs that server.
+- **Every other way in** (a direct connection, a lobby, a server list): a **server ticket**, below.
+
+## Knowing who connected: server tickets
+
+The player's client asks for a one-time ticket and sends it to your server with its player id. Your server checks it with the secret key. The player's session never leaves their device: a session opens the whole account, deletion included, so it must never be sent to a game server.
+
+On the player's client, right before connecting:
+
+```csharp
+var ticket = await PurrServices.instance.account.GetServerTicketAsync();
+if (ticket.success)
+    SendToServer(PurrServices.instance.playerId, ticket.data.ticket);   // over your game's own connection
+```
+
+On the server, when the player's message arrives:
+
+```csharp
+var check = await server.VerifyTicketAsync(claimedPlayerId, receivedTicket);
+if (check.success && check.data.valid)
+    Accept(check.data.playerId);          // from here on, act for this player
+else
+    Kick();                               // errorCode == PlayerDataErrors.TicketRejected
+```
+
+| | |
+| --- | --- |
+| Lifetime | **2 minutes** (`PlayerDataLimits.TicketLifetimeSeconds`) |
+| Uses | **once**: a second check of the same ticket is refused |
+| Unused tickets per player | **10** (403 `ticket_limit` with `limit`; they free up as they expire) |
+| Proves | only that player, only to your project's secret key, only in the same [scope](README.md#scopes) |
+
+Every failed check answers the same 403 `ticket_rejected`, whether the ticket was unknown, expired, already used or another player's, so a cheater learns nothing from trying. A failed check does not use the ticket up. Deleting an account deletes its tickets first.
 
 ## Granting coins safely
 

@@ -65,6 +65,8 @@ Over a budget: 429 `rate_limited`, with `retry_after_seconds` and a `Retry-After
 | Scope | 1 to 64 characters: letters, digits, `.` `_` `-`, starting with a letter or digit; upper case is read as lower case |
 | Player id in a server route | `<provider>:<id>`, the id part 1 to 128 characters |
 | Ways in per account (linked sign-ins) | **10** (403 `too_many_links`) |
+| Server ticket | **2 minutes**, used **once**; at most **10** unused per player (403 `ticket_limit`) |
+| Privacy log records | kept **3 years**, then removed |
 | Change history | the newest **1000** changes per project and per account, per scope |
 | Privacy log and change history pages | `limit` 1 to **200**, 50 by default |
 | Export records in the privacy log | one per player per hour |
@@ -140,3 +142,11 @@ PurrServices checks names, player ids and `ifVersion` before anything is sent, a
 | 404, 501 | `managed_by_website` | this is done at the PurrNet website, not here | |
 
 In Unity, `PlayerAuthErrors` has constants for the three account-link codes.
+
+### Server tickets
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 400 | `invalid_ticket` | what the server sent is not shaped like a ticket | pass on exactly the `ticket` the client got |
+| 403 | `ticket_rejected` | the ticket does not prove this player: unknown, expired, already used or another player's. Always the same answer | refuse the connection; the player's client can ask for a new ticket |
+| 403 | `ticket_limit` | the player already holds 10 unused tickets | ask for a ticket only right before connecting; unused ones expire after 2 minutes |
