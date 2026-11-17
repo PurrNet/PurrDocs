@@ -6,7 +6,7 @@ icon: gauge
 
 Every limit PurrNet Services holds a game to, with its value, and every error code with what to do about it. Every refusal names the limit it hit: there are no hidden ones. If you hit a limit that is not on this page, tell us: that is a bug in this page.
 
-Today every project has the same limits.
+Today every project has the same limits. In Unity they are constants on `PlayerDataLimits`, and a refusal carries the limit it hit in `result.errorDetail` (`limit`, `maxBytes`), so you never have to find one by trial.
 
 ## Limits
 
@@ -51,6 +51,7 @@ Today every project has the same limits.
 | --- | --- | --- |
 | A player's requests | **120** | player, project and scope. Data, files, shared data, export and deletion all count; several changes as one count one per change |
 | From one network address | **600** | IP address, across every route and every player behind it |
+| Sign-ins and session checks | **120** | network (an IPv4 address, or an IPv6 /64), before a player exists. Counted by the sign-in service; we may raise it for an event such as a game jam |
 | Game server (secret key) | **1200** | project and scope, apart from every player's |
 | Admin key and dashboard changes | **60** | project and scope |
 | Dashboard support view | **60** | project and scope, apart from the admin budget |
@@ -63,6 +64,7 @@ Over a budget: 429 `rate_limited`, with `retry_after_seconds` and a `Retry-After
 | --- | --- |
 | Scope | 1 to 64 characters: letters, digits, `.` `_` `-`, starting with a letter or digit; upper case is read as lower case |
 | Player id in a server route | `<provider>:<id>`, the id part 1 to 128 characters |
+| Ways in per account (linked sign-ins) | **10** (403 `too_many_links`) |
 | Change history | the newest **1000** changes per project and per account, per scope |
 | Privacy log and change history pages | `limit` 1 to **200**, 50 by default |
 | Export records in the privacy log | one per player per hour |
@@ -70,7 +72,7 @@ Over a budget: 429 `rate_limited`, with `retry_after_seconds` and a `Retry-After
 
 ## Errors
 
-Every error answer is JSON: `{ "error": "<for a person>", "code": "<for your code>", ... }`. Switch on `code`, never on the message: codes are stable, messages may change. In Unity, `HttpResult<T>.errorCode` is the code and `error` the message; `PlayerDataErrors` has constants for the ones a game usually handles.
+Every error answer is JSON: `{ "error": "<for a person>", "code": "<for your code>", ... }`. Switch on `code`, never on the message: codes are stable, messages may change. In Unity, `HttpResult<T>.errorCode` is the code and `error` the message; `PlayerDataErrors` (and `PlayerAuthErrors` for account links) has a constant for every code below. The extra fields (`limit`, `max_bytes`, `index`, `key`, `version`, `field`, `allowed`) are in `HttpResult<T>.errorDetail`.
 
 A code never tells a caller more than they may know: a hidden value is `not_found` exactly like a missing one, and `server_only` is the same whether the value exists or not.
 
@@ -134,7 +136,7 @@ PurrServices checks names, player ids and `ifVersion` before anything is sent, a
 | 401 | `unauthorized` | the sign-in's credentials were refused | sign in again; see the page for that [way in](sign-in/README.md) |
 | 409 | `identity_in_use` | that way in already has an account of its own, or is linked to another | accounts are never merged: sign in with it instead |
 | 409 | `primary_identity` | the way in the account was created with can't be unlinked | |
-| 403 | `too_many_links` | the account has the most ways in it may have | remove one first |
+| 403 | `too_many_links` | the account already has **10** ways in, the most it may have | remove one first |
 | 404, 501 | `managed_by_website` | this is done at the PurrNet website, not here | |
 
 In Unity, `PlayerAuthErrors` has constants for the three account-link codes.

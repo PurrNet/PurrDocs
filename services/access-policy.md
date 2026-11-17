@@ -106,4 +106,4 @@ Admin requests have their own budget: **60 per minute** per project and scope.
 
 ## Who changed it
 
-Every change to the policy and to [shared data](shared-data.md) is kept with who made it (your name on the dashboard, or the admin key's label) and when, never the values themselves. See it on the **Backend** page under **Change history**, or read `GET /api/admin/config-log` with the admin key. The newest **1000** changes are kept.
+Every change to the policy and to [shared data](shared-data.md) is kept with who made it (your name on the dashboard, or the admin key's label) and when, never the values themselves. See it on the **Backend** page under **Change history**, or read it with the admin key: `BackendAdminClient.GetConfigLogAsync()` in an editor script, or `GET /api/admin/config-log`. The newest **1000** changes are kept.

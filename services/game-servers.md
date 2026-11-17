@@ -41,6 +41,11 @@ The constructor refuses a key that does not start with `sk_`, and a backend URL 
 The server can act on any player, so be sure which player you are acting for. A modified client can claim any player id: don't grant coins to an id just because a client sent it.
 {% endhint %}
 
+How your server learns who connected, today:
+
+- **Matchmade games:** each matched player gets a `connectionToken` with the match. The player sends it when they connect, and your server checks it with `MatchmakingServerClient.VerifyAdmissionAsync(matchId, playerId, connectionToken)`. Act for the player only when the answer is `valid`, and use the `playerId` the answer gives.
+- **Players who connect directly or through a lobby:** PurrNet Services has no built-in check for this yet (see [Not available yet](README.md#not-available-yet)). Don't ask players to send their session token to your server instead: it opens their whole account, deletion included, to whoever runs that server.
+
 ## Granting coins safely
 
 Two grants at the same moment must add up, not overwrite each other. Write with the version you read and retry on a conflict:

@@ -78,9 +78,25 @@ POST /api/player/data
 - The 100-key limit counts what the player ends with, so one request can delete a value and create another at the limit.
 - Each operation counts as one request of the rate limit.
 
-{% hint style="info" %}
-PurrServices does not expose several changes as one yet, and its `DeleteAsync` has no `ifVersion`. Both are in the service (`POST /api/player/data`, `DELETE /api/player/data/<key>?ifVersion=n`); call them over HTTP with the player's headers if you need them now.
-{% endhint %}
+In Unity:
+
+```csharp
+var result = await PurrServices.instance.data.BatchAsync(new[]
+{
+    PlayerDataOperation.Set("gold", 90, ifVersion: goldVersion),
+    PlayerDataOperation.Set("items", items, ifVersion: itemsVersion),
+});
+if (result.success)
+    goldVersion = result.data.results[0].version;                     // results come back in the same order
+else if (result.errorCode == PlayerDataErrors.VersionConflict)
+    Debug.Log($"{result.errorDetail.key} changed first (now version {result.errorDetail.version}): nothing was written");
+```
+
+`PlayerDataOperation.Delete(key)` and `Delete(key, ifVersion)` delete inside a batch. `BatchAsync` throws an `ArgumentException` before sending anything when there are no operations, more than `PlayerDataLimits.MaxBatchOperations` (25), or a key twice: split a bigger change into several batches.
+
+## Deleting only the value you read
+
+`DeleteAsync("coins", ifVersion: 3)` deletes only if the stored version is still 3; otherwise it answers 409 `version_conflict` and `result.errorDetail.version` is the stored version (0 when there is nothing). A delete's version is 1 or more.
 
 ## Values the player must not change
 

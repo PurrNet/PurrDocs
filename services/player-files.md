@@ -33,7 +33,16 @@ foreach (var file in list.data.files)
 await files.DeleteAsync("slot1.sav");
 ```
 
-`PlayerFileInfo.etag` is the SHA-256 of the content, in lower-case hex. Compare it with a hash of the copy you already have to skip a download you don't need.
+`PlayerFileInfo.etag` is the SHA-256 of the content, in lower-case hex. Keep it with the copy you saved, and download with it the next time: the file only crosses the network if it changed.
+
+```csharp
+var result = await files.DownloadIfChangedAsync("slot1.sav", savedEtag);
+if (result.success && !result.data.unchanged)
+{
+    Load(result.data.data);
+    savedEtag = result.data.etag;
+}
+```
 
 ## When a player is full
 

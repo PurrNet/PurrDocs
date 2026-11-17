@@ -86,7 +86,17 @@ var copy = await server.ExportAsync(playerId);  // everything, hidden values inc
 
 `DeleteAllAsync` ignores `retain`: you decide what an exception covers. The studio's export includes hidden values (anti-cheat notes, say); deciding what of it to hand over is yours.
 
-**Google Play also wants a web page** where players can ask for deletion without the game, linked in Play Console. You host it under your name. It can sign the player in and call the service from the page (the service takes headers only, never cookies), or take the request and erase the account from your server. A player who only ever signed in as a guest has nothing to sign in with on a web page, so either handle their requests by hand (they send their player id) or offer a [linked](sign-in/README.md#one-account-several-ways-in) username and password in the game.
+**Google Play also wants a web page** where players can ask for deletion without the game, linked in Play Console. You host it under your name. It can sign the player in and call the service from the page (the service takes headers only, never cookies), or take the request and erase the account from your server. A player who only ever signed in as a guest has nothing to sign in with on a web page.
+
+{% hint style="danger" %}
+Never erase an account because someone sent its player id. A player id is not a secret: other players see it in lobbies, so anyone could ask you to delete someone else's account.
+{% endhint %}
+
+For guests, in order of preference:
+
+- **The button in the game is the way.** A guest account belongs to the device it was made on, so it can only be proven from that device. Say so on your web page: "Guest accounts: open the game on the device you played on and use Delete account in the settings." If your game makes the device id from `SystemInfo.deviceUniqueIdentifier`, reinstalling on the same device signs the player back into the same account on most platforms.
+- **Let guests add a real way in.** A [linked](sign-in/README.md#one-account-several-ways-in) username and password, or any other sign-in, gives them something to sign in with on the web page.
+- **If the device is gone, so is the proof.** Nobody can show which account was theirs. Tell them so, and that you can't remove an account without proof that it is theirs. Don't delete one on a guess.
 
 ## The privacy log
 
@@ -94,14 +104,14 @@ Every account deletion and every data export leaves a record: what happened, whe
 
 - A deletion's record is the one thing that outlives the account. A player's export records go with the account.
 - At most one export record per player per hour.
-- Read it with an admin key: `GET /api/admin/privacy-log` (`?playerId=` for one player, `?limit=` 1 to 200, 50 by default, `?before=` for the next page). PurrServices does not expose it.
+- Read it with an admin key: `BackendAdminClient.GetPrivacyLogAsync(playerId)` in an editor script, or `GET /api/admin/privacy-log` (`?playerId=` for one player, `?limit=` 1 to 200, 50 by default, `?before=` with the previous page's `next`).
 - How long deletion records are kept is not decided yet; for now nothing removes them.
 
 ## Looking at a player's data
 
 When a player writes in ("my coins are gone"), the project's owner can look at that player's saved data on the dashboard: **Players**, then **Saved data** on the player's row. It shows every value, hidden ones included, and the file list (names, sizes, types, dates), never the file contents. It changes nothing.
 
-Every look is recorded in the privacy log as viewed by support (at most once per player per hour) before anything is shown, and the player sees these records in their export (its `requests` field over HTTP; PurrServices' `PlayerDataExport` does not read that field yet).
+Every look is recorded in the privacy log as viewed by support (at most once per player per hour) before anything is shown, and the player sees these records in their export (`PlayerDataExport.requests`).
 
 ## Still yours to do
 
