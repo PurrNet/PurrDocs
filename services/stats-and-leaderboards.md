@@ -30,6 +30,7 @@ When your game server (secret key) writes a stat that is not defined yet, the wr
 | `reset` | `never` |
 | `writes` | `server`: only your game server writes it |
 | `description` | none |
+| `min`, `max` | none |
 
 ```csharp
 // Nothing defined yet: this creates "wins" and stores 1 for the player.
@@ -38,7 +39,7 @@ await server.Stats(playerId).UpdateAsync(new[] { new StatUpdate("wins", 1) });
 
 - **To change the defaults**, change the definition afterwards, like any other: with the admin key (below). For a counter, set `aggregation` to `sum`; for a best score, `max`. Changing `aggregation`, `order`, `writes` or `description` keeps the values; changing `reset` starts the stat over. If the defaults are not what you want from the very first write, define the stat before your server writes it.
 - **The name rule and the limit still hold**: at most 50 stats per project and scope. A write that would create one more is refused with 403 `stat_limit` (`PlayerDataErrors.StatLimit`, with `limit`, `index` and `name`), and nothing changes, the stats that are defined included.
-- Each stat created this way is in the project's change history (`created`, the stat's name, by `server_key`).
+- Each stat created this way is in the project's change history (`created`, the stat's name, by `server_key`), written in the same step as the stat and the value: if that record cannot be written, nothing happened at all (503 `not_recorded`), and sending the same write again is safe. A `sum` never counts twice.
 - Two servers creating the same stat at the same moment end with one stat, and both writes applied.
 - **A player's game never creates a stat.** A write from the game to a stat that is not defined is refused with 404 `unknown_stat`, and so is reading a leaderboard of one. Otherwise a modified client could fill your 50 stats with junk.
 
@@ -54,7 +55,8 @@ var saved = await admin.SetStatDefinitionsAsync(new StatDefinitions
     {
         new StatDefinition { name = "highscore", aggregation = StatAggregation.Max },
         new StatDefinition { name = "kills.weekly", aggregation = StatAggregation.Sum, reset = StatReset.Weekly },
-        new StatDefinition { name = "besttime", aggregation = StatAggregation.Min, order = StatOrder.Asc, writes = StatWriter.Player },
+        new StatDefinition { name = "besttime", aggregation = StatAggregation.Min, order = StatOrder.Asc, writes = StatWriter.Player, min = 1000 },
+        new StatDefinition { name = "coins", aggregation = StatAggregation.Sum, min = 0, max = 1000000 },
     }
 });
 if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error); // names the field and what is allowed
@@ -67,6 +69,7 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 | `order` | `desc`: the highest ranks first; `asc`: the lowest ranks first | `desc` |
 | `reset` | when every player's value starts over, in UTC: `never`, `daily` (00:00), `weekly` (Monday 00:00, ISO weeks), `monthly` (the 1st, 00:00) | `never` |
 | `writes` | `server`: only your game server; `player`: the player's own game client too | `server` |
+| `min`, `max` | the lowest and highest value the stat may hold, whole numbers within ±(2^53 - 1), `min` at most `max`. See [Bounds](#bounds) | none |
 | `description` | a note for whoever reads the definitions next, at most 200 characters | |
 
 `GetStatDefinitionsAsync` reads them and `ResetStatDefinitionsAsync` removes them all. The format is published at `/api/schema/stats`, every field with what it does. Each change is in the project's change history, like the [access policy](access-policy.md).
@@ -76,7 +79,7 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 {% endhint %}
 
 {% hint style="warning" %}
-**Removing a stat deletes every value held for it**, at once. Reading it answers 404 `unknown_stat` and a player's write is refused; defined again, it starts empty. If your game server still writes it, that write creates it again, with the defaults and no old values. Changing a stat's `reset` starts it over too, because its periods no longer mean the same thing. Changing `aggregation`, `order`, `writes` or `description` keeps the values. Changes are in force on every server immediately.
+**Removing a stat deletes every value held for it**, at once. Reading it answers 404 `unknown_stat` and a player's write is refused; defined again, it starts empty. If your game server still writes it, that write creates it again, with the defaults and no old values. Changing a stat's `reset` starts it over too, because its periods no longer mean the same thing. Changing `aggregation`, `order`, `writes`, `min`, `max` or `description` keeps the values. Changes are in force on every server immediately.
 {% endhint %}
 
 ## Writing stats
@@ -108,9 +111,42 @@ if (mine.errorCode == PlayerDataErrors.ServerOnly)
 - **All or none.** Every update of one request is applied together, each with its stat's aggregation; if one is refused, nothing changes and `errorDetail.index` and `errorDetail.name` say which. Two writes to the same player at once never lose an addition.
 - The answer holds each stat's value **after** the change, in the same order: a `max` that was not beaten answers the stored best.
 - A `sum` that would leave ±(2^53 - 1) is refused: 400 `stat_out_of_range`, and nothing changes.
+- A write that would leave the stat's own bounds is refused: 400 `stat_out_of_bounds`, see [Bounds](#bounds).
 - `StatUpdate` throws an `ArgumentException` for a bad name or a value out of range, and `UpdateAsync` for no updates, more than 25 (`PlayerDataLimits.MaxStatUpdates`) or a stat twice, before anything is sent.
 
-`GetAsync()` reads the player's stats: the current period of every defined stat they have a value in.
+### Bounds
+
+A stat defined with `min` and/or `max` refuses any write that would leave them, from your server and from the game alike: 400 `stat_out_of_bounds` (`PlayerDataErrors.StatOutOfBounds`), with `errorDetail.index`, `name`, `min` and `max` (a bound you did not set is reported as ±(2^53 - 1)). Nothing of the request changes.
+
+- A **`sum`** is checked on the total it would store: with `max = 1000` and 990 stored, adding 20 is refused and adding 10 is not.
+- **`set`, `max` and `min`** are checked on the value sent. A value the stat can never hold is refused even where it would not replace the stored one: with `min = 0`, a `max` stat at 400 refuses `-5`, though `-5` would not have beaten 400.
+- The check happens in the same step as the write, so two writes at once never pass `max` together.
+- **Changing the bounds does not change stored values**: a value already outside new bounds stays as it is (it is neither clamped nor removed), and from then on takes only writes that bring it inside.
+- A stat your server created by writing it has no bounds until you add them.
+- Bounds limit where a value can end up, not how far one write moves it: a player's client writing a `player` stat can still jump from `min` to `max` in one write.
+
+## Reading a player's stats
+
+```csharp
+var mine = await PurrServices.instance.stats.GetAsync();
+foreach (var stat in mine.data.stats)
+    Debug.Log($"{stat.name}: {(stat.value?.ToString() ?? "none yet")}, resets {stat.nextResetAt ?? "never"}");
+```
+
+`GetAsync()` lists **every stat the project defines**, in the order defined, in one request, whether the player has a value in it or not. Each is a `PlayerStat`:
+
+| Field | |
+| --- | --- |
+| `name` | the stat |
+| `value` | the player's value in the current period; `null` while they have none |
+| `period` | the current period (see [Periods](#periods)) |
+| `updatedAt` | when the value last changed (ISO 8601, UTC); `null` with no value |
+| `aggregation`, `order`, `reset`, `writes` | the stat's definition |
+| `min`, `max` | its bounds; `null` when not set |
+| `description` | its note; `null` when none |
+| `nextResetAt` | when the current period ends and the value starts over (ISO 8601, UTC); `null` for `never` |
+
+A write answers the stats it wrote in the same shape, with the values after the change. Your server reads a player's the same way with `server.Stats(playerId).GetAsync()`.
 
 ## Reading a leaderboard
 
@@ -155,7 +191,7 @@ Nothing has to run at the reset: a player's first write in a new period starts f
 
 ## Deleting and exporting
 
-Stats are the player's. [Deleting the account](accounts.md) deletes every stat value and the leaderboard name, whoever asks and whatever the access policy says, and the export lists every period held (`export.data.stats`) and the name (`export.data.leaderboardName`).
+Stats are the player's. [Deleting the account](accounts.md) deletes every stat value and the leaderboard name, whoever asks and whatever the access policy says, and the export lists every period held (`export.data.stats`, each a `PlayerStatValue`: name, value, period, updatedAt) and the name (`export.data.leaderboardName`).
 
 ## Errors
 
@@ -165,6 +201,7 @@ Stats are the player's. [Deleting the account](accounts.md) deletes every stat v
 | 400 | `invalid_stat_name`, `invalid_stat_value` | a name or value breaks its rule (`index`, `name`, `min`, `max`) |
 | 400 | `invalid_update`, `duplicate_stat`, `too_many_updates` | an update is malformed, names a stat twice, or has more than 25 |
 | 400 | `stat_out_of_range` | a sum would leave ±(2^53 - 1); nothing changed |
+| 400 | `stat_out_of_bounds` | a write would leave the stat's own `min` or `max` (`index`, `name`, `min`, `max`); nothing changed |
 | 400 | `invalid_limit`, `invalid_offset`, `invalid_radius`, `invalid_period` | a leaderboard parameter out of range (`min`, `max`) |
 | 403 | `server_only` | a player's write to a stat only your server writes (`index`, `name`) |
 | 403 | `stat_limit` | your server's write would create a stat past the 50 a project may have (`limit`, `index`, `name`); nothing changed |

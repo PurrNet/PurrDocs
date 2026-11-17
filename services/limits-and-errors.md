@@ -53,6 +53,7 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 | Stat description | **200** characters | 400 `invalid_stats` |
 | Stat name | the same rule as key names | 400 `invalid_stat_name` |
 | A value | a whole number from **-9007199254740991 to 9007199254740991** (±(2^53 - 1)) | 400 `invalid_stat_value`; a sum past it: 400 `stat_out_of_range` |
+| A stat's own `min` / `max` | what you define, within the range above; none by default | 400 `stat_out_of_bounds` (with `index`, `name`, `min`, `max`) |
 | Stats changed in one request | **25**, each stat once; each counts as one request | 400 `too_many_updates`, `duplicate_stat` |
 | Leaderboard page | **1 to 100** entries (10 by default) | 400 `invalid_limit` (with `min`, `max`) |
 | Leaderboard offset | **0 to 10000** | 400 `invalid_offset` (with `min`, `max`) |
@@ -141,7 +142,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 500 | `internal_error` | a failure on our side; nothing else is said |
 | 503 | `identity_unavailable`, `unavailable` | a part of the service is unreachable for a moment |
 | 503 | `file_changing` | the file is being replaced right now: retry after a second |
-| 503 | `not_recorded` | the change was made but its record could not be written; sending it again is safe, except a stats write from your server that created a stat: it was applied, so don't send it again (a `sum` would count twice) |
+| 503 | `not_recorded` | a record the request depends on could not be written. A deletion: send it again, it is safe. A change of configuration with the admin key: it was made and stands, only its history record is missing. A stats write from your server that would have created a stat: nothing was done (no stat, no value), so send it again; a `sum` never counts twice |
 | 503 | `publisher_unknown` | the service can't tell which account owns the project, so shared data is unavailable |
 | 502, 503 | `account_not_deleted` | the data is deleted, the account not yet: send the same deletion again |
 
@@ -153,6 +154,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 400 | `invalid_stat_name`, `invalid_stat_value` | a stat name or value breaks its rule (`index`, `name`, `min`, `max`) | a whole number within ±(2^53 - 1), a name like a key |
 | 400 | `invalid_update`, `duplicate_stat`, `too_many_updates` | an update is malformed, names a stat twice, or has more than 25 (`index`, `name`, `limit`) | each stat once, at most 25 per request |
 | 400 | `stat_out_of_range` | a sum would leave ±(2^53 - 1) (`index`, `name`); nothing was changed | |
+| 400 | `stat_out_of_bounds` | a write would leave the stat's own `min` or `max` (`index`, `name`, `min`, `max`; a bound not set is ±(2^53 - 1)): a sum by its new total, the others by the value sent; nothing was changed | stay within the bounds, or change them with the admin key |
 | 400 | `invalid_offset`, `invalid_radius`, `invalid_period` | a leaderboard parameter out of range (`min`, `max`), or `previous` of a stat that never resets | |
 | 403 | `server_only` | the player wrote a stat only your server may write (`index`, `name`) | write it from your [game server](game-servers.md) |
 | 403 | `stat_limit` | your server's write would create a stat, and the project and scope already have 50 (`limit`, `index`, `name`); nothing was changed | remove stats you no longer use, or write one that exists |
