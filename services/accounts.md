@@ -104,6 +104,7 @@ For guests, in order of preference:
 Every account deletion and every data export leaves a record: what happened, whether the player or your server asked, when, and for a deletion how many items were kept per reason. A record holds no data, no names of values or files and no player id: the player is named only by a keyed hash. So you can answer "did you delete my account?" by looking the player id up, but the log can't be read back into players.
 
 - A deletion's record is the one thing that outlives the account. A player's export records go with the account.
+- A deletion's record also says when the account was actually gone (`finishedAt`; null while a deletion is still running).
 - At most one export record per player per hour.
 - Read it with an admin key: `BackendAdminClient.GetPrivacyLogAsync(playerId)` in an editor script, or `GET /api/admin/privacy-log` (`?playerId=` for one player, `?limit=` 1 to 200, 50 by default, `?before=` with the previous page's `next`).
 - Records are kept **3 years**, then removed. No law sets a period; three years is the general time limit for claims in Germany and several other EU countries, so you can still show a deletion happened for as long as someone could ask.

@@ -115,7 +115,7 @@ if (mine.errorCode == PlayerDataErrors.ServerOnly)
 - A `sum` that would leave ±(2^53 - 1) is refused: 400 `stat_out_of_range`, and nothing changes.
 - A write that would leave the stat's own bounds is refused: 400 `stat_out_of_bounds`, see [Bounds](#bounds).
 - A write that would move a stat further than its `maxChange` is refused: 400 `stat_change_too_large`, see [Change per write](#change-per-write).
-- If the player's account is deleted while a write is on its way, the write is removed again and answers 410 `account_deleted` (`PlayerDataErrors.AccountDeleted`): nothing of a deleted player stays behind. Your server gets the same answer for a player deleted in the last 30 seconds.
+- If the player's account is deleted while a write is on its way, the write is removed again and answers 410 `account_deleted` (`PlayerDataErrors.AccountDeleted`): nothing of a deleted player stays behind. Only what that write wrote is removed, so if the same player signs in again straight away (same device or Steam account), the new account keeps everything else. Your server gets the same answer for a player whose deletion finished less than 2 seconds ago.
 - `StatUpdate` throws an `ArgumentException` for a bad name or a value out of range, and `UpdateAsync` for no updates, more than 25 (`PlayerDataLimits.MaxStatUpdates`) or a stat twice, before anything is sent.
 
 ### Bounds
