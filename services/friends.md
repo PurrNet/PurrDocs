@@ -20,7 +20,19 @@ await friends.RemoveAsync("steam:76561198000000001");     // unfriend, cancel or
 await friends.BlockAsync("steam:76561198000000003");
 ```
 
-Other players are named by the id sign-in returns (`steam:76561198000000000`), always within your own project and [scope](README.md#scopes). Players find each other's ids with [friend codes](#friend-codes).
+Other players are named by their **player id**: the id sign-in gives every player (`steam:76561198000000000`, `system-uuid:...`), always within your own project and [scope](README.md#scopes).
+
+### Where a player id comes from
+
+| Whose | Where your game gets it |
+| --- | --- |
+| The signed-in player's own | `PurrServices.instance.auth.playerId`, after sign-in |
+| A player who gave you their code | `FindByCodeAsync(code)` answers their `playerId`: see [friend codes](#friend-codes). This is how players find each other |
+| A player already on a list | every entry of `GetFriendsAsync()`, `GetFollowingAsync()`, `GetFollowersAsync()` and `GetBlockedAsync()` has `playerId`: accepting a request or removing a friend uses the id from the list |
+| A player on a leaderboard | each leaderboard entry has `playerId` (see [Stats & leaderboards](stats-and-leaderboards.md#reading-a-leaderboard)): "add this player" from a scoreboard |
+| A player your game server knows | the id a [server ticket](game-servers.md#knowing-who-connected-server-tickets) proved, for a server that makes friends for players (say, after a match) |
+
+There is no way to list players or search them by name: see [why](#friend-codes).
 
 | | |
 | --- | --- |
@@ -62,11 +74,23 @@ else if (holder.errorCode == PlayerDataErrors.NotFound) ShowError("Nobody has th
 
 ## Modes
 
-Set in the `friends` section of the [access policy](access-policy.md#friends-and-entities):
+Friends are two-way by default. To change that, or to keep friends to your server, set the `friends` section of your project's [access policy](access-policy.md):
 
 ```json
-"friends": { "mode": "mutual", "player": "write" }
+"friends": { "mode": "both", "player": "write" }
 ```
+
+- **On the dashboard:** your project → **Backend** → **Player access policy**. Enter the scope and **Open**, set **Friends** → **Mode** and **Player access**, then **Save**. See [Your own policy](access-policy.md#your-own-policy).
+- **From your own tooling**, with the admin key (in Unity, an editor script):
+
+```csharp
+var admin = BackendAdminClient.FromEnvironment(scope: "production");
+var policy = (await admin.GetPolicyAsync()).data.policy;
+policy.friends = new PlayerFriendsSettings { mode = FriendsMode.Both, player = PlayerAccess.Write };
+await admin.SetPolicyAsync(policy);
+```
+
+A change reaches every server within 10 seconds.
 
 | Field | Values |
 | --- | --- |
@@ -112,6 +136,12 @@ Whether an id has an account, whether that player blocked you, and whether their
 - A request to an id nobody holds waits like any other.
 
 ## Follows
+
+**One-way follows are off by default.** A project starts two-way (`mode: "mutual"`), where `FollowAsync` fails with 403 `friends_mode`. Turn follows on by setting the [mode](#modes) to `follow` (one-way only, like PlayFab or RuneScape: no requests) or `both` (requests and follows side by side).
+
+```json
+"friends": { "mode": "follow", "player": "write" }
+```
 
 Following is one row, on the follower's side, so a well-known player may have any number of followers. Unfollowing ends only your own follow.
 
