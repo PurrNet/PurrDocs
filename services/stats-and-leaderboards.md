@@ -115,7 +115,7 @@ if (mine.errorCode == PlayerDataErrors.ServerOnly)
 - A `sum` that would leave ±(2^53 - 1) is refused: 400 `stat_out_of_range`, and nothing changes.
 - A write that would leave the stat's own bounds is refused: 400 `stat_out_of_bounds`, see [Bounds](#bounds).
 - A write that would move a stat further than its `maxChange` is refused: 400 `stat_change_too_large`, see [Change per write](#change-per-write).
-- If the player's account is deleted while a write is on its way, the write is removed again and answers 410 `account_deleted` (`PlayerDataErrors.AccountDeleted`): nothing of a deleted player stays behind. Only what that write wrote is removed, and only while it is still there, so if the same player signs in again straight away (same device or Steam account), the new account keeps everything it writes. A write your server starts after the deletion is over is the new account's and stands.
+- If the player's account is deleted while a write is on its way, the write is removed again and answers 410 `account_deleted` (`PlayerDataErrors.AccountDeleted`): nothing of a deleted player stays behind. A write sent while the deletion is running is refused instead, with nothing written: 409 `account_being_deleted` (`PlayerDataErrors.AccountBeingDeleted`); send it again a moment later. If the same player signs in again straight away (same device or Steam account), the new account starts from nothing: a late write is never added to its stats or kept in its values. A write your server starts after the deletion is over is the new account's and stands.
 - `StatUpdate` throws an `ArgumentException` for a bad name or a value out of range, and `UpdateAsync` for no updates, more than 25 (`PlayerDataLimits.MaxStatUpdates`) or a stat twice, before anything is sent.
 
 ### Bounds
@@ -222,6 +222,7 @@ Stats are the player's. [Deleting the account](accounts.md) deletes every stat v
 | 400 | `stat_out_of_range` | a sum would leave ±(2^53 - 1); nothing changed |
 | 400 | `stat_out_of_bounds` | a write would leave the stat's own `min` or `max` (`index`, `name`, `min`, `max`); nothing changed |
 | 400 | `stat_change_too_large` | a write would move the stat further than its `maxChange` (`index`, `name`, `maxChange`); nothing changed |
+| 409 | `account_being_deleted` | the player's account is being deleted right now; nothing was written. Send it again in a moment |
 | 410 | `account_deleted` | the player's account was deleted while the write was on its way; what it wrote was removed again |
 | 400 | `invalid_limit`, `invalid_offset`, `invalid_radius`, `invalid_period` | a leaderboard parameter out of range (`min`, `max`) |
 | 403 | `server_only` | a player's write to a stat only your server writes (`index`, `name`) |
