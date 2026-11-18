@@ -15,7 +15,7 @@ The quickest start needs no configuration at all: your [game server](game-server
 | Stat names | 1 to 64 characters: letters, digits, `.` `_` `-`, starting with a letter or digit |
 | Stats changed in one request | **25**, each stat once; each counts as one request of the rate limit |
 | Leaderboard page | **1 to 100** entries (10 by default), from offset **0 to 10000** |
-| Around me | **0 to 25** entries above and below (5 by default) |
+| Around me | **0 to 25** entries above and below (5 by default); ranked down to **10001** |
 | Periods kept | the current one and the previous one |
 | Requests | **120 per player per minute**, **1200** per minute for your game server |
 
@@ -70,7 +70,7 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 | `reset` | when every player's value starts over, in UTC: `never`, `daily` (00:00), `weekly` (Monday 00:00, ISO weeks), `monthly` (the 1st, 00:00) | `never` |
 | `writes` | `server`: only your game server; `player`: the player's own game client too | `server` |
 | `min`, `max` | the lowest and highest value the stat may hold, whole numbers within ±(2^53 - 1), `min` at most `max`. See [Bounds](#bounds) | none |
-| `description` | a note for whoever reads the definitions next, at most 200 characters | |
+| `description` | a note for whoever reads the definitions next, at most 200 characters. Every player sees it in their stat list | |
 
 `GetStatDefinitionsAsync` reads them and `ResetStatDefinitionsAsync` removes them all. The format is published at `/api/schema/stats`, every field with what it does. Each change is in the project's change history, like the [access policy](access-policy.md).
 
@@ -160,14 +160,17 @@ if (page.data.next != null)
     page = await stats.GetLeaderboardAsync("highscore", limit: 10, offset: page.data.next.Value);
 
 var me = await stats.GetLeaderboardAroundMeAsync("highscore", radius: 3);
-if (me.data.rank == null) Debug.Log("No score yet");
-else Debug.Log($"You are #{me.data.rank} with {me.data.value}");
+if (me.data.rank != null) Debug.Log($"You are #{me.data.rank} with {me.data.value}");
+else if (me.data.beyond != null) Debug.Log($"You are #{me.data.beyond}+ with {me.data.value}");
+else Debug.Log("No score yet");
 
 var lastWeek = await stats.GetLeaderboardAsync("kills.weekly", previous: true);
 ```
 
 - An entry is `rank` (1 is first), `playerId`, `displayName` and `value`: nothing else of any player is shown.
 - **Ties** rank by who reached the value first, then by player id.
+- **Around me counts down to rank 10001** (`PlayerDataLimits.MaxLeaderboardRank`), the first rank of the deepest page. A player further down gets their `value`, `rank` null, no entries, and `beyond` set to 10001: show "10001+". `beyond` is null otherwise.
+- **Every stat is public.** Every stat is a leaderboard any signed-in player of your game can read, and every player's stat list shows every definition, `description` included. `writes: server` decides who writes, not who reads. A number players must not see (a cheat score, a hidden rating) is not a stat: keep it in [player data](player-data.md) under a name the [access policy](access-policy.md) hides from players (`private.*` by default).
 - `previous: true` reads the period that just ended (yesterday, last week, last month). A stat that never resets has none: 400 `invalid_period`. Older periods are not kept.
 - Your server reads the same pages with `server.Leaderboards.GetLeaderboardAsync(...)`.
 - The limit, offset and radius are checked before anything is sent, and an `ArgumentException` names the bound (`PlayerDataLimits.MaxLeaderboardLimit`, `MaxLeaderboardOffset`, `MaxLeaderboardRadius`).

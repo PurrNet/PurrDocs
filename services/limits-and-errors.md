@@ -58,6 +58,7 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 | Leaderboard page | **1 to 100** entries (10 by default) | 400 `invalid_limit` (with `min`, `max`) |
 | Leaderboard offset | **0 to 10000** | 400 `invalid_offset` (with `min`, `max`) |
 | Around me | **0 to 25** entries above and below (5 by default) | 400 `invalid_radius` (with `min`, `max`) |
+| Around me depth | ranked down to **10001** | not an error: `rank` null, `value` set, `beyond` 10001 |
 | Periods kept | the current and the previous one | older ones are removed |
 
 ### Requests per minute
@@ -146,6 +147,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 503 | `not_recorded` | a record the request depends on could not be written. A deletion: send it again, it is safe. A change of configuration with the admin key: it was made and stands, only its history record is missing. A stats write from your server that would have created a stat: nothing was done (no stat, no value), so send it again; a `sum` never counts twice |
 | 503 | `publisher_unknown` | the service can't tell which account owns the project, so shared data is unavailable |
 | 502, 503 | `account_not_deleted` | the data is deleted, the account not yet: send the same deletion again |
+| 500 | `deletion_incomplete` | the account is deleted, but something written while it was being deleted could not be removed: your game server finishes it by deleting the player |
 
 ### Stats & leaderboards
 
@@ -160,7 +162,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 403 | `server_only` | the player wrote a stat only your server may write (`index`, `name`) | write it from your [game server](game-servers.md) |
 | 403 | `stat_limit` | your server's write would create a stat, and the project and scope already have 50 (`limit`, `index`, `name`); nothing was changed | remove stats you no longer use, or write one that exists |
 | 404 | `unknown_stat` | no stat of that name is defined in this project and scope, or it was removed (a player's write or a leaderboard read; your server's write creates it) | check the [stat definitions](stats-and-leaderboards.md#defining-stats) |
-| 409 | `definitions_changed` | the stat definitions kept changing while the update was written; nothing was changed | send it again |
+| 409 | `definitions_changed` | the stat definitions kept changing while the update was written, or while the admin key replaced them; nothing was changed | send it again |
 
 ### Sign-in and account links
 
