@@ -4,7 +4,7 @@ icon: cloud
 
 # PurrNet Services
 
-PurrNet Services keeps what your game needs to remember about its players: [sign-in](sign-in/README.md), small saved values ([player data](player-data.md)), saved files ([player files](player-files.md)), values shared by all your games ([shared data](shared-data.md)), and numbers ranked into leaderboards ([stats & leaderboards](stats-and-leaderboards.md)). Lobbies, matchmaking and everything here know a player by the same session.
+PurrNet Services keeps what your game needs to remember about its players: [sign-in](sign-in/README.md), small saved values ([player data](player-data.md)), saved files ([player files](player-files.md)), values shared by all your games ([shared data](shared-data.md)), numbers ranked into leaderboards ([stats & leaderboards](stats-and-leaderboards.md)), characters and other things a player has ([entities](entities.md)), and [friends](friends.md). Lobbies, matchmaking and everything here know a player by the same session.
 
 The game talks to it through PurrServices:
 
@@ -25,6 +25,9 @@ var loadout = await purr.data.GetAsync<Loadout>("loadout");
 | [Game servers](game-servers.md) | your dedicated server acting on any player with the secret key |
 | [Shared data](shared-data.md) | values every game of your account reads: news, a minimum version |
 | [Stats & leaderboards](stats-and-leaderboards.md) | numbers per player (a best score, kills this week) and leaderboards of them |
+| [Entities](entities.md) | characters, pets, save slots: things a player has, each with its own data, files and stats |
+| [Friends](friends.md) | two-way friends, one-way follows, blocks, and a friends leaderboard |
+| [AI assistants (MCP)](ai-assistants.md) | change your configuration in plain words from Claude, Cursor or another MCP client |
 | [Deleting & exporting accounts](accounts.md) | what the app stores require, and what is kept |
 | [Limits & errors](limits-and-errors.md) | every limit, with its value, and every error code |
 
@@ -61,8 +64,8 @@ The backend has its own address, set in PurrServices as the `PurrServices.backen
 
 ## Not available yet
 
-- **Remote config, friends, economy.** Planned, not built.
-- **Leaderboards of friends or groups, and prizes at a reset.** [Leaderboards](stats-and-leaderboards.md) rank all of a project's players; only the current and the previous period are kept.
+- **Remote config, groups and clans, economy.** Planned, not built.
+- **Leaderboards of groups, and prizes at a reset.** [Leaderboards](stats-and-leaderboards.md) rank all of a project's players, or a player's [friends](friends.md#friends-leaderboard); only the current and the previous period are kept.
 - **Partial updates.** A value is replaced whole. The service does not change one field inside a value: read it, change it, write it back with its version. A number the service adds to or compares is a [stat](stats-and-leaderboards.md), not player data.
 - **Changes across two players** (a trade), and several changes as one for files or shared data.
 - **Per-player data shared across your games** (a wallet two games both use). An account belongs to one project.

@@ -72,9 +72,10 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 | `writes` | `server`: only your game server; `player`: the player's own game client too | `server` |
 | `min`, `max` | the lowest and highest value the stat may hold, whole numbers within ±(2^53 - 1), `min` at most `max`. See [Bounds](#bounds) | none |
 | `maxChange` | the most one write may move the stored value, up or down: a whole number from 1 to 2^53 - 1. See [Change per write](#change-per-write) | none |
+| `entity` | keep the stat per [entity](entities.md#stats-per-entity) of this type (`"characters"`) instead of per player; its leaderboard then ranks those entities. Changing it removes the stat's values | per player |
 | `description` | a note for whoever reads the definitions next, at most 200 characters. Every player sees it in their stat list | |
 
-`GetStatDefinitionsAsync` reads them and `ResetStatDefinitionsAsync` removes them all. The format is published at `/api/schema/stats`, every field with what it does. Each change is in the project's change history, like the [access policy](access-policy.md).
+`GetStatDefinitionsAsync` reads them and `ResetStatDefinitionsAsync` removes them all. `POST /api/admin/stats/check` judges definitions as saving them would, and says which stats would lose their values, without changing anything. The format is published at `/api/schema/stats`, every field with what it does. Each change is in the project's change history, like the [access policy](access-policy.md).
 
 {% hint style="danger" %}
 **A stat players write can be cheated.** Anything a game client sends can be made up by a player with a modified client. Use `writes: "player"` only where that does not matter (a single-player best time, a personal counter), and never for a leaderboard with prizes. For anything that matters, your [game server](game-servers.md) writes the stat; the player's own write is refused with 403 `server_only`.
@@ -181,12 +182,16 @@ else if (me.data.beyond != null) Debug.Log($"You are #{me.data.beyond}+ with {me
 else Debug.Log("No score yet");
 
 var lastWeek = await stats.GetLeaderboardAsync("kills.weekly", previous: true);
+
+var friends = await stats.GetLeaderboardOfFriendsAsync("highscore");
 ```
 
 - An entry is `rank` (1 is first), `playerId`, `displayName` and `value`: nothing else of any player is shown.
 - **Ties** rank by who reached the value first, then by player id.
 - **Around me counts down to rank 10001** (`PlayerDataLimits.MaxLeaderboardRank`), the first rank of the deepest page. A player further down gets their `value`, `rank` null, no entries, and `beyond` set to 10001: show "10001+". `beyond` is null otherwise.
 - **Every stat is public.** Every stat is a leaderboard any signed-in player of your game can read, and every player's stat list shows every definition, `description` included. `writes: server` decides who writes, not who reads. A number players must not see (a cheat score, a hidden rating) is not a stat: keep it in [player data](player-data.md) under a name the [access policy](access-policy.md) hides from players (`private.*` by default).
+- **The friends leaderboard** ranks the player among their [friends](friends.md) and the players they follow, in the full board's order. Pending requests are not on it.
+- **A stat kept per [entity](entities.md#stats-per-entity)** ranks entities: each entry also has `entityId`, `type` and `name` (the entity's name, only for a public type). Around me and the friends leaderboard are for player stats only (400 `entity_leaderboard`).
 - `previous: true` reads the period that just ended (yesterday, last week, last month). A stat that never resets has none: 400 `invalid_period`. Older periods are not kept.
 - Your server reads the same pages with `server.Leaderboards.GetLeaderboardAsync(...)`.
 - The limit, offset and radius are checked before anything is sent, and an `ArgumentException` names the bound (`PlayerDataLimits.MaxLeaderboardLimit`, `MaxLeaderboardOffset`, `MaxLeaderboardRadius`).
@@ -225,6 +230,8 @@ Stats are the player's. [Deleting the account](accounts.md) deletes every stat v
 | 409 | `account_being_deleted` | the player's account is being deleted right now; nothing was written. Send it again in a moment |
 | 410 | `account_deleted` | the player's account was deleted while the write was on its way; what it wrote was removed again |
 | 400 | `invalid_limit`, `invalid_offset`, `invalid_radius`, `invalid_period` | a leaderboard parameter out of range (`min`, `max`) |
+| 400 | `stat_wrong_entity` | a player stat written through an entity, or an entity stat through the player or another type (`index`, `name`, `entity`); nothing changed |
+| 400 | `entity_leaderboard` | around me or friends of a leaderboard that ranks entities (`name`, `entity`) |
 | 403 | `server_only` | a player's write to a stat only your server writes (`index`, `name`) |
 | 403 | `stat_limit` | your server's write would create a stat past the 50 a project may have (`limit`, `index`, `name`); nothing changed |
 | 404 | `unknown_stat` | no stat of that name is defined (or it was removed): a player's write, or a leaderboard read |

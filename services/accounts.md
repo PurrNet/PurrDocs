@@ -25,7 +25,7 @@ else
 }
 ```
 
-It removes every value and every file held for the player, including what your server wrote and what was hidden from the player, every [stat](stats-and-leaderboards.md) and the name they had on leaderboards, and then the account itself with its sign-ins and sessions. It works for every way in, device sign-in included. There is no "deactivate".
+It removes every value and every file held for the player, including what your server wrote and what was hidden from the player, every [stat](stats-and-leaderboards.md) and the name they had on leaderboards, every [entity](entities.md) with what it holds, every [friend](friends.md), request, follow and block on both sides, and then the account itself with its sign-ins and sessions. It works for every way in, device sign-in included. There is no "deactivate".
 
 The answer (`PlayerDeleteResult`):
 
@@ -35,6 +35,8 @@ The answer (`PlayerDeleteResult`):
 | `account` | whether there was an account to remove |
 | `kept` | how many items the access policy kept; 0 unless you [chose to keep something](#keeping-something-after-a-deletion) |
 | `retained` | those items counted by reason (`legal`, `security`, `fraud_prevention`), never named |
+
+One thing about the player outlives their account: another player's **block** of them, kept without their id, so deleting an account and signing in again doesn't lift every block on it. See [Friends](friends.md#deleting-accounts).
 
 Deletion happens during the request: a success is the confirmation, so show it to the player. If the data was deleted but the account could not be removed yet, the answer is 502 or 503 `account_not_deleted`: send the same request again. The same goes for 503 `not_recorded`. Sending it again is always safe.
 

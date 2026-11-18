@@ -61,6 +61,29 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 | Around me depth | ranked down to **10001** | not an error: `rank` null, `value` set, `beyond` 10001 |
 | Periods kept | the current and the previous one | older ones are removed |
 
+### Entities
+
+| Limit | Value | Over it |
+| --- | --- | --- |
+| Entity types per project and scope | **8** | 400 `invalid_policy` |
+| Entities of one type per player | `maxPerPlayer`, **1 to 16** (3 by default) | 403 `entity_limit` (with `limit`, `type`) |
+| Entities per player, all types together | **16** | 403 `entity_total_limit` (with `limit`, `type`) |
+| What one entity holds | the player's own data and files limits, per entity | as for the player |
+| Entity name | 1 to 64 characters of plain text | 400 `invalid_entity_name` |
+| Id lookups | **60** per player per minute, on top of their requests | 429 `rate_limited` |
+
+### Friends
+
+| Limit | Value | Over it |
+| --- | --- | --- |
+| Friends plus requests sent | **200** per player | 403 `friend_limit` (with `limit`) |
+| Requests waiting for one player | **100** | not an error: further requests wait on the senders' sides |
+| Players followed | **500** | 403 `following_limit` (with `limit`) |
+| Blocks, kept blocks included | **500** | 403 `blocked_limit` (with `limit`) |
+| Followers page | **1 to 100** (50 by default) | 400 `invalid_limit` |
+| Friend changes | **30** per player per minute | 429 `rate_limited` |
+| Requests to the same player | **5** per hour | 429 `rate_limited` |
+
 ### Requests per minute
 
 | Budget | Value | Counted per |
@@ -163,6 +186,32 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 403 | `stat_limit` | your server's write would create a stat, and the project and scope already have 50 (`limit`, `index`, `name`); nothing was changed | remove stats you no longer use, or write one that exists |
 | 404 | `unknown_stat` | no stat of that name is defined in this project and scope, or it was removed (a player's write or a leaderboard read; your server's write creates it) | check the [stat definitions](stats-and-leaderboards.md#defining-stats) |
 | 409 | `definitions_changed` | the stat definitions kept changing while the update was written, or while the admin key replaced them; nothing was changed | send it again |
+| 400 | `stat_wrong_entity` | a player stat written through an entity, or an entity stat through the player or another type (`index`, `name`, `entity`); nothing was changed | write it through the level its definition names |
+| 400 | `entity_leaderboard` | around me or friends of a leaderboard that ranks entities (`name`, `entity`) | read the full board |
+
+### Entities
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 400 | `invalid_entity_id` | not `ent_` and 22 letters, digits, `_` or `-`; nothing was read | pass the `id` the service gave |
+| 400 | `invalid_id` | a lookup of something that is neither a player id nor an entity id | |
+| 400 | `invalid_entity_name` | a name that is not 1 to 64 characters of plain text (`field`) | |
+| 403 | `server_only` | a player's create, rename or delete of a type whose `player` is not `write` | do it from your [game server](game-servers.md), or change the type in the [access policy](access-policy.md#friends-and-entities) |
+| 403 | `entity_limit`, `entity_total_limit` | the most of this type, or of all types together (`limit`, `type`) | delete one first |
+| 404 | `unknown_entity_type` | the type is not declared, or is closed to players' clients: the same answer | check the policy's `entities` |
+| 409 | `entity_retained` | a player deleting an entity that holds something the policy keeps past account deletion | your server deletes it |
+| 503 | `entities_unavailable` | this deployment of the service has no entities | tell us |
+
+### Friends
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 400 | `cannot_friend_self` | asking, accepting, following or blocking yourself | |
+| 403 | `friends_mode` | the project's friends are the other kind (`mode`): one-way refuses requests, two-way refuses follows | use the calls of the project's mode, or change it in the [access policy](access-policy.md#friends-and-entities) |
+| 403 | `server_only` | the project's `friends.player` keeps this to your server | make the change from your [game server](game-servers.md) |
+| 403 | `friend_limit`, `following_limit`, `blocked_limit` | the most friends plus requests sent, follows, or blocks (`limit`) | remove some first |
+| 409 | `blocked` | the caller blocked this player. Never said to the one blocked | unblock first |
+| 409 | `request_waiting` | following a player who asked the caller to be friends | accept or decline first |
 
 ### Sign-in and account links
 

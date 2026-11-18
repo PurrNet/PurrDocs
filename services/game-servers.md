@@ -30,9 +30,14 @@ var server = new PlayerServerClient(
 IPlayerDataClient data = server.Data(playerId);     // e.g. "steam:76561198000000000"
 IPlayerFilesClient files = server.Files(playerId);
 IPlayerStatsClient stats = server.Stats(playerId);  // any stat; a new name is created; see Stats & leaderboards
+IPlayerFriendsClient friends = server.Friends(playerId);
+IPlayerEntitiesClient entities = server.Entities(playerId);
 ```
 
-`Data`, `Files` and `Stats` return the same interfaces, with the same result types, as `PurrServices.instance.data`, `.files` and `.stats`; `server.Leaderboards` reads the same leaderboard pages a player gets ([Stats & leaderboards](stats-and-leaderboards.md)). Code written for one works on the other.
+`Data`, `Files`, `Stats`, `Friends` and `Entities` return the same interfaces, with the same result types, as `PurrServices.instance.data`, `.files`, `.stats`, `.friends` and `.entities`; `server.Leaderboards` reads the same leaderboard pages a player gets ([Stats & leaderboards](stats-and-leaderboards.md)). Code written for one works on the other.
+
+- **[Friends](friends.md)**: your server asks, accepts, follows, blocks and unblocks for the player. It is held to the project's friends mode, never to what the policy lets the player's client do.
+- **[Entities](entities.md)**: your server creates, renames and deletes a player's characters (by default only it can), and reads and writes every name of what they hold. `server.LookupAsync(id)` says what any id of your project names.
 
 The constructor refuses a key that does not start with `sk_`, and a backend URL that isn't HTTPS (plain HTTP only for your own machine). Make calls from Unity's main thread.
 

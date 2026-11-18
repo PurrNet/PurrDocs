@@ -74,6 +74,31 @@ A policy has a section for data and one for files. Each has a `default` (what a 
 If a stored policy ever can't be read, players are locked out of their data rather than let in to everything. Your game server keeps working and can fix it.
 {% endhint %}
 
+## Friends and entities
+
+The policy also holds two more sections. Both are optional; left out, they are the defaults below.
+
+```json
+{
+  "version": 1,
+  "data": { "default": "write", "rules": [] },
+  "files": { "default": "write", "rules": [] },
+  "friends": { "mode": "mutual", "player": "write" },
+  "entities": [
+    { "name": "characters", "player": "read", "maxPerPlayer": 3, "public": false }
+  ]
+}
+```
+
+| Section | Decides | Default |
+| --- | --- | --- |
+| `friends` | two-way friends, one-way follows, or both (`mode`), and whether the player's client may change them or only your server (`player`). See [Friends](friends.md#modes) | two-way; the client does everything |
+| `entities` | which kinds of entity a player can have (characters, pets, save slots), how many, who creates them, and whether other players see them. At most **8** types. See [Entities](entities.md#declaring-types) | `characters`: 3 per player, made by your server only |
+
+What an entity holds follows the data and files rules above, exactly like the player's own: a `server.*` key on a character is read-only for the player.
+
+In Unity they are `policy.friends` (`PlayerFriendsSettings`) and `policy.entities` (`PlayerEntityType[]`).
+
 ## From your own tooling
 
 Every change can also be made with the project's **admin key**, for example from a deploy script or CI. In Unity, `BackendAdminClient` is editor-only, so it can't end up in a build:
@@ -102,8 +127,12 @@ await admin.ResetPolicyAsync();               // back to the default
 
 Over HTTP: `GET`, `PUT` and `DELETE /api/admin/policy` with `Authorization: Bearer <admin key>` and `X-Purr-Scope`. The format, with a description of every field, is published as a JSON Schema at `GET /api/schema/policy` (no key needed).
 
+To check a policy without saving it, `POST /api/admin/policy/check` answers what saving would: valid or the problems, and changes nothing.
+
 Admin requests have their own budget: **60 per minute** per project and scope.
+
+You can also make these changes by asking an [AI assistant](ai-assistants.md): it shows you a change to production before making it.
 
 ## Who changed it
 
-Every change to the policy and to [shared data](shared-data.md) is kept with who made it (your name on the dashboard, or the admin key's label) and when, never the values themselves. See it on the **Backend** page under **Change history**, or read it with the admin key: `BackendAdminClient.GetConfigLogAsync()` in an editor script, or `GET /api/admin/config-log`. The newest **1000** changes are kept.
+Every change to the policy and to [shared data](shared-data.md) is kept with who made it (your name on the dashboard, your name "via MCP" for an [AI assistant](ai-assistants.md) connected from the dashboard, or the admin key's label) and when, never the values themselves. See it on the **Backend** page under **Change history**, or read it with the admin key: `BackendAdminClient.GetConfigLogAsync()` in an editor script, or `GET /api/admin/config-log`. The newest **1000** changes are kept.
