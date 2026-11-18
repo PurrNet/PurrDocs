@@ -92,7 +92,34 @@ else if (result.errorCode == PlayerDataErrors.VersionConflict)
     Debug.Log($"{result.errorDetail.key} changed first (now version {result.errorDetail.version}): nothing was written");
 ```
 
-`PlayerDataOperation.Set(key, value, new PlayerDataWriteOptions { ifVersion = ..., visibility = ... })` sets a visibility inside a batch. `PlayerDataOperation.Delete(key)` and `Delete(key, ifVersion)` delete inside a batch. `BatchAsync` throws an `ArgumentException` before sending anything when there are no operations, more than `PlayerDataLimits.MaxBatchOperations` (25), or a key twice: split a bigger change into several batches.
+### Set some keys, remove others: one line
+
+The most common save, "these keys get these values, those keys go", is one call on any data client:
+
+```csharp
+await data.UpdateAsync(values, remove: keysToRemove, visibility: PlayerVisibility.Public);
+```
+
+`values` is any set of key and value pairs (a `Dictionary<string, T>`). It is a batch underneath: everything happens or nothing does, at most 25 keys together, each once. Leave out `visibility` to keep what each value has. `RemoveAsync(keys)` only removes.
+
+**The same line works at every level.** Where the data lives is which client you call it on, never a different method:
+
+| Whose data | The client |
+| --- | --- |
+| the signed-in player's | `PurrServices.instance.data` |
+| one of their characters (an [entity](entities.md)) | `PurrServices.instance.entities.Entity("characters", characterId).data` |
+| any player's, from your game server | `server.Data(playerId)` |
+| any player's character, from your game server | `server.Entities(playerId).Entity("characters", characterId).data` |
+
+**Who may change a key is not a choice of method either.** The [access policy](access-policy.md) decides it from the key's name: by default a player's game can change `quest.witch` but only read `server.reward`, and never sees `private.flags`. One `UpdateAsync` can write all three from your server.
+
+{% hint style="info" %}
+**Coming from PlayFab?** PlayFab has a call per level and kind of data: `UpdateUserData`, `UpdateUserReadOnlyData`, `UpdateUserInternalData`, the same three for characters and three more for user publisher data. Here those are one `UpdateAsync`: the level is the client (the table above), read-only is a `server.` key, internal is a `private.` key, and public or private is `visibility`. Per-player publisher data does not exist: put it in player data; values every game of your account shares are [shared data](shared-data.md).
+{% endhint %}
+
+### Building a batch by hand
+
+For conditions per key (`ifVersion`), build the operations yourself. `PlayerDataOperation.Set(key, value, new PlayerDataWriteOptions { ifVersion = ..., visibility = ... })` sets a visibility inside a batch. `PlayerDataOperation.Delete(key)` and `Delete(key, ifVersion)` delete inside a batch. `BatchAsync` throws an `ArgumentException` before sending anything when there are no operations, more than `PlayerDataLimits.MaxBatchOperations` (25), or a key twice: split a bigger change into several batches.
 
 ## Deleting only the value you read
 
