@@ -89,6 +89,8 @@ var copy = await server.ExportAsync(playerId);  // everything, hidden values inc
 
 `DeleteAllAsync` ignores `retain`: you decide what an exception covers. The studio's export includes hidden values (anti-cheat notes, say); deciding what of it to hand over is yours.
 
+**Or on the dashboard, without a server:** your project → **Players**, the player's row, its danger zone. Type the player's name and delete. That deletes the same as the player's own **Delete account**: their saved data, files, stats, entities and friends, then the account, and what your [access policy](access-policy.md) retains is kept. The privacy log records it as the dashboard's. If the service can't be reached, nothing is deleted and the dashboard says to try again.
+
 **Google Play also wants a web page** where players can ask for deletion without the game, linked in Play Console. You host it under your name. It can sign the player in and call the service from the page (the service takes headers only, never cookies), or take the request and erase the account from your server. A player who only ever signed in as a guest has nothing to sign in with on a web page.
 
 {% hint style="danger" %}
@@ -103,7 +105,7 @@ For guests, in order of preference:
 
 ## The privacy log
 
-Every account deletion and every data export leaves a record: what happened, whether the player or your server asked, when, and for a deletion how many items were kept per reason. A record holds no data, no names of values or files and no player id: the player is named only by a keyed hash. So you can answer "did you delete my account?" by looking the player id up, but the log can't be read back into players.
+Every account deletion and every data export leaves a record: what happened, whether the player, your server or the dashboard asked, when, and for a deletion how many items were kept per reason. A record holds no data, no names of values or files and no player id: the player is named only by a keyed hash. So you can answer "did you delete my account?" by looking the player id up, but the log can't be read back into players.
 
 - A deletion's record is the one thing that outlives the account. A player's export records go with the account.
 - A deletion's record also says when the account was actually gone (`finishedAt`; null while a deletion is still running).

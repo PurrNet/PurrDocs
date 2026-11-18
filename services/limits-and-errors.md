@@ -83,6 +83,8 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 | Followers page | **1 to 100** (50 by default) | 400 `invalid_limit` |
 | Friend changes | **30** per player per minute | 429 `rate_limited` |
 | Requests to the same player | **5** per hour | 429 `rate_limited` |
+| Friend code lookups | **20** per player per minute | 429 `rate_limited` |
+| Friend code | 10 letters and digits, shown `XXXXX-XXXXX` | 400 `invalid_friend_code` |
 
 ### Requests per minute
 
@@ -207,6 +209,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | Status | `code` | Means | What to do |
 | --- | --- | --- | --- |
 | 400 | `cannot_friend_self` | asking, accepting, following or blocking yourself | |
+| 400 | `invalid_friend_code` | a friend code that is not 10 letters and digits once dashes and spaces are dropped | check what was typed; `FriendCodes.TryRead` says before sending |
 | 403 | `friends_mode` | the project's friends are the other kind (`mode`): one-way refuses requests, two-way refuses follows | use the calls of the project's mode, or change it in the [access policy](access-policy.md#friends-and-entities) |
 | 403 | `server_only` | the project's `friends.player` keeps this to your server | make the change from your [game server](game-servers.md) |
 | 403 | `friend_limit`, `following_limit`, `blocked_limit` | the most friends plus requests sent, follows, or blocks (`limit`) | remove some first |

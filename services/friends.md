@@ -20,7 +20,7 @@ await friends.RemoveAsync("steam:76561198000000001");     // unfriend, cancel or
 await friends.BlockAsync("steam:76561198000000003");
 ```
 
-Other players are named by the id sign-in returns (`steam:76561198000000000`), always within your own project and [scope](README.md#scopes).
+Other players are named by the id sign-in returns (`steam:76561198000000000`), always within your own project and [scope](README.md#scopes). Players find each other's ids with [friend codes](#friend-codes).
 
 | | |
 | --- | --- |
@@ -30,6 +30,35 @@ Other players are named by the id sign-in returns (`steam:76561198000000000`), a
 | Blocks | **500**, kept blocks included |
 | Followers | no limit |
 | Friend changes | **30 per minute** per player, and at most **5 requests per hour** to the same player |
+| Friend code lookups | **20 per minute** per player |
+
+## Friend codes
+
+Every player has a friend code, like `7K3QM-X9PDA`. A player gives theirs to whoever they want to be found by: in a chat, on stream, on a card. Whoever has it looks it up and gets the player's id for the calls below.
+
+```csharp
+var friends = PurrServices.instance.friends;
+
+// Show the player their own code. It is made the first time it is asked for.
+var mine = await friends.GetCodeAsync();
+codeLabel.text = mine.data.code;
+
+// Another player types it in.
+var holder = await friends.FindByCodeAsync(typedCode);
+if (holder.success) await friends.RequestAsync(holder.data.playerId);
+else if (holder.errorCode == PlayerDataErrors.NotFound) ShowError("Nobody has that code.");
+```
+
+- **Typed the forgiving way.** Any case, with or without the dash, `O` read as `0`, `I` and `L` as `1`. `FriendCodes.TryRead(text, out _)` says whether text can be a code; `FindByCodeAsync` throws an `ArgumentException` for text that cannot, before anything is sent.
+- **The exact code only.** No search, no prefix, no list. A code nobody has is `not_found`. The answer has the holder's `playerId` and `displayName`: they handed out their code, so they made themselves known.
+- **`ResetCodeAsync()`** gives the player a new code. The old one finds nobody from then on, so a code that got around too far can be retired.
+- **Codes cannot be guessed.** A code is 50 random bits, and a player may look up 20 a minute.
+- The code follows the project's `friends.player` setting: with `none`, only your server reads, resets and looks up codes (`server.Friends(playerId).GetCodeAsync()`, and `FindByCodeAsync` for any code).
+- It is in the player's export (`friendCode`) and deleted with their account. The same id signing in again gets a new code.
+
+{% hint style="info" %}
+**Why not search by name, like PlayFab or brainCloud?** Finding a player by exact name or email tells anyone who asks whether that name or email has an account. A code tells nothing to anyone it was not given to. An invite link is a code in a URL: build one on `GetCodeAsync()` if your game wants links.
+{% endhint %}
 
 ## Modes
 
@@ -123,7 +152,7 @@ Your server's calls count against the server's budget, not the player's.
 ## Not available yet
 
 - No push when a request arrives: poll the list.
-- No search by name and no "friends of friends".
+- No search by name and no "friends of friends": players find each other by [friend code](#friend-codes).
 - Groups and clans.
 
 ## Errors
@@ -131,6 +160,8 @@ Your server's calls count against the server's budget, not the player's.
 | Status | `code` | Means |
 | --- | --- | --- |
 | 400 | `cannot_friend_self` | asking, accepting, following or blocking yourself |
+| 400 | `invalid_friend_code` | a friend code that is not 10 letters and digits once dashes and spaces are dropped |
+| 404 | `not_found` | `FindByCodeAsync` with a code nobody has |
 | 403 | `friends_mode` | the project's friends are the other kind (`mode`) |
 | 403 | `server_only` | the project's `friends.player` keeps this change to your server |
 | 403 | `friend_limit`, `following_limit`, `blocked_limit` | the player has the most friends plus requests sent, follows, or blocks (`limit`) |
