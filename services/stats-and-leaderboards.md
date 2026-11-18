@@ -30,7 +30,7 @@ When your game server (secret key) writes a stat that is not defined yet, the wr
 | `reset` | `never` |
 | `writes` | `server`: only your game server writes it |
 | `description` | none |
-| `min`, `max` | none |
+| `min`, `max`, `maxChange` | none |
 
 ```csharp
 // Nothing defined yet: this creates "wins" and stores 1 for the player.
@@ -57,6 +57,7 @@ var saved = await admin.SetStatDefinitionsAsync(new StatDefinitions
         new StatDefinition { name = "kills.weekly", aggregation = StatAggregation.Sum, reset = StatReset.Weekly },
         new StatDefinition { name = "besttime", aggregation = StatAggregation.Min, order = StatOrder.Asc, writes = StatWriter.Player, min = 1000 },
         new StatDefinition { name = "coins", aggregation = StatAggregation.Sum, min = 0, max = 1000000 },
+        new StatDefinition { name = "gems", aggregation = StatAggregation.Sum, writes = StatWriter.Player, min = 0, maxChange = 50 },
     }
 });
 if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error); // names the field and what is allowed
@@ -70,6 +71,7 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 | `reset` | when every player's value starts over, in UTC: `never`, `daily` (00:00), `weekly` (Monday 00:00, ISO weeks), `monthly` (the 1st, 00:00) | `never` |
 | `writes` | `server`: only your game server; `player`: the player's own game client too | `server` |
 | `min`, `max` | the lowest and highest value the stat may hold, whole numbers within ±(2^53 - 1), `min` at most `max`. See [Bounds](#bounds) | none |
+| `maxChange` | the most one write may move the stored value, up or down: a whole number from 1 to 2^53 - 1. See [Change per write](#change-per-write) | none |
 | `description` | a note for whoever reads the definitions next, at most 200 characters. Every player sees it in their stat list | |
 
 `GetStatDefinitionsAsync` reads them and `ResetStatDefinitionsAsync` removes them all. The format is published at `/api/schema/stats`, every field with what it does. Each change is in the project's change history, like the [access policy](access-policy.md).
@@ -79,7 +81,7 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 {% endhint %}
 
 {% hint style="warning" %}
-**Removing a stat deletes every value held for it**, at once. Reading it answers 404 `unknown_stat` and a player's write is refused; defined again, it starts empty. If your game server still writes it, that write creates it again, with the defaults and no old values. Changing a stat's `reset` starts it over too, because its periods no longer mean the same thing. Changing `aggregation`, `order`, `writes`, `min`, `max` or `description` keeps the values. Changes are in force on every server immediately.
+**Removing a stat deletes every value held for it**, at once. Reading it answers 404 `unknown_stat` and a player's write is refused; defined again, it starts empty. If your game server still writes it, that write creates it again, with the defaults and no old values. Changing a stat's `reset` starts it over too, because its periods no longer mean the same thing. Changing `aggregation`, `order`, `writes`, `min`, `max`, `maxChange` or `description` keeps the values. Changes are in force on every server immediately.
 {% endhint %}
 
 ## Writing stats
@@ -112,6 +114,8 @@ if (mine.errorCode == PlayerDataErrors.ServerOnly)
 - The answer holds each stat's value **after** the change, in the same order: a `max` that was not beaten answers the stored best.
 - A `sum` that would leave ±(2^53 - 1) is refused: 400 `stat_out_of_range`, and nothing changes.
 - A write that would leave the stat's own bounds is refused: 400 `stat_out_of_bounds`, see [Bounds](#bounds).
+- A write that would move a stat further than its `maxChange` is refused: 400 `stat_change_too_large`, see [Change per write](#change-per-write).
+- If the player's account is deleted while a write is on its way, the write is removed again and answers 410 `account_deleted` (`PlayerDataErrors.AccountDeleted`): nothing of a deleted player stays behind. Your server gets the same answer for a player deleted in the last 30 seconds.
 - `StatUpdate` throws an `ArgumentException` for a bad name or a value out of range, and `UpdateAsync` for no updates, more than 25 (`PlayerDataLimits.MaxStatUpdates`) or a stat twice, before anything is sent.
 
 ### Bounds
@@ -123,7 +127,19 @@ A stat defined with `min` and/or `max` refuses any write that would leave them, 
 - The check happens in the same step as the write, so two writes at once never pass `max` together.
 - **Changing the bounds does not change stored values**: a value already outside new bounds stays as it is (it is neither clamped nor removed), and from then on takes only writes that bring it inside.
 - A stat your server created by writing it has no bounds until you add them.
-- Bounds limit where a value can end up, not how far one write moves it: a player's client writing a `player` stat can still jump from `min` to `max` in one write.
+- Bounds limit where a value can end up, not how far one write moves it. For that, see `maxChange` below.
+
+### Change per write
+
+A stat defined with `maxChange` refuses any write that would move the stored value further than that, up or down, from your server and from the game alike: 400 `stat_change_too_large` (`PlayerDataErrors.StatChangeTooLarge`), with `errorDetail.index`, `name` and `maxChange`. Nothing of the request changes.
+
+- The change is what the write would store against what is stored in the current period, and **nothing stored counts as 0**. A `sum` moves by the value sent; a `set` by the difference; a `max` or `min` by how far a new best moves it (a value that is not better moves nothing, and is accepted).
+- So a stat that starts far from 0, like a best time in milliseconds, needs a `maxChange` at least as large as its first value, or none.
+- It is checked in the same step as the bounds and the write, and is not set on a stat your server created by writing it.
+
+{% hint style="warning" %}
+**`maxChange` slows a cheat down; it does not stop one.** It limits one write, not a minute: a modified client can still send as many writes as the rate limit allows. A stat that decides anything that matters is written by your [game server](game-servers.md).
+{% endhint %}
 
 ## Reading a player's stats
 
@@ -142,7 +158,7 @@ foreach (var stat in mine.data.stats)
 | `period` | the current period (see [Periods](#periods)) |
 | `updatedAt` | when the value last changed (ISO 8601, UTC); `null` with no value |
 | `aggregation`, `order`, `reset`, `writes` | the stat's definition |
-| `min`, `max` | its bounds; `null` when not set |
+| `min`, `max`, `maxChange` | its bounds and change per write; `null` when not set |
 | `description` | its note; `null` when none |
 | `nextResetAt` | when the current period ends and the value starts over (ISO 8601, UTC); `null` for `never` |
 
@@ -205,6 +221,8 @@ Stats are the player's. [Deleting the account](accounts.md) deletes every stat v
 | 400 | `invalid_update`, `duplicate_stat`, `too_many_updates` | an update is malformed, names a stat twice, or has more than 25 |
 | 400 | `stat_out_of_range` | a sum would leave ±(2^53 - 1); nothing changed |
 | 400 | `stat_out_of_bounds` | a write would leave the stat's own `min` or `max` (`index`, `name`, `min`, `max`); nothing changed |
+| 400 | `stat_change_too_large` | a write would move the stat further than its `maxChange` (`index`, `name`, `maxChange`); nothing changed |
+| 410 | `account_deleted` | the player's account was deleted while the write was on its way; what it wrote was removed again |
 | 400 | `invalid_limit`, `invalid_offset`, `invalid_radius`, `invalid_period` | a leaderboard parameter out of range (`min`, `max`) |
 | 403 | `server_only` | a player's write to a stat only your server writes (`index`, `name`) |
 | 403 | `stat_limit` | your server's write would create a stat past the 50 a project may have (`limit`, `index`, `name`); nothing changed |
