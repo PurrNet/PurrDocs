@@ -27,6 +27,7 @@ var loadout = await purr.data.GetAsync<Loadout>("loadout");
 | [Stats & leaderboards](stats-and-leaderboards.md) | numbers per player (a best score, kills this week) and leaderboards of them |
 | [Entities](entities.md) | characters, pets, save slots: things a player has, each with its own data, files and stats |
 | [Friends](friends.md) | two-way friends, one-way follows, blocks, and a friends leaderboard |
+| [Payments](payments/README.md) | sell products for real money through Stripe, Xsolla, Steam, Apple and Google Play, and test each in its sandbox |
 | [AI assistants (MCP)](ai-assistants.md) | change your configuration in plain words from Claude, Cursor or another MCP client |
 | [Deleting & exporting accounts](accounts.md) | what the app stores require, and what is kept |
 | [Limits & errors](limits-and-errors.md) | every limit, with its value, and every error code |
