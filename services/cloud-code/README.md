@@ -20,6 +20,7 @@ else if (claim.errorDetail?.functionError == "already_claimed") ShowComeBackTomo
 | [Functions in C#](csharp.md) | `[PurrFunction]` methods, the template, shared code with Unity, typed calls for the game, tests |
 | [Functions in TypeScript / JavaScript](typescript.md) | `defineFunction`, Node, Bun, Deno or Cloudflare Workers, the template |
 | [Deploying](deploying.md) | signing keys, trusting your GitHub repository, the deploy Action, hosting |
+| [Scheduled functions](schedules.md) | PurrNet Services calling a function by itself: cron, every N minutes, or once |
 
 ## How a call works
 
