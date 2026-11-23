@@ -1,0 +1,76 @@
+---
+icon: chart-line
+---
+
+# Analytics
+
+Your game already sends its own analytics with `PurrTelemetry.Track`, and you chart them on the dashboard's **Telemetry** page. Analytics adds what happens in the backend: stats changing, purchases, inventory, trades, friends, daily active players and your game server's own events. You pick which ones, and they show up in Telemetry next to your game's events, ready for the same widgets and filters.
+
+## Turn it on
+
+1. Make sure **Telemetry** is on for the project (**Add-ons**). Events that arrive before that are kept for a short while and become yours when you turn it on.
+2. Open **Backend > Analytics**, pick a scope (`production`, `editor`, ...) and press **Add event**.
+3. Pick the event, and optionally conditions so you only send what you will chart. Save.
+
+From the next event on, it reaches Telemetry within a few seconds. Nothing is sent until you add an entry.
+
+{% hint style="info" %}
+**Daily active players** takes one click: **Send daily active players** adds `player.active`. On the Telemetry page, chart a **unique** count of `player_id` on `player.active`, by day.
+{% endhint %}
+
+## What you can send
+
+Every event of [rules](cloud-code/rules.md#events), with the same fields:
+
+| Event | Sent when |
+| --- | --- |
+| `player.active` | a player's first signed-in request of the day (UTC) |
+| `stat.changed` | a stat's value changed |
+| `inventory.changed` | a grant, purchase, consume or revoke |
+| `payment.paid`, `payment.refunded` | a real-money order was paid, or refunded |
+| `trade.done` | a trade was carried out |
+| `friend.added` | two players became friends |
+| `player.deleted` | an account was deleted (sent without the player's id: a count) |
+| `custom.<name>` | your game server sent it (`POST /api/server/events`, `Events.SendAsync`) |
+| `custom.*` | every event your game server sends |
+
+Conditions work as in rules: `stat.changed` where `stat` is one of `kills, wins` sends only those two stats instead of every stat write.
+
+## What arrives in Telemetry
+
+Each event arrives with source `backend` and its type as the event name. Its fields become properties, plus:
+
+| Property | |
+| --- | --- |
+| `player_id` | the player it is about |
+| `scope` | the scope it happened in, so you can filter `production` from `editor` |
+| `event_id` | the event's id |
+| `caused_by` | `player`, `server`, `backend` (payments) or `rule` (written by a rule's function) |
+| `entity_type`, `entity_id` | for an event about one of the player's entities |
+
+## Privacy
+
+- Another player's id is never sent: `trade.done` and `friend.added` arrive without `with`.
+- When a player's account is deleted, their events are erased from Telemetry with it, like the events your game sent with their id.
+- The backend keeps none of these events itself.
+
+## From your own tools
+
+The same settings are in the Admin API (`GET`, `PUT`, `DELETE /api/admin/events/analytics` with an admin key; schema `GET /api/schema/events/analytics`) and in the [AI assistant tools](ai-assistants.md) `get_analytics`, `set_analytics` and `delete_analytics`:
+
+```json
+{
+  "version": 1,
+  "track": [
+    { "event": "player.active" },
+    { "event": "payment.paid" },
+    { "event": "stat.changed", "when": [{ "field": "stat", "op": "in", "value": ["kills", "wins"] }] },
+    { "event": "custom.*" }
+  ]
+}
+```
+
+## Limits
+
+- Up to 30 entries per scope.
+- Sending is best effort: an event that cannot reach Telemetry within two minutes is dropped, and the project's Telemetry quota applies.

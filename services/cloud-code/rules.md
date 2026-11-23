@@ -51,6 +51,7 @@ PurrNet Services raises an event **after** the change it reports was stored, nev
 | `payment.refunded` | a store reported a refund | `provider`, `product`, `orderId` |
 | `trade.done` | a trade was carried out: one event for each of its two players | `tradeId`, `with` (the other player) |
 | `friend.added` | two players became friends: one event for each | `with` (the other player) |
+| `player.active` | the player's game made its first signed-in request of the day (UTC) to this scope. Good for a daily login reward | `day` (`YYYY-MM-DD`) |
 | `player.deleted` | the account was deleted (raised after it is gone) | none |
 | `custom.<name>` | your game server sent it | what your server sent |
 

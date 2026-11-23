@@ -187,6 +187,7 @@
     * [Deploying](services/cloud-code/deploying.md)
     * [Scheduled functions](services/cloud-code/schedules.md)
     * [Rules: when something happens](services/cloud-code/rules.md)
+  * [Analytics](services/analytics.md)
   * [AI assistants (MCP)](services/ai-assistants.md)
   * [Deleting & exporting accounts](services/accounts.md)
   * [Limits & errors](services/limits-and-errors.md)
