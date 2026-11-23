@@ -74,6 +74,8 @@ bool DeleteIsConfirmed() =>
 var export = await PurrServices.instance.account.ExportAsync();
 // export.data.player, export.data.data (values), export.data.files (with where to download each),
 // export.data.stats (every period held) and export.data.leaderboardName
+// export.data.telemetry: their analytics events in Telemetry, copied in the background:
+//   status "preparing" (export again in a few minutes), then "ready" with telemetry.download (a link, valid 7 days)
 ```
 
 One JSON document with what is saved for the player: their profile, every value, the list of their files with the path to download each (`PlayerFilesService.DownloadAsync` by name), their [stats](stats-and-leaderboards.md) in every period still held and the name they have on leaderboards. It holds what the player's own client can see; hidden (`private.*`) values are left out.

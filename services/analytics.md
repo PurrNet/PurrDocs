@@ -63,6 +63,7 @@ Each event arrives with source `backend` and its type as the event name. Its fie
 - Another player's id is never sent: `trade.done` and `friend.added` arrive without `with`.
 - Only PurrNet Backend sends with source `backend`: your game's own `PurrTelemetry.Track` events can't use it, so a chart filtered on it shows what the backend saw.
 - When a player's account is deleted, their events are erased from Telemetry with it, like the events your game sent with their id.
+- When a player downloads their data (`account.ExportAsync()`), the export's `telemetry` part covers their Telemetry events too. They are copied in the background: the first export usually says `preparing`, and a later one has a `download` link (valid 7 days).
 - The backend keeps none of these events itself.
 
 ## From your own tools
