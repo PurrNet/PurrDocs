@@ -105,7 +105,7 @@ The confirm step guards against an assistant's mistake. It is not a security bou
 | `get_functions_usage` | this month's cloud code calls against the allowance |
 | `get_events_schema`, `get_rules`, `check_rules`, `set_rules`, `delete_rules`, `test_rule`, `get_rule_runs` | [rules](cloud-code/rules.md): which function to call when something happens, a made-up event to try one, and its recent runs |
 | `get_analytics`, `set_analytics`, `delete_analytics` | [analytics](analytics.md): which backend events go to the project's Telemetry |
-| `list_telemetry_events`, `query_telemetry` | read-only questions about the project's Telemetry ("how many players were active each day this week?", "revenue by currency this month"). Only on the dashboard's connection (**Backend > Connect AI**), not the local one |
+| `list_telemetry_events`, `query_telemetry` | read-only questions about the project's Telemetry ("how many players were active each day this week?", "revenue by currency this month"). Only on the dashboard's connection (**Backend > Connect AI**), only on a token made with **Also answer questions about Telemetry** ticked, and only while Telemetry is on. Totals and charts only: it refuses to group or filter by a player's id |
 | `list_publisher_data`, `get_publisher_data`, `set_publisher_data`, `delete_publisher_data` | shared data |
 | `get_config_log`, `get_privacy_log` | the change history and the privacy log |
 | `list_scopes` | `production` and every scope that has configuration |

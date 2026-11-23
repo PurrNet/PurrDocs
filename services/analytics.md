@@ -26,7 +26,7 @@ Two chart types are made for this: **Retention** (players who did a start event 
 
 ## Ask in plain words
 
-Connect an AI assistant to the project (**Backend > Connect AI**, see [AI assistants](ai-assistants.md)) and ask: "how many players were active each day this week?", "what did we earn per currency in November, without test payments?". It answers with `query_telemetry`, which fills in the same settings a dashboard chart uses: no query language, read only, this project only, at most 90 days at a time.
+Connect an AI assistant to the project (**Backend > Connect AI**, see [AI assistants](ai-assistants.md)) with a token made with **Also answer questions about Telemetry** ticked, and ask: "how many players were active each day this week?", "what did we earn per currency in November, without test payments?". It answers with `query_telemetry`, which fills in the same settings a dashboard chart uses: no query language, read only, this project only, at most 90 days at a time.
 
 ## What you can send
 
@@ -61,6 +61,7 @@ Each event arrives with source `backend` and its type as the event name. Its fie
 ## Privacy
 
 - Another player's id is never sent: `trade.done` and `friend.added` arrive without `with`.
+- Only PurrNet Backend sends with source `backend`: your game's own `PurrTelemetry.Track` events can't use it, so a chart filtered on it shows what the backend saw.
 - When a player's account is deleted, their events are erased from Telemetry with it, like the events your game sent with their id.
 - The backend keeps none of these events itself.
 
