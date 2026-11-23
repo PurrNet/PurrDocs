@@ -18,6 +18,14 @@ From the next event on, it reaches Telemetry within a few seconds. Nothing is se
 **Daily active players** takes one click: **Send daily active players** adds `player.active`. On the Telemetry page, chart a **unique** count of `player_id` on `player.active`, by day.
 {% endhint %}
 
+## A dashboard in one click
+
+On **Backend > Analytics**, **Make the dashboard** sends what it needs from the scope and makes a Telemetry dashboard with daily active players, revenue by currency (without sandbox payments), purchases by product, items bought, trades and account deletions. It is an ordinary dashboard: change any chart.
+
+## Ask in plain words
+
+Connect an AI assistant to the project (**Backend > Connect AI**, see [AI assistants](ai-assistants.md)) and ask: "how many players were active each day this week?", "what did we earn per currency in November, without test payments?". It answers with `query_telemetry`, which fills in the same settings a dashboard chart uses: no query language, read only, this project only, at most 90 days at a time.
+
 ## What you can send
 
 Every event of [rules](cloud-code/rules.md#events), with the same fields:
