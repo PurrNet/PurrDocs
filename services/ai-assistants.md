@@ -97,6 +97,12 @@ The confirm step guards against an assistant's mistake. It is not a security bou
 | --- | --- |
 | `get_policy`, `set_policy`, `reset_policy`, `check_policy`, `get_policy_schema` | the access policy: read, replace, back to default, check without saving, the format |
 | `get_stats`, `set_stats`, `reset_stats`, `check_stats`, `get_stats_schema` | stat definitions, likewise |
+| `get_items`, `set_items`, `reset_items`, `check_items`, `get_items_schema`, `get_items_player_view` | the item catalog, likewise, and what a player is shown of it |
+| `get_seasons`, `set_seasons`, `reset_seasons`, `check_seasons`, `get_seasons_schema` | seasons and battle passes, likewise |
+| `list_payment_providers`, `get_payment_provider`, `set_payment_provider`, `delete_payment_provider`, `test_payment_provider`, `get_payments_schema` | payment providers (on your machine only: the dashboard's assistant never handles store credentials) |
+| `get_functions`, `set_functions`, `delete_functions`, `get_functions_schema`, `delete_signing_key` | [cloud code](cloud-code/README.md): what is deployed and who may call each function. No tool makes a signing key: its secret never passes through an assistant |
+| `get_deploy_trust`, `set_deploy_trust`, `delete_deploy_trust` | which GitHub repository and branch may deploy cloud code |
+| `get_functions_usage` | this month's cloud code calls against the allowance |
 | `list_publisher_data`, `get_publisher_data`, `set_publisher_data`, `delete_publisher_data` | shared data |
 | `get_config_log`, `get_privacy_log` | the change history and the privacy log |
 | `list_scopes` | `production` and every scope that has configuration |

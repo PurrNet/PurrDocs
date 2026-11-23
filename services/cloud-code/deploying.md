@@ -1,0 +1,40 @@
+---
+icon: rocket
+---
+
+# Deploying
+
+Your functions run on your own host. A deploy does two things: it puts your code there, and it tells PurrNet Services which functions exist and where they answer. The templates do both from GitHub Actions on every push to `main`, without storing any PurrNet key in GitHub.
+
+## Once, before the first deploy
+
+1. **Make a signing key** on the dashboard (**Backend → Cloud code → Signing keys**), or with the admin key: `POST /api/admin/functions/signing-keys`. You get an id (`fk_...`) and a secret (`fks_...`), shown **once**.
+2. **Give your host the secret**: `fly secrets set PURR_FUNCTION_KEYS=fk_...=fks_...`. The endpoint refuses to start without one, and refuses every request not signed with it.
+3. **Trust your repository** (**Cloud code → Deploy from GitHub**): its `owner/name`, its numeric id (`gh api repos/<owner>/<name> --jq .id`) and the exact branch, e.g. `refs/heads/main`. Only that repository and branch may deploy; a pull request never can.
+4. **Set the repository's variables**: `PURR_PROJECT_ID`, `PURR_SIGNING_KEY_ID`, `PURR_ENDPOINT_URL` (`https://<app>.fly.dev/purr`), and the secret `FLY_API_TOKEN`.
+
+## What the workflow does
+
+1. Builds and tests (C#: `Shared.Check` and the tests; TypeScript: types and tests).
+2. Deploys the endpoint to Fly.
+3. Runs the **deploy Action**: it asks your code for its list of functions (`--purr-manifest`), proves itself with GitHub's own short-lived token, and sends the list. PurrNet Services first sends your endpoint a signed ping and saves only if it answers, so a wrong URL or key fails the deploy, never your players.
+
+```yaml
+- uses: PurrNet/deploy-functions@v1
+  with:
+    project-id: ${{ vars.PURR_PROJECT_ID }}
+    endpoint-url: ${{ vars.PURR_ENDPOINT_URL }}
+    signing-key-id: ${{ vars.PURR_SIGNING_KEY_ID }}
+    # TypeScript / JavaScript: how to list the functions (C# needs nothing here)
+    manifest-command: node src/main.ts --purr-manifest "$PURR_MANIFEST"
+```
+
+A deploy replaces the function list of one scope (`scope:`, `production` by default). Deploy to `editor` or `staging` to try something without touching live players.
+
+## Replacing a signing key
+
+Make a new key, set both secrets on your host (`PURR_FUNCTION_KEYS=fk_old=fks_...,fk_new=fks_...`), deploy naming the new key, then remove the old one. A key in use cannot be removed.
+
+## Hosting
+
+The templates use Fly.io (`fly.toml`, a machine that sleeps when idle), but any host works: the endpoint needs https, a public address, and port 443 or one above 1024. PurrNet Services never follows a redirect from it and never calls a private address.

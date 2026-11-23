@@ -123,6 +123,17 @@ These are for answering a player's request that reached you some other way. See 
 
 `server.Publisher` reads your account's [shared data](shared-data.md), `private.*` names included. It is read-only here too: a game server can't change what your other games are told.
 
+## Calling your cloud code
+
+`server.Functions` calls your [cloud code](cloud-code/README.md) functions deployed for servers (`callers` `Servers` or `Any`), for the player it names or for nobody. A function only your servers may call is not there for players at all: use one for anything a player must never trigger, such as the rewards of a match.
+
+```csharp
+await server.Functions.RewardMatchAsync(new MatchResult { won = true }, playerId); // typed, generated from your functions
+await server.Functions.CallAsync<object>("rewardMatch", new { won = true }, playerId); // or by name
+```
+
+Over HTTP: `POST /api/server/functions/<name>` with `{ "args": ..., "playerId": "<optional>" }`.
+
 ## Signing players in
 
 A server can also sign players in by ids of its own. That is a separate switch, off by default: see [Your game server](sign-in/game-server.md).

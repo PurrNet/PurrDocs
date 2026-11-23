@@ -4,7 +4,7 @@ icon: cloud
 
 # PurrNet Services
 
-PurrNet Services keeps what your game needs to remember about its players: [sign-in](sign-in/README.md), small saved values ([player data](player-data.md)), saved files ([player files](player-files.md)), values shared by all your games ([shared data](shared-data.md)), numbers ranked into leaderboards ([stats & leaderboards](stats-and-leaderboards.md)), characters and other things a player has ([entities](entities.md)), and [friends](friends.md). Lobbies, matchmaking and everything here know a player by the same session.
+PurrNet Services keeps what your game needs to remember about its players: [sign-in](sign-in/README.md), small saved values ([player data](player-data.md)), saved files ([player files](player-files.md)), values shared by all your games ([shared data](shared-data.md)), numbers ranked into leaderboards ([stats & leaderboards](stats-and-leaderboards.md)), characters and other things a player has ([entities](entities.md)), [friends](friends.md), and your own server functions ([cloud code](cloud-code/README.md)). Lobbies, matchmaking and everything here know a player by the same session.
 
 The game talks to it through PurrServices:
 
@@ -28,6 +28,7 @@ var loadout = await purr.data.GetAsync<Loadout>("loadout");
 | [Entities](entities.md) | characters, pets, save slots: things a player has, each with its own data, files and stats |
 | [Friends](friends.md) | two-way friends, one-way follows, blocks, and a friends leaderboard |
 | [Payments](payments/README.md) | sell products for real money through Stripe, Xsolla, Steam, Apple and Google Play, and test each in its sandbox |
+| [Cloud code](cloud-code/README.md) | your own C#, TypeScript or JavaScript functions the game (or only your servers) calls by name, acting for the player who called |
 | [AI assistants (MCP)](ai-assistants.md) | change your configuration in plain words from Claude, Cursor or another MCP client |
 | [Deleting & exporting accounts](accounts.md) | what the app stores require, and what is kept |
 | [Limits & errors](limits-and-errors.md) | every limit, with its value, and every error code |

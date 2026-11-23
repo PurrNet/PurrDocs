@@ -86,6 +86,19 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 | Friend code lookups | **20** per player per minute | 429 `rate_limited` |
 | Friend code | 10 letters and digits, shown `XXXXX-XXXXX` | 400 `invalid_friend_code` |
 
+### Cloud code
+
+| Limit | Value | Over it |
+| --- | --- | --- |
+| Answered calls a month | Free **1,000,000**, House Cat **5,000,000**, Royal British **25,000,000**, Studio **100,000,000**; an account's free projects also share **2,000,000** | 429 `function_quota_exceeded` until the UTC month turns, unless pay as you go is on (see [Cloud code](cloud-code/README.md#calls-a-month)) |
+| A function's calls per player | its `callsPerPlayerPerMinute`: **1 to 600** (60 by default) | 429 `rate_limited` |
+| A function's arguments | its `argsMaxBytes`: up to **64 KiB** (16 KiB by default) | 413 `function_args_too_large` (with `limit`) |
+| A function's result | its `resultMaxBytes`: up to **256 KiB** (64 KiB by default) | 502 `function_failed` |
+| A function's time | its `timeoutMs`: **100 ms to 15 s** (5 s by default) | 504 `function_timeout` (it may still have run) |
+| Functions per scope | **100**, one endpoint | 400 `invalid_functions`: the deploy is refused |
+| Signing keys per scope | **5** | 409 `too_many_signing_keys` (with `limit`) |
+| An endpoint failing every call | after **5** failures in a row it is left alone for **30 s** | 502 `function_failed` at once |
+
 ### Requests per minute
 
 | Budget | Value | Counted per |
@@ -215,6 +228,20 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 403 | `friend_limit`, `following_limit`, `blocked_limit` | the most friends plus requests sent, follows, or blocks (`limit`) | remove some first |
 | 409 | `blocked` | the caller blocked this player. Never said to the one blocked | unblock first |
 | 409 | `request_waiting` | following a player who asked the caller to be friends | accept or decline first |
+
+### Cloud code
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 404 | `function_not_found` | no function of that name in this project and scope, or not one this caller may call (`callers`). Always the same answer | check the name, the scope it was deployed to and its `callers` |
+| 413 | `function_args_too_large` | the arguments are larger than the function takes (`limit`) | send less |
+| 422 | `function_error` | your function refused; its own code is `functionError` (`errorDetail.functionError` in Unity) | show the player what your code means |
+| 429 | `function_quota_exceeded` | the project (or, `scope` `account`, its account's free projects) used this month's calls; `used`, `limit`, `resetsAt` | wait for `resetsAt`, put a plan on the project, or switch pay as you go on |
+| 502 | `function_failed` | your endpoint failed, could not be reached, or answered something that is not a result | look at your endpoint's logs |
+| 503 | `functions_unavailable` | this deployment of the service has cloud code switched off | tell us |
+| 503 | `functions_usage_unavailable` | the month's calls could not be read right now (Admin API) | try again |
+| 504 | `function_timeout` | no answer in time; it may still have run | retry only what is safe twice |
+| 403 | `function_grant_other_player`, `function_grant_not_accepted` | a function's call grant used for another player, or on a route it does not open | use the project's secret key on your host for that |
 
 ### Sign-in and account links
 
