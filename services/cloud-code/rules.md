@@ -47,8 +47,8 @@ PurrNet Services raises an event **after** the change it reports was stored, nev
 | --- | --- | --- |
 | `stat.changed` | a stat write (the player's or your server's) changed a value, the player's own or one of their entities'. Not when the value stayed the same | `stat`, `previous` (null when there was none this period), `value`, `period` |
 | `inventory.changed` | a grant, purchase, consume or revoke changed a stack: one event per operation and item | `op` (`grant`, `purchase`, `consume`, `revoke`), `item`, `delta` (positive for a grant or purchase, negative for a consume or revoke), `count` (after) |
-| `payment.paid` | a real-money order was paid and its items granted | `provider`, `product`, `orderId` |
-| `payment.refunded` | a store reported a refund | `provider`, `product`, `orderId` |
+| `payment.paid` | a real-money order was paid and its items granted | `provider`, `product`, `orderId`, `quantity`, `amount` (in cents or the currency's smallest unit; null when the store did not say), `currency` (`USD`, `EUR`, ...), `sandbox` (`true` for a test payment) |
+| `payment.refunded` | a store reported a refund | the same as `payment.paid` |
 | `trade.done` | a trade was carried out: one event for each of its two players | `tradeId`, `with` (the other player) |
 | `friend.added` | two players became friends: one event for each | `with` (the other player) |
 | `player.active` | the player's game made its first signed-in request of the day (UTC) to this scope. Good for a daily login reward | `day` (`YYYY-MM-DD`) |
