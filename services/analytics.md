@@ -20,7 +20,9 @@ From the next event on, it reaches Telemetry within a few seconds. Nothing is se
 
 ## A dashboard in one click
 
-On **Backend > Analytics**, **Make the dashboard** sends what it needs from the scope and makes a Telemetry dashboard with daily active players, revenue by currency (without sandbox payments), purchases by product, items bought, trades and account deletions. It is an ordinary dashboard: change any chart.
+On **Backend > Analytics**, **Make the dashboard** sends what it needs from the scope and makes a Telemetry dashboard with daily active players, how many come back after 1, 7 and 30 days (retention), how many active players paid within a week (a funnel), revenue by currency (without sandbox payments), purchases by product, items bought, trades and account deletions. It is an ordinary dashboard: change any chart.
+
+Two chart types are made for this: **Retention** (players who did a start event for the first time on a day, and the share back exactly 1, 7, 30... days later; days not over yet show a dash) and **Funnel** (steps in order, each with its own filters, counting players who reach each step within a window of days). Both read at most 90 days and work with any events that carry a player id, the game's own too.
 
 ## Ask in plain words
 
