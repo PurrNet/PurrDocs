@@ -51,6 +51,8 @@ app.Run();
 | `ctx.data`, `ctx.stats`, `ctx.inventory`, `ctx.files` | that player's, through PurrNet Services with the call grant |
 | `ctx.backend` | the whole [`PlayerServerClient`](../game-servers.md) for that player: entities, friends, passes, purchases |
 | `ctx.cancellationToken` | ends when the call does |
+| `ctx.schedule` | the [schedule](schedules.md) that ran this call, or `null` |
+| `ctx.@event`, `ctx.rule` | the event a [rule](rules.md) called this function about, and the rule's name; `null` on every other call |
 
 The call grant works for `ctx.playerId` only. A function that needs other players (a gift, a guild) keeps the project's **secret key** on its own host and makes its own `PlayerServerClient`.
 

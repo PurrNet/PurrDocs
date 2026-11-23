@@ -103,6 +103,7 @@ The confirm step guards against an assistant's mistake. It is not a security bou
 | `get_functions`, `set_functions`, `delete_functions`, `get_functions_schema`, `delete_signing_key` | [cloud code](cloud-code/README.md): what is deployed and who may call each function. No tool makes a signing key: its secret never passes through an assistant |
 | `get_deploy_trust`, `set_deploy_trust`, `delete_deploy_trust` | which GitHub repository and branch may deploy cloud code |
 | `get_functions_usage` | this month's cloud code calls against the allowance |
+| `get_events_schema`, `get_rules`, `check_rules`, `set_rules`, `delete_rules`, `test_rule`, `get_rule_runs` | [rules](cloud-code/rules.md): which function to call when something happens, a made-up event to try one, and its recent runs |
 | `list_publisher_data`, `get_publisher_data`, `set_publisher_data`, `delete_publisher_data` | shared data |
 | `get_config_log`, `get_privacy_log` | the change history and the privacy log |
 | `list_scopes` | `production` and every scope that has configuration |

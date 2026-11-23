@@ -21,6 +21,7 @@ else if (claim.errorDetail?.functionError == "already_claimed") ShowComeBackTomo
 | [Functions in TypeScript / JavaScript](typescript.md) | `defineFunction`, Node, Bun, Deno or Cloudflare Workers, the template |
 | [Deploying](deploying.md) | signing keys, trusting your GitHub repository, the deploy Action, hosting |
 | [Scheduled functions](schedules.md) | PurrNet Services calling a function by itself: cron, every N minutes, or once |
+| [Rules: when something happens](rules.md) | calling a function when a stat changes, an item is granted, a payment is made, or your game server sends an event |
 
 ## How a call works
 

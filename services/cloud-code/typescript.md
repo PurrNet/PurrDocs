@@ -46,7 +46,7 @@ Bun.serve({ port: 8080, fetch: createHandler({ functions, signingKeys: process.e
 
 ## The context
 
-`ctx.playerId` (the caller, the player a server named, or `null`), `ctx.caller` (`"player"` or `"server"`), `ctx.scope`, `ctx.callId`, `ctx.signal`, and `ctx.data`, `ctx.stats`, `ctx.inventory` for that player with the call grant. `ctx.backend.request(method, path, body)` reaches any [trusted-server route](../game-servers.md#over-http) for that player.
+`ctx.playerId` (the caller, the player a server named, or `null`), `ctx.caller` (`"player"` or `"server"`), `ctx.scope`, `ctx.callId`, `ctx.signal`, `ctx.schedule` (the [schedule](schedules.md) that ran it, or `null`), `ctx.event` and `ctx.rule` (the event a [rule](rules.md) called it about, and the rule's name, or `null`), and `ctx.data`, `ctx.stats`, `ctx.inventory` for that player with the call grant. `ctx.backend.request(method, path, body)` reaches any [trusted-server route](../game-servers.md#over-http) for that player.
 
 Every call answers `{ ok: true, data }` or `{ ok: false, status, code, error, detail }`: check `ok`, as the template does.
 
