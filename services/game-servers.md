@@ -81,7 +81,21 @@ else
 | Unused tickets per player | **10** (403 `ticket_limit` with `limit`; they free up as they expire) |
 | Proves | only that player, only to your project's secret key, only in the same [scope](README.md#scopes) |
 
-Every failed check answers the same 403 `ticket_rejected`, whether the ticket was unknown, expired, already used or another player's, so a cheater learns nothing from trying. A failed check does not use the ticket up. Deleting an account deletes its tickets first.
+Every failed check answers the same 403 `ticket_rejected`, whether the ticket was unknown, expired, already used or another player's, so a cheater learns nothing from trying. A failed check does not use the ticket up. Deleting an account deletes its tickets first. A real ticket of a [banned](#banning-a-player) player answers 403 `player_banned` (with `expiresAt`) instead, and is used up.
+
+## Banning a player
+
+```csharp
+await server.BanAsync(playerId, DateTime.UtcNow.AddDays(7)); // for a week
+await server.BanAsync(playerId, null);                       // for good
+var ban = await server.GetBanAsync(playerId);                // ban.data.banned, ban.data.expiresAt
+await server.LiftBanAsync(playerId);
+```
+
+- A banned player is refused on every request with 403 `player_banned` and `expiresAt` (null: for good), except deleting their own account and taking their export, which the stores and data protection law require.
+- **A ban outlives the account.** Deleting the account and signing in again under the same id (the same Steam account, say) is still banned. That is why the ban holds nothing but a keyed hash of the id and when it ends: no reason, no name. Keep a reason in the player's `private.*` data if the game shows one.
+- Only the secret key bans. A cloud code function acting for a player can't ban, read or lift a ban.
+- Signing in to PurrNet itself still works for a banned player (lobbies, the relay); what your backend and your servers do for them stops.
 
 ## Granting coins safely
 
