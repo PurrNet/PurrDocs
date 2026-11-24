@@ -5,17 +5,23 @@ Players sign in with their Battle.net account.
 | | |
 | --- | --- |
 | Player id | `oidc-battlenet:<hash>` |
-| You need | a Battle.net developer account (free) |
+| You need | a Battle.net account with a **Battle.net Authenticator** attached (free) |
 | Browser sign-in | no: the token comes from your game or launcher |
 | Tested with a real account | yes |
 
 ## Set it up at Blizzard
 
-[develop.battle.net](https://develop.battle.net) → **API Access** → **Create Client**. Copy the **Client ID**.
+{% hint style="warning" %}
+**Login keeps looping back to the login page?** Blizzard's developer portal only lets in accounts with a **Battle.net Authenticator**, even though the same account signs in to battle.net normally, and it gives no error, just the login page again.
 
-{% hint style="info" %}
-The developer portal needs a **Battle.net Authenticator** on your account. Without one its sign-in sends you back to the login page over and over. Attach the authenticator (Battle.net Mobile app) under **Account → Security**, then sign in to the portal again.
+1. Sign in at [account.battle.net](https://account.battle.net) → **Security**. The account needs a phone number first (one that no other Battle.net account uses).
+2. Install the **Battle.net Mobile** app, sign in, and attach the authenticator. The Security page then shows it as **Active**.
+3. Open [develop.battle.net](https://develop.battle.net) and **sign in again** (an older login is not enough), approving it in the app.
+
+If you use "Continue with Google" and it picks the wrong Google account, sign out of Google first or sign in with your Battle.net email and password.
 {% endhint %}
+
+[develop.battle.net](https://develop.battle.net) → **API Access** → **Create Client**. Copy the **Client ID**.
 
 ## On the dashboard
 
