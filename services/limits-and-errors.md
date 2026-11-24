@@ -184,6 +184,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 503 | `file_changing` | the file is being replaced right now: retry after a second |
 | 503 | `not_recorded` | a record the request depends on could not be written. A deletion: send it again, it is safe. A change of configuration with the admin key: it was made and stands, only its history record is missing. A stats write from your server that would have created a stat: nothing was done (no stat, no value), so send it again; a `sum` never counts twice |
 | 503 | `publisher_unknown` | the service can't tell which account owns the project, so shared data is unavailable |
+| 503 | `storage_unavailable` | an account deletion could not yet remove every one of the player's files from storage; the account is kept. Send the same deletion again |
 | 502, 503 | `account_not_deleted` | the data is deleted, the account not yet: send the same deletion again |
 | 500 | `deletion_incomplete` | the account is deleted, but something written while it was being deleted could not be removed: your game server finishes it by deleting the player |
 
