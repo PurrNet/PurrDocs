@@ -18,6 +18,16 @@ Not yet tested with a real headset: built from Meta's documentation and tested a
 1. In the Meta developer dashboard, open your app's **API** page and copy the **App ID** and **App Secret**.
 2. Complete **Data Use Checkup** for the **User ID** feature. Without it, Quest reports every user id as `0`, and those sign-ins are refused.
 
+{% hint style="info" %}
+**Budget a few days for Data Use Checkup.** Before you can request User ID, Meta asks for:
+
+- **Organization verification** (Team → Org verification): a business's documents, or, with no registered business, an admin's identity (an ID check).
+- **Age group self-certification** for the app.
+- A **privacy policy URL** and a few data-handling questions (who controls the data, who processes it).
+
+When asked how you use User ID, pick **"Use Multiplayer with Photon/Playfab"**: a backend that checks the player's user ID and nonce is exactly what that covers. Meta reviews the request before user ids work; the most common rejection is a privacy policy that does not cover the app.
+{% endhint %}
+
 ## On the dashboard
 
 **Auth → Meta Quest → Set up**: App ID and App Secret, **Save**, switch it on. The secret is stored encrypted.
