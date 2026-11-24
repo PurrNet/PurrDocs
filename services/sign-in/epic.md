@@ -19,7 +19,16 @@ Not yet tested with a real Epic account: built from Epic's documentation and tes
 
 ## Set it up at Epic
 
-1. [dev.epicgames.com](https://dev.epicgames.com/portal) → your product → **Product Settings → Clients** → **Add New Client**, with a policy that allows Epic Account Services login. Copy its **Client ID**.
+{% hint style="info" %}
+**Before you start, in this order:**
+
+1. **Verify your domain.** [dev.epicgames.com](https://dev.epicgames.com/portal) → **Organization → Settings → Domains → Add Domain**. Type the domain exactly as your website and privacy policy use it (`yourstudio.com` and `www.yourstudio.com` are different). Epic shows a 64-character **Domain Secret**: add it at your DNS host as a **TXT** record on the domain itself (name `@`), then press **Check TXT record**. It shows **Verified** once the record is public, usually within minutes. The record changes nothing about your website or email.
+2. **Accept the agreements.** Opening **Product Settings → Clients** the first time asks you to accept the Epic Online Services agreement (**Review & accept**). The organization's owner also accepts the Epic Account Services agreement (**Organization → Agreements**).
+
+If you sign in to the portal with Google and it picks the wrong Google account without asking, sign out of Google first or use "Use another account" on Google's page.
+{% endhint %}
+
+1. Your product → **Product Settings → Clients** → **Add New Client**, with a policy that allows Epic Account Services login. Copy its **Client ID**.
 2. **Epic Account Services** → create an application: website and privacy policy URLs on your verified domain (they must match it exactly, including `www` or not), the **Basic Profile** permission, and the client from step 1 linked. Submit it for review.
 
 ## On the dashboard
