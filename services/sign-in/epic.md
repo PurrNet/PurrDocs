@@ -5,16 +5,12 @@ Players sign in with their Epic account, through Epic Account Services.
 | | |
 | --- | --- |
 | Player id | `oidc-epic:<hash>` |
-| You need | an Epic developer organization, a **domain you can verify**, and Epic's review of your application |
+| You need | an Epic developer organization, a **domain you can verify**, and Epic's review of your application before release |
 | Browser sign-in | no: the token comes from the EOS SDK |
-| Tested with a real account | not yet |
-
-{% hint style="danger" %}
-**Budget days, not minutes.** Epic requires your application's website and privacy policy to be on a domain you have verified with Epic (with a DNS record), and reviews the application before players can use it. Start this early.
-{% endhint %}
+| Tested with a real account | yes |
 
 {% hint style="warning" %}
-Not yet tested with a real Epic account: built from Epic's documentation and tested against recordings. Your first sign-in is that test; tell us if it fails.
+**Plan ahead for release.** Epic requires your application's website and privacy policy to be on a domain you have verified with Epic (with a DNS record), and reviews the application's brand before the public can use it. You can test before the review: a draft application signs in your own accounts, after an "Unverified Application" notice.
 {% endhint %}
 
 ## Set it up at Epic
@@ -28,8 +24,13 @@ Not yet tested with a real Epic account: built from Epic's documentation and tes
 If you sign in to the portal with Google and it picks the wrong Google account without asking, sign out of Google first or use "Use another account" on Google's page.
 {% endhint %}
 
-1. Your product → **Product Settings → Clients** → **Add New Client**, with a policy that allows Epic Account Services login. Copy its **Client ID**.
-2. **Epic Account Services** → create an application: website and privacy policy URLs on your verified domain (they must match it exactly, including `www` or not), the **Basic Profile** permission, and the client from step 1 linked. Submit it for review.
+1. Your product → **Product Settings → Clients** → **Add New Client**. Under **Client policy** add a new one of type **GameClient**. Copy its **Client ID**. (Epic shows a client's secret only once; the **SDK Download & Credentials** page can show it again: **Credentials header file**, pick the client, **I understand**. Your game's EOS SDK needs it; PurrNet does not.)
+2. **Epic Account Services** → **Create Application**, then fill its three tabs:
+   - **Brand settings**: name, website and privacy policy URLs on your verified domain (they must match it exactly, including `www` or not), and a 128 × 128 logo (.png or .jpg, at most 64 KB). **Save draft.**
+   - **Permissions**: **Basic Profile** is always on. **Save changes.**
+   - **Linked clients**: pick the client from step 1. **Save changes.**
+
+   The draft works for testing right away. **Submit for review** before release.
 
 ## On the dashboard
 
@@ -42,3 +43,9 @@ After an Epic Account Services login with the EOS SDK, copy the ID token (`EOS_A
 ```csharp
 await PurrServices.instance.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Epic, idToken));
 ```
+
+## Good to know
+
+- Request the `basic_profile` scope with `openid`. Without it Epic shows players a "Missing Permissions" page first.
+- Epic's ID token carries no display name, so the player starts as `Player_<hash>`. Set a name from the game.
+- Epic's ID tokens last two hours. A player stays signed in to PurrNet with the session the sign-in gave them, not the token.
