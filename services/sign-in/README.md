@@ -16,6 +16,7 @@ Every PurrNet service (lobbies, matchmaking, player data) knows a player by the 
 | [Microsoft](microsoft.md) | a personal, work or school Microsoft account | yes | yes |
 | [Twitch](twitch.md) | their Twitch account | yes | yes |
 | [Discord](discord.md) | their Discord account | no | yes |
+| [Patreon](patreon.md) | their Patreon account | yes | yes |
 | [Apple](apple.md) | Sign in with Apple | yes | not yet |
 | [Game Center](game-center.md) | Game Center on iPhone, iPad, Mac, Apple TV | no | not yet |
 | [Google Play Games](google-play-games.md) | their Play Games profile on Android | no | not yet |

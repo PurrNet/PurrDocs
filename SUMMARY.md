@@ -157,6 +157,7 @@
     * [Microsoft](services/sign-in/microsoft.md)
     * [Twitch](services/sign-in/twitch.md)
     * [Discord](services/sign-in/discord.md)
+    * [Patreon](services/sign-in/patreon.md)
     * [Apple](services/sign-in/apple.md)
     * [Game Center](services/sign-in/game-center.md)
     * [Google Play Games](services/sign-in/google-play-games.md)
