@@ -26,14 +26,57 @@ Players buy with Apple's own purchase sheet, through Unity IAP. The game hands u
 
 ## Buying
 
-Buy with Unity IAP as usual. When the purchase comes back, send its signed transaction (StoreKit 2's JWS) before confirming it:
+Right before each purchase, hand Apple the player's **buyer token**, then buy with Unity IAP 5 as usual. When the purchase comes back, send its signed transaction (StoreKit 2's JWS) before confirming it:
 
 ```csharp
-var result = await purchases.RedeemAsync(PurchaseReceipt.Apple(signedTransaction));
-if (result.success) storeController.ConfirmPurchase(order); // only now: until then Apple keeps it for you
+var store = UnityIAPServices.StoreController();
+
+// 1. Right before buying: this player's buyer token, as StoreKit's appAccountToken.
+var ready = await purchases.PrepareStoreAsync(PaymentProviderIds.Apple, new UnityIapStoreBuyer(store));
+if (!ready.success) return; // nothing was set: don't start the purchase
+store.PurchaseProduct("com.studio.game.gems500");
+
+// 2. In store.OnPurchasePending:
+var redeemed = await purchases.RedeemAsync(PurchaseReceipt.Apple(order.Info.Apple.jwsRepresentation));
+switch (PurchaseReceipt.NextStep(redeemed))
+{
+    case ReceiptNextStep.Confirm: store.ConfirmPurchase(order); break; // only now: until then Apple keeps it for you
+    case ReceiptNextStep.RetryLater: break;                            // leave it: Apple hands it back on the next start
+    case ReceiptNextStep.Refused: break;                               // refused for good: don't confirm, don't redeem again
+}
 ```
 
 If the game closes before `RedeemAsync` answers, Apple hands the unconfirmed purchase back the next time the game starts, and redeeming it then grants it (once).
+
+### The buyer token
+
+A purchase is bound to the player who made it, so a receipt can't be handed to another account and redeemed there.
+
+- **What it is**: a token per player, a keyed hash of your project and the player id (never the id itself). For Apple it is a lower-case UUID. It is the same in every scope of the project and different in another project.
+- **Where the game gets it**: `GET /api/payments/options` answers it for the signed-in player, as `buyerToken` on the Apple provider (`PaymentProviderOption.buyerToken`, or `.appleAppAccountToken` as a `Guid`).
+- **The call**: `purchases.PrepareStoreAsync(PaymentProviderIds.Apple, store)` reads the options if it has none for this player, then hands the token to the store. PurrServices reads them again by itself when another player signs in.
+- **What it calls in Unity IAP**: `UnityIapStoreBuyer` (in PurrServices, compiled only when `com.unity.purchasing` 5.0.0 or later is installed) calls `store.Apple.SetAppAccountToken(Guid)`. Apple keeps it in the signed transaction as `appAccountToken`. With another store SDK, implement `IStoreBuyerTarget` with its own call.
+
+The backend then refuses:
+
+| Code | When |
+| --- | --- |
+| `receipt_other_buyer` (400) | the transaction carries another player's token: it was bought for another account. Nothing is granted, and the purchase stays its buyer's |
+| `receipt_buyer_missing` (400) | the transaction carries no token, and you switched on `requireBuyerToken` |
+
+Purchases without a token (from builds made before you set it) are accepted, unless you set the provider's `requireBuyerToken` setting to `"true"` once every build in players' hands sets it (your other settings stay as they are):
+
+```
+set_payment_provider  provider: apple  scope: production  settings: { requireBuyerToken: "true" }
+```
+
+### Family Sharing, restores and scopes
+
+- **A purchase shared through Family Sharing is not redeemed** (400 `receipt_family_shared`): only the buyer's own transaction grants.
+- **Restoring a non-consumable never grants twice.** A restore on another device is signed with a new transaction id, so the backend keys a non-consumable on its `originalTransactionId`: however often it is restored, it is one purchase. The same player in the same scope gets their order back; anyone else gets `receipt_used`.
+- **One transaction is redeemed once in your whole project**, across all its scopes: a receipt granted in `staging` is `receipt_used` in `production`.
+
+`receipt_other_buyer`, `receipt_buyer_missing`, `receipt_family_shared` and `receipt_used` are refusals for good: `PurchaseReceipt.NextStep` answers `Refused`, and the game neither confirms the purchase nor redeems it again.
 
 ## Testing in the sandbox
 

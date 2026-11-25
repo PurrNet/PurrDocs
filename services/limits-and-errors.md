@@ -128,7 +128,7 @@ Over a budget: 429 `rate_limited`, with `retry_after_seconds` and a `Retry-After
 
 ## Errors
 
-Every error answer is JSON: `{ "error": "<for a person>", "code": "<for your code>", ... }`. Switch on `code`, never on the message: codes are stable, messages may change. In Unity, `HttpResult<T>.errorCode` is the code and `error` the message; `PlayerDataErrors` (and `PlayerAuthErrors` for account links) has a constant for every code below. The extra fields (`limit`, `max_bytes`, `index`, `key`, `version`, `field`, `allowed`, `name`, `min`, `max`, `parameter`) are in `HttpResult<T>.errorDetail`.
+Every error answer is JSON: `{ "error": "<for a person>", "code": "<for your code>", ... }`. Switch on `code`, never on the message: codes are stable, messages may change. In Unity, `HttpResult<T>.errorCode` is the code and `error` the message; `PlayerDataErrors` (and `PlayerAuthErrors` for account links) has constants for the codes a game handles. The extra fields (`limit`, `max_bytes`, `index`, `key`, `version`, `field`, `allowed`, `name`, `min`, `max`, `parameter`) are in `HttpResult<T>.errorDetail`.
 
 A code never tells a caller more than they may know: a hidden value is `not_found` exactly like a missing one, and `server_only` is the same whether the value exists or not.
 
@@ -139,6 +139,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | Status | `code` | Means | What to do |
 | --- | --- | --- | --- |
 | 400 | `invalid_json`, `invalid_body` | the body is not JSON, not an object, or misses a field | fix the request |
+| 400 | `json_too_deep` | the body nests objects and arrays deeper than 100 levels (`limit`) | flatten it |
 | 400 | `unknown_field` | the body has a field this request does not take (`field`, `allowed`) | check the spelling; it is refused so a typo never changes what a write means |
 | 400 | `invalid_key`, `invalid_file_name` | the name breaks the naming rule | use 1 to 64 letters, digits, `.` `_` `-` |
 | 400 | `invalid_if_version` | `ifVersion` is not a whole number from 0 (writes) or 1 (deletes) | pass the `version` you read, or 0 for "only if new" |
@@ -161,6 +162,9 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 403 | `secret_key_required` | a public or admin key on a game server route | use the secret key, on the server |
 | 403 | `admin_key_required` | another key on a configuration route | use the admin key, from your own tooling |
 | 403 | `support_grant_required` | a key on a dashboard support route | those routes are for the dashboard only |
+| 403 | `grant_other_player` | a dashboard support or erasure grant used for another player than the one it was made for | open the player again on the dashboard |
+| 403 | `erasure_grant_used` | a dashboard erasure grant sent a second time: each is good for one deletion | start the deletion again on the dashboard |
+| 401 | `credentials_changed` | an account deletion whose session (or your secret key) stopped being valid before anything was erased; nothing was deleted | sign the player in again, then delete |
 | 403 | `backend_not_enabled`, `forbidden` | the project may not use the backend | check the project on the dashboard |
 
 ### The player's data
@@ -174,6 +178,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 404 | `not_found` | no such value or file, or one hidden from this caller (for another player: anything not public) | for a game, usually "use the default" |
 | 409 | `version_conflict` | the stored version is not your `ifVersion` (`version`: what is stored, 0 = nothing; `index`, `key` in a batch) | read again, merge, retry |
 | 429 | `rate_limited` | over a request budget (`retry_after_seconds`) | wait that long, then retry; batch your changes |
+| 409 | `account_being_deleted` | the player's account is being deleted right now; nothing was written | send it again in a moment (`Retry-After`): the old account's session is then refused, a new account under the same id goes through |
 
 ### Ours: send it again
 
@@ -182,6 +187,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 500 | `internal_error` | a failure on our side; nothing else is said |
 | 503 | `identity_unavailable`, `unavailable` | a part of the service is unreachable for a moment |
 | 503 | `file_changing` | the file is being replaced right now: retry after a second |
+| 503 | `export_busy` | another player's export is being built on this machine (one at a time): ask again after `Retry-After` |
 | 503 | `not_recorded` | a record the request depends on could not be written. A deletion: send it again, it is safe. A change of configuration with the admin key: it was made and stands, only its history record is missing. A stats write from your server that would have created a stat: nothing was done (no stat, no value), so send it again; a `sum` never counts twice |
 | 503 | `publisher_unknown` | the service can't tell which account owns the project, so shared data is unavailable |
 | 503 | `storage_unavailable` | an account deletion could not yet remove every one of the player's files from storage; the account is kept. Send the same deletion again |
@@ -243,6 +249,18 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 503 | `functions_usage_unavailable` | the month's calls could not be read right now (Admin API) | try again |
 | 504 | `function_timeout` | no answer in time; it may still have run | retry only what is safe twice |
 | 403 | `function_grant_other_player`, `function_grant_not_accepted` | a function's call grant used for another player, or on a route it does not open | use the project's secret key on your host for that |
+| 401 | `deploy_token_invalid` | the deploy's GitHub token is not GitHub's, not current, or not for this backend's audience (its public address, e.g. `https://backend.purrnet.dev`) | request that audience ([Deploying](cloud-code/deploying.md#the-deploy-tokens-audience)) |
+| 403 | `deploy_endpoint_changed` | a deploy naming another endpoint than the one you set, or deploying to a scope with none set; nothing was changed | set the endpoint with your AI assistant or the admin key first, then deploy ([Deploying](cloud-code/deploying.md#a-deploy-keeps-the-endpoint)) |
+
+### Payments
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 400 | `receipt_other_buyer` | the purchase carries another player's buyer token: it was bought for another account. Nothing was granted, the purchase stays its buyer's | don't confirm it; `PurchaseReceipt.NextStep` says `Refused` |
+| 400 | `receipt_buyer_missing` | the purchase carries no buyer token, and the provider's `requireBuyerToken` setting is `"true"` | call `PrepareStoreAsync` right before every purchase ([Apple](payments/apple.md#the-buyer-token), [Google Play](payments/google-play.md#the-buyer-token)) |
+| 400 | `receipt_family_shared` | an App Store purchase shared through Family Sharing: only the buyer's own is redeemed | don't confirm it |
+| 409 | `receipt_used` | this store transaction already granted, to another player or in another scope of the project. The same player in the same scope gets their order back instead | don't confirm it |
+| 503 | `webhook_retry` | a store's notification could not be acted on right now (the store sends it again) | nothing: the store retries |
 
 ### Sign-in and account links
 

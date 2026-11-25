@@ -62,6 +62,14 @@ if (done.data.order.state == PurchaseOrderState.Granted) ShowGems();
 
 See each provider's page: Steam goes through the overlay, Apple and Google through Unity IAP, whose receipt you hand to `RedeemAsync`. **Confirm a purchase to Apple or Google only after `RedeemAsync` succeeded**: until then the store keeps it, so nothing is lost if the player closes the game halfway.
 
+For Apple and Google, three calls around every purchase:
+
+1. **Right before buying**, `await purchases.PrepareStoreAsync(provider, new UnityIapStoreBuyer(storeController))`. It hands the store the signed-in player's **buyer token** (from `GET /api/payments/options`, `buyerToken`): Unity IAP 5's `Apple.SetAppAccountToken` or `Google.SetObfuscatedAccountId`. The store keeps it in the purchase, and the backend refuses that purchase for any other account (`receipt_other_buyer`). If it fails, don't buy. `UnityIapStoreBuyer` compiles only when Unity IAP 5 (`com.unity.purchasing` 5.0.0 or later) is installed; PurrServices does not depend on it.
+2. **The purchase**, then `RedeemAsync` with its receipt.
+3. **`PurchaseReceipt.NextStep(redeemed)`**: `Confirm` (confirm it to the store now), `RetryLater` (leave it; the store hands it back on the next start) or `Refused` (refused for good: neither confirm nor redeem it again).
+
+A purchase without a token, from a build made before you set it, is still accepted until you set the provider's `requireBuyerToken` setting to `"true"` (then 400 `receipt_buyer_missing`). The token is a keyed hash of your project and the player, never the player id.
+
 ## Orders
 
 Every purchase is an order the player can list (`ListAsync`):
@@ -74,7 +82,9 @@ Every purchase is an order the player can list (`ListAsync`):
 | `failed` | cancelled or never paid |
 | `refunded` | the store gave the money back; what the player still held of it was taken back, and anything already spent is listed as `owed` |
 
-- **A store's payment grants once**: a receipt sent twice, by anyone, grants nothing more. That stays true after the account is deleted.
+- **A store's payment grants once**: a receipt sent twice, by anyone, grants nothing more, in any scope of your project (one redeemed in `staging` is `receipt_used` in `production`). That stays true after the account is deleted.
+- **Restores never grant twice**: an App Store non-consumable restored on another device is still one purchase (it is keyed on its `originalTransactionId`).
+- **Family Sharing**: a purchase shared with the family is not redeemed (`receipt_family_shared`); only the buyer's own grants.
 - **Refunds** take back what was granted, as far as the player still has it, never below zero. Stripe chargebacks count once you lose the dispute.
 - **Sandbox payments never grant in the `production` scope.** Test in another scope (`staging`, `editor`); see each provider's page for its sandbox.
 - Your game server can list a player's orders, retry a `paid` one and record a refund made elsewhere, with the secret key (`PlayerServerClient.Purchases(playerId)`).

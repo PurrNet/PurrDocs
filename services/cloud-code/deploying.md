@@ -11,7 +11,8 @@ Your functions run on your own host. A deploy does two things: it puts your code
 1. **Make a signing key** on the dashboard (**Backend → Cloud code → Signing keys**), or with the admin key: `POST /api/admin/functions/signing-keys`. You get an id (`fk_...`) and a secret (`fks_...`), shown **once**.
 2. **Give your host the secret**: `fly secrets set PURR_FUNCTION_KEYS=fk_...=fks_...`. The endpoint refuses to start without one, and refuses every request not signed with it.
 3. **Trust your repository** (**Cloud code → Deploy from GitHub**): its `owner/name`, its numeric id (`gh api repos/<owner>/<name> --jq .id`) and the exact branch, e.g. `refs/heads/main`. Only that repository and branch may deploy; a pull request never can.
-4. **Set the repository's variables**: `PURR_PROJECT_ID`, `PURR_SIGNING_KEY_ID`, `PURR_ENDPOINT_URL` (`https://<app>.fly.dev/purr`), and the secret `FLY_API_TOKEN`.
+4. **Set the endpoint's address** from your [AI assistant](../ai-assistants.md) (`set_functions`) or with the admin key (`PUT /api/admin/functions`): `https://<app>.fly.dev/purr`, with your signing key's id. The dashboard's **Cloud code → Functions** tab shows it. A deploy cannot set or change it (see below), so do this once your host answers, and again whenever the address moves.
+5. **Set the repository's variables**: `PURR_PROJECT_ID`, `PURR_SIGNING_KEY_ID`, `PURR_ENDPOINT_URL` (the same address as in step 4), and the secret `FLY_API_TOKEN`.
 
 ## What the workflow does
 
@@ -30,6 +31,14 @@ Your functions run on your own host. A deploy does two things: it puts your code
 ```
 
 A deploy replaces the function list of one scope (`scope:`, `production` by default). Deploy to `editor` or `staging` to try something without touching live players.
+
+### The deploy token's audience
+
+The workflow proves itself with a GitHub OIDC token, which GitHub makes for one **audience**. It must be the backend's public address, `https://backend.purrnet.dev` (your own backend's address if you run one), so a token made for one deployment is never taken by another. A token for any other audience is refused (401 `deploy_token_invalid`). If you write your own deploy step instead of the Action, ask GitHub for that audience (`ACTIONS_ID_TOKEN_REQUEST_URL` with `&audience=https://backend.purrnet.dev`), and give the job `permissions: id-token: write`.
+
+### A deploy keeps the endpoint
+
+A deploy changes your function list, never where calls go. A deploy naming another `endpoint.url` than the one set with the AI assistant or the admin key, or one to a scope with no endpoint set yet, is refused (403 `deploy_endpoint_changed`) and changes nothing. Where calls go decides who receives each player's call grant, so it is configuration only you set, not something a push to a branch can move. To move your endpoint: set the new address first (step 4), then deploy.
 
 ## Replacing a signing key
 
