@@ -4,7 +4,7 @@ icon: key
 
 # Sign-in
 
-Every PurrNet service (lobbies, matchmaking, player data) knows a player by the session they get when they sign in. You choose which ways in your game offers on the dashboard's **Auth** page, and the game signs the player in with PurrServices.
+Every PurrNet service (lobbies, matchmaking, player data) knows a player by the session they get when they sign in. You choose which ways in your game offers on the dashboard's **Player sign-in** page, and the game signs the player in with PurrServices.
 
 ## The ways in
 
@@ -61,7 +61,7 @@ The player id never changes: it stays the id of the way the account was created.
 
 ## On the dashboard
 
-The **Auth** page lists every way in, one row each. **Set up** opens what that one needs; once it is set up, switch it on. Rows with a sign-in page have **Test sign-in**: you sign in with your own account in a popup, and it shows which player id you would get. It creates nothing.
+The **Player sign-in** page lists every way in, one row each. **Set up** opens what that one needs; once it is set up, switch it on. Rows with a sign-in page have **Test sign-in**: you sign in with your own account in a popup, and it shows which player id you would get. It creates nothing.
 
 Each row also says how sign-ins with it went in the last 24 hours: how many signed in, how many were refused and why, and how many players went to the provider's sign-in page and never came back. A row in red means nobody got in that way: usually the app was deleted at the provider, its client ID changed, or the redirect URI is missing.
 

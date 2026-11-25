@@ -27,7 +27,7 @@ await PurrServices.instance.links.LinkAsync(SignIn.NewPassword("whiskers", "a pa
 
 ## Email & password
 
-Switch **Email & password** on in the project's **Auth** page. The player proves the address with a code PurrNet mails them before the account exists, so nobody can take an address that is not theirs:
+Switch **Email & password** on in the project's **Player sign-in** page. The player proves the address with a code PurrNet mails them before the account exists, so nobody can take an address that is not theirs:
 
 ```csharp
 var auth = PurrServices.instance.auth;
