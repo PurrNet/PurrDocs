@@ -250,7 +250,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 504 | `function_timeout` | no answer in time; it may still have run | retry only what is safe twice |
 | 403 | `function_grant_other_player`, `function_grant_not_accepted` | a function's call grant used for another player, or on a route it does not open | use the project's secret key on your host for that |
 | 401 | `deploy_token_invalid` | the deploy's GitHub token is not GitHub's, not current, or not for this backend's audience (its public address, e.g. `https://backend.purrnet.dev`) | request that audience ([Deploying](cloud-code/deploying.md#the-deploy-tokens-audience)) |
-| 403 | `deploy_endpoint_changed` | a deploy naming another endpoint than the one you set, or deploying to a scope with none set; nothing was changed | set the endpoint with your AI assistant or the admin key first, then deploy ([Deploying](cloud-code/deploying.md#a-deploy-keeps-the-endpoint)) |
+| 403 | `deploy_endpoint_changed` | a deploy naming another endpoint than the one you set, or deploying to a scope with none set; nothing was changed | set the endpoint on the dashboard (Cloud code → Functions → Endpoint) first, then deploy ([Deploying](cloud-code/deploying.md#a-deploy-keeps-the-endpoint)) |
 
 ### Payments
 

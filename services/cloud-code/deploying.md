@@ -11,7 +11,7 @@ Your functions run on your own host. A deploy does two things: it puts your code
 1. **Make a signing key** on the dashboard (**Backend → Cloud code → Signing keys**), or with the admin key: `POST /api/admin/functions/signing-keys`. You get an id (`fk_...`) and a secret (`fks_...`), shown **once**.
 2. **Give your host the secret**: `fly secrets set PURR_FUNCTION_KEYS=fk_...=fks_...`. The endpoint refuses to start without one, and refuses every request not signed with it.
 3. **Trust your repository** (**Cloud code → Deploy from GitHub**): its `owner/name`, its numeric id (`gh api repos/<owner>/<name> --jq .id`) and the exact branch, e.g. `refs/heads/main`. Only that repository and branch may deploy; a pull request never can.
-4. **Set the endpoint's address** from your [AI assistant](../ai-assistants.md) (`set_functions`) or with the admin key (`PUT /api/admin/functions`): `https://<app>.fly.dev/purr`, with your signing key's id. The dashboard's **Cloud code → Functions** tab shows it. A deploy cannot set or change it (see below), so do this once your host answers, and again whenever the address moves.
+4. **Set the endpoint's address** on the dashboard: **Cloud code → Functions**, the **Endpoint** form: `https://<app>.fly.dev/purr`, and your signing key. Saving pings your endpoint, signed with that key, and saves only when it answers; the functions already deployed stay as they are. (Your [AI assistant](../ai-assistants.md) can do the same with `set_functions`, or the admin key with `PUT /api/admin/functions`.) A deploy cannot set or change it (see below), so do this once your host answers, and again whenever the address moves.
 5. **Set the repository's variables**: `PURR_PROJECT_ID`, `PURR_SIGNING_KEY_ID`, `PURR_ENDPOINT_URL` (the same address as in step 4), and the secret `FLY_API_TOKEN`.
 
 ## What the workflow does
@@ -38,7 +38,7 @@ The workflow proves itself with a GitHub OIDC token, which GitHub makes for one 
 
 ### A deploy keeps the endpoint
 
-A deploy changes your function list, never where calls go. A deploy naming another `endpoint.url` than the one set with the AI assistant or the admin key, or one to a scope with no endpoint set yet, is refused (403 `deploy_endpoint_changed`) and changes nothing. Where calls go decides who receives each player's call grant, so it is configuration only you set, not something a push to a branch can move. To move your endpoint: set the new address first (step 4), then deploy.
+A deploy changes your function list, never where calls go. A deploy naming another `endpoint.url` than the one set on the dashboard (or with the AI assistant or the admin key), or one to a scope with no endpoint set yet, is refused (403 `deploy_endpoint_changed`) and changes nothing. Where calls go decides who receives each player's call grant, so it is configuration only you set, not something a push to a branch can move. To move your endpoint: set the new address first (step 4), then deploy.
 
 ## Replacing a signing key
 
