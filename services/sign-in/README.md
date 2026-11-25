@@ -20,7 +20,7 @@ Every PurrNet service (lobbies, matchmaking, player data) knows a player by the 
 | [Apple](apple.md) | Sign in with Apple | yes | not yet |
 | [Game Center](game-center.md) | Game Center on iPhone, iPad, Mac, Apple TV | no | not yet |
 | [Google Play Games](google-play-games.md) | their Play Games profile on Android | no | not yet |
-| [Meta Quest](meta-quest.md) | their Meta account on Quest | no | not yet |
+| [Meta Quest](meta-quest.md) | their Meta account on Quest | no | yes |
 | [Facebook](facebook.md) | Facebook Login, or Limited Login on iOS | no | Facebook Login: yes; Limited Login: not yet |
 | [Epic Games](epic.md) | their Epic account | no | yes |
 | [Battle.net](battle-net.md) | their Battle.net account | no | yes |
