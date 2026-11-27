@@ -47,7 +47,7 @@ switch (PurchaseReceipt.NextStep(redeemed))
 }
 ```
 
-The backend marks the purchase consumed with Google only after it granted it. If anything fails before that, Google keeps the purchase open, refunds it by itself after three days, and the game can redeem it again meanwhile.
+The backend marks the purchase consumed with Google only after it granted it. If anything fails before that, Google keeps the purchase open, refunds it by itself after three days, and the game can redeem it again meanwhile. If the grant landed but telling Google failed, the player keeps what they bought and the backend tells Google again by itself, every 30 minutes for those three days, whether or not the game redeems the purchase again.
 
 ### The buyer token
 

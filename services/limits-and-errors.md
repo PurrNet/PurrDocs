@@ -198,6 +198,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 503 | `publisher_unknown` | the service can't tell which account owns the project, so shared data is unavailable |
 | 503 | `storage_unavailable` | an account deletion could not yet remove every one of the player's files from storage; the account is kept. Send the same deletion again |
 | 502, 503 | `account_not_deleted` | the data is deleted, the account not yet: send the same deletion again |
+| 503 | `deletion_interrupted` | an account deletion could not keep its record current and stopped before the account was deleted; some data may be gone, the account still works. Send the same deletion again |
 | 500 | `deletion_incomplete` | the account is deleted, but something written while it was being deleted could not be removed: your game server finishes it by deleting the player |
 
 ### Stats & leaderboards
