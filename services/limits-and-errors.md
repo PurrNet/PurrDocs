@@ -112,6 +112,10 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 
 Over a budget: 429 `rate_limited`, with `retry_after_seconds` and a `Retry-After` header. In Unity it is `result.retryAfterSeconds`: wait that long before trying again. Budgets are counted in one-minute windows.
 
+### Requests at once
+
+Budgets count requests a minute. Separately, at most **2** requests for one player run at the same time; up to **32** more wait their turn (up to 10 seconds). Your game's requests and your servers' requests for that player count together. Sending a few requests together, as a game does when it starts, is fine: they just queue. Past that the answer is 429 `too_many_concurrent_requests`, and when the service has no database connection free it is 503 `database_busy`. Both mean **nothing was done**, so PurrServices sends the request again by itself, up to 3 times after the wait the service asks for (`busyRetries` on the client's `ServiceHttp`, 0 to switch it off). Your code sees one of these codes only when every try was refused: send fewer requests for that player at once.
+
 ### Everything else
 
 | Limit | Value |
@@ -178,6 +182,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 404 | `not_found` | no such value or file, or one hidden from this caller (for another player: anything not public) | for a game, usually "use the default" |
 | 409 | `version_conflict` | the stored version is not your `ifVersion` (`version`: what is stored, 0 = nothing; `index`, `key` in a batch) | read again, merge, retry |
 | 429 | `rate_limited` | over a request budget (`retry_after_seconds`) | wait that long, then retry; batch your changes |
+| 429 | `too_many_concurrent_requests` | too many requests for this player at the same time; nothing was done (`limit`: how many run at once) | PurrServices already sent it again; send fewer at once (see [Requests at once](#requests-at-once)) |
 | 409 | `account_being_deleted` | the player's account is being deleted right now; nothing was written | send it again in a moment (`Retry-After`): the old account's session is then refused, a new account under the same id goes through |
 
 ### Ours: send it again
@@ -186,6 +191,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | --- | --- | --- |
 | 500 | `internal_error` | a failure on our side; nothing else is said |
 | 503 | `identity_unavailable`, `unavailable` | a part of the service is unreachable for a moment |
+| 503 | `database_busy` | the service was too busy to start the request; nothing was done. PurrServices sends it again by itself; you see it only when every try found it busy |
 | 503 | `file_changing` | the file is being replaced right now: retry after a second |
 | 503 | `export_busy` | another player's export is being built on this machine (one at a time): ask again after `Retry-After` |
 | 503 | `not_recorded` | a record the request depends on could not be written. A deletion: send it again, it is safe. A change of configuration with the admin key: it was made and stands, only its history record is missing. A stats write from your server that would have created a stat: nothing was done (no stat, no value), so send it again; a `sum` never counts twice |
