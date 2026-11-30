@@ -113,6 +113,7 @@
     * [Predicted Physics Callbacks](client-side-prediction/built-in-components/predicted-physics-callbacks.md)
     * [Network Identities in Predicted Prefabs](client-side-prediction/built-in-components/predicted-identity-spawner.md)
     * [Predicted Parent](client-side-prediction/built-in-components/predicted-parent.md)
+    * [Predicted View Attachment](client-side-prediction/built-in-components/predicted-view-attachment.md)
   * [Deterministic Identity](client-side-prediction/deterministic-identity.md)
   * [Predicted Hierarchy](client-side-prediction/predicted-hierarchy.md)
   * [Interacting With Multiple Identities](client-side-prediction/multi-identity-interactions.md)
