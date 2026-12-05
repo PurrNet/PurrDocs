@@ -39,6 +39,10 @@ You can add and remove filters on the fly, and this will be synchronized initial
 
 This can only be done by the [controller](../../terminology/controller.md).
 
+{% hint style="info" %}
+Receiver filters are sent to the other players by reference, so the filter asset must be in the [Network Assets](../../systems-and-modules/network-manager/network-assets.md) of your NetworkManager. If it isn't, the filter doesn't reach the other players and you get an error. Sender filters stay on your side and don't need this.
+{% endhint %}
+
 Here is a simple example:
 
 ```csharp
