@@ -1,21 +1,21 @@
 # Multi Audio Source Voice Provider
 
-The Multi Audio Source Voice Provider plays one player's voice from several Unity `AudioSource`s at once. Think walkie-talkies, a PA system, or a voice heard both near the player and from a speaker across the room.
+The Multi Audio Source Voice Provider plays the voice of a player from several Audio Sources at the same time. This is useful for things like walkie-talkies or speakers around a map, where you want to hear someone both from where they're standing and from somewhere else.
 
-The voice is decoded and filtered once, then mirrored to every AudioSource, so extra sources cost very little.
+The voice is only decoded and filtered once and then copied to each Audio Source, so adding more of them is very cheap.
 
 ## Setup
 
-1. Add the provider to the object with your `PurrVoicePlayer` and assign it to the **Output Provider** field.
-2. Add the AudioSources to its **Audio Sources** list. Each one can have its own spatial settings, mixer group and effects.
+1. Add the provider next to your `PurrVoicePlayer` and assign it to the Output Provider field.
+2. Add your Audio Sources to its **Audio Sources** list. They can each have their own settings, mixer group and effects.
 
 {% hint style="warning" %}
-The AudioSources must sit on **other objects** than the `PurrVoicePlayer`. The voice player logs an error and doesn't set up its output if there's an AudioSource on its own object while this provider is used.
+The Audio Sources need to be on other objects than the `PurrVoicePlayer`. If there's an Audio Source on the same object as the voice player, it'll log an error and won't set up the output.
 {% endhint %}
 
-Each AudioSource gets a small `PurrAudioReader` helper component added automatically.
+Each Audio Source will automatically get a small `PurrAudioReader` component added to it, which it needs to work.
 
-## Changing sources at runtime
+## Changing Audio Sources at runtime
 
 ```csharp
 [SerializeField] private MultiAudioSourceVoiceProvider _output;
@@ -25,4 +25,4 @@ public void AddSpeaker(AudioSource speaker) => _output.AddAudioSource(speaker);
 public void RemoveSpeaker(AudioSource speaker) => _output.RemoveAudioSource(speaker);
 ```
 
-`SetAudioSources(List<AudioSource>)` replaces the whole list. Sources added before the output is set up are used once it is.
+You can also replace the whole list with `SetAudioSources`. If you add Audio Sources before the output has been set up, they'll be used once it is.

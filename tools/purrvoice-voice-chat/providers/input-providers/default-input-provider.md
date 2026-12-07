@@ -1,25 +1,25 @@
 # Default Input Provider
 
-The Default Input Provider captures audio through Unity's `Microphone` API. It works on every platform PurrVoice supports, WebGL included, where it uses a bundled browser microphone plugin instead.
+The Default Input Provider uses Unity's own microphone handling for the voice chat, and works on all platforms, including WebGL. All you have to do is add it to the Input Provider field of the `PurrVoicePlayer` and you're good to go.
 
-Add it to the object with your `PurrVoicePlayer` and assign it to the **Input Provider** field. It starts with the first microphone in [`AudioDevices.devices`](../../microphone-input.md), the list Unity reports.
+It starts out with the first microphone in [`AudioDevices.devices`](../../microphone-input.md), which is the list Unity gives us.
 
 ## Settings
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **React To Device Changes** | On by default. When a microphone is plugged in or out, the voice player picks up the change, and if the microphone in use disappears it falls back to the first one left. Turn it off to keep the current device no matter what. |
+| React To Device Changes | On by default. When a microphone is plugged in or out, the voice player reacts to it, and if your current microphone is unplugged, it moves over to the first one left. Turn it off if you want it to stick with the current microphone no matter what. |
 
-## Switching microphones
+## Switching microphone
 
-Pass any `Device` from `AudioDevices.devices` to `ChangeMicrophone` on your own player:
+To switch, give `ChangeMicrophone` on your own player any of the devices from `AudioDevices.devices`:
 
 ```csharp
 _voicePlayer.ChangeMicrophone(AudioDevices.devices[1]);
 ```
 
-See [Microphone Input](../../microphone-input.md) for a full device picker.
+There's a full example of a microphone dropdown on the [Microphone Input](../../microphone-input.md) page.
 
 ## WebGL
 
-Browsers only reveal microphones once the player grants permission. PurrVoice asks the first time the device list is read, and the list stays empty until permission is granted. See [Microphone Input](../../microphone-input.md#webgl-permissions).
+In the browser, microphones only show up after the player has given permission. PurrVoice asks for this the first time the device list is read, and until then the list will be empty. You can read more about this [here](../../microphone-input.md#webgl-permissions).

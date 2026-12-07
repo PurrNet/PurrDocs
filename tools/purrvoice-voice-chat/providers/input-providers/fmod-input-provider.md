@@ -1,20 +1,20 @@
 # FMOD Input Provider
 
-The FMOD Input Provider captures microphone audio through FMOD's recording API. Use it in FMOD projects, and in particular when Unity's own audio is disabled, since the Default Input Provider relies on Unity's `Microphone`.
+The FMOD Input Provider records the microphone through FMOD. If your project uses FMOD, and especially if you've disabled Unity's audio, this is the one you want, since the Default Input Provider relies on Unity's `Microphone`.
 
 {% hint style="info" %}
-Needs the [FMOD for Unity](https://www.fmod.com/unity) integration (`com.fmod.unity`). See [FMOD and Wwise support](../#fmod-and-wwise-support).
+This needs the [FMOD for Unity](https://www.fmod.com/unity) integration (`com.fmod.unity`) in your project. See [FMOD and Wwise](../#fmod-and-wwise).
 {% endhint %}
 
 ## Settings
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **Driver Index** | Which FMOD recording driver to start with. `0` is the system default. |
+| Driver Index | Which FMOD recording device to start with. 0 is the system default. |
 
-## Listing and switching devices
+## Getting and switching devices
 
-`availableDevices` lists the FMOD recording drivers as `FMODInputDevice` entries. Call `RefreshDevices()` to update the list, and pass an entry to `ChangeMicrophone` to switch:
+The FMOD recording devices are in `availableDevices`, and you can update the list with `RefreshDevices()`. To switch, pass one of them to `ChangeMicrophone`:
 
 ```csharp
 using PurrNet.Voice;
@@ -34,6 +34,6 @@ public class FmodMicPicker : MonoBehaviour
 }
 ```
 
-Only `FMODInputDevice` entries are accepted. Devices from `AudioDevices.devices` belong to the Default Input Provider.
+Keep in mind it only accepts its own FMOD devices, so the devices from `AudioDevices.devices` won't work here.
 
-Pair it with the [FMOD Output Provider](../output-providers/fmod-output-provider.md) to keep voice entirely within FMOD.
+If you want to keep voice entirely in FMOD, use it together with the [FMOD Output Provider](../output-providers/fmod-output-provider.md).

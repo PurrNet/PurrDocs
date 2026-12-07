@@ -2,84 +2,79 @@
 
 ## Common problems
 
-| Problem | Things to check |
+| Problem | What to check |
 | --- | --- |
-| Nobody hears me | Is your player's **Muted** off? Do you **own** the voice player? Voice is only sent by the owner. Is a microphone listed in **Current Device**? |
-| I can't hear anyone | Is there an `AudioListener` in the scene, and is it near the speaker if the voice is 3D? Is the output provider's AudioSource assigned? Is `PurrVoicePlayer.deafened` off? |
-| Voice is quiet or far away | Check the AudioSource's **Spatial Blend** and **Max Distance**, or raise **Pre Filter Amplification** on the speaker's prefab. |
-| Voice is choppy | Raise the output provider's pre-buffer. Check `packetLossRatio` for a bad connection. |
-| Voice cuts off between words | Lower the silence suppression **Peak Threshold**, raise **Hangover Chunks**, or make the noise gate less aggressive. |
-| `Can't add filter ... isn't in your NetworkManager's Network Assets` | Receiver filters must be in [Network Assets](../../systems-and-modules/network-manager/network-assets.md). See [Filters](filters.md#filter-levels). |
-| `Only the controller can add filters` | Receiver filters can only be added by the server, or by the owner with **Owner Auth** on. See [Filters](filters.md#adding-filters-at-runtime). |
-| No microphones on WebGL | The player hasn't granted permission yet. See [WebGL permissions](microphone-input.md#webgl-permissions). |
-| Duplicate `Concentus` assembly | Your project already has Concentus. Keep one copy. |
+| Nobody can hear me | Make sure your player isn't muted, and that you're the owner of the voice player, as only the owner sends voice. Also check that there's a microphone in the Current Device field. |
+| I can't hear anyone | Make sure there's an `AudioListener` in your scene, and that it's close enough to the other player if the voice is 3D. Also check that the Audio Source is assigned on the output provider, and that you're not deafened. |
+| Voices are too quiet | Check the Spatial Blend and Max Distance on the Audio Source, or raise the Pre Filter Amplification on the prefab. |
+| Voices are choppy | Raise the pre buffer on the output provider. You can also check `packetLossRatio` to see if it's a bad connection. |
+| Voices cut off between words | Lower the Peak Threshold or raise the Hangover Chunks in the silence suppression settings. If you use a noise gate, try making it less strict. |
+| `Can't add filter ... isn't in your NetworkManager's Network Assets` | Receiver filters need to be in your [Network Assets](../../systems-and-modules/network-manager/network-assets.md). See [Filters](filters.md#filter-level). |
+| `Only the controller can add filters` | Only the server can add receiver filters, unless Owner Auth is on. See [Filters](filters.md#adding-filters-at-runtime). |
+| No microphones on WebGL | The player hasn't given permission yet. See [WebGL permissions](microphone-input.md#webgl-permissions). |
+| Duplicate `Concentus` assembly | You already have Concentus in your project, so remove one of them. |
 
 ## The inspector
 
-In Play Mode, the `PurrVoicePlayer` inspector shows:
+While in play mode, the `PurrVoicePlayer` inspector shows the microphone you're using (on your own player), the input and playback frequency, and a waveform of the audio along with its peak and RMS. For other players this is the audio coming in over the network, and for your own player it's your microphone, as long as local playback is on.
 
-* **Current Device**: the microphone in use, on the player you own.
-* The **input** and **playback frequency**.
-* A live waveform of the **network audio** on other players, and of your **microphone** on your own player while local playback runs, each with its peak and RMS level.
-
-**Visual Amplitude Scale** and **Visual Time Scale** on the component adjust how the waveforms are drawn.
+If the waveform is hard to read, you can tweak it with Visual Amplitude Scale and Visual Time Scale on the component.
 
 ## Audio Debug Visualizer
 
-For a closer look at where audio goes wrong, open **Tools → PurrNet → Analysis → Audio Debug Visualizer**. It shows the voice at every step: microphone input, after the sender filters, as sent, as received, and as played.
+If you want to see exactly where the audio goes wrong, open **Tools → PurrNet → Analysis → Audio Debug Visualizer**. This shows you the voice at every step along the way, from the microphone, to after the sender filters, to what's sent, what's received, and finally what's played.
 
-1. Add a **PurrVoicePlayerDebug** component to your voice player prefab. Its **Time Window** sets how many seconds of audio the visualizer keeps.
-2. Enter Play Mode and open the window.
-3. Select a voice player in the hierarchy, or use the quick-select buttons in the window.
+1. Add the **PurrVoicePlayerDebug** component to your player prefab. Its Time Window is how many seconds of audio the visualizer shows.
+2. Enter play mode and open the window.
+3. Select a voice player in your hierarchy, or use the buttons in the window to pick one.
 
-The visualizer only collects data while the window is open, and only in the Editor.
+It only collects data while the window is open, and only works in the editor.
 
-## Pipeline state
+## Checking the state of a player
 
-`DescribeState()` returns a one-line summary of a voice player's state: owner, whether it's muted and initialized, the stream frequency, packet counts and the last received audio. Log it when something is off, or show it in a debug console:
+`DescribeState()` gives you a single line of text with the state of a voice player, like who owns it, whether it's muted, the frequency, how many packets it got and when it last received audio. It's handy to log when something isn't working:
 
 ```csharp
 foreach (var player in FindObjectsByType<PurrVoicePlayer>(FindObjectsSortMode.None))
     Debug.Log(player.DescribeState());
 ```
 
-These properties are useful for your own debug UI:
+There are also a few properties you can use if you want to make your own debug UI:
 
 | Property | Description |
 | --- | --- |
-| `receivedPacketCount` | Voice packets received for this player. |
-| `decodedPacketCount` | Voice packets decoded into audio. |
-| `lostPacketCount`, `packetLossRatio` | Packets that never arrived. |
-| `droppedBeforeReadyCount` | Packets that arrived before the stream was set up. A few right after spawning is normal. |
-| `droppedByRelayLimitCount` | Packets the server dropped for going over the [relay limit](quality-and-bandwidth.md#relay-limits). Server only. |
-| `secondsSinceLastReceivedSample` | Time since this player's voice last arrived, or `-1` if it never did. |
+| `receivedPacketCount` | How many voice packets were received for this player. |
+| `decodedPacketCount` | How many of those were turned back into audio. |
+| `lostPacketCount`, `packetLossRatio` | How many packets never arrived. |
+| `droppedBeforeReadyCount` | Packets that arrived before the player was ready for them. A few of these right after spawning is normal. |
+| `droppedByRelayLimitCount` | Packets the server dropped because they went over the [limit](quality-and-bandwidth.md#relay-limits). Only on the server. |
+| `secondsSinceLastReceivedSample` | How long ago this player's voice last came in, or -1 if it never has. |
 
 ## Diagnostic recordings
 
-When a player reports voice problems you can't reproduce, a diagnostic recording captures what the voice stream did: packet timing, sizes, sequence numbers, loss and levels. Recording keeps a rolling window, so you can start it early and save it right after the problem happens.
+Sometimes a player has voice issues that you just can't reproduce yourself. For that you can use a diagnostic recording, which keeps track of what happened to the voice, like when packets came in, how big they were, which ones went missing and how loud the audio was. It records the last 15 seconds, so you can start it early and save it right after the problem happens.
 
 ```csharp
-// Start a 15 second rolling recording on every voice player.
+// Starts recording on every voice player
 PurrVoicePlayer.StartAllDiagnosticRecordings();
 
-// Later, on the voice player with the problem:
+// Later, on the voice player having issues
 string path = await voicePlayer.StopDiagnosticRecordingAsync();
 Debug.Log($"Saved to {path}");
 ```
 
-You can also start and stop a single player with `StartDiagnosticRecording()` and `StopDiagnosticRecording()`, which are easy to hook up to a UnityEvent such as a "Report voice issue" button.
+You can also start and stop it for a single player with `StartDiagnosticRecording()` and `StopDiagnosticRecording()`. These are easy to hook up to a button, for example a "Report voice issue" button in your game.
 
-Recordings are saved as `.purrvoicecapture` files in `Application.persistentDataPath`. Open one with **Tools → PurrNet → Analysis → Inspect Voice Capture** to log a summary.
+The recordings are saved as `.purrvoicecapture` files in `Application.persistentDataPath`. To look at one, open **Tools → PurrNet → Analysis → Inspect Voice Capture**, which logs a summary of it.
 
 {% hint style="info" %}
-By default only packet metadata is recorded, never the audio itself. `StartDiagnosticRecording(seconds, true)` also keeps the encoded packets, which can be decoded back into speech, so only use that with the player's consent.
+By default it only records information about the packets, and not the actual audio. If you use `StartDiagnosticRecording(seconds, true)`, it also keeps the packets themselves, which can be turned back into what the player said. So only do this if the player is okay with it.
 {% endhint %}
 
-## Testing different microphone rates
+## Testing different microphones
 
-Microphones record at different sample rates, commonly 48, 44.1 or 16 kHz. To test how your game handles that without owning several microphones, add a **VoiceDebugSettings** component to the voice player:
+Not every microphone records at the same sample rate, with 48, 44.1 and 16 kHz being common ones. If you want to test this without having a bunch of microphones lying around, add the **VoiceDebugSettings** component to your voice player.
 
-* **Override Mic Frequency** makes PurrVoice treat the microphone as if it recorded at **Mic Frequency**.
-* **Use Clone Index** gives each Multiplayer Play Mode clone its own rate from **Clone Frequencies**, so one test session covers several rates at once.
+With Override Mic Frequency, PurrVoice treats your microphone as if it records at the Mic Frequency you set. With Use Clone Index, each Multiplayer Play Mode clone gets its own rate from the Clone Frequencies list, so you can test a few of them at once.
 
-Remove it before shipping.
+Just remember to remove it before you ship your game.

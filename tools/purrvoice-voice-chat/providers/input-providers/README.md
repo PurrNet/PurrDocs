@@ -1,11 +1,11 @@
 # Input Providers
 
-An input provider captures microphone audio on the machine that owns the `PurrVoicePlayer`. Remote copies of the player don't use it.
+The input provider records the microphone of whoever owns the `PurrVoicePlayer`. For everyone else's copy of the player, it isn't used.
 
-| Provider | Captures with | Platforms | Use it when |
+| Provider | Records with | Platforms | When to use it |
 | --- | --- | --- | --- |
-| [Default Input Provider](default-input-provider.md) | Unity's `Microphone` | All, including WebGL | You use Unity's audio. The default choice. |
-| [Native Input Provider](native-input-provider.md) | A bundled native library (miniaudio) | Windows, macOS, Linux | You want stable device ids, or to capture without Unity's `Microphone`. |
-| [FMOD Input Provider](fmod-input-provider.md) | FMOD's recording API | Wherever FMOD runs | Your project uses FMOD, especially with Unity's audio disabled. |
+| [Default Input Provider](default-input-provider.md) | Unity's `Microphone` | All, including WebGL | When you use Unity's audio. This is the one to go with in most cases. |
+| [Native Input Provider](native-input-provider.md) | A native library that comes with PurrVoice | Windows, macOS, Linux | When you want device ids that don't change, or don't want to go through Unity's `Microphone`. |
+| [FMOD Input Provider](fmod-input-provider.md) | FMOD | Wherever FMOD runs | When you use FMOD, especially if Unity's audio is disabled. |
 
-Each provider has its own device list. See [Microphone Input](../../microphone-input.md) for listing and switching devices with each of them.
+They each have their own list of devices. You can read how to switch between them on the [Microphone Input](../../microphone-input.md) page.

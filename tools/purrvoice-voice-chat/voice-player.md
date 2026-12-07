@@ -4,97 +4,99 @@ icon: sliders
 
 # Voice Player
 
-The `PurrVoicePlayer` is the one component every voice-enabled object needs. It inherits from `NetworkIdentity`, so it has the usual PurrNet identity settings along with the voice settings below.
+The `PurrVoicePlayer` is the main component of PurrVoice, and the only one you need on your player. It inherits from `NetworkIdentity`, so on top of the voice settings below you'll also find the usual PurrNet identity settings.
 
-Fields marked *locked* can't be changed while the object is spawned. Set them on the prefab, or before spawning.
+Settings marked as *locked* can't be changed while the object is spawned, so set those on the prefab.
 
 ## Settings
 
 ### Audio Filters
 
-The filters that process the voice, each with a filter asset, a **Filter Level** (Sender or Receiver) and a **Strength**. **Owner Auth** decides whether the owner may add and remove receiver filters at runtime, or only the server. See [Filters](filters.md).
+This is the list of filters applied to the voice. Each one has a filter asset, a filter level (Sender or Receiver) and a strength. The **Owner Auth** toggle decides whether the owner is allowed to add and remove receiver filters at runtime, or only the server. You can read all about filters on the [Filters](filters.md) page.
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **Pre Filter Amplification** | Linear gain applied before the filters run, 0 to 10. Use it to boost a quiet microphone. |
-| **Post Filter Amplification** | Linear gain applied after the filters run, 0 to 10. |
-| **Use Threaded Filter Processing** | Runs the filters (and, on the sending side, the encoding) on a worker thread instead of the main thread. On by default, and ignored on WebGL, which has no threads. |
+| Pre Filter Amplification | Boosts (or lowers) the volume before the filters run, from 0 to 10. Good for a quiet microphone. |
+| Post Filter Amplification | The same, but after the filters have run. |
+| Use Threaded Filter Processing | Runs the filters and encoding on a separate thread, so it doesn't cost your main thread anything. On by default. WebGL doesn't support threads, so it's ignored there. |
 
 ### Speaking detection
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **Speaking Threshold** | Peak level, 0 to 1, above which the player counts as speaking. Default `0.02`. |
-| **Speaking Hold Seconds** | How long the voice must stay quiet before the player stops counting as speaking. Keeps short pauses between words from flickering. Default `0.3`. |
+| Speaking Threshold | How loud the voice needs to be (0 to 1) for the player to count as speaking. Default is 0.02. |
+| Speaking Hold Seconds | How long the voice needs to be quiet before the player stops counting as speaking. This stops it from flickering between words. Default is 0.3. |
 
 ### Providers and codec
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **Input Provider** *(locked)* | Where the microphone audio comes from. See [Input Providers](providers/input-providers/). |
-| **Output Provider** *(locked)* | Where this player's voice is played for others. See [Output Providers](providers/output-providers/). |
-| **Codec Settings** *(locked)* | How voice is encoded on the network. Use the shipped `OpusCodecSettings`. Empty sends raw audio. See [Quality & bandwidth](quality-and-bandwidth.md). |
-| **Transport → Pipe** | Only shown when PurrPipes is installed. Sends voice through a network pipe instead of RPCs. See [PurrPipes](quality-and-bandwidth.md#purrpipes). |
+| Input Provider *(locked)* | Where the microphone audio comes from. See [Input Providers](providers/input-providers/). |
+| Output Provider *(locked)* | What plays this player's voice for everyone else. See [Output Providers](providers/output-providers/). |
+| Codec Settings *(locked)* | How the voice is compressed. Use the `OpusCodecSettings` that comes with PurrVoice. If empty, the audio is sent uncompressed. See [Quality & bandwidth](quality-and-bandwidth.md). |
+| Transport → Pipe | Only there if you have PurrPipes installed. Sends the voice through a network pipe instead of RPCs. See [PurrPipes](quality-and-bandwidth.md#purrpipes). |
 
 ### Playback
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **Muted** | Mutes this player. On your own player nothing is sent, on someone else's their voice isn't played. See [Muting, volume & deafen](muting.md). |
-| **Enable Local Playback** *(locked)* | Plays your own voice back to you for testing. |
-| **Local Output Provider** *(locked)* | The output used for local playback. Must be a different component from the main output provider. |
-| **Silence Suppression** | Stops sending packets while the speaker is quiet. On by default. See [Silence suppression](quality-and-bandwidth.md#silence-suppression). |
-| **Current Device** | Read-only. The microphone in use, shown in Play Mode on the player you own. |
+| Muted | Mutes the player. If it's your own player, nothing is sent. If it's someone else, you won't hear them. See [Muting, volume & deafen](muting.md). |
+| Enable Local Playback *(locked)* | Plays your own voice back to you, for testing. |
+| Local Output Provider *(locked)* | The output used for local playback. This has to be a different component than your main output provider. |
+| Silence Suppression | Stops sending audio while the player isn't saying anything. On by default. See [Silence suppression](quality-and-bandwidth.md#silence-suppression). |
+| Current Device | Shows which microphone your own player is using while in play mode. |
 
-The inspector also shows the input and playback frequency and a live waveform while in Play Mode. For more detail, see [Debugging](debugging.md).
+While in play mode, the inspector also shows the input and playback frequency and a waveform of the audio. More on that in [Debugging](debugging.md).
 
 ## Scripting
 
 ### Properties
 
-| Member | Description |
+| Property | Description |
 | --- | --- |
-| `muted` | Mutes this player. See [Muting](muting.md). |
-| `volume` | How loud this player is heard on this machine, 0 to 2. Local only. |
-| `deafened` *(static)* | Silences every other player on this machine. |
-| `isSpeaking` | True while the player is speaking, based on the speaking threshold and hold time. |
-| `speakingThreshold` | The threshold used by `isSpeaking`. |
-| `peak` | Peak level of the latest local or received voice audio. |
-| `IsSpeaking(float threshold)` | Whether the latest voice audio is above a threshold of your own choosing. |
-| `isLocalVoiceOwner` | True on the machine whose microphone feeds this player. |
-| `isInitialized` | True once the output and filter chain are set up. |
-| `preFilterAmplification`, `postFilterAmplification` | Gain before and after the filters. |
-| `silenceSuppression` | Silence suppression settings. Can be changed at runtime. |
-| `useThreadedFilterProcessing` | Toggles threaded processing at runtime. |
-| `isLocalPlaybackActive` | True while local playback runs. |
-| `localOutputProvider` | The local playback output. Can be assigned at runtime while local playback is stopped. |
-| `inputFrequency` | Sample rate of the current microphone, or `-1` without one. |
+| `muted` | Mutes the player. See [Muting](muting.md). |
+| `volume` | How loud you hear this player, from 0 to 2. Only affects you. |
+| `deafened` *(static)* | Stops you from hearing anyone. |
+| `isSpeaking` | Whether the player is currently speaking, using the speaking threshold and hold time. |
+| `speakingThreshold` | The threshold used for `isSpeaking`. |
+| `peak` | The peak level of the latest audio, from your microphone or from the network. |
+| `IsSpeaking(float threshold)` | Whether the latest audio is above a threshold of your choosing. |
+| `isLocalVoiceOwner` | True if this is the player your microphone is feeding. |
+| `isInitialized` | True once the player is ready. |
+| `preFilterAmplification`, `postFilterAmplification` | The volume boost before and after the filters. |
+| `silenceSuppression` | The silence suppression settings. Can be changed at runtime. |
+| `useThreadedFilterProcessing` | Turns threaded processing on or off at runtime. |
+| `isLocalPlaybackActive` | Whether local playback is running. |
+| `localOutputProvider` | The output for local playback. You can change it at runtime while local playback is stopped. |
+| `inputFrequency` | The sample rate of your microphone, or -1 if there's none. |
 | `output` | The `IVoiceOutput` created by the output provider. |
-| `audioFilters` | A copy of the current filter list. |
-| `packetLossRatio` | Share of this player's voice packets lost on the way, 0 to 1. |
+| `audioFilters` | A copy of the current list of filters. |
+| `packetLossRatio` | How much of this player's voice gets lost on the way to you, from 0 to 1. |
 
 ### Methods
 
 | Method | Description |
 | --- | --- |
-| `ChangeMicrophone(IAudioInputSource mic)` | Switches to another microphone. Only works on the player you control. See [Microphone Input](microphone-input.md). |
+| `ChangeMicrophone(IAudioInputSource mic)` | Switches microphone. Only works on your own player. See [Microphone Input](microphone-input.md). |
 | `AddFilter(filter, level, initialStrength)` | Adds a filter at runtime. See [Filters](filters.md#adding-filters-at-runtime). |
 | `RemoveFilter(filter)` / `RemoveFilter(index)` | Removes a filter at runtime. |
-| `SetFilterStrength(filter, strength)` / `SetFilterStrength(index, strength)` | Changes a filter's strength locally. |
+| `SetFilterStrength(filter, strength)` / `SetFilterStrength(index, strength)` | Changes the strength of a filter, only for you. |
 | `StartLocalPlayback()` / `StopLocalPlayback()` | Starts or stops hearing your own voice. Needs a local output provider. |
-| `DescribeState()` | One line describing the voice pipeline, handy for logs. |
+| `DescribeState()` | Gives you a line of text with the state of the player, handy for logging. |
 
 ### Events
 
 | Event | Description |
 | --- | --- |
-| `onStartedSpeaking` | Raised on the main thread when the player starts speaking. |
-| `onStoppedSpeaking` | Raised on the main thread once the player has been quiet for the hold time. |
-| `onLocalSample` | Your processed microphone audio, after the sender filters, as it's sent. |
-| `onReceivedSample` | Audio from this player as it's played on this machine. |
-| `onInitialized` | Raised once the player is ready. Subscribing after that invokes it immediately. |
+| `onStartedSpeaking` | When the player starts speaking. |
+| `onStoppedSpeaking` | When the player has been quiet for the hold time. |
+| `onLocalSample` | Your microphone audio after the sender filters, as it gets sent. |
+| `onReceivedSample` | This player's audio as it's being played for you. |
+| `onInitialized` | When the player is ready. If you subscribe after that, it's called right away. |
 
-### Example: a speaking indicator
+### Speaking indicator example
+
+Here's a small example showing an icon above a player while they're talking:
 
 ```csharp
 using PurrNet.Voice;
@@ -123,8 +125,8 @@ public class SpeakingIndicator : MonoBehaviour
 }
 ```
 
-For your own player, speaking follows your microphone after the sender filters. For other players, it follows what's actually played on your machine, so a muted player, or anyone while you're deafened, never counts as speaking.
+For your own player this follows your microphone. For other players it follows what you actually hear, so someone you've muted (or anyone while you're deafened) won't show as speaking.
 
 {% hint style="info" %}
-With threaded processing on, `onReceivedSample` can be raised from a worker thread. Keep its handlers short and don't touch Unity objects in them. For UI, use `onStartedSpeaking`, `onStoppedSpeaking` or `isSpeaking`, which are raised and updated on the main thread.
+With threaded processing on, `onReceivedSample` can be called from another thread, so don't touch Unity objects in it. For UI, stick to `onStartedSpeaking`, `onStoppedSpeaking` and `isSpeaking`, which are all on the main thread.
 {% endhint %}

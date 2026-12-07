@@ -1,22 +1,20 @@
 # Native Input Provider
 
-The Native Input Provider captures audio through a native library that ships with PurrVoice (built on [miniaudio](https://miniaud.io/)), without going through Unity's `Microphone` class.
+The Native Input Provider records the microphone through a native library that comes with PurrVoice (built on [miniaudio](https://miniaud.io/)), so it doesn't go through Unity's `Microphone` at all. It works on Windows, macOS and Linux. For any other platform, use the [Default Input Provider](default-input-provider.md).
 
-It's available on **Windows, macOS and Linux**. On other platforms, use the [Default Input Provider](default-input-provider.md).
-
-Devices are identified by a persistent native id rather than a display name, so a saved microphone choice keeps pointing at the same device even if names change or two devices share one.
+One nice thing about it is that devices have an id that stays the same, rather than going by their name. So if you save which microphone a player picked, it'll keep pointing to the right one, even if two microphones happen to have the same name.
 
 ## Settings
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **Device Id** | Native id of the microphone to use. Leave empty to use the system default. |
-| **Sample Rate** | Capture rate requested from the device. Default `48000`. |
-| **Buffer Capacity Ms** | Size of the native capture buffer in milliseconds. Default `1000`. |
+| Device Id | The id of the microphone to use. Leave it empty to use the system default. |
+| Sample Rate | The sample rate to record at. Default is 48000. |
+| Buffer Capacity Ms | How big the recording buffer is, in milliseconds. Default is 1000. |
 
-## Listing and switching devices
+## Getting and switching devices
 
-The provider has its own device list, `availableDevices`, made of `NativeInputDevice` entries with a `name` and an `id`. Call `RefreshDevices()` to update it.
+The provider has its own list of devices in `availableDevices`, each with a `name` and an `id`. You can update the list with `RefreshDevices()`.
 
 ```csharp
 using PurrNet.Voice;
@@ -41,10 +39,10 @@ public class NativeMicPicker : MonoBehaviour
 }
 ```
 
-You can also set `deviceId` directly, for example to restore a saved choice. The provider switches device and the voice player follows:
+You can also just set the `deviceId`, for example to load the microphone a player picked last time. The voice player will follow along.
 
 ```csharp
 _nativeInput.deviceId = PlayerPrefs.GetString("mic", "");
 ```
 
-If the id doesn't match any device, the system default is used instead.
+If no device has that id, it'll use the system default instead.

@@ -1,68 +1,66 @@
 # Quality & bandwidth
 
-Voice is one of the heavier things a multiplayer game sends, so PurrVoice keeps it small: Opus encoding, nothing sent during silence, and a server-side cap per speaker.
+Voice can take up quite a bit of bandwidth, so PurrVoice does a few things to keep it low. The audio is compressed with Opus, nothing is sent while someone is quiet, and the server limits how much each player can send.
 
 ## Codec
 
-The **Codec Settings** field on the `PurrVoicePlayer` decides how voice is encoded. Assign the `OpusCodecSettings` asset that ships with PurrVoice, or create your own with **Create → PurrNet → Voice → Opus Codec Settings** to pick a different quality.
+The **Codec Settings** field on the `PurrVoicePlayer` decides how the voice is compressed. You can use the `OpusCodecSettings` asset that comes with PurrVoice, or make your own under **Create → PurrNet → Voice → Opus Codec Settings** if you want a different quality.
 
 | Quality | Sample rate | Bitrate | Roughly | Notes |
 | --- | --- | --- | --- | --- |
-| **Low** | 8 kHz | 12 kbps | 1.5 KB/s | Phone-call quality. |
-| **Medium** | 16 kHz | 24 kbps | 3 KB/s | Clear speech. |
-| **High** *(default)* | 24 kHz | 40 kbps | 5 KB/s | Very clear speech. A good default for most games. |
-| **Ultra** | 48 kHz | 64 kbps | 8 KB/s | Full band, for music or high-fidelity voice. |
+| Low | 8 kHz | 12 kbps | 1.5 KB/s | Sounds like a phone call. |
+| Medium | 16 kHz | 24 kbps | 3 KB/s | Clear speech. |
+| High *(default)* | 24 kHz | 40 kbps | 5 KB/s | Very clear speech. This should be good for most games. |
+| Ultra | 48 kHz | 64 kbps | 8 KB/s | Full quality, for things like music. |
 
-Figures are per speaker while talking, before packet headers. Each listener receives every speaker they can hear, so a lobby of 8 players talking at once on **High** means up to about 35 KB/s down per player.
+These numbers are per person while they're talking. Keep in mind that everyone receives the voice of everyone they can hear, so with 8 players all talking at once on High, each player would be receiving around 35 KB/s.
 
-**Medium**, **High** and **Ultra** include forward error correction, which lets a lost packet be partly rebuilt from the next one. On every preset, Opus also conceals lost packets, so a dropped packet becomes a barely noticeable blip instead of a click.
+Medium, High and Ultra also use forward error correction, which means a lost packet can partly be rebuilt from the next one. And on all of them, Opus covers up lost packets, so you'll hardly notice when one goes missing.
 
-PurrVoice resamples the microphone to the codec's rate for you, whatever rate the microphone records at.
+You don't need to worry about what sample rate the microphone records at, PurrVoice converts it to whatever the codec needs.
 
 {% hint style="warning" %}
-With **Codec Settings** left empty, voice is sent as raw 16-bit audio at up to 16 kHz, about 32 KB/s per speaker. Use it for debugging only.
+If you leave the Codec Settings empty, the voice is sent uncompressed at up to 16 kHz, which is around 32 KB/s per person talking. We'd only recommend this for debugging.
 {% endhint %}
 
-Codec settings are part of the prefab, so every player uses the same ones. Clients can't pick their own, since the server uses its own copy of the settings to decide how much each speaker may send.
+The codec settings are part of your prefab, so everyone uses the same ones. Clients can't change them for themselves either, as the server uses its own settings to decide how much each player is allowed to send.
 
 ### Custom codecs
 
-To use another codec, inherit from `AudioCodecSettings` and return your own `IAudioCodec` from `CreateCodec()`. The codec encodes and decodes fixed-size mono frames. If its bitrate can go above 16 KB/s, override `maxRelayBytesPerSecond` too, or the server drops the excess (see [Relay limits](#relay-limits)).
+If you want to use a different codec, you can inherit from `AudioCodecSettings` and return your own `IAudioCodec` from `CreateCodec()`. The codec encodes and decodes mono audio in frames of a fixed size. If your codec can go above 16 KB/s, also override `maxRelayBytesPerSecond`, otherwise the server will drop what goes over (see [Relay limits](#relay-limits)).
 
 ## Silence suppression
 
-With silence suppression on, the speaker stops sending packets while they're quiet. Listeners fill the gap with silence. On by default.
+With silence suppression, nothing is sent while the player isn't saying anything. On the other end, the gaps are just filled with silence. This is on by default.
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **Enabled** | Turns silence suppression on or off. |
-| **Peak Threshold** | Level (0 to 0.2) below which a 20 ms chunk counts as silence. Default `0.005`. Set it slightly above whatever background noise is left after your filters. |
-| **Hangover Chunks** | How many quiet chunks are still sent after speech stops, so the ends of words aren't cut off. Default `10`, which is 200 ms. |
+| Enabled | Turns silence suppression on or off. |
+| Peak Threshold | How quiet (0 to 0.2) the audio has to be to count as silence. Default is 0.005. It's best to set this just above whatever background noise is left after your filters. |
+| Hangover Chunks | How much audio is still sent after the player stops talking, so the end of words doesn't get cut off. Each chunk is 20 ms, and the default is 10, so 200 ms. |
 
-Silence is judged **after** the sender filters, so a noise suppression or noise gate filter makes it far more effective: with background noise removed, the microphone actually goes quiet between sentences.
+This is checked after the sender filters have run. So if you use noise suppression or a noise gate, it works a lot better, as the background noise is gone and the microphone is actually quiet between sentences.
 
-The settings can also be changed from code through `silenceSuppression`.
+You can also change these settings from code with `silenceSuppression`.
 
 ## Relay limits
 
-The server forwards voice for each `PurrVoicePlayer`, and protects everyone else from a misbehaving or modified client:
+The server passes on the voice of each `PurrVoicePlayer`, and while doing so it makes sure no client can misbehave.
 
-* Only the **owner** of a voice player can send voice through it. Audio from anyone else is ignored.
-* Each voice player may relay up to its codec's budget. For Opus that's **16 KB/s**, twice the Ultra preset, so normal speech never gets close. Raw audio gets what its sample rate needs plus some headroom.
-* At most **100 packets per second** per voice player. Voice normally sends 50.
+First of all, only the owner of a voice player can send voice through it, and anything from anyone else is ignored. Each voice player can also only send so much. With Opus that's 16 KB/s, which is twice as much as Ultra uses, so you won't get close to it with normal talking. Uncompressed audio gets what it needs for its sample rate, plus a bit extra. On top of that, there's a limit of 100 packets per second, while voice normally sends 50.
 
-Anything over the limit is dropped. `droppedByRelayLimitCount` on the server tells you how many packets were dropped for a voice player, and PurrVoice logs a warning when it starts dropping.
+Anything over the limit is dropped, and you'll get a warning about it. On the server, `droppedByRelayLimitCount` tells you how many packets were dropped for a voice player.
 
-## Network delivery
+## Sending the voice
 
-Voice packets are sent **unreliably**. A late voice packet is useless, so it's never resent. Instead, the output provider buffers a little audio (200 ms by default for AudioSources) to smooth out uneven arrival. If players on bad connections hear choppy voice, raise the output provider's pre-buffer, at the cost of a little more delay.
+Voice is sent unreliably. A voice packet that arrives late is of no use anymore, so there's no point in sending it again. Instead, the output provider buffers a bit of audio (200 ms by default with the Audio Source Voice Provider) to smooth things out. If players with bad connections hear choppy voice, you can raise the pre buffer on the output provider, though it does add a bit of delay.
 
-`packetLossRatio` on each voice player tells you how much of their voice is getting lost on the way to you.
+You can see how much of a player's voice gets lost on the way to you with `packetLossRatio`.
 
 ## PurrPipes
 
-When the PurrPipes package (`dev.purrnet.purrpipes`) is in the project, the `PurrVoicePlayer` gets a **Transport → Pipe** field. Assign a network pipe to send voice through it instead of through RPCs.
+If you have PurrPipes (`dev.purrnet.purrpipes`) in your project, the `PurrVoicePlayer` gets a **Transport → Pipe** field. Give it a network pipe, and the voice will be sent through that instead of through RPCs.
 
-Pipe data doesn't pass through the server, so the server's relay checks can't run on it. Each receiver runs the same checks itself instead: it ignores audio from anyone but the voice player's owner and drops whatever goes over the same limits.
+Since the pipe doesn't go through the server, the server can't do its checks. Instead, each client does the same checks itself, so it ignores audio from anyone but the owner, and drops anything over the same limits.
 
-Leave the field empty to keep using the regular RPC path.
+If you leave the field empty, it'll just use RPCs like normal.

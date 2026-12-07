@@ -2,10 +2,13 @@
 
 ## Muting
 
-Every `PurrVoicePlayer` has a **Muted** toggle, also available from code as `muted`. What it does depends on whose player it is:
+Handling muting with the `PurrVoicePlayer` is simple. There's a **Muted** bool in the inspector, and what it does depends on whose player it is.
 
-* **Your own player:** nothing is sent. The microphone audio isn't processed or sent over the network at all, so muting also saves bandwidth and CPU.
-* **Someone else's player:** you stop hearing them. Their audio still arrives, it just isn't played on your machine. Other players still hear them.
+**Locally muted:** If you mute your own player, no audio is sent over the network, and no processing happens at all.
+
+**Remote muted:** If you mute someone else's player, you just won't play back their audio. Everyone else can still hear them.
+
+You can easily handle this through script like so:
 
 ```csharp
 [SerializeField] private PurrVoicePlayer _voicePlayer;
@@ -16,11 +19,11 @@ private void SetMute(bool mute)
 }
 ```
 
-Muting your own player drops any audio that was still waiting to be sent, so nothing said just before the mute goes out after it.
+When you mute yourself, anything that was still waiting to be sent is thrown away, so nothing you said right before muting slips through.
 
 ### Push-to-talk
 
-Push-to-talk is muting your own player whenever the key isn't held. With the Input System:
+Push-to-talk is really just muting your own player while the key isn't held down. Here's an example using the Input System:
 
 ```csharp
 using PurrNet;
@@ -45,7 +48,7 @@ public class PushToTalk : NetworkBehaviour
 
 ## Volume
 
-`volume` sets how loud a player is heard **on your machine**, from `0` to `2`, with `1` as normal. It's local only, which makes it right for a per-player volume slider in a player list.
+With `volume` you can change how loud you hear a specific player, from 0 to 2, where 1 is normal. This only affects you, so it's perfect for a volume slider per player in something like a player list.
 
 ```csharp
 public void OnVolumeSliderChanged(PurrVoicePlayer player, float value)
@@ -54,11 +57,11 @@ public void OnVolumeSliderChanged(PurrVoicePlayer player, float value)
 }
 ```
 
-To change how loud **your** voice is for everyone, use **Pre Filter Amplification** or **Post Filter Amplification** on your own player instead. See [Voice Player](voice-player.md).
+If you instead want to change how loud your own voice is for everyone, use the Pre Filter Amplification or Post Filter Amplification on your own player. See [Voice Player](voice-player.md).
 
 ## Deafen
 
-`PurrVoicePlayer.deafened` is a static toggle that silences every other player on your machine at once. Your own voice is still sent, so set `muted` on your own player too if deafening should also mute you, as most voice chat apps do.
+`PurrVoicePlayer.deafened` lets you stop hearing everyone at once. Your own voice will still be sent though, so if you want deafening to mute you as well (like most voice chat apps do), mute your own player along with it:
 
 ```csharp
 public void SetDeafened(bool deafened)
@@ -68,8 +71,8 @@ public void SetDeafened(bool deafened)
 }
 ```
 
-Deafen resets to `false` when entering Play Mode.
+Deafen is reset whenever you enter play mode.
 
 ## Speaking indicators
 
-Muted and deafened players never count as speaking on your machine, so `isSpeaking`, `onStartedSpeaking` and `onStoppedSpeaking` always match what you actually hear. See [Voice Player](voice-player.md#example-a-speaking-indicator).
+Players you've muted, or everyone while you're deafened, won't count as speaking for you. So `isSpeaking`, `onStartedSpeaking` and `onStoppedSpeaking` always match what you actually hear. There's an example of a speaking indicator on the [Voice Player](voice-player.md#speaking-indicator-example) page.

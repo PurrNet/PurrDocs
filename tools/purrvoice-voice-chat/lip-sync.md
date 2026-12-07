@@ -1,29 +1,28 @@
 # Lip Sync
 
-PurrVoice can move a character's mouth along with their voice. Lip sync is worked out on every machine from the voice it plays, so nothing extra is sent over the network. It works for your own player (from your microphone) and for everyone else (from their incoming voice).
+Adding lip syncing to your multiplayer game is now easier than ever. We have some pre-built components to make it as easy as possible for you.
 
-Lip sync is built on [uLipSync](https://github.com/hecomi/uLipSync), which ships inside PurrVoice. It detects the mouth shape being spoken (the vowels `A`, `I`, `U`, `E`, `O`, plus `S` for sibilants) and the volume.
+The lip sync is worked out locally on each client from the voice they hear, so nothing extra is sent over the network. It works for your own player using your microphone, and for everyone else using their voice as it comes in.
 
-## Sprite mouths
+Under the hood it uses [uLipSync](https://github.com/hecomi/uLipSync), which comes included with PurrVoice. It figures out which mouth shape is being made (A, I, U, E, O and S) along with the volume.
 
-For 2D characters, or any mouth made of swappable sprites, use **PurrLipSyncSprite**:
+## Sprite
 
-1. Add **PurrLipSyncSprite** to your player prefab.
-2. Assign the prefab's **PurrVoicePlayer**.
-3. Assign the **Sprite Renderer** that shows the mouth.
-4. Assign a **Phoneme Sprite Preset**.
+Simply add the **PurrLipSyncSprite** component to your player prefab and give it a reference to the `PurrVoicePlayer` component. From here it needs a **Phoneme Sprite Preset**, which holds the sprites for the different mouth shapes.
+
+Lastly you feed it your sprite renderer, and the rest should be handled from there!
 
 <figure><img src="../../.gitbook/assets/image (44).png" alt="The Purr Lip Sync Sprite component with a voice player, sprite renderer and sprite preset assigned"><figcaption></figcaption></figure>
 
-A **Phoneme Sprite Preset** maps each phoneme to a mouth sprite, plus a neutral sprite for silence. Create one with **Create → PurrNet → Voice → Phoneme Sprite Preset**, or start from the `Hecomi` preset in PurrVoice's `Phonemes` folder. Phoneme names must match the profile's, which are `A`, `I`, `U`, `E`, `O` and `S` with the default profile.
+You can make your own Phoneme Sprite Preset under **Create → PurrNet → Voice → Phoneme Sprite Preset**, or start from the `Hecomi` one in the `Phonemes` folder of PurrVoice. Besides a sprite for each mouth shape, it has a neutral sprite for when the player is quiet. The names of the mouth shapes need to match the ones above.
 
-## Anything else
+## Other
 
-For 3D blend shapes, animator parameters or your own setup, use **PurrLipSync** and react to its results. Add it to your prefab and assign the **PurrVoicePlayer**, then either listen to the event or read the result directly.
+For anything else, like blend shapes or animator parameters, simply add the **PurrLipSync** component to your player prefab and give it a reference to the `PurrVoicePlayer` component. From there you can either listen to the event, or read the result yourself.
 
-### Phoneme changes
+### onPhonemeChanged
 
-`onPhonemeChanged` is raised on the main thread up to 50 times per second, also when the phoneme stays the same. It passes the current phoneme, smoothed over the last few readings so the mouth doesn't flicker. It's an empty string while the player is quiet.
+The `onPhonemeChanged` event gives you the current mouth shape, up to 50 times per second (also when it hasn't changed). It's smoothed out a bit so the mouth doesn't flicker, and it's an empty string when the player is quiet.
 
 ```csharp
 using PurrNet.Voice.LipSync;
@@ -54,16 +53,16 @@ public class MouthAnimator : MonoBehaviour
 }
 ```
 
-### Raw results
+### Result
 
-`result` holds the latest `LipSyncInfo` for finer control, such as blending several blend shapes:
+There's also a public value called `result`, which holds the latest `LipSyncInfo`. You can use this if you want more control, like blending between multiple blend shapes.
 
 | Field | Description |
 | --- | --- |
-| `phoneme` | The most likely phoneme right now, unsmoothed. |
-| `volume` | Normalized volume, 0 to 1. |
-| `rawVolume` | Volume before normalizing. |
-| `phonemeRatios` | A `Dictionary<string, float>` with how strongly each phoneme matches. |
+| `phoneme` | The most likely mouth shape right now, without any smoothing. |
+| `volume` | The volume, from 0 to 1. |
+| `rawVolume` | The volume before it's been normalized. |
+| `phonemeRatios` | A `Dictionary<string, float>` with how much each mouth shape matches. |
 
 ```csharp
 var info = _lipSync.result;
@@ -71,9 +70,9 @@ if (info.phonemeRatios != null && info.phonemeRatios.TryGetValue("A", out float 
     _faceMesh.SetBlendShapeWeight(_mouthOpenIndex, a * info.volume * 100f);
 ```
 
-### Subclassing
+### Inheriting from PurrLipSync
 
-You can also inherit from `PurrLipSync` and override `OnPhonemeChanged(string phoneme)`, which is how `PurrLipSyncSprite` is built:
+You can also make your own component by inheriting from `PurrLipSync` and overriding `OnPhonemeChanged`. This is how `PurrLipSyncSprite` works as well.
 
 ```csharp
 using PurrNet.Voice.LipSync;
@@ -93,8 +92,8 @@ public class PurrLipSyncScale : PurrLipSync
 
 ## Profiles
 
-uLipSync recognizes phonemes using a profile. PurrVoice's lip sync components use the sample profile that ships with uLipSync by default, which works well for most voices. The other bundled profiles (male, female) live in PurrVoice's `Externals/uLipSync/Assets/Profiles` folder.
+uLipSync uses a profile to recognize the mouth shapes. By default the PurrVoice components use the sample profile from uLipSync, which should work well for most voices. If you want to look at the others (male and female), they're in the `Externals/uLipSync/Assets/Profiles` folder of PurrVoice.
 
-## Lip sync in PurrLobby
+## PurrLobby
 
-With PurrVoice installed, [PurrLobby](../purrlobby/in-game.md#lobby-players-and-voice) can forward phoneme changes from a `PurrLipSync` to the player's row in the lobby UI, driving the avatar's mouth.
+If you use [PurrLobby](../purrlobby/in-game.md#lobby-players-and-voice), it can pass the lip sync on to the player list in the lobby, so the avatars there move their mouths too.

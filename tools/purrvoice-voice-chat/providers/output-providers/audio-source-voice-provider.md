@@ -1,23 +1,18 @@
 # Audio Source Voice Provider
 
-The Audio Source Voice Provider plays a player's voice through a regular Unity `AudioSource`. Add it to the object with your `PurrVoicePlayer`, assign it to the **Output Provider** field, and give it an AudioSource.
+The Audio Source Voice Provider is the simplest way to play back voice, using a normal Unity Audio Source. Simply add it to the Output Provider field, give it your Audio Source, and that's it!
 
-PurrVoice manages the AudioSource's clip, looping and playback. Everything else is yours to set, so the voice behaves like any other sound in your game:
-
-* **Spatial Blend** `1` for positional voice, `0` for voice that sounds the same everywhere.
-* **Min/Max Distance** and the rolloff curve for how far voices carry.
-* An **Output** mixer group to route voice through your own mixer, with its own volume slider and effects.
-* Unity audio effects, like a reverb zone or an Audio Low Pass Filter component, apply as usual.
+PurrVoice takes care of the clip and playing it, and the rest is up to you. This means you can set up the Audio Source just like you would for any other sound. Set the Spatial Blend to 1 for positional voice, change the distance and rolloff to decide how far voices carry, give it a mixer group, or add audio effects to it. There shouldn't be any limitations in that regard.
 
 ## Settings
 
-| Setting | Description |
+| Setting | Effect |
 | --- | --- |
-| **Audio Source** *(locked)* | The AudioSource to play from. Can also be set at runtime with `SetAudioSource`. |
-| **Pre Buffer Seconds** *(locked)* | Audio buffered before playback starts, 0.05 to 1 seconds. Default `0.2`. Higher values prevent dropouts on unstable connections but add delay. |
-| **Buffer Capacity Seconds** *(locked)* | Total space reserved for buffered audio, 0.5 to 5 seconds. Default `1`. Must be larger than the pre-buffer. Only affects memory. |
+| Audio Source *(locked)* | The Audio Source to play from. You can also change it at runtime with `SetAudioSource`. |
+| Pre Buffer Seconds *(locked)* | How much audio to buffer before it starts playing, from 0.05 to 1 second. Default is 0.2. Higher means fewer hiccups on bad connections, but more delay. |
+| Buffer Capacity Seconds *(locked)* | How much room there is for buffered audio, from 0.5 to 5 seconds. Default is 1. Has to be bigger than the pre buffer, and only affects memory. |
 
-## Changing the AudioSource at runtime
+## Changing the Audio Source at runtime
 
 ```csharp
 [SerializeField] private AudioSourceVoiceProvider _output;
