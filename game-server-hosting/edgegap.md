@@ -1,74 +1,54 @@
 ---
-description: In partnership with Edgegap - Simplifying game server deployment
+description: Host your PurrNet dedicated servers on Edgegap
 ---
 
 # Edgegap
 
-In this simple guide, we'll go through how you get started hosting your dedicated server(s) with Edgegap in PurrNet. Luckily, this is very easy!
-
-### Preparation
+This guide covers hosting your PurrNet dedicated servers on [Edgegap](https://edgegap.com), a game server orchestration platform. Edgegap runs your server as a container, so there is nothing PurrNet-specific to install. If your server builds to Linux and runs in Docker, it runs on Edgegap.
 
 {% hint style="success" %}
-You will need to have [an Edegap account](https://app.edgegap.com/auth/register) to properly follow this guide
+You will need [an Edgegap account](https://app.edgegap.com/auth/register) and [your token](https://app.edgegap.com/user-settings?tab=tokens) at hand to follow this guide.
 {% endhint %}
 
-{% hint style="success" %}
-Using your account make sure to have [your token](https://app.edgegap.com/user-settings?tab=tokens) at hand
+{% hint style="info" %}
+PurrNet has no built-in Edgegap integration. Everything on the Unity side is done with Edgegap's own Unity plugin, and your transport is configured like it would be for any other dedicated server.
 {% endhint %}
 
-### Getting Started
+## What you'll need
 
-First, start by getting setup and logged in to [Edgegap](https://app.edgegap.com/) so you can access the dashboard. And after this, have a brief look at [their own documentation](https://docs.edgegap.com/), to get setup with their Unity editor tool.
+* [Docker](https://www.docker.com/products/docker-desktop/) (Desktop or CLI), to containerize your server build. Make sure it's running when you want to upload a new build.
+* **Unity Linux Dedicated Server Build Support**, added through Unity Hub (`Installs → Add Modules`).
+* **Edgegap's Unity plugin**. Follow [their getting started guide](https://docs.edgegap.com/learn/unity-games/getting-started-with-servers) to install it.
 
 {% embed url="https://youtu.be/Df6y4bV7V3k" %}
 
-### Installing Edgegap in Unity
+## Setting up PurrNet
 
-Go your your top toolbar: `Tools > PurrNet > Addon Library` and click `Install` on the `Edgegap` addon. This will automatically import the tool into your project!
+Make sure your `NetworkManager` starts as a server in the build. The simplest way is to set the [network manager's](../systems-and-modules/network-manager/) **Start Server Flags** to start in server builds, so it begins listening as soon as the container boots.
+
+Then pick a fixed server port on your transport, for example `5000` on the [UDP transport](../systems-and-modules/transports/udp-transport.md). This is the **internal** port of your container, and it has to match the port you declare in your Edgegap app version, with the matching protocol (`UDP` for the UDP transport, `WS` or `WSS` for the [Web Transport](../systems-and-modules/transports/web-transport.md)).
 
 {% hint style="warning" %}
-**You must have** [**Git installed**](https://git-scm.com/downloads) on your system for Unity to fetch packages via git URLs.
+Edgegap maps a random **external** port to your internal port for every deployment. Your server keeps listening on the internal port, and your clients connect to the external one.
 {% endhint %}
 
-<figure><img src="../.gitbook/assets/Screenshot 2025-10-14 213647.png" alt=""><figcaption></figcaption></figure>
+If you would rather not hardcode the port, Edgegap injects the deployment's details as environment variables (`ARBITRIUM_PORTS_MAPPING` holds the port mapping), which you can read on the server and apply to your transport before starting it.
 
-To help you get started we have setup a menu item that allows you to verify all the required dependencies and also help guide you to properly install them or remind you to open required tools.
+## Deploying the server
 
-<figure><img src="../.gitbook/assets/image (1) (1) (1) (1).png" alt=""><figcaption></figcaption></figure>
+There are a few steps required to go from nothing to a deployed server:
 
-But to give you a summary you need these tools:
-
-* [Docker ](https://www.docker.com/products/docker-desktop/)(Desktop or CLI)
-  * Even after installed you need to make sure it is open when you want to upload a new server build
-* Install Unity Linux Build Support through UnityHub
-
-For more details checkout [Edegap's documentation](https://app.gitbook.com/u/2sVib8J3vKeGKmdmCC8sZomnEdi1).
-
-### Setting up PurrNet
-
-When Edgegap is properly installed a little box will show up for supported transport that let's you toggle on or off the auto configuration of these transports.
-
-<figure><img src="../.gitbook/assets/image (1) (1) (1) (1) (1).png" alt=""><figcaption></figcaption></figure>
-
-The auto configuration will detect when inside an Edgegap environment automatically and use environment variables to automatically setup the correct ports and even SSL settings on your behalf. The client still needs to properly configure these but you can rest assured that the server is handled.
-
-In case you have multiple of the same protocol for one server you might want to disable this and manually handle your setup accordingly.
-
-### Deploying the server
-
-There are a few steps required to reach from nothing to a deployed server.
-
-1. Unity Linux Build
-2. Containerize The Build Files
-   1. This is why you need docker installed, if you are not familiar with docker you can think of this step almost like zipping your project. I'm making a huge disservice to the technology behind the scenes but you don't need those details and can always learn more for yourself.
-3. Upload container to Edgegap
+1. Unity Linux build
+2. Containerize the build files
+   1. This is why you need Docker installed. If you are not familiar with Docker, you can think of this step almost like zipping your project.
+3. Upload the container to Edgegap
 4. Deploy your application!
 
-Feel free to checkout [Edgegap's documentation](https://docs.edgegap.com/learn/unity-games/getting-started-with-servers) for proper detailed step by step on this but we will give you a quick getting started guide here too.
+[Edgegap's documentation](https://docs.edgegap.com/learn/unity-games/getting-started-with-servers) has the detailed step by step, but here is a quick run through.
 
 #### Speed running first server
 
-First, you want to open Edgegap's editor window.
+First, open Edgegap's editor window.
 
 <div align="left"><figure><img src="../.gitbook/assets/image (2) (1).png" alt=""><figcaption></figcaption></figure></div>
 
@@ -76,17 +56,17 @@ Then fill in your token:
 
 <figure><img src="../.gitbook/assets/image (7) (2).png" alt=""><figcaption></figcaption></figure>
 
-Once your token is setup and validated we can proceed to step 2 (building your server). All you have to do is press the `Build Server` button. This is just like a normal Unity build so make sure you have your scene list properly setup. The build target will be a Linux dedicated server which is why you had to install the extra modules.
+Once your token is set up and validated we can proceed to step 2 (building your server). All you have to do is press the `Build Server` button. This is just like a normal Unity build, so make sure you have your scene list properly set up. The build target will be a Linux dedicated server, which is why you had to install the extra modules.
 
 <figure><img src="../.gitbook/assets/image (47).png" alt=""><figcaption></figcaption></figure>
 
-With the build done we need to containerize it. This is where docker comes into play, it is essentially packaging your build in a way that Edgegap can work with it. Just press `Containerize with Docker`.
+With the build done we need to containerize it. This is where Docker comes into play, it packages your build in a way that Edgegap can work with. Just press `Containerize with Docker`.
 
 <figure><img src="../.gitbook/assets/image (48).png" alt=""><figcaption></figcaption></figure>
 
-We will skip step 4, you can use it to locally run the container you just created to test the server locally (even if your operating system isn't Linux).
+We will skip step 4, you can use it to run the container you just created to test the server locally (even if your operating system isn't Linux).
 
-In step 5 you need to choose your target application, a server image name (this can be whatever you want) and finally just press the `Upload image and Create app version` button.
+In step 5 you need to choose your target application, a server image name (this can be whatever you want) and finally press the `Upload image and Create app version` button.
 
 <figure><img src="../.gitbook/assets/image (49).png" alt=""><figcaption></figcaption></figure>
 
@@ -94,17 +74,22 @@ Once it finishes you can either `Deploy to Cloud` from the website dashboard or 
 
 <figure><img src="../.gitbook/assets/image (9).png" alt=""><figcaption></figcaption></figure>
 
-Every container you upload will have a version, by default it's the date that it was built at which you can use to select the latest.
+Every container you upload will have a version, by default it's the date that it was built at, which you can use to select the latest.
 
-Once you have an application that is deployed you can try to connect from your editor or a client build.\
-On the website's dashboard you can manually find the information required to connect:
+## Connecting your clients
+
+Once you have a deployment running you can connect from your editor or a client build.\
+On the website's dashboard you can find the information required to connect:
 
 <figure><img src="../.gitbook/assets/image (10).png" alt=""><figcaption></figcaption></figure>
 
-You would use the \`Host\` as your address and \`External\` port as your client port.\
-Here is an example of a correct setup inside Unity (notice `Server Port` and `Address`):
+Use the `Host` as your transport's address and the `External` port as its port. For a quick test you can type them straight into the transport's inspector. In a real game you would get them from your matchmaker or backend and set them before starting the client:
 
-<figure><img src="../.gitbook/assets/image (46).png" alt=""><figcaption></figcaption></figure>
+```csharp
+udpTransport.address = host;
+udpTransport.serverPort = externalPort;
+networkManager.StartClient();
+```
 
 ### Easy as that!
 

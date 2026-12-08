@@ -10,6 +10,7 @@ PurrDiction ships components for common predicted gameplay. They are production 
 | [Predicted Physics Callbacks](predicted-physics-callbacks.md) | Rollback-aware 3D collision, trigger, and Character Controller hit events on predicted objects without a rigidbody. |
 | [Network Identities in Predicted Prefabs](predicted-identity-spawner.md) | How ordinary PurrNet Network Identities inside a predicted prefab get spawned and follow the predicted object's lifetime. |
 | [Predicted Parent](predicted-parent.md) | Opt-in predicted transform parenting: reparenting rolls back, replays, and reaches late joiners. |
+| [Predicted View Attachment](predicted-view-attachment.md) | Visual-only attachment of one object's graphics to a point in another object's view, such as a hand bone. |
 
 Supporting systems include:
 
