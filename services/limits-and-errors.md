@@ -90,7 +90,7 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 
 | Limit | Value | Over it |
 | --- | --- | --- |
-| Answered calls a month | Free **1,000,000**, House Cat **5,000,000**, Royal British **25,000,000**, Studio **100,000,000**; an account's free projects also share **2,000,000** | 429 `function_quota_exceeded` until the UTC month turns, unless pay as you go is on (see [Cloud code](cloud-code/README.md#calls-a-month)) |
+| Answered calls a month | fair use: a line of **1,000,000** a project and **2,000,000** shared by an account's free projects; nothing is refused at the line, the safety limit is **10 times** it | 429 `function_quota_exceeded` until the UTC month turns, past the safety limit (see [Cloud code](cloud-code/README.md#fair-use)) |
 | A function's calls per player | its `callsPerPlayerPerMinute`: **1 to 600** (60 by default) | 429 `rate_limited` |
 | A function's arguments | its `argsMaxBytes`: up to **64 KiB** (16 KiB by default) | 413 `function_args_too_large` (with `limit`) |
 | A function's result | its `resultMaxBytes`: up to **256 KiB** (64 KiB by default) | 502 `function_failed` |

@@ -70,10 +70,10 @@ A backend that signs players in itself (a standalone backend, such as one runnin
 
 ## Not available yet
 
-- **Remote config, groups and clans, economy.** Planned, not built.
+- **Groups and clans.** Planned, not built.
 - **Leaderboards of groups, and prizes at a reset.** [Leaderboards](stats-and-leaderboards.md) rank all of a project's players, or a player's [friends](friends.md#friends-leaderboard); only the current and the previous period are kept.
 - **Partial updates.** A value is replaced whole. The service does not change one field inside a value: read it, change it, write it back with its version. A number the service adds to or compares is a [stat](stats-and-leaderboards.md), not player data.
-- **Changes across two players** (a trade), and several changes as one for files or shared data.
+- **Several changes as one for files or shared data.** Items change hands between two players with a trade.
 - **Per-player data shared across your games** (a wallet two games both use). An account belongs to one project.
 - **Limits per project or plan.** Every project has the same [limits](limits-and-errors.md).
 - **Direct downloads from storage.** Files go through the service, which is why a file is at most 5 MiB.
