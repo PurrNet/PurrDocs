@@ -4,7 +4,7 @@ icon: rocket
 
 # Getting started
 
-From an empty project to a signed-in player with saved data, in five steps. You need PurrNet in your Unity project
+From an empty project to a signed-in player with saved data, in four steps. You need PurrNet in your Unity project
 already.
 
 PurrNet Services is free, with fair use: there is no paid tier. Fair-use lines apply (cloud code calls, hosted
@@ -16,29 +16,32 @@ compute) with safety limits far above them, to stop abuse; see [limits & errors]
 2. Find **PurrServices** in the list.
 3. Pick a version and press **Install**.
 
-## 2. Make a project on the dashboard
+## 2. Make a project and link it
 
-Sign in at [purrnet.dev/dashboard](https://purrnet.dev/dashboard) and create a project. A project is one game: its
-players, keys and configuration.
+A project is one game: its players, keys and configuration. Make it from Unity or on the website; both end the same.
+
+**From Unity** (quickest):
+
+1. Open **Tools → PurrNet → PurrServices** and press **Login**. Sign in with your PurrNet account.
+2. Press **+ Create**, type a name and press **Create Project**. The project is made and linked at once.
+
+**On the website**: sign in at [purrnet.dev/dashboard](https://purrnet.dev/dashboard) and create a project. Then
+in Unity, **Tools → PurrNet → PurrServices**, **Login**, and pick it.
+
+Either way, set the **Scope** of the editor profile to `staging`. A scope is a separate world with its own players
+and data, so what you try in the editor never touches live players (see [scopes](README.md#scopes)). The link is
+saved in the project's settings, so everyone on your team gets it from version control.
 
 ## 3. Enable the backend
 
-Open the project, go to **Services** and press **Enable backend**. Only the project's owner sees the button.
+On the website (from Unity: **Open Dashboard** in the PurrServices window), open the project, go to **Services**
+and press **Enable backend**. Only the project's owner sees the button.
 
 The **Backend** section then appears in the project's menu: access policy, stats and leaderboards, inventory,
 seasons, payments, cloud code, analytics, shared data, change history and Connect AI. Until the backend is
 enabled, a game's calls are refused with `backend_not_enabled`, whose message says where to enable it.
 
-## 4. Link your Unity project
-
-1. Open **Tools → PurrNet → PurrServices** and press **Login**. Sign in with the same account as the dashboard.
-2. Pick the project you made.
-3. Set the **Scope** of the editor profile to `staging`. A scope is a separate world with its own players and data,
-   so what you try in the editor never touches live players (see [scopes](README.md#scopes)).
-
-The link is saved in the project's settings, so everyone on your team gets it from version control.
-
-## 5. Sign a player in and save something
+## 4. Sign a player in and save something
 
 First, one stat for the leaderboard below: on the dashboard, **Backend → Stats and leaderboards**, scope `staging`,
 add a stat named `besttime` that players may write (`writes: player`), lowest first (`order: asc`). A player can only
