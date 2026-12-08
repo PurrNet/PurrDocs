@@ -68,7 +68,7 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 | `name` | the stat's name; each once | required |
 | `aggregation` | how a write changes the stored value: `set` (replaces it), `max` (kept only when higher: a best score), `min` (kept only when lower: a best time), `sum` (added: kills, games played) | required |
 | `order` | `desc`: the highest ranks first; `asc`: the lowest ranks first | `desc` |
-| `reset` | when every player's value starts over, in UTC: `never`, `daily` (00:00), `weekly` (Monday 00:00, ISO weeks), `monthly` (the 1st, 00:00) | `never` |
+| `reset` | when every player's value starts over, in UTC: `never`, `daily` (00:00), `weekly` (Monday 00:00, ISO weeks), `monthly` (the 1st, 00:00), `season` (when each season of the project's [season calendar](inventory.md#seasons) starts) | `never` |
 | `writes` | `server`: only your game server; `player`: the player's own game client too | `server` |
 | `min`, `max` | the lowest and highest value the stat may hold, whole numbers within ±(2^53 - 1), `min` at most `max`. See [Bounds](#bounds) | none |
 | `maxChange` | the most one write may move the stored value, up or down: a whole number from 1 to 2^53 - 1. See [Change per write](#change-per-write) | none |
