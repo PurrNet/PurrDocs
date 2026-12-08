@@ -6,7 +6,7 @@ icon: code
 
 Cloud code is your own server code that your game calls by name: claim a daily reward, open a chest, settle a match. The function knows which player called (from sign-in, never from the game), checks what it wants, and changes that player's data, stats or inventory itself. The game never writes the reward, so a modified client cannot give itself one.
 
-You write functions in **C#** (with code shared with your Unity project) or in **TypeScript / JavaScript**, keep them in your own repository, and deploy them from GitHub. They run on your own host (Fly.io in the templates); PurrNet Services calls them, signs every call, and gives each one a short-lived key that works for the calling player only.
+You write functions in **C#** (with code shared with your Unity project) or in **TypeScript / JavaScript**, keep them in your own repository, and deploy them from GitHub. PurrNet can run them for you, deployed from the Unity editor ([hosted by PurrNet](hosted.md)), or they run on your own host (Fly.io in the templates); either way PurrNet Services calls them, signs every call, and gives each one a short-lived key that works for the calling player only.
 
 ```csharp
 // In the game: a typed call, generated from your functions
@@ -19,6 +19,7 @@ else if (claim.errorDetail?.functionError == "already_claimed") ShowComeBackTomo
 | --- | --- |
 | [Functions in C#](csharp.md) | `[PurrFunction]` methods, the template, shared code with Unity, typed calls for the game, tests |
 | [Functions in TypeScript / JavaScript](typescript.md) | `defineFunction`, Node, Bun, Deno or Cloudflare Workers, the template |
+| [Hosted by PurrNet](hosted.md) | deploying from the Unity editor, versions and rollback, logs, secrets, compute fair use |
 | [Deploying](deploying.md) | signing keys, trusting your GitHub repository, the deploy Action, hosting |
 | [Scheduled functions](schedules.md) | PurrNet Services calling a function by itself: cron, every N minutes, or once |
 | [Rules: when something happens](rules.md) | calling a function when a stat changes, an item is granted, a payment is made, or your game server sends an event |
@@ -69,29 +70,18 @@ var opened = await PurrServices.instance.functions.CallAsync<ChestLoot>("openChe
 | `function_args_too_large` | the arguments are bigger than the function takes (`errorDetail.limit`) | send less |
 | `function_failed` | your server failed, or answered something that is not a result | look at your server's logs |
 | `function_timeout` | no answer in time; **it may still have run** | only retry what is safe to do twice (key changes on `ctx.callId`) |
-| `function_quota_exceeded` | the project used this month's calls (see below) | wait for `errorDetail.resetsAt`, or raise the allowance |
+| `function_quota_exceeded` | the project reached this month's safety limit (see below) | wait for `errorDetail.resetsAt`, or ask PurrNet to lift it |
 | `rate_limited` | the player called this function too often | wait `retryAfterSeconds` |
 
-## Calls a month
+## Fair use
 
-Every plan includes cloud code calls each month. A call counts when your server **answered** it, with a result or your own refusal; calls refused before your server, or that your server failed or did not answer in time, don't count.
+Cloud code is free, with fair use: nothing is billed and there is no paid tier. A free project's fair-use line is
+**1,000,000 calls a month**, and an account's free projects share a line of **2,000,000**. A call counts when your
+server **answered** it, with a result or your own refusal; calls refused before your server, or that your server failed
+or did not answer in time, don't count. Code [hosted by PurrNet](hosted.md) counts every call that may have run, and
+has a compute line of its own.
 
-| Plan | Calls a month | Past them |
-| --- | --- | --- |
-| Free | **1,000,000** | refused until the month turns |
-| House Cat | **5,000,000** | refused, or pay as you go at **$1.50 a million** with a cap you set |
-| Royal British | **25,000,000** | refused, or pay as you go at **$1.20 a million** with a cap you set |
-| Studio | **100,000,000** | by contract |
-
-- The free projects of one account also share **2,000,000** calls a month: several free projects are never a cheaper way to run one game than one paid project.
-- Past the allowance, games get `function_quota_exceeded` until the UTC month turns (`errorDetail.resetsAt`, and `retryAfterSeconds`).
-- **Pay as you go** is off by default. Switch it on on the project's **Billing** tab with a monthly cap: calls keep working past the allowance until the cap's worth is used, billed per started thousand on your subscription.
-- The **Cloud code** page on the dashboard shows the month's calls against the allowance and warns from 80%. So does `get_functions_usage` for [AI assistants](../ai-assistants.md).
-
-{% hint style="info" %}
-The paid plans' numbers and rates are not final yet.
-{% endhint %}
-
-## On your machine
-
-PurrNet Backend's `npm run demo` runs the C# template on your machine and registers it, so the sample's **Cloud code** page works without deploying anything. `PURR_DEMO_FUNCTIONS=ts npm run demo` runs the TypeScript template instead.
+- Nothing is refused at the line. The **Cloud code** page on the dashboard shows the month's calls against it and
+  warns from 80%, and so does `get_functions_usage` for [AI assistants](../ai-assistants.md).
+- A safety limit at **10 times the line** stops abuse: past it, games get `function_quota_exceeded` until the UTC
+  month turns (`errorDetail.resetsAt`, and `retryAfterSeconds`). If your game really needs more, ask PurrNet to lift it.

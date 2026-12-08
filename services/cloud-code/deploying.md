@@ -4,7 +4,7 @@ icon: rocket
 
 # Deploying
 
-Your functions run on your own host. A deploy does two things: it puts your code there, and it tells PurrNet Services which functions exist and where they answer. The templates do both from GitHub Actions on every push to `main`, without storing any PurrNet key in GitHub.
+This page is for functions on your own host; to have PurrNet run them, deploy from the Unity editor instead ([hosted by PurrNet](hosted.md)). A deploy does two things: it puts your code there, and it tells PurrNet Services which functions exist and where they answer. The templates do both from GitHub Actions on every push to `main`, without storing any PurrNet key in GitHub.
 
 ## Once, before the first deploy
 

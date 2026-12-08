@@ -16,9 +16,7 @@ It reaches what the [admin key](README.md#three-keys-three-jobs) reaches and not
 | read the change history and the privacy log | |
 | list the project's scopes | |
 
-There are two ways to connect it. Both give the assistant the same tools.
-
-## From the dashboard (hosted)
+## Connect it
 
 Nothing to install. On the dashboard: your project → **Backend** → **Connect AI**.
 
@@ -48,37 +46,8 @@ For other clients, the page shows a config to paste:
 - The client sends the token as an `Authorization: Bearer` header. Clients that can only sign in with OAuth are not supported yet.
 - Changes show in the change history as yours, marked **via MCP**.
 
-## On your machine, with the admin key
-
-Runs locally (Node 20 or newer, no dependencies) and holds your project's **admin key**.
-
-1. On the project's **API keys** page, create an **admin** key.
-2. Add the server to your client:
-
-```json
-{
-  "mcpServers": {
-    "purrnet-backend": {
-      "command": "npx",
-      "args": ["-y", "@purrnet/backend-mcp"],
-      "env": { "PURR_ADMIN_KEY": "ak_..." }
-    }
-  }
-}
-```
-
-Claude Code: `claude mcp add purrnet-backend --env PURR_ADMIN_KEY=ak_... -- npx -y @purrnet/backend-mcp`
-
-| Env | |
-| --- | --- |
-| `PURR_ADMIN_KEY` | required, the admin key. A secret (`sk_`) or public (`pk_`) key is refused at the start |
-| `PURR_BACKEND_URL` | the backend's address; PurrNet's own by default. Plain `http` only for `127.0.0.1` or `localhost` |
-
-- Changes show in the change history as the admin key's.
-- It never repeats the key in a message or an error.
-
 {% hint style="warning" %}
-Put the config in your user settings, not in a file the project commits. An admin key in git is a leaked key: revoke it on the dashboard.
+Put the token in your user settings, not in a file the project commits. A token in git is a leaked token: revoke it on the same page.
 {% endhint %}
 
 ## Production is changed in two steps
