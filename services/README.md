@@ -16,6 +16,8 @@ await purr.data.SetAsync("loadout", new Loadout { hat = "wizard" });
 var loadout = await purr.data.GetAsync<Loadout>("loadout");
 ```
 
+New here? [Getting started](getting-started.md) goes from an empty project to a signed-in player with saved data.
+
 | Page | What it covers |
 | --- | --- |
 | [Sign-in](sign-in/README.md) | the ways a player gets a session |

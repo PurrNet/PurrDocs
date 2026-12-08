@@ -150,6 +150,7 @@
     * [In the game scene](tools/purrlobby/in-game.md)
     * [Custom providers](tools/purrlobby/custom-providers.md)
 * [PurrNet Services](services/README.md)
+  * [Getting started](services/getting-started.md)
   * [Sign-in](services/sign-in/README.md)
     * [Device, username & password](services/sign-in/device-and-password.md)
     * [Steam](services/sign-in/steam.md)
