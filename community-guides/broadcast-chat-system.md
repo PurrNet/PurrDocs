@@ -74,7 +74,7 @@ Now that we've subscribed to the events required, we can actually send a `ChatMe
 ```csharp
 void Update()
 {
-    if (Keyboard.current.enterKey.wasPressedThisFrame)
+    if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
     {
         ChatMessage message = new ChatMessage
         {
@@ -82,14 +82,14 @@ void Update()
             message = "Hello World!"
         };
 
-        InstanceHandler.NetworkManager.SendToServer<ChatMessage>(message);
+        InstanceHandler.NetworkManager.SendToServer(message);
     }
 }
 ```
 
 ## Receiving a `ChatMessage` on the **Server**, and sending it to all **Clients**
 
-Now that we are sending messages from the **Client**, let's update our `OnChatMessage` function to handle receiving a `ChatMessage` broadcast on the **Server**. As mentioned, if we are the **Server** receiving the broadcast, we want to relay this information and broadcast it back to all of our **Clients**, and we can do it very simply with `NetworkManager.SendToAll<ChatMessage>(ChatMessage)`:
+Now that we are sending messages from the **Client**, let's update our `OnChatMessage` function to handle receiving a `ChatMessage` broadcast on the **Server**. As mentioned, if we are the **Server** receiving the broadcast, we want to relay this information and broadcast it back to all of our **Clients**, and we can do it very simply with `NetworkManager.SendToAll(ChatMessage)`:
 
 ```csharp
 // Called when a ChatMessage broadcast is sent from either the Server or a Client
@@ -98,7 +98,7 @@ private void OnChatMessage(PlayerID player, ChatMessage data, bool asServer)
     if (asServer)   // The broadcast was sent to the Server from a Client
     {
         // Send the broadcast down to the Clients
-        InstanceHandler.NetworkManager.SendToAll<ChatMessage>(data);
+        InstanceHandler.NetworkManager.SendToAll(data);
     }
 }
 ```
@@ -114,7 +114,7 @@ private void OnChatMessage(PlayerID player, ChatMessage data, bool asServer)
     if (asServer)   // The broadcast was sent to the Server from a Client
     {
         // Send the broadcast down to the Clients
-        InstanceHandler.NetworkManager.SendToAll<ChatMessage>(data);
+        InstanceHandler.NetworkManager.SendToAll(data);
     }
     else    // The broadcast was sent to the Clients from the Server
     {
@@ -128,6 +128,11 @@ private void OnChatMessage(PlayerID player, ChatMessage data, bool asServer)
 With what we have, our final script should look like such:
 
 ```csharp
+using PurrNet;
+using PurrNet.Packing;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
 public struct ChatMessage : IPackedAuto
 {
     public string name;
@@ -138,7 +143,7 @@ public class ChatManager : PurrMonoBehaviour
 {
     void Update()
     {
-        if (Keyboard.current.enterKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
         {
             ChatMessage message = new ChatMessage
             {
@@ -146,7 +151,7 @@ public class ChatManager : PurrMonoBehaviour
                 message = "Hello World!"
             };
 
-            InstanceHandler.NetworkManager.SendToServer<ChatMessage>(message);
+            InstanceHandler.NetworkManager.SendToServer(message);
         }
     }
 
@@ -168,7 +173,7 @@ public class ChatManager : PurrMonoBehaviour
         if (asServer)   // The broadcast was sent to the Server from a Client
         {
             // Send the broadcast down to the Clients
-            InstanceHandler.NetworkManager.SendToAll<ChatMessage>(data);
+            InstanceHandler.NetworkManager.SendToAll(data);
         }
         else    // The broadcast was sent to the Clients from the Server
         {
