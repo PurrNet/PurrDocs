@@ -8,7 +8,7 @@ Players pay in the Steam overlay, in their own Steam currency, with their Steam 
 | Where | Steam builds |
 | Per product on Steam | nothing: your product's own `prices` are charged, in the player's Steam currency |
 | Refunds | not taken back automatically yet: record one with your game server (`RefundAsync`) |
-| Tested with a real account | not yet |
+| Tested with a real account | Steam's sandbox, 2026-12-09: checkout, overlay approval, payment, grant |
 
 ## Setting it up
 
@@ -40,6 +40,8 @@ var done = await purchases.FinishAsync(started.data.order.id, PurchaseFields.Ste
 ## Testing in the sandbox
 
 With `sandbox: "true"` the backend uses Steam's sandbox API: purchases go through the overlay as usual and nobody is charged. Test with Steam accounts in your Steamworks partner group, running your app through Steam. Sandbox purchases never grant in `production`.
+
+A build you start yourself with a `steam_appid.txt` next to it is not started by Steam, so Steam's overlay may not draw in it and the purchase window never appears. In our test the overlay drew in such a build when it ran on OpenGL Core (`-force-glcore`, with OpenGL Core in the Windows graphics APIs), not on Direct3D 11. Starting the game from Steam avoids this.
 
 ## Going live
 
