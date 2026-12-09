@@ -8,8 +8,10 @@ Sell things for real money (gems, a starter pack, a membership) and the backend 
 | [Stripe](stripe.md) | Stripe's checkout page | web, desktop | nothing per product |
 | [Xsolla](xsolla.md) | Xsolla's Pay Station | web, desktop | nothing per product |
 | [Steam](steam.md) | the Steam overlay | Steam | nothing per product |
-| [Apple App Store](apple.md) | Apple's purchase sheet (Unity IAP) | iOS | one product per product |
-| [Google Play](google-play.md) | Google's purchase sheet (Unity IAP) | Android | one product per product |
+| [Apple App Store](apple.md) (coming soon) | Apple's purchase sheet (Unity IAP) | iOS | one product per product |
+| [Google Play](google-play.md) (coming soon) | Google's purchase sheet (Unity IAP) | Android | one product per product |
+
+Apple and Google Play are **coming soon**: they are built, but no real sandbox purchase has gone through them yet, so the dashboard does not switch them on. Stripe, Xsolla and Steam have each been tried with a real sandbox purchase.
 
 ## Products
 

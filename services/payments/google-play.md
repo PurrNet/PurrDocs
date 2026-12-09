@@ -1,4 +1,6 @@
-# Google Play
+# Google Play (coming soon)
+
+> **Coming soon.** Built from Google's documentation and tested against recordings, but no real sandbox purchase has gone through it yet, so the dashboard does not switch it on. The rest of this page is how it will work.
 
 Players buy with Google Play's own purchase sheet, through Unity IAP. The game hands us the purchase token; we ask Google about it, grant, and then tell Google it is done.
 
