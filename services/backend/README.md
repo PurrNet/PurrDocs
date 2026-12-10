@@ -9,12 +9,13 @@ The backend keeps what your game needs to remember about its players: [sign-in](
 The game talks to it through PurrServices:
 
 ```csharp
-var purr = PurrServices.instance;
-await purr.auth.SignInAsync(SignIn.Device(SystemInfo.deviceUniqueIdentifier));
+await PurrServices.auth.SignInAsync(SignIn.Device(SystemInfo.deviceUniqueIdentifier));
 
-await purr.data.SetAsync("loadout", new Loadout { hat = "wizard" });
-var loadout = await purr.data.GetAsync<Loadout>("loadout");
+await PurrServices.data.SetAsync("loadout", new Loadout { hat = "wizard" });
+var loadout = await PurrServices.data.GetAsync<Loadout>("loadout");
 ```
+
+Every service is a static member of `PurrServices` (`PurrServices.auth`, `.data`, `.stats`...), set up on first use. `PurrServices.instance.auth` from earlier versions still works and is the same object.
 
 New here? [Getting started](getting-started.md) goes from an empty project to a signed-in player with saved data.
 
@@ -66,7 +67,7 @@ In Unity, the scope is the **Scope** field in **Tools → PurrNet → PurrServic
 
 The backend has its own address, set in PurrServices as the `PurrServices.backendUrl` application constant. Point it at a backend on your machine for testing with `PurrServicesSettings.OverrideForThisRun(backendUrl: "http://127.0.0.1:47613")` in a build. Plain HTTP is accepted only for your own machine.
 
-A backend that signs players in itself (a standalone backend, such as one running on your machine) also needs its public key in the `PurrServices.backend.apiKey` constant, and optionally a scope in `PurrServices.backend.scope`. The backend then has a sign-in of its own, `PurrServices.instance.backendAuth`: sign the player in there as well (for example with the same device id). Lobbies keep `PurrServices.instance.auth`. Without that key there is one sign-in for everything.
+A backend that signs players in itself (a standalone backend, such as one running on your machine) also needs its public key in the `PurrServices.backend.apiKey` constant, and optionally a scope in `PurrServices.backend.scope`. The backend then has a sign-in of its own, `PurrServices.backendAuth`: sign the player in there as well (for example with the same device id). Lobbies keep `PurrServices.auth`. Without that key there is one sign-in for everything.
 
 ## Not available yet
 

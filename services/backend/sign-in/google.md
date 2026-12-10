@@ -26,10 +26,10 @@ If your Android or iOS app signs in with Google itself, add its client IDs too, 
 
 ```csharp
 // No token in the game: the player signs in in a browser.
-await PurrServices.instance.auth.SignInWithBrowserAsync("google", prompt => ShowCode(prompt));
+await PurrServices.auth.SignInWithBrowserAsync("google", prompt => ShowCode(prompt));
 
 // Or with an ID token from Google Sign-In / Credential Manager on the device.
-await PurrServices.instance.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Google, idToken));
+await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Google, idToken));
 ```
 
 ## Good to know

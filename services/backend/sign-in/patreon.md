@@ -24,7 +24,7 @@ Players sign in with their Patreon account, or link it to the account they alrea
 The usual way is the browser. Your game shows a short code, and the player approves on Patreon's page:
 
 ```csharp
-var auth = PurrServices.instance.auth;
+var auth = PurrServices.auth;
 var result = await auth.SignInWithBrowserAsync(SignInProviders.Patreon,
     prompt => codeLabel.text = $"Enter {prompt.userCode} on the page that opened");
 ```
@@ -32,13 +32,13 @@ var result = await auth.SignInWithBrowserAsync(SignInProviders.Patreon,
 To add Patreon to a player who is already signed in, for example from a "Link Patreon" button:
 
 ```csharp
-await PurrServices.instance.links.LinkWithBrowserAsync(SignInProviders.Patreon);
+await PurrServices.links.LinkWithBrowserAsync(SignInProviders.Patreon);
 ```
 
 If your game runs Patreon's page itself (for example, a desktop game with its own local redirect), send the authorization code and the redirect URI it was sent to. That redirect URI must also be on your Patreon client:
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.Patreon(code, redirectUri));
+await PurrServices.auth.SignInAsync(SignIn.Patreon(code, redirectUri));
 ```
 
 The player's name is their Patreon full name.

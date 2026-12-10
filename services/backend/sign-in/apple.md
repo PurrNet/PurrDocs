@@ -26,10 +26,10 @@ Not yet tested with a real Apple account: built from Apple's documentation and t
 
 ```csharp
 // On Apple platforms: ASAuthorizationAppleIDCredential.identityToken, as a string.
-await PurrServices.instance.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Apple, identityToken));
+await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Apple, identityToken));
 
 // Anywhere else:
-await PurrServices.instance.auth.SignInWithBrowserAsync("apple", prompt => ShowCode(prompt));
+await PurrServices.auth.SignInWithBrowserAsync("apple", prompt => ShowCode(prompt));
 ```
 
 ## Good to know

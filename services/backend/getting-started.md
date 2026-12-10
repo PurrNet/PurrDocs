@@ -61,20 +61,18 @@ public class BackendHello : MonoBehaviour
 {
     async void Start()
     {
-        var purr = PurrServices.instance;
-
         // One sign-in for everything: lobbies, matchmaking and the backend use the same session.
-        var signIn = await purr.auth.SignInAsync(SignIn.Device(SystemInfo.deviceUniqueIdentifier));
+        var signIn = await PurrServices.auth.SignInAsync(SignIn.Device(SystemInfo.deviceUniqueIdentifier));
         if (!signIn.success) { Debug.LogError(signIn.error); return; }
 
         // Player data: a JSON value under a name, saved per player.
-        await purr.data.SetAsync("settings", new Settings { volume = 0.8f });
-        var settings = await purr.data.GetAsync<Settings>("settings");
+        await PurrServices.data.SetAsync("settings", new Settings { volume = 0.8f });
+        var settings = await PurrServices.data.GetAsync<Settings>("settings");
         Debug.Log($"volume {settings.data.value.volume}, version {settings.data.version}");
 
         // Stats and leaderboards: a number per player, ranked.
-        await purr.stats.UpdateAsync(new[] { new StatUpdate("besttime", 8125) });
-        var board = await purr.stats.GetLeaderboardAsync("besttime", limit: 10);
+        await PurrServices.stats.UpdateAsync(new[] { new StatUpdate("besttime", 8125) });
+        var board = await PurrServices.stats.GetLeaderboardAsync("besttime", limit: 10);
         foreach (var entry in board.data.entries)
             Debug.Log($"{entry.rank}. {entry.displayName}: {entry.value}");
     }
@@ -93,10 +91,10 @@ A short tour; each page has the details.
 
 | | |
 | --- | --- |
-| **[Inventory and currencies](inventory.md)** | define items and currencies on the dashboard's **Inventory** page; players buy with `purr.inventory.PurchaseAsync("potion")` and your server grants loot |
+| **[Inventory and currencies](inventory.md)** | define items and currencies on the dashboard's **Inventory** page; players buy with `PurrServices.inventory.PurchaseAsync("potion")` and your server grants loot |
 | **[Game servers](game-servers.md)** | your dedicated server acts on any player with the secret key: `PlayerServerClient.ForProject(secretKey, "staging")` |
 | **[Access policy](access-policy.md)** | what a player may read and change, and what only your server may write |
-| **[Cloud code](cloud-code/README.md)** | your own functions, called by name: `purr.functions.CallAsync<Reward>("claimDailyReward")`. Deploy them from **Tools → PurrNet → PurrBackend** |
+| **[Cloud code](cloud-code/README.md)** | your own functions, called by name: `PurrServices.functions.CallAsync<Reward>("claimDailyReward")`. Deploy them from **Tools → PurrNet → PurrBackend** |
 | **[Entities](entities.md)**, **[friends](friends.md)**, **[player files](player-files.md)** | characters with their own data, friends lists, save files |
 | **[Payments](payments/README.md)** | sell items for real money through the stores |
 | **[AI assistants](ai-assistants.md)** | change the configuration in plain words from an AI client |

@@ -18,7 +18,7 @@ Sign in first: the same session is used. A player only ever reaches their own va
 ## Read and write
 
 ```csharp
-var data = PurrServices.instance.data;
+var data = PurrServices.data;
 
 var saved = await data.SetAsync("settings", new Settings { volume = 0.8f });
 if (!saved.success) Debug.LogError($"{saved.errorCode}: {saved.error}");
@@ -81,7 +81,7 @@ POST /api/player/data
 In Unity:
 
 ```csharp
-var result = await PurrServices.instance.data.BatchAsync(new[]
+var result = await PurrServices.data.BatchAsync(new[]
 {
     PlayerDataOperation.Set("gold", 90, ifVersion: goldVersion),
     PlayerDataOperation.Set("items", items, ifVersion: itemsVersion),
@@ -106,8 +106,8 @@ await data.UpdateAsync(values, remove: keysToRemove, visibility: PlayerVisibilit
 
 | Whose data | The client |
 | --- | --- |
-| the signed-in player's | `PurrServices.instance.data` |
-| one of their characters (an [entity](entities.md)) | `PurrServices.instance.entities.Entity("characters", characterId).data` |
+| the signed-in player's | `PurrServices.data` |
+| one of their characters (an [entity](entities.md)) | `PurrServices.entities.Entity("characters", characterId).data` |
 | any player's, from your game server | `server.Data(playerId)` |
 | any player's character, from your game server | `server.Entities(playerId).Entity("characters", characterId).data` |
 
@@ -143,11 +143,11 @@ Every value has a **visibility**: `PlayerVisibility.Owner` (the default: only th
 
 ```csharp
 // The player's own client: their appearance, for everyone to see.
-await PurrServices.instance.data.SetAsync("appearance", look,
+await PurrServices.data.SetAsync("appearance", look,
     new PlayerDataWriteOptions { visibility = PlayerVisibility.Public });
 
 // Another player's client: read it by their player id (from a lobby, a leaderboard, a match).
-var players = PurrServices.instance.players;
+var players = PurrServices.players;
 var theirs = await players.Data(otherPlayerId).GetAsync<Look>("appearance");
 if (theirs.success) ShowLook(theirs.data.value);
 else if (theirs.errorCode == PlayerDataErrors.NotFound) ShowDefaultLook();  // not there, or not public

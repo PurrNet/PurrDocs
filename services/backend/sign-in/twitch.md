@@ -22,8 +22,8 @@ Players sign in with their Twitch account.
 ## In the game
 
 ```csharp
-await PurrServices.instance.auth.SignInWithBrowserAsync("twitch", prompt => ShowCode(prompt));
+await PurrServices.auth.SignInWithBrowserAsync("twitch", prompt => ShowCode(prompt));
 
 // Or with an ID token from Twitch's OIDC flow in the game.
-await PurrServices.instance.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Twitch, idToken));
+await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Twitch, idToken));
 ```

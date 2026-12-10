@@ -7,7 +7,7 @@ The ways in that need no account with anyone else. Device and username need no s
 The device's own identifier is the player. Nothing to type, nothing to set up.
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.Device(SystemInfo.deviceUniqueIdentifier));
+await PurrServices.auth.SignInAsync(SignIn.Device(SystemInfo.deviceUniqueIdentifier));
 ```
 
 Player id `system-uuid:<hash>`. The account is lost with the device unless the player [links](README.md#one-account-several-ways-in) another way in, so offer one before it matters.
@@ -15,14 +15,14 @@ Player id `system-uuid:<hash>`. The account is lost with the device unless the p
 ## Username & password
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.NewPassword("whiskers", "a password")); // create
-await PurrServices.instance.auth.SignInAsync(SignIn.Password("whiskers", "a password"));    // sign in
+await PurrServices.auth.SignInAsync(SignIn.NewPassword("whiskers", "a password")); // create
+await PurrServices.auth.SignInAsync(SignIn.Password("whiskers", "a password"));    // sign in
 ```
 
 Player id `username-password:<hash>`. Passwords are stored only as hashes. A player who started on a device can add a username and password to the same account:
 
 ```csharp
-await PurrServices.instance.links.LinkAsync(SignIn.NewPassword("whiskers", "a password"));
+await PurrServices.links.LinkAsync(SignIn.NewPassword("whiskers", "a password"));
 ```
 
 ## Email & password
@@ -30,7 +30,7 @@ await PurrServices.instance.links.LinkAsync(SignIn.NewPassword("whiskers", "a pa
 Switch **Email & password** on in the project's **Player sign-in** page. The player proves the address with a code PurrNet mails them before the account exists, so nobody can take an address that is not theirs:
 
 ```csharp
-var auth = PurrServices.instance.auth;
+var auth = PurrServices.auth;
 await auth.RequestEmailCodeAsync("cat@example.com", EmailCodePurpose.Register);              // mails a code
 await auth.SignInAsync(SignIn.NewEmail("cat@example.com", "a password", codeFromTheMail));    // create
 await auth.SignInAsync(SignIn.Email("cat@example.com", "a password"));                       // sign in

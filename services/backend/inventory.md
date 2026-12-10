@@ -122,10 +122,10 @@ An item with `entity` is kept per [entity](entities.md) of that type: a characte
 
 ## In the game
 
-`PurrServices.instance.inventory` is the signed-in player's inventory and the project's catalog. Sign in first: the same session is used.
+`PurrServices.inventory` is the signed-in player's inventory and the project's catalog. Sign in first: the same session is used.
 
 ```csharp
-var inventory = PurrServices.instance.inventory;
+var inventory = PurrServices.inventory;
 
 var catalog = await inventory.GetCatalogAsync();   // every item players may see, prices included
 var mine = await inventory.GetAsync();             // every stack the player has
@@ -191,7 +191,7 @@ var result = await inventory.UpdateAsync(new[]
 A character's items are its own inventory, with the same calls:
 
 ```csharp
-var hero = PurrServices.instance.entities.Entity("characters", characterId);
+var hero = PurrServices.entities.Entity("characters", characterId);
 await hero.inventory.PurchaseAsync("sword.iron");   // paid from the character's own char.gold
 ```
 
@@ -205,7 +205,7 @@ First, make sure who connected. A player's game asks for a one-time [server tick
 // On the server only. The key comes from the server's environment.
 var server = PlayerServerClient.ForProject(
     Environment.GetEnvironmentVariable("PURR_SECRET_KEY"),
-    PurrServices.instance.environmentScope);
+    PurrServices.environmentScope);
 
 var check = await server.VerifyTicketAsync(claimedPlayerId, receivedTicket);
 if (!check.success || !check.data.valid) { Kick(); return; }   // PlayerDataErrors.TicketRejected
@@ -274,11 +274,11 @@ Every change writes one entry per item it moved, in the same step: who (`actor`:
 | `removed` | a stack a catalog change deleted (by `admin`) | |
 
 ```csharp
-var page = await PurrServices.instance.inventory.GetHistoryAsync(limit: 20);   // newest first
+var page = await PurrServices.inventory.GetHistoryAsync(limit: 20);   // newest first
 foreach (var entry in page.data.entries)
     Debug.Log($"{entry.at} {entry.actor} {entry.op} {entry.item} {entry.delta:+#;-#;0}");
 if (page.data.next != null)
-    page = await PurrServices.instance.inventory.GetHistoryAsync(limit: 20, before: page.data.next);
+    page = await PurrServices.inventory.GetHistoryAsync(limit: 20, before: page.data.next);
 ```
 
 A player reads their own history and their entities'; your server any player's with `server.Inventory(playerId).GetHistoryAsync()`. A page has 1 to 100 entries (50 by default). `next` opens only for the same holder: another holder's is 400 `invalid_cursor`. `ref` never names another player. A holder keeps its newest 1000 entries, for 365 days at most.
@@ -307,7 +307,7 @@ On the dashboard: your project → **Backend** → **Seasons**, scope `staging` 
 In the game, enough to draw a countdown:
 
 ```csharp
-var now = await PurrServices.instance.seasons.GetSeasonsAsync();
+var now = await PurrServices.seasons.GetSeasonsAsync();
 if (now.data.current != null)
     Debug.Log($"{now.data.current.name} ends {now.data.current.endsAt} (server time {now.data.at})");
 ```
@@ -339,7 +339,7 @@ A battle pass is defined in the item catalog (the **Battle passes** tab of the I
 - At most one battle pass per season per level (per player, or per entity type), and 20 in all.
 
 ```csharp
-var seasons = PurrServices.instance.seasons;
+var seasons = PurrServices.seasons;
 var passes = await seasons.GetPassesAsync();
 var pass = passes.data.Find("s1");
 if (pass != null && !pass.misconfigured)
@@ -352,7 +352,7 @@ if (pass != null && !pass.misconfigured)
     }
 }
 
-await PurrServices.instance.inventory.PurchaseAsync("s1.pass");   // premium, while the season runs
+await PurrServices.inventory.PurchaseAsync("s1.pass");   // premium, while the season runs
 ```
 
 - **Free rewards are claimed once; premium ones once by a holder of the pass.** They are recorded apart, so premium rewards passed by without the pass are not lost: buying the pass later lets them be claimed.
@@ -388,7 +388,7 @@ Players trade **directly**: one offers some of their items (`give`) for some of 
 **What is traded:** only items with `tradable: true`, kept per player (never an entity's), never a timed item, a bundle or a pass item, and a currency only while `currencies` is on. An instance your server marked `bound` is never traded. Anything else is 400 `not_tradable`.
 
 ```csharp
-var trades = PurrServices.instance.trades;
+var trades = PurrServices.trades;
 
 // 500 gold for the other player's sword.
 var offer = await trades.OfferAsync(friendId,

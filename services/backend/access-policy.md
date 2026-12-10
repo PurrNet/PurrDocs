@@ -25,10 +25,10 @@ The same rules apply to data keys and to file names. So with no setup at all:
 await server.Data(playerId).SetAsync("server.coins", 250);
 
 // The game reads it...
-var coins = await PurrServices.instance.data.GetAsync<int>("server.coins");
+var coins = await PurrServices.data.GetAsync<int>("server.coins");
 
 // ...and can't change it.
-var cheat = await PurrServices.instance.data.SetAsync("server.coins", 999999);
+var cheat = await PurrServices.data.SetAsync("server.coins", 999999);
 // cheat.errorCode == PlayerDataErrors.ServerOnly (403)
 ```
 

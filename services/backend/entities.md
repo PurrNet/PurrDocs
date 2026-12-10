@@ -7,7 +7,7 @@ icon: people-group
 An entity is something a player has under their account, with its own values, files and stats: a character, a pet, a save slot. Which kinds exist is your project's choice, declared in the [access policy](access-policy.md#friends-and-entities). There is one level only: an entity never has entities of its own.
 
 ```csharp
-var entities = PurrServices.instance.entities;
+var entities = PurrServices.entities;
 
 var characters = await entities.ListAsync(PlayerEntityTypes.Characters);
 foreach (var c in characters.data.entities)
@@ -69,7 +69,7 @@ In the `entities` list of the access policy:
 The game can ask which types there are and what its client may do with each, so it shows "New character" only where it may create one:
 
 ```csharp
-var types = await PurrServices.instance.entities.ListTypesAsync();
+var types = await PurrServices.entities.ListTypesAsync();
 foreach (var t in types.data.types)
     if (t.player == PlayerAccess.Write) ShowCreateButton(t.name);
 ```
@@ -95,7 +95,7 @@ It lists the policy's types only, the same for every player: no counts. From you
 
 ## What an entity holds
 
-`hero.data`, `hero.files` and `hero.stats` are the same interfaces as `PurrServices.instance.data`, `files` and `stats`, so code written for the player's own values works on a character's. They follow the same [access policy](access-policy.md) rules: a `server.*` key on a character is read-only for the player, a `private.*` one is hidden, and visibility works the same way.
+`hero.data`, `hero.files` and `hero.stats` are the same interfaces as `PurrServices.data`, `files` and `stats`, so code written for the player's own values works on a character's. They follow the same [access policy](access-policy.md) rules: a `server.*` key on a character is read-only for the player, a `private.*` one is hidden, and visibility works the same way.
 
 ### Stats per entity
 
@@ -125,7 +125,7 @@ See [Stats & leaderboards](stats-and-leaderboards.md).
 For a type declared `public`, any signed-in player of your project can read another player's entity: only the values and files its owner or your server made public.
 
 ```csharp
-var pet = PurrServices.instance.players.Entity(otherPlayerId, "pets", petId);
+var pet = PurrServices.players.Entity(otherPlayerId, "pets", petId);
 var look = await pet.data.GetAsync<PetLook>("look");
 ```
 
@@ -136,7 +136,7 @@ For any other type every read is `not_found`, like an entity that does not exist
 `LookupAsync(id)` says what an id names:
 
 ```csharp
-var what = await PurrServices.instance.entities.LookupAsync(someId);
+var what = await PurrServices.entities.LookupAsync(someId);
 if (what.data.kind == IdKind.Entity) Debug.Log($"{what.data.name}, a {what.data.type} of {what.data.playerId}");
 ```
 

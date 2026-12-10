@@ -33,10 +33,10 @@ Microsoft accepts plain `http` redirect URIs only on `localhost`. Use your real 
 ## In the game
 
 ```csharp
-await PurrServices.instance.auth.SignInWithBrowserAsync("microsoft", prompt => ShowCode(prompt));
+await PurrServices.auth.SignInWithBrowserAsync("microsoft", prompt => ShowCode(prompt));
 
 // Or with an ID token from MSAL on the device.
-await PurrServices.instance.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Microsoft, idToken));
+await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Microsoft, idToken));
 ```
 
 ## Good to know

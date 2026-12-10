@@ -34,8 +34,7 @@ Every PurrNet service (lobbies, matchmaking, player data) knows a player by the 
 Every way in is a `SignIn`, made with the method for its provider. The same value signs in or links:
 
 ```csharp
-var purr = PurrServices.instance;
-var result = await purr.auth.SignInAsync(SignIn.Steam(ticketHex));
+var result = await PurrServices.auth.SignInAsync(SignIn.Steam(ticketHex));
 if (!result.success) Debug.LogError(result.error);
 ```
 
@@ -44,7 +43,7 @@ A missing field is caught before anything is sent: `SignIn.Problem` says what is
 **Browser sign-in** is for services that have a sign-in page (Google, Microsoft, Twitch, Apple, Steam, your own OpenID service). The game holds no token at all: it shows the player a link and a short code, and the player signs in in any browser.
 
 ```csharp
-var result = await purr.auth.SignInWithBrowserAsync("google", prompt =>
+var result = await PurrServices.auth.SignInWithBrowserAsync("google", prompt =>
     Debug.Log($"Open {prompt.url} and check the code {prompt.userCode}"));
 ```
 
@@ -53,8 +52,8 @@ var result = await purr.auth.SignInWithBrowserAsync("google", prompt =>
 A player who started on one device can add another way in, and from then on reach the same account, with the same data, from anywhere:
 
 ```csharp
-await purr.links.LinkAsync(SignIn.NewPassword("whiskers", "a password"));
-await purr.links.LinkWithBrowserAsync("google", prompt => ShowCode(prompt));
+await PurrServices.links.LinkAsync(SignIn.NewPassword("whiskers", "a password"));
+await PurrServices.links.LinkWithBrowserAsync("google", prompt => ShowCode(prompt));
 ```
 
 The player id never changes: it stays the id of the way the account was created. A way in that already has an account of its own cannot be linked; accounts are never merged.

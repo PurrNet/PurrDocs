@@ -24,7 +24,7 @@ Players sign in with their Discord account. The game sends a Discord access toke
 Get an OAuth2 access token with the **identify** scope, issued to your application, then:
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.Discord(accessToken));
+await PurrServices.auth.SignInAsync(SignIn.Discord(accessToken));
 ```
 
 The player's name is their Discord display name.

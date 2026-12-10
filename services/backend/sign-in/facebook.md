@@ -34,7 +34,7 @@ While the app is in **development** mode only people with a role on it (you, and
 Dashboard: **Auth → Facebook → Set up**, App ID and App secret, **Save**, switch it on. We ask Facebook whether the token is valid and was issued to your app.
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.Facebook(AccessToken.CurrentAccessToken.TokenString));
+await PurrServices.auth.SignInAsync(SignIn.Facebook(AccessToken.CurrentAccessToken.TokenString));
 ```
 
 ## Limited Login (iOS)
@@ -42,5 +42,5 @@ await PurrServices.instance.auth.SignInAsync(SignIn.Facebook(AccessToken.Current
 Dashboard: **Auth → Facebook (Limited Login, iOS) → Set up**, the App ID as the client ID, **Add**, switch it on.
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Facebook, authenticationToken));
+await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Facebook, authenticationToken));
 ```

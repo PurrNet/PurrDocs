@@ -69,7 +69,7 @@ dotnet run --project Functions -- --purr-stubs ../Assets/PurrFunctions/PurrFunct
 This writes one method per function, with its argument and result types, into your Unity project:
 
 ```csharp
-await PurrServices.instance.functions.ClaimDailyRewardAsync();           // players and any functions
+await PurrServices.functions.ClaimDailyRewardAsync();           // players and any functions
 await server.Functions.RewardMatchAsync(new MatchResult { won = true }, playerId);   // servers and any functions
 ```
 

@@ -41,7 +41,7 @@ If you sign in to the portal with Google and it picks the wrong Google account w
 After an Epic Account Services login with the EOS SDK, copy the ID token (`EOS_Auth_CopyIdToken`) and send it:
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Epic, idToken));
+await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Epic, idToken));
 ```
 
 ## Good to know

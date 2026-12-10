@@ -25,8 +25,8 @@ Auth0's issuer ends in a slash (`https://<tenant>.auth0.com/`), and its applicat
 ## In the game
 
 ```csharp
-await PurrServices.instance.auth.SignInWithBrowserAsync("my-accounts", prompt => ShowCode(prompt));
-await PurrServices.instance.auth.SignInAsync(SignIn.OpenId("my-accounts", idToken));
+await PurrServices.auth.SignInWithBrowserAsync("my-accounts", prompt => ShowCode(prompt));
+await PurrServices.auth.SignInAsync(SignIn.OpenId("my-accounts", idToken));
 ```
 
 ## What is checked

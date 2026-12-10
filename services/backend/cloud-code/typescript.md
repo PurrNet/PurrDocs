@@ -58,7 +58,7 @@ Every call answers `{ ok: true, data }` or `{ ok: false, status, code, error, de
 npm run stubs -- ../MyGame/Assets/PurrFunctions/PurrFunctionStubs.cs
 ```
 
-This writes the same C# file the C# package writes, so the game calls `PurrServices.instance.functions.ClaimDailyRewardAsync()`. TypeScript types cannot become C# types, so tell it the C# types a function uses, or it uses `object`:
+This writes the same C# file the C# package writes, so the game calls `PurrServices.functions.ClaimDailyRewardAsync()`. TypeScript types cannot become C# types, so tell it the C# types a function uses, or it uses `object`:
 
 ```ts
 defineFunction("claimDailyReward", run, { csharp: { result: "MyGame.Shared.DailyRewardResult" } });

@@ -38,11 +38,11 @@ Any admin key of any of your projects can change shared data, so an admin key yo
 ## Reading it in the game
 
 ```csharp
-var news = await PurrServices.instance.publisher.GetAsync<News>("news");
+var news = await PurrServices.publisher.GetAsync<News>("news");
 if (news.success) ShowNews(news.data.value);
 else if (news.errorCode != PlayerDataErrors.NotFound) Debug.LogWarning(news.error);
 
-var everything = await PurrServices.instance.publisher.ListAsync();
+var everything = await PurrServices.publisher.ListAsync();
 ```
 
 Entries are the same `PlayerDataEntry<T>` and `PlayerDataList` as player data. The player must be signed in. Reads count against that player's budget (**120 per minute**).

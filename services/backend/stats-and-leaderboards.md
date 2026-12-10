@@ -106,7 +106,7 @@ if (result.success)
 From the game, only stats defined with `writes: "player"`:
 
 ```csharp
-var mine = await PurrServices.instance.stats.UpdateAsync(new[] { new StatUpdate("besttime", 8125) });
+var mine = await PurrServices.stats.UpdateAsync(new[] { new StatUpdate("besttime", 8125) });
 if (mine.errorCode == PlayerDataErrors.ServerOnly)
     Debug.LogError($"{mine.errorDetail.name} is written by the game server only");
 ```
@@ -145,7 +145,7 @@ A stat defined with `maxChange` refuses any write that would move the stored val
 ## Reading a player's stats
 
 ```csharp
-var mine = await PurrServices.instance.stats.GetAsync();
+var mine = await PurrServices.stats.GetAsync();
 foreach (var stat in mine.data.stats)
     Debug.Log($"{stat.name}: {(stat.value?.ToString() ?? "none yet")}, resets {stat.nextResetAt ?? "never"}");
 ```
@@ -168,7 +168,7 @@ A write answers the stats it wrote in the same shape, with the values after the 
 ## Reading a leaderboard
 
 ```csharp
-var stats = PurrServices.instance.stats;
+var stats = PurrServices.stats;
 
 var page = await stats.GetLeaderboardAsync("highscore", limit: 10);
 foreach (var entry in page.data.entries)

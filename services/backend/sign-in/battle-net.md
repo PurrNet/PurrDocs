@@ -32,5 +32,5 @@ If you use "Continue with Google" and it picks the wrong Google account, sign ou
 Sign the player in with Battle.net's OAuth flow with the `openid` scope, and send the `id_token` it returns:
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.BattleNet, idToken));
+await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.BattleNet, idToken));
 ```

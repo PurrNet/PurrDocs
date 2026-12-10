@@ -31,7 +31,7 @@ var identity = new GameCenterIdentity
     TeamPlayerId = teamPlayerId,     // GKLocalPlayer.local.teamPlayerID
     BundleId = Application.identifier,
 };
-await PurrServices.instance.auth.SignInAsync(SignIn.GameCenter(identity, displayName: alias));
+await PurrServices.auth.SignInAsync(SignIn.GameCenter(identity, displayName: alias));
 ```
 
 ## Good to know

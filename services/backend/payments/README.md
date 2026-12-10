@@ -41,7 +41,7 @@ Mark a currency players buy with `"paid": true`. Nothing changes in how it works
 Ask what you can offer here, and build the shop from the answer: no list to keep by hand.
 
 ```csharp
-var purchases = PurrServices.instance.purchases;
+var purchases = PurrServices.purchases;
 var options = await purchases.GetOptionsAsync(); // pass PaymentPlatform.Steam in a Steam build
 
 foreach (var provider in options.data.providers)

@@ -10,7 +10,7 @@ You write functions in **C#** (with code shared with your Unity project) or in *
 
 ```csharp
 // In the game: a typed call, generated from your functions
-var claim = await PurrServices.instance.functions.ClaimDailyRewardAsync();
+var claim = await PurrServices.functions.ClaimDailyRewardAsync();
 if (claim.success) ShowGems(claim.data.result.gems);
 else if (claim.errorDetail?.functionError == "already_claimed") ShowComeBackTomorrow();
 ```
@@ -59,8 +59,8 @@ await server.Functions.RewardMatchAsync(new MatchResult { won = true }, playerId
 With the typed calls your functions project generates ([C#](csharp.md#typed-calls-for-the-game), [TypeScript](typescript.md#typed-calls-for-the-game)), every function is a method with its own argument and result types. Without them, call by name:
 
 ```csharp
-var claim = await PurrServices.instance.functions.CallAsync<DailyRewardResult>("claimDailyReward");
-var opened = await PurrServices.instance.functions.CallAsync<ChestLoot>("openChest", new { chest = "gold" });
+var claim = await PurrServices.functions.CallAsync<DailyRewardResult>("claimDailyReward");
+var opened = await PurrServices.functions.CallAsync<ChestLoot>("openChest", new { chest = "gold" });
 ```
 
 | `errorCode` | Means | What to do |

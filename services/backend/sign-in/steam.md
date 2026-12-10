@@ -14,7 +14,7 @@ Players sign in with their Steam account: in the browser on Steam's own page, or
 Switch **Steam** on. That is all: players sign in on Steam's own page, and **Test with Steam** on the dashboard tries it with your account.
 
 ```csharp
-await PurrServices.instance.auth.SignInWithBrowserAsync("steam", prompt => ShowCode(prompt));
+await PurrServices.auth.SignInWithBrowserAsync("steam", prompt => ShowCode(prompt));
 ```
 
 ## In-game tickets

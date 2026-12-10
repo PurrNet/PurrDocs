@@ -13,7 +13,7 @@ This page describes what the service does. It is not legal advice: check the cur
 ## Deleting from the game
 
 ```csharp
-var deleted = await PurrServices.instance.account.DeleteAsync();
+var deleted = await PurrServices.account.DeleteAsync();
 if (deleted.success)
 {
     // The player is signed out. Tell them it is done.
@@ -45,7 +45,7 @@ Deletion happens during the request: a success is the confirmation, so show it t
 Put **Delete account** somewhere easy to find, but never one click from gone. Put it in a closed "danger zone" section, and enable the button only when the player has typed the account's name, the way a repository is deleted on GitHub. The stores accept confirmation steps but refuse games that make deletion unnecessarily hard: one section to open and one name to type, no support ticket, no waiting period.
 
 ```csharp
-var auth = PurrServices.instance.auth;
+var auth = PurrServices.auth;
 bool DeleteIsConfirmed() =>
     auth.isAuthenticated && !string.IsNullOrEmpty(auth.displayName) && confirmField.text == auth.displayName;
 ```
@@ -71,7 +71,7 @@ bool DeleteIsConfirmed() =>
 ## A copy of the player's data
 
 ```csharp
-var export = await PurrServices.instance.account.ExportAsync();
+var export = await PurrServices.account.ExportAsync();
 // export.data.player, export.data.data (values), export.data.files (with where to download each),
 // export.data.stats (every period held) and export.data.leaderboardName
 // export.data.telemetry: their analytics events in Telemetry, copied in the background:

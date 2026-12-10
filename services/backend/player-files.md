@@ -17,7 +17,7 @@ Saved files of the signed-in player: a save slot, a replay, a screenshot. Any by
 ## Upload, download, list, delete
 
 ```csharp
-var files = PurrServices.instance.files;
+var files = PurrServices.files;
 
 var uploaded = await files.UploadAsync("slot1.sav", bytes);               // replaces a file of the same name
 var shot = await files.UploadAsync("shot.png", png, "image/png");          // content type is optional
@@ -63,10 +63,10 @@ The [access policy](access-policy.md) covers files too. With nothing configured,
 A file is owner-only unless it is uploaded as public. Pass a visibility with the upload; an upload without one keeps what the file had (owner-only for a new file):
 
 ```csharp
-await PurrServices.instance.files.UploadAsync("emblem.png", png, "image/png", PlayerVisibility.Public);
+await PurrServices.files.UploadAsync("emblem.png", png, "image/png", PlayerVisibility.Public);
 
 // Another player's client, by their player id:
-var files = PurrServices.instance.players.Files(otherPlayerId);
+var files = PurrServices.players.Files(otherPlayerId);
 var list = await files.ListAsync();                         // their public files only
 var emblem = await files.DownloadAsync("emblem.png");      // not_found when it is missing or not public
 ```

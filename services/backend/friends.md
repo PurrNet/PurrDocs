@@ -7,7 +7,7 @@ icon: user-group
 A player's friends, the players they follow, and the players they blocked. Friends are two-way by default, like Steam: one player asks, the other accepts, and either can end it for both. A project can switch to one-way follows instead, or allow both.
 
 ```csharp
-var friends = PurrServices.instance.friends;
+var friends = PurrServices.friends;
 
 await friends.RequestAsync("steam:76561198000000001");   // ask
 
@@ -26,7 +26,7 @@ Other players are named by their **player id**: the id sign-in gives every playe
 
 | Whose | Where your game gets it |
 | --- | --- |
-| The signed-in player's own | `PurrServices.instance.auth.playerId`, after sign-in |
+| The signed-in player's own | `PurrServices.auth.playerId`, after sign-in |
 | A player who gave you their code | `FindByCodeAsync(code)` answers their `playerId`: see [friend codes](#friend-codes). This is how players find each other |
 | A player already on a list | every entry of `GetFriendsAsync()`, `GetFollowingAsync()`, `GetFollowersAsync()` and `GetBlockedAsync()` has `playerId`: accepting a request or removing a friend uses the id from the list |
 | A player on a leaderboard | each leaderboard entry has `playerId` (see [Stats & leaderboards](stats-and-leaderboards.md#reading-a-leaderboard)): "add this player" from a scoreboard |
@@ -49,7 +49,7 @@ There is no way to list players or search them by name: see [why](#friend-codes)
 Every player has a friend code, like `7K3QM-X9PDA`. A player gives theirs to whoever they want to be found by: in a chat, on stream, on a card. Whoever has it looks it up and gets the player's id for the calls below.
 
 ```csharp
-var friends = PurrServices.instance.friends;
+var friends = PurrServices.friends;
 
 // Show the player their own code. It is made the first time it is asked for.
 var mine = await friends.GetCodeAsync();
@@ -154,7 +154,7 @@ Following is one row, on the follower's side, so a well-known player may have an
 The player ranked among their friends and the players they follow, in the full board's order:
 
 ```csharp
-var board = await PurrServices.instance.stats.GetLeaderboardOfFriendsAsync("highscore");
+var board = await PurrServices.stats.GetLeaderboardOfFriendsAsync("highscore");
 foreach (var entry in board.data.entries)
     Debug.Log($"#{entry.rank} {entry.displayName ?? "?"}: {entry.value}");
 ```

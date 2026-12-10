@@ -24,7 +24,7 @@ The secret key belongs on your server only. Read it from the environment or a la
 // On the server only. The key comes from the server's environment.
 var server = PlayerServerClient.ForProject(
     Environment.GetEnvironmentVariable("PURR_SECRET_KEY"),
-    PurrServices.instance.environmentScope);
+    PurrServices.environmentScope);
 
 IPlayerDataClient data = server.Data(playerId);     // e.g. "steam:76561198000000000"
 IPlayerFilesClient files = server.Files(playerId);
@@ -33,14 +33,14 @@ IPlayerFriendsClient friends = server.Friends(playerId);
 IPlayerEntitiesClient entities = server.Entities(playerId);
 ```
 
-`Data`, `Files`, `Stats`, `Friends` and `Entities` return the same interfaces, with the same result types, as `PurrServices.instance.data`, `.files`, `.stats`, `.friends` and `.entities`; `server.Leaderboards` reads the same leaderboard pages a player gets ([Stats & leaderboards](stats-and-leaderboards.md)). Code written for one works on the other.
+`Data`, `Files`, `Stats`, `Friends` and `Entities` return the same interfaces, with the same result types, as `PurrServices.data`, `.files`, `.stats`, `.friends` and `.entities`; `server.Leaderboards` reads the same leaderboard pages a player gets ([Stats & leaderboards](stats-and-leaderboards.md)). Code written for one works on the other.
 
 - **[Friends](friends.md)**: your server asks, accepts, follows, blocks and unblocks for the player. It is held to the project's friends mode, never to what the policy lets the player's client do.
 - **[Entities](entities.md)**: your server creates, renames and deletes a player's characters (by default only it can), and reads and writes every name of what they hold. `server.LookupAsync(id)` says what any id of your project names.
 
 `ForProject` takes the backend's address from the project's settings, the same one the game uses (in plain .NET, PurrNet's backend). For a self-hosted backend, give its URL: `new PlayerServerClient(backendUrl, secretKey, scope)`. Either refuses a key that does not start with `sk_`, and a backend URL that isn't HTTPS (plain HTTP only for your own machine). Make calls from Unity's main thread.
 
-`playerId` is the id sign-in returns (in the game, `PurrServices.instance.auth.playerId`). A server may write to a player before they ever sign in.
+`playerId` is the id sign-in returns (in the game, `PurrServices.auth.playerId`). A server may write to a player before they ever sign in.
 
 {% hint style="warning" %}
 The server can act on any player, so be sure which player you are acting for. A modified client can claim any player id: don't grant coins to an id just because a client sent it.
@@ -58,9 +58,9 @@ The player's client asks for a one-time ticket and sends it to your server with 
 On the player's client, right before connecting:
 
 ```csharp
-var ticket = await PurrServices.instance.account.GetServerTicketAsync();
+var ticket = await PurrServices.account.GetServerTicketAsync();
 if (ticket.success)
-    SendToServer(PurrServices.instance.playerId, ticket.data.ticket);   // over your game's own connection
+    SendToServer(PurrServices.playerId, ticket.data.ticket);   // over your game's own connection
 ```
 
 On the server, when the player's message arrives:
@@ -121,7 +121,7 @@ public async Task<HttpResult<PlayerDataEntry<int>>> GrantCoinsAsync(string playe
 }
 ```
 
-The player's game reads `server.coins` with `PurrServices.instance.data.GetAsync<int>("server.coins")` and can't change it.
+The player's game reads `server.coins` with `PurrServices.data.GetAsync<int>("server.coins")` and can't change it.
 
 ## Erasing and exporting
 

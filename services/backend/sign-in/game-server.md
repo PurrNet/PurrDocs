@@ -30,7 +30,7 @@ Ids are 1 to 128 characters: letters, digits and `_` `.` `:` `@` `+` `-`. The sa
 ## In the game
 
 ```csharp
-var result = await PurrServices.instance.auth.UseSessionAsync(sessionToken);
+var result = await PurrServices.auth.UseSessionAsync(sessionToken);
 ```
 
 The game keeps the token only after PurrNet confirms it is a live session of this project.

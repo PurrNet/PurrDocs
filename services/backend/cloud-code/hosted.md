@@ -55,7 +55,7 @@ After every compile, the editor writes a typed method for each function, so your
 
 ```csharp
 // The example function: instead of CallAsync<string>("hello", new { name = "Ada" })
-var answer = await PurrServices.instance.functions.HelloAsync(new ExampleFunctions.HelloArgs { name = "Ada" });
+var answer = await PurrServices.functions.HelloAsync(new ExampleFunctions.HelloArgs { name = "Ada" });
 if (answer.success) Debug.Log(answer.data.result); // "Hello, Ada!"
 ```
 

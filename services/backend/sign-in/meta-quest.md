@@ -41,7 +41,7 @@ Meta runs the Platform SDK only for accounts entitled to the app, and that inclu
 Right before signing in, get the user id (`Users.GetLoggedInUser()`) and a nonce (`Users.GetUserProof()`) from the Platform SDK:
 
 ```csharp
-await PurrServices.instance.auth.SignInAsync(SignIn.MetaQuest(userId, nonce, displayName: alias));
+await PurrServices.auth.SignInAsync(SignIn.MetaQuest(userId, nonce, displayName: alias));
 ```
 
 ## Good to know

@@ -29,7 +29,7 @@ Set up the Play Games plugin with the **web** client ID (not the Android one), t
 ```csharp
 PlayGamesPlatform.Instance.RequestServerSideAccess(false, async code =>
 {
-    await PurrServices.instance.auth.SignInAsync(SignIn.GooglePlayGames(code));
+    await PurrServices.auth.SignInAsync(SignIn.GooglePlayGames(code));
 });
 ```
 
