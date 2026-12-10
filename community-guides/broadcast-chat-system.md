@@ -74,7 +74,7 @@ Now that we've subscribed to the events required, we can actually send a `ChatMe
 ```csharp
 void Update()
 {
-    if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
+    if (Keyboard.current.enterKey.wasPressedThisFrame)
     {
         ChatMessage message = new ChatMessage
         {
@@ -143,7 +143,7 @@ public class ChatManager : PurrMonoBehaviour
 {
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
+        if (Keyboard.current.enterKey.wasPressedThisFrame)
         {
             ChatMessage message = new ChatMessage
             {

@@ -23,6 +23,7 @@ To get started, let's create a new script called `PredictedCharacterController` 
 ```csharp
 using PurrNet.Prediction;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public struct PredictedCharacterControllerInput : IPredictedData
 {
@@ -74,17 +75,20 @@ public struct PredictedCharacterControllerState : IPredictedData<PredictedCharac
 
 ## Gathering Input
 
-Now that we have our `INPUT` and `STATE` structs, we can begin gathering input to later simulate. To do this, we use `GetFinalInput` (called every tick) for movement, and `UpdateInput` (called every frame) for jumping. We'll also add `SanitizeInput` to clamp our movement input, and `ModifyExtrapolatedInput` to clear `Jump` so it doesn't accidentally repeat if a packet is missed. You can gather input in any way you like, but for simplicity, we will use Unity's old input system.
+Now that we have our `INPUT` and `STATE` structs, we can begin gathering input to later simulate. To do this, we use `GetFinalInput` (called every tick) for movement, and `UpdateInput` (called every frame) for jumping. We'll also add `SanitizeInput` to clamp our movement input, and `ModifyExtrapolatedInput` to clear `Jump` so it doesn't accidentally repeat if a packet is missed. You can gather input in any way you like, but for simplicity, we will read directly from `Keyboard.current`.
 
 ```csharp
 protected override void GetFinalInput(ref PredictedCharacterControllerInput input)
 {
-    input.Movement = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+    var keyboard = Keyboard.current;
+    float x = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
+    float z = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+    input.Movement = new Vector3(x, 0, z);
 }
 
 protected override void UpdateInput(ref PredictedCharacterControllerInput input)
 {
-    input.Jump |= Input.GetKeyDown(KeyCode.Space); // identical to: input.Jump = Input.GetKeyDown(KeyCode.Space) || input.Jump;
+    input.Jump |= Keyboard.current.spaceKey.wasPressedThisFrame; // identical to: input.Jump = Keyboard.current.spaceKey.wasPressedThisFrame || input.Jump;
 }
 
 protected override void SanitizeInput(ref PredictedCharacterControllerInput input)
@@ -158,6 +162,7 @@ Putting it all together, our final script looks like this:
 ```csharp
 using PurrNet.Prediction;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public struct PredictedCharacterControllerInput : IPredictedData
 {
@@ -190,12 +195,15 @@ public class PredictedCharacterController : PredictedIdentity<PredictedCharacter
 
     protected override void GetFinalInput(ref PredictedCharacterControllerInput input)
     {
-        input.Movement = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+        var keyboard = Keyboard.current;
+        float x = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
+        float z = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+        input.Movement = new Vector3(x, 0, z);
     }
 
     protected override void UpdateInput(ref PredictedCharacterControllerInput input)
     {
-        input.Jump |= Input.GetKeyDown(KeyCode.Space);
+        input.Jump |= Keyboard.current.spaceKey.wasPressedThisFrame;
     }
 
     protected override void SanitizeInput(ref PredictedCharacterControllerInput input)
