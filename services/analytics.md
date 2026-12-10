@@ -8,11 +8,11 @@ Your game already sends its own analytics with `PurrTelemetry.Track`, and you ch
 
 ## Turn it on
 
-1. Make sure **Telemetry** is on for the project (**Add-ons**). Events that arrive before that are kept for a short while and become yours when you turn it on.
-2. Open **Backend > Analytics**, pick a scope (`production`, `editor`, ...) and press **Add event**.
+1. Make sure **Telemetry** is on for the project (**Add-ons**). During early access PurrNet switches it on: ask on Discord and say which project. Until then, events are kept for a short while as unclaimed and become yours once it is on; if Telemetry was paused or stopped, they are refused.
+2. Open **Backend > Telemetry events**, pick a scope (`production`, `editor`, ...) and press **Add event**.
 3. Pick the event, and optionally conditions so you only send what you will chart. Save.
 
-From the next event on, it reaches Telemetry within a few seconds. Nothing is sent until you add an entry.
+From the next event on, it reaches Telemetry within a few seconds, as an event named by its type (like `stat.changed`) with source `backend`. Nothing is sent until you add an entry, and your game needs no code for it. The page says at the top whether Telemetry is on for the project.
 
 {% hint style="info" %}
 **Daily active players** takes one click: **Send daily active players** adds `player.active`. On the Telemetry page, chart a **unique** count of `player_id` on `player.active`, by day.
@@ -20,7 +20,7 @@ From the next event on, it reaches Telemetry within a few seconds. Nothing is se
 
 ## A dashboard in one click
 
-On **Backend > Analytics**, **Make the dashboard** sends what it needs from the scope and makes a Telemetry dashboard with daily active players, how many come back after 1, 7 and 30 days (retention), how many active players paid within a week (a funnel), revenue by currency (without sandbox payments), purchases by product, items bought, trades and account deletions. It is an ordinary dashboard: change any chart.
+On **Backend > Telemetry events**, **Make the dashboard** (it needs Telemetry on) sends what it needs from the scope and makes a Telemetry dashboard with daily active players, how many come back after 1, 7 and 30 days (retention), how many active players paid within a week (a funnel), revenue by currency (without sandbox payments), purchases by product, items bought, trades and account deletions. It is an ordinary dashboard: change any chart.
 
 Two chart types are made for this: **Retention** (players who did a start event for the first time on a day, and the share back exactly 1, 7, 30... days later; days not over yet show a dash) and **Funnel** (steps in order, each with its own filters, counting players who reach each step within a window of days). Both read at most 90 days and work with any events that carry a player id, the game's own too.
 
