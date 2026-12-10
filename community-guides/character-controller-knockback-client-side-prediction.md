@@ -135,8 +135,8 @@ public struct PredictedCharacterControllerInput : IPredictedData
 ```csharp
 protected override void UpdateInput(ref PredictedCharacterControllerInput input)
 {
-    input.Jump |= Input.GetKeyDown(KeyCode.Space);
-    input.Dash |= Input.GetKeyDown(KeyCode.LeftShift);
+    input.Jump |= Keyboard.current.spaceKey.wasPressedThisFrame;
+    input.Dash |= Keyboard.current.leftShiftKey.wasPressedThisFrame;
 }
 
 protected override void ModifyExtrapolatedInput(ref PredictedCharacterControllerInput input)
