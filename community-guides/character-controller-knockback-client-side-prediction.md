@@ -69,9 +69,10 @@ protected override void Simulate(ref PredictedKnockbackState state, float delta)
 ```
 
 ## Applying Knockback
-Now that we have our knockback system set up, we need a way to apply knockback to our player. We can do this by creating a method called `ApplyKnockback`, which takes in a direction and a force. This method will be called on the server and will update the `CurrentKnockbackVelocity` in our state.
+Now that we have our knockback system set up, we need a way to apply knockback to our player. We can do this by creating a method called `ApplyKnockback`, which takes in a velocity and updates the `CurrentKnockbackVelocity` in our state. Since this modifies predicted state, it should only be called from `Simulate` (or `LateSimulate`), so we can add `[SimulationOnly]` to enforce that.
 
 ```csharp
+[SimulationOnly]
 public void ApplyKnockback(Vector3 velocity)
 {
     currentState.CurrentKnockbackVelocity += velocity;
@@ -108,6 +109,7 @@ public class PredictedKnockback : PredictedIdentity<PredictedKnockbackState>
         controller.Move(state.CurrentKnockbackVelocity * delta);
     }
 
+    [SimulationOnly]
     public void ApplyKnockback(Vector3 velocity)
     {
         currentState.CurrentKnockbackVelocity += velocity;
@@ -119,7 +121,7 @@ public class PredictedKnockback : PredictedIdentity<PredictedKnockbackState>
 As a very simple test, let's head back to our `PredictedCharacterController` and add a simple test to apply knockback when we press the `Shift` key.
 1. Create a new `Dash` boolean in our `PredictedCharacterControllerInput` struct.
 ```csharp
-public struct PredictedCharacterControllerInput : IPredictedData<PredictedCharacterControllerInput>
+public struct PredictedCharacterControllerInput : IPredictedData
 {
     public Vector3 Movement;
     public bool Jump;
@@ -129,29 +131,34 @@ public struct PredictedCharacterControllerInput : IPredictedData<PredictedCharac
 }
 ```
 
-2. Check for input in `UpdateInput`
+2. Check for input in `UpdateInput` (and clear `Dash` in `ModifyExtrapolatedInput` so it doesn't repeat on missed packets).
 ```csharp
 protected override void UpdateInput(ref PredictedCharacterControllerInput input)
 {
-    input.Movement = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
-    input.Jump |= Input.GetKeyDown(KeyCode.Space);
-    input.Dash |= Input.GetKeyDown(KeyCode.LeftShift);
+    input.Jump |= Keyboard.current.spaceKey.wasPressedThisFrame;
+    input.Dash |= Keyboard.current.leftShiftKey.wasPressedThisFrame;
+}
+
+protected override void ModifyExtrapolatedInput(ref PredictedCharacterControllerInput input)
+{
+    input.Jump = false;
+    input.Dash = false;
 }
 ```
 
-3. In `Simulate`, check if `input.Dash` is true, and if so, apply knockback to ourselves.
+3. Cache `PredictedKnockback` in `Awake` (`knockback = GetComponent<PredictedKnockback>();`), and in `Simulate`, check if `input.Dash` is true, and if so, apply knockback to ourselves.
 ```csharp
 protected override void Simulate(PredictedCharacterControllerInput input, ref PredictedCharacterControllerState state, float delta)
 {
     // ... rest of the code remains the same
 
-    if (input.Dash)
-        GetComponent<PredictedKnockback>().ApplyKnockback(transform.forward * 10f);
+    if (input.Dash && knockback != null)
+        knockback.ApplyKnockback(transform.forward * 10f);
 }
 ```
 4. Add the `PredictedKnockback` component to the same GameObject as the `PredictedCharacterController` and `CharacterController` components (Our Player prefab).
 5. Run the scene, and confirm hitting `Shift` applies "knockback" to the player!
-6. (Optional) Try calling `ApplyKnockback` from another script you may have!
+6. (Optional) Try calling `ApplyKnockback` from another script you may have! (If it's from another predicted object like a projectile, check out [Interacting With Multiple Identities](../client-side-prediction/multi-identity-interactions.md) to see how to look up the component safely.)
 
 ## Conclusion
 Congratulations! You (hopefully) have a capsule that can now be knocked around! Fire up a client and use the [PurrTransport](../systems-and-modules/transports/purr-transport.md) and try it out with real world latency!

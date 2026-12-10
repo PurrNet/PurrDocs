@@ -227,6 +227,7 @@
   * [Client Side Prediction](community-guides/client-side-prediction.md)
   * [Purrdicted Character Controller](community-guides/character-controller-client-side-prediction.md)
   * [Purrdicted Character Controller Knockback](community-guides/character-controller-knockback-client-side-prediction.md)
+  * [Purrdicted Character Controller Events](community-guides/character-controller-client-side-prediction-events.md)
   * [Unity Multiplayer Services with PurrNet](community-guides/unity-multiplayer-services-with-purrnet.md)
 * [☁️ Game Server Hosting](game-server-hosting/README.md)
   * [Edgegap](game-server-hosting/edgegap.md)
