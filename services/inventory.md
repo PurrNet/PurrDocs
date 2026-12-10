@@ -203,8 +203,7 @@ First, make sure who connected. A player's game asks for a one-time [server tick
 
 ```csharp
 // On the server only. The key comes from the server's environment.
-var server = new PlayerServerClient(
-    PurrServicesSettings.backendUrl,
+var server = PlayerServerClient.ForProject(
     Environment.GetEnvironmentVariable("PURR_SECRET_KEY"),
     PurrServices.instance.environmentScope);
 

@@ -90,7 +90,7 @@ if (saved.errorCode == PlayerDataErrors.InvalidStats) Debug.LogError(saved.error
 From your game server, with the secret key (a stat that is not defined yet is created by the write, see above):
 
 ```csharp
-var server = new PlayerServerClient(PurrServicesSettings.backendUrl, Environment.GetEnvironmentVariable("PURR_SECRET_KEY"), scope);
+var server = PlayerServerClient.ForProject(Environment.GetEnvironmentVariable("PURR_SECRET_KEY"), scope);
 IPlayerStatsClient stats = server.Stats(playerId);
 
 var result = await stats.UpdateAsync(new[]

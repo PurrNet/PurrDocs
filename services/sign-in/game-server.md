@@ -20,7 +20,7 @@ With **Your game server** on, anyone holding the project's secret key can sign i
 
 ```csharp
 // The secret key comes from the server's environment: never ship it in a game build.
-var server = new ServerSignInClient(serverUrl, Environment.GetEnvironmentVariable("PURR_SECRET_KEY"));
+var server = ServerSignInClient.ForProject(Environment.GetEnvironmentVariable("PURR_SECRET_KEY"));
 var session = await server.SignInPlayerAsync("account-42", "Mittens");
 // Send session.data.sessionToken to that player's game only.
 ```

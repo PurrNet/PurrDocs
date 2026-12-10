@@ -39,7 +39,7 @@ A scheduled run is **your game's server calling, for no player**:
 
 ```ts
 export const weeklyRewards = defineFunction("weeklyRewards", async (ctx) => {
-  const backend = new BackendClient({ backendUrl: ctx.backendUrl!, credential: process.env.PURR_SECRET_KEY!, scope: ctx.scope });
+  const backend = new BackendClient({ context: ctx, credential: process.env.PURR_SECRET_KEY! }); // the call's backend and scope
   const page = await backend.request("GET", "/api/server/leaderboards/kills_week?limit=3&period=previous");
   // ... reward each entry's player in a value only servers write (server.rewards)
 }, { callers: "servers" });

@@ -50,7 +50,7 @@ public static async Task RewardMatch(FunctionContext ctx, MatchResult args) { ..
 
 ```csharp
 // On your game server: for the player it names (the function acts for them), or for nobody
-var server = new PlayerServerClient(backendUrl, secretKey);
+var server = PlayerServerClient.ForProject(secretKey);
 await server.Functions.RewardMatchAsync(new MatchResult { won = true }, playerId);
 ```
 

@@ -166,7 +166,7 @@ Your game server sends its own events with the project's **secret key**. A rule 
 
 ```csharp
 // On your game server (Unity dedicated server or plain .NET)
-var server = new PlayerServerClient(backendUrl, secretKey);
+var server = PlayerServerClient.ForProject(secretKey);
 var sent = await server.Events.SendAsync("matchEnded", new { placement = 1, mode = "duo" }, playerId);
 // sent.data.id is the id your function sees as ctx.@event.id
 ```

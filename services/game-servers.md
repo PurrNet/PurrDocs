@@ -22,8 +22,7 @@ The secret key belongs on your server only. Read it from the environment or a la
 
 ```csharp
 // On the server only. The key comes from the server's environment.
-var server = new PlayerServerClient(
-    PurrServicesSettings.backendUrl,
+var server = PlayerServerClient.ForProject(
     Environment.GetEnvironmentVariable("PURR_SECRET_KEY"),
     PurrServices.instance.environmentScope);
 
@@ -39,7 +38,7 @@ IPlayerEntitiesClient entities = server.Entities(playerId);
 - **[Friends](friends.md)**: your server asks, accepts, follows, blocks and unblocks for the player. It is held to the project's friends mode, never to what the policy lets the player's client do.
 - **[Entities](entities.md)**: your server creates, renames and deletes a player's characters (by default only it can), and reads and writes every name of what they hold. `server.LookupAsync(id)` says what any id of your project names.
 
-The constructor refuses a key that does not start with `sk_`, and a backend URL that isn't HTTPS (plain HTTP only for your own machine). Make calls from Unity's main thread.
+`ForProject` takes the backend's address from the project's settings, the same one the game uses (in plain .NET, PurrNet's backend). For a self-hosted backend, give its URL: `new PlayerServerClient(backendUrl, secretKey, scope)`. Either refuses a key that does not start with `sk_`, and a backend URL that isn't HTTPS (plain HTTP only for your own machine). Make calls from Unity's main thread.
 
 `playerId` is the id sign-in returns (in the game, `PurrServices.instance.auth.playerId`). A server may write to a player before they ever sign in.
 

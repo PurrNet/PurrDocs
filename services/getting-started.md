@@ -94,7 +94,7 @@ A short tour; each page has the details.
 | | |
 | --- | --- |
 | **[Inventory and currencies](inventory.md)** | define items and currencies on the dashboard's **Inventory** page; players buy with `purr.inventory.PurchaseAsync("potion")` and your server grants loot |
-| **[Game servers](game-servers.md)** | your dedicated server acts on any player with the secret key: `new PlayerServerClient(backendUrl, secretKey, "staging")` |
+| **[Game servers](game-servers.md)** | your dedicated server acts on any player with the secret key: `PlayerServerClient.ForProject(secretKey, "staging")` |
 | **[Access policy](access-policy.md)** | what a player may read and change, and what only your server may write |
 | **[Cloud code](cloud-code/README.md)** | your own functions, called by name: `purr.functions.CallAsync<Reward>("claimDailyReward")`. Deploy them from **Tools → PurrNet → PurrBackend** |
 | **[Entities](entities.md)**, **[friends](friends.md)**, **[player files](player-files.md)** | characters with their own data, friends lists, save files |
