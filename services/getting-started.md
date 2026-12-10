@@ -40,7 +40,8 @@ project's owner sees the button, and the owner switches the backend on here: the
 PurrNet team is for the other add-ons.
 
 A **# backend** group then appears in the sidebar: Overview, Access policy, Friends and characters, Shared data,
-Stats and leaderboards, Seasons, Inventory, Payments, Cloud code, Telemetry events, Change history and Connect AI.
+Stats and leaderboards, Seasons, Inventory, Payments, Cloud code, Telemetry events and Change history. An AI assistant
+connects under **Manage > Connect AI** (see [AI assistants](ai-assistants.md)).
 Its **Overview** shows what each page has set up so far, and the **Scope** box picks which scope the pages show.
 Until the backend is enabled, a game's calls are refused with `backend_not_enabled`, whose message says where to
 enable it.

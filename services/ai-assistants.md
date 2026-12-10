@@ -18,13 +18,15 @@ It reaches what the [admin key](README.md#three-keys-three-jobs) reaches and not
 
 ## Connect it
 
-Nothing to install. On the dashboard: your project → **Backend** → **Connect AI**.
+Nothing to install. On the dashboard: your project → **Manage** → **Connect AI**. It is one connection for the whole
+dashboard: the same token can also reach the project's Diagnostics and Telemetry, if you tick them.
 
-1. Under **Tokens**, give the token a name ("My laptop's Claude Code") and **Create token**. Copy it: it is shown only once.
+1. Give the token a name ("My laptop's Claude Code"), tick what it may reach (**Backend configuration** for everything
+   on this page) and **Create token**. Copy it: it is shown only once.
 2. Copy the server's URL from the page, and add it to your client. For Claude Code the page shows the command:
 
 ```bash
-claude mcp add --transport http purrnet-backend <URL from the page> --header "Authorization: Bearer <your token>"
+claude mcp add --transport http purrnet <URL from the page> --header "Authorization: Bearer <your token>"
 ```
 
 For other clients, the page shows a config to paste:
@@ -32,7 +34,7 @@ For other clients, the page shows a config to paste:
 ```json
 {
   "mcpServers": {
-    "purrnet-backend": {
+    "purrnet": {
       "type": "http",
       "url": "<URL from the page>",
       "headers": { "Authorization": "Bearer <your token>" }
@@ -41,8 +43,11 @@ For other clients, the page shows a config to paste:
 }
 ```
 
+- **A token reaches only what you ticked for it.** Give a teammate's assistant Diagnostics without the backend
+  configuration, for example. **Access** next to a token changes what it reaches, at once.
 - **A token acts as you**, the project's owner, and stops working if you no longer own the project.
 - Tokens expire after **90 days**. Revoke one on the same page when you no longer need it.
+- A client set up with an older address of this page (`.../backend/mcp`) keeps working.
 - The client sends the token as an `Authorization: Bearer` header. Clients that can only sign in with OAuth are not supported yet.
 - Changes show in the change history as yours, marked **via MCP**.
 
@@ -74,7 +79,7 @@ The confirm step guards against an assistant's mistake. It is not a security bou
 | `get_functions_usage` | this month's cloud code calls against the allowance |
 | `get_events_schema`, `get_rules`, `check_rules`, `set_rules`, `delete_rules`, `test_rule`, `get_rule_runs` | [rules](cloud-code/rules.md): which function to call when something happens, a made-up event to try one, and its recent runs |
 | `get_analytics`, `set_analytics`, `delete_analytics` | [analytics](analytics.md): which backend events go to the project's Telemetry |
-| `list_telemetry_events`, `query_telemetry` | read-only questions about the project's Telemetry ("how many players were active each day this week?", "revenue by currency this month"). Only on the dashboard's connection (**Backend > Connect AI**), only on a token made with **Also answer questions about Telemetry** ticked, and only while Telemetry is on. Totals and charts only: it refuses to group or filter by a player's id |
+| `list_telemetry_events`, `query_telemetry` | read-only questions about the project's Telemetry ("how many players were active each day this week?", "revenue by currency this month"). Only on the dashboard's connection (**Manage > Connect AI**), only on a token with **Telemetry** ticked, and only while Telemetry is on. Totals and charts only: it refuses to group or filter by a player's id |
 | `list_publisher_data`, `get_publisher_data`, `set_publisher_data`, `delete_publisher_data` | shared data |
 | `get_config_log`, `get_privacy_log` | the change history and the privacy log |
 | `list_scopes` | `production` and every scope that has configuration |
