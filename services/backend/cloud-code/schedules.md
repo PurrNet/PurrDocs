@@ -39,7 +39,9 @@ A scheduled run is **your game's server calling, for no player**:
 
 ```ts
 export const weeklyRewards = defineFunction("weeklyRewards", async (ctx) => {
-  const backend = new BackendClient({ context: ctx, credential: process.env.PURR_SECRET_KEY! }); // the call's backend and scope
+  // The call's scope. The secret key goes to PurrNet's backend, or to the backendUrl you give (self-hosted):
+  // never to the address the call names.
+  const backend = new BackendClient({ context: ctx, credential: process.env.PURR_SECRET_KEY! });
   const page = await backend.request("GET", "/api/server/leaderboards/kills_week?limit=3&period=previous");
   // ... reward each entry's player in a value only servers write (server.rewards)
 }, { callers: "servers" });

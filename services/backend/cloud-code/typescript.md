@@ -50,7 +50,7 @@ Bun.serve({ port: 8080, fetch: createHandler({ functions, signingKeys: process.e
 
 Every call answers `{ ok: true, data }` or `{ ok: false, status, code, error, detail }`: check `ok`, as the template does.
 
-`BackendClient` takes only a call grant or the project's secret key, over https, and follows no redirect. Inside a function, `new BackendClient({ context: ctx, credential })` uses the call's backend and scope; with no `context` and no `backendUrl` it goes to PurrNet's backend (give `backendUrl` for a self-hosted one). On your own server, with the secret key, it also calls your servers' functions: `client.callFunction("rewardMatch", args, { playerId })`.
+`BackendClient` takes only a call grant or the project's secret key, over https, and follows no redirect. Inside a function, `new BackendClient({ context: ctx, credential })` uses the call's scope. A call grant (`fg_`) goes to the call's backend. The secret key (`sk_`) goes only to the `backendUrl` you give, or to PurrNet's backend without one, never to the address a call names: give `backendUrl` for a self-hosted backend. On your own server, with the secret key, it also calls your servers' functions: `client.callFunction("rewardMatch", args, { playerId })`.
 
 ## Typed calls for the game
 
