@@ -26,7 +26,7 @@ Two chart types are made for this: **Retention** (players who did a start event 
 
 ## Ask in plain words
 
-Connect an AI assistant to the project (**Backend > Connect AI**, see [AI assistants](ai-assistants.md)) with a token made with **Also answer questions about Telemetry** ticked, and ask: "how many players were active each day this week?", "what did we earn per currency in November, without test payments?". It answers with `query_telemetry`, which fills in the same settings a dashboard chart uses: no query language, read only, this project only, at most 90 days at a time.
+Connect an AI assistant to the project (**Manage > Connect AI**, see [AI assistants](ai-assistants.md)) with a token with **Telemetry** ticked, and ask: "how many players were active each day this week?", "what did we earn per currency in November, without test payments?". It answers with `query_telemetry`, which fills in the same settings a dashboard chart uses: no query language, read only, this project only, at most 90 days at a time.
 
 ## What you can send
 
