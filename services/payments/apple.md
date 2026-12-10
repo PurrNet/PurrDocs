@@ -1,4 +1,6 @@
-# Apple App Store
+# Apple App Store (coming soon)
+
+> **Coming soon.** Built from Apple's documentation and tested against recordings, but no real sandbox purchase has gone through it yet, so the dashboard does not switch it on. The rest of this page is how it will work.
 
 Players buy with Apple's own purchase sheet, through Unity IAP. The game hands us the purchase Apple signed; we check Apple's signature and your app, and grant.
 

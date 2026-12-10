@@ -34,17 +34,22 @@ saved in the project's settings, so everyone on your team gets it from version c
 
 ## 3. Enable the backend
 
-On the website (from Unity: **Open Dashboard** in the PurrServices window), open the project, go to **Services**
-and press **Enable backend**. Only the project's owner sees the button.
+On the website (from Unity: **Open Dashboard** in the PurrServices window), open the project and, in the sidebar
+under **# manage**, open **Add-ons**. The last card is **PurrNet Backend**: press **Enable backend**. Only the
+project's owner sees the button, and the owner switches the backend on here: the page's note about asking the
+PurrNet team is for the other add-ons.
 
-The **Backend** section then appears in the project's menu: access policy, stats and leaderboards, inventory,
-seasons, payments, cloud code, analytics, shared data, change history and Connect AI. Until the backend is
-enabled, a game's calls are refused with `backend_not_enabled`, whose message says where to enable it.
+A **# backend** group then appears in the sidebar: Overview, Access policy, Friends and characters, Shared data,
+Stats and leaderboards, Seasons, Inventory, Payments, Cloud code, Telemetry events, Change history and Connect AI.
+Its **Overview** shows what each page has set up so far, and the **Scope** box picks which scope the pages show.
+Until the backend is enabled, a game's calls are refused with `backend_not_enabled`, whose message says where to
+enable it.
 
 ## 4. Sign a player in and save something
 
-First, one stat for the leaderboard below: on the dashboard, **Backend → Stats and leaderboards**, scope `staging`,
-add a stat named `besttime` that players may write (`writes: player`), lowest first (`order: asc`). A player can only
+First, one stat for the leaderboard below: on the dashboard, open **Stats and leaderboards** in the **# backend**
+group, set **Scope** to `staging`, press **Add a stat** and add one named `besttime` that players may write
+(**Writes**: `player`), lowest first (**Order**: `asc`), then save. A player can only
 write stats defined that way; your [game server](game-servers.md) can write any stat, and its first write creates it.
 
 ```csharp

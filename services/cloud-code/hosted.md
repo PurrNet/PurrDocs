@@ -49,6 +49,25 @@ The folder is an assembly of its own, built for the editor alone. The editor com
 - A deploy takes at most **200 files** and **1 MB** of source. File and folder names use letters, digits, `_`, `.` and `-` (no spaces). The window says what is wrong before it sends anything.
 - A folder inside it with its own assembly definition is not part of it.
 
+## Typed calls for the game
+
+After every compile, the editor writes a typed method for each function, so your game calls them by name instead of with a string:
+
+```csharp
+// The example function: instead of CallAsync<string>("hello", new { name = "Ada" })
+var answer = await PurrServices.instance.functions.HelloAsync(new ExampleFunctions.HelloArgs { name = "Ada" });
+if (answer.success) Debug.Log(answer.data.result); // "Hello, Ada!"
+```
+
+Rename a function or change its arguments, and every call that no longer fits stops compiling, instead of failing when a player reaches it.
+
+- The calls go in a folder next to the functions folder: `Assets/PurrFunctions` gets `Assets/PurrFunctionsStubs`, with `PurrFunctionStubs.cs` and an assembly definition named after yours plus `.Stubs` (for example `MyGame.Functions.Stubs`). Commit both. Don't edit the `.cs` file: the editor writes it again. The assembly definition is yours to change once it exists.
+- The game can't see the functions folder, so the file also carries a copy of each argument and result type declared there. A copy has the same namespace, name, fields, JSON names and default values, so what your game sends is what the function reads. It holds data only: no methods, no `[PurrFunction]`, nothing of the server code.
+- Unity's default scripts (Assembly-CSharp) use the calls straight away. Game code in an assembly definition of its own adds a reference to the `.Stubs` assembly.
+- Functions for game servers (`callers = FunctionCallers.Servers` or `Any`) get a method on `PlayerServerClient.Functions` too, with the player it is for.
+- A type that can't be copied stops the file from being written, and the PurrBackend window and the console say which function and why: a generic or abstract type, an interface, or a field with a JSON converter of your own (`StringEnumConverter` with its defaults is fine). Until you fix it, the game keeps the last calls that could be written.
+- An assembly that references both the functions folder and the `.Stubs` assembly (an editor test calling both, for example) sees two types with each name. Keep game-side and function-side code apart, as Unity's own assemblies already do.
+
 ## Deploying
 
 Press the **Deploy** button (it reads like **Deploy 3 file(s), 4 KB, to MyGame / staging**) and confirm with **Deploy**. The window sends what is on disk at that moment. Then:
