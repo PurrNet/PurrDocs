@@ -38,7 +38,7 @@ The answer (`PlayerDeleteResult`):
 
 One thing about the player outlives their account: another player's **block** of them, kept without their id, so deleting an account and signing in again doesn't lift every block on it. See [Friends](friends.md#deleting-accounts).
 
-Deletion happens during the request: a success is the confirmation, so show it to the player. If the data was deleted but the account could not be removed yet, the answer is 502 or 503 `account_not_deleted`: send the same request again. The same goes for 503 `not_recorded`, and for 503 `storage_unavailable` (the player's files could not all be removed from storage yet; the account is kept until they are). Sending it again is always safe.
+Deletion happens during the request: a success is the confirmation, so show it to the player. If the data was deleted but the account could not be removed yet, the answer is 502 or 503 `account_not_deleted`: send the same request again. The same goes for 503 `not_recorded`, and for 503 `storage_unavailable` (the player's files could not all be removed from storage yet; the account is kept until they are). A deletion that began while one of the player's uploads was still on its way answers 503 `file_removal_pending` until that upload can no longer land (at most 15 minutes): send it again after the `Retry-After` seconds, and it removes those bytes and finishes. Sending it again is always safe.
 
 ### The button: a danger zone, not one click
 

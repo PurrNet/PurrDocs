@@ -32,7 +32,7 @@ A **product** is what money buys. It lives in your item catalog next to your ite
 - `grants`: any items or currencies of your catalog, so money can buy gems, an item directly, or both.
 - `prices`: in cents (the smallest unit of each currency). Stripe, Xsolla and Steam charge these, so `{}` under `stores` is all they need.
 - Apple and Google set prices in their own consoles: their entry names the product id you created there.
-- `limit`: how many times one player may buy it (a starter pack: `1`). Nobody is sent to pay for one past the limit.
+- `limit`: how many times one player may buy it (a starter pack: `1`). Nobody is sent to pay for one past the limit. A checkout still waiting counts too. On Stripe and Xsolla, where the player pays on the store's page and the store tells us later, a waiting checkout keeps counting until the store says it was paid or ended, however long that takes: a payment heard late is still granted. An Xsolla checkout the player left open is never ended by Xsolla, so it keeps its place.
 
 Mark a currency players buy with `"paid": true`. Nothing changes in how it works; your shop can then show what an item priced in it costs in real money. The EU's consumer authorities ask for that when a currency is sold for money (their [key principles on in-game virtual currencies](https://esportslegal.news/wp-content/uploads/2025/03/Key-principles-on-in-game-virtual-currencies.pdf), March 2025).
 
