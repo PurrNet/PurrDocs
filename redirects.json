@@ -1,7 +1,6 @@
 {
   "services/access-policy": "services/backend/access-policy",
   "services/accounts": "services/backend/accounts",
-  "services/ai-assistants": "services/backend/ai-assistants",
   "services/analytics": "services/backend/analytics",
   "services/cloud-code": "services/backend/cloud-code",
   "services/cloud-code/csharp": "services/backend/cloud-code/csharp",
