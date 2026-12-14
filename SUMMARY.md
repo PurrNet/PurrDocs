@@ -190,6 +190,8 @@
     * [Inventory & currencies](services/backend/inventory.md)
     * [Entities](services/backend/entities.md)
     * [Friends](services/backend/friends.md)
+    * [Lobbies](services/backend/lobbies.md)
+    * [Matchmaking](services/backend/matchmaking.md)
     * [Payments](services/backend/payments/README.md)
       * [Test store](services/backend/payments/test-store.md)
       * [Stripe](services/backend/payments/stripe.md)

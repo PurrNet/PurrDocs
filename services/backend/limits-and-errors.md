@@ -94,6 +94,38 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 | Friend code lookups | **20** per player per minute | 429 `rate_limited` |
 | Friend code | 10 letters and digits, shown `XXXXX-XXXXX` | 400 `invalid_friend_code` |
 
+### Lobbies
+
+| Limit | Value | Over it |
+| --- | --- | --- |
+| Players per lobby | set by your plan: **16** on Free, up to **256** | a bigger `maxPlayers` is lowered, never refused; joining a full lobby: 409 |
+| Lobbies at once, per project, all scopes together | **100** on Free; paid plans: fair use | 403 `lobby_limit_reached` |
+| Lobby metadata | **10** keys, key **64** characters, value **256** | 400 |
+| Player metadata | **5** keys per player, key **64** characters, value **256** | 400 |
+| Chat message | **512** bytes; the last **50** are kept | 400 |
+| One lobby query | **10** string and number filters, **3** near-value sorts, **50** results | 400 |
+| Seat without a connection or poll | removed after **30 seconds** | |
+| Lobby without activity | destroyed after **30 minutes** | |
+| Lobby changes (create, join, leave, kick, open or close, destroy, metadata) | **60** per player per minute | 429 `rate_limited` |
+| Lists, chat | **60** each per player per minute | 429 `rate_limited` |
+| `PollAsync` | **120** per player per minute | 429 `rate_limited` |
+
+Every value and what each refusal says: [Lobbies](lobbies.md#limits).
+
+### Matchmaking
+
+| Limit | Value | Over it |
+| --- | --- | --- |
+| Queues per project | **32** live, **96** archived | 409 |
+| Players in a match | **16**; competitive: 2 teams of 1 to **8** | the dashboard refuses the queue |
+| Searches at once per player | **1** ticket or match per scope, across all queues | 409 |
+| Players in one queue at once | **2048** | 429 |
+| Regions in one ticket | **16**, each 0 to 10,000 ms | 400 |
+| Claim of a match by your server | **20 seconds**, renewable up to the allocation timeout | 409 |
+| Cooldown after a failed ready check | **30 seconds** | 429 |
+
+Matchmaking calls share the player's lobby budget. Every value and what each refusal says: [Matchmaking](matchmaking.md#limits).
+
 ### Cloud code
 
 | Limit | Value | Over it |
@@ -170,6 +202,8 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | --- | --- | --- | --- |
 | 401 | `missing_api_key`, `invalid_api_key` | no key, or a key no project has | check the project's key in PurrServices |
 | 401 | `session_required`, `session_invalid` | no player session, or one that is unknown or expired | sign the player in again |
+| 401 | `missing_player_session`, `invalid_player_session` | the same, from [lobbies](lobbies.md) and [matchmaking](matchmaking.md) | sign the player in again |
+| 403 | `lobby_limit_reached` | the project has its most [lobbies](lobbies.md) at once, all scopes together | destroy lobbies you no longer use; a paid plan raises the limit |
 | 403 | `public_key_required` | a secret or admin key on a route a game uses | **that key is in a game client: revoke it now.** Games use the public key only |
 | 403 | `secret_key_required` | a public or admin key on a game server route | use the secret key, on the server |
 | 403 | `admin_key_required` | another key on a configuration route | use the admin key, from your own tooling |
