@@ -37,6 +37,14 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 | Keys per account and scope | **200** | 403 `key_limit` (with `limit`) |
 | Size of one value | **64 KiB** | 413 `value_too_large` |
 
+### Project data
+
+| Limit | Value | Over it |
+| --- | --- | --- |
+| Keys per project and scope | **200** | 403 `key_limit` (with `limit`) |
+| Size of one value | **64 KiB** | 413 `value_too_large` |
+| Keys in one change of several | **25**, each once | refused before sending (`ArgumentException`) |
+
 ### Access policy
 
 | Limit | Value | Over it |
@@ -176,7 +184,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | Status | `code` | Means | What to do |
 | --- | --- | --- | --- |
 | 403 | `server_only` | the player tried to change a name only your server may change (`index`, `key` in a batch) | write it from your [game server](game-servers.md), or change the [access policy](access-policy.md) |
-| 403 | `key_limit` | 100 keys per player (200 for shared data) | delete keys you no longer need, or combine small values into one |
+| 403 | `key_limit` | 100 keys per player (200 for shared data and project data) | delete keys you no longer need, or combine small values into one |
 | 403 | `file_limit` | 20 files per player | delete old files |
 | 403 | `byte_limit` | 50 MiB of files per player | delete or shrink files |
 | 404 | `not_found` | no such value or file, or one hidden from this caller (for another player: anything not public) | for a game, usually "use the default" |

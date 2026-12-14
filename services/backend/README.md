@@ -27,6 +27,7 @@ New here? [Getting started](getting-started.md) goes from an empty project to a 
 | [Access policy](access-policy.md) | what a player may read and change; server-only and hidden values |
 | [Game servers](game-servers.md) | your dedicated server acting on any player with the secret key |
 | [Shared data](shared-data.md) | values every game of your account reads: news, a minimum version |
+| [Project data](project-data.md) | one game's shared state its servers change: an XP boost, an event's end, a kill switch |
 | [Stats & leaderboards](stats-and-leaderboards.md) | numbers per player (a best score, kills this week) and leaderboards of them |
 | [Entities](entities.md) | characters, pets, save slots: things a player has, each with its own data, files and stats |
 | [Friends](friends.md) | two-way friends, one-way follows, blocks, and a friends leaderboard |

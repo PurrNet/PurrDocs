@@ -136,6 +136,8 @@ These are for answering a player's request that reached you some other way. See 
 
 `server.Publisher` reads your account's [shared data](shared-data.md), `private.*` names included. It is read-only here too: a game server can't change what your other games are told.
 
+`server.ProjectData` reads and writes this game's [project data](project-data.md), `private.*` names included: an XP boost, an event's end, a kill switch every player reads.
+
 ## Calling your cloud code
 
 `server.Functions` calls your [cloud code](cloud-code/README.md) functions deployed for servers (`callers` `Servers` or `Any`), for the player it names or for nobody. A function only your servers may call is not there for players at all: use one for anything a player must never trigger, such as the rewards of a match.
