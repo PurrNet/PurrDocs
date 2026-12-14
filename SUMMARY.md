@@ -161,6 +161,7 @@
     * [In the game scene](tools/purrlobby/in-game.md)
     * [Custom providers](tools/purrlobby/custom-providers.md)
 * [PurrNet Services](services/README.md)
+  * [AI assistants (MCP)](services/ai-assistants.md)
   * [Backend](services/backend/README.md)
     * [Getting started](services/backend/getting-started.md)
     * [Sign-in](services/backend/sign-in/README.md)

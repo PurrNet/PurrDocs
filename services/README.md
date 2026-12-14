@@ -9,3 +9,4 @@ PurrNet Services are the online parts of a game that PurrNet runs for you. Your 
 | Section | What it covers |
 | --- | --- |
 | [Backend](backend/README.md) | sign-in, player data and files, stats and leaderboards, inventory, friends, payments, cloud code, analytics |
+| [AI assistants (MCP)](ai-assistants.md) | an AI assistant that reads these docs for your versions and works with your project's services |
