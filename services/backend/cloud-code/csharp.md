@@ -56,6 +56,15 @@ app.Run();
 
 The call grant works for `ctx.playerId` only. A function that needs other players (a gift, a guild) keeps the project's **secret key** on its own host and makes its own `PlayerServerClient`.
 
+`ctx.backend` is made for you. Code that handles the signed request itself, without `PurrNet.Functions`, makes the same client from the call's grant (`fg_...`), backend address and scope:
+
+```csharp
+var me = PlayerServerClient.ForFunctionCall(call.backendUrl, call.grant, call.scope);
+await me.Inventory(call.playerId).GrantAsync("gems", 50);
+```
+
+It acts on the calling player only, for the call's timeout and a few seconds. Another player, or a route the grant does not open, answers 403 `function_grant_other_player` or `function_grant_not_accepted`. A secret key, an `http://` address or an empty scope is refused before anything is sent.
+
 ## Shared code with Unity
 
 The template keeps game rules in `Assets/Shared`, compiled by Unity (`PurrShared.asmdef`) and by the functions project (`<Compile Include="../Assets/Shared/**/*.cs" />`). `Shared.Check` builds that folder the way Unity would (C# 9, `netstandard2.1`, no `UnityEngine`), so a shared file Unity could not compile fails CI, not your game.
