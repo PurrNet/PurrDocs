@@ -276,6 +276,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 400 | `receipt_buyer_missing` | the purchase carries no buyer token, and the provider's `requireBuyerToken` setting is `"true"` | call `PrepareStoreAsync` right before every purchase ([Apple](payments/apple.md#the-buyer-token), [Google Play](payments/google-play.md#the-buyer-token)) |
 | 400 | `receipt_family_shared` | an App Store purchase shared through Family Sharing: only the buyer's own is redeemed | don't confirm it |
 | 409 | `receipt_used` | this store transaction already granted, to another player or in another scope of the project. The same player in the same scope gets their order back instead | don't confirm it |
+| 409 | `order_closed` | the order is not in the state this needs: pending (or paid) to finish, granted or paid to refund or grant | read the order; `state` says where it is |
 | 503 | `webhook_retry` | a store's notification could not be acted on right now (the store sends it again) | nothing: the store retries |
 
 ### Sign-in and account links
