@@ -62,4 +62,5 @@ A name that starts with `private.` is for your servers only. To a player's clien
 - Changes are listed under **Change history** on the Backend page (who, when, which name; never the value).
 - Another account's games see nothing of yours.
 - If the service can't tell which account owns the project, shared data is unavailable (503 `publisher_unknown`) rather than guessed.
+- State that belongs to one game and that its servers change while it runs (an XP boost, a kill switch) goes in [project data](project-data.md) instead.
 - Several changes as one is not available for shared data. Data about one player that several of your games share (a wallet) is not available: an account belongs to one game.

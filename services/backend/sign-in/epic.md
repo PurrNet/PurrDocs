@@ -47,5 +47,5 @@ await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Epic, idToken)
 ## Good to know
 
 - Request the `basic_profile` scope with `openid`. Without it Epic shows players a "Missing Permissions" page first.
-- Epic's ID token carries no display name, so the player starts as `Player_<hash>`. Set a name from the game.
+- Epic's ID token carries no display name, so the player starts as `Player_<hash>`. Set a name from the game ([the player's name](README.md#the-players-name)).
 - Epic's ID tokens last two hours. A player stays signed in to PurrNet with the session the sign-in gave them, not the token.

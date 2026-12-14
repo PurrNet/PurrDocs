@@ -89,7 +89,39 @@ Every purchase is an order the player can list (`ListAsync`):
 - **Family Sharing**: a purchase shared with the family is not redeemed (`receipt_family_shared`); only the buyer's own grants.
 - **Refunds** take back what was granted, as far as the player still has it, never below zero. Stripe chargebacks count once you lose the dispute.
 - **Sandbox payments never grant in the `production` scope.** Test in another scope (`staging`, `editor`); see each provider's page for its sandbox.
-- Your game server can list a player's orders, retry a `paid` one and record a refund made elsewhere, with the secret key (`PlayerServerClient.Purchases(playerId)`).
+
+### A paid order that wasn't granted
+
+When the grant is refused (the player holds the most of an item allowed, the product left the catalog), the order stays `paid` and `grantRefused` on the result says why. Nothing is lost:
+
+- **From the game,** reading the order tries the grant again: `await PurrServices.purchases.GetAsync(orderId)` answers `granted` when it landed, or still `paid` with `grantRefused`. Read it again after the player made room.
+- **From your server,** after you made room (raised a stack's cap, put the product back in the catalog), `RetryGrantAsync`:
+
+```csharp
+var orders = server.Purchases(playerId);
+var retried = await orders.RetryGrantAsync(orderId);
+if (retried.success && retried.data.order.state == PurchaseOrderState.Granted) Debug.Log("granted");
+```
+
+A `granted` order answers as it is; any other state than `paid` fails with `order_closed`.
+
+### Refunds
+
+A refund made through the store's own notification (Apple, Stripe, Xsolla) needs no call: the order turns `refunded` by itself. For one made elsewhere (in a store's dashboard, or by you to settle a support ticket), record it from your server:
+
+```csharp
+await server.Purchases(playerId).RefundAsync(orderId);
+```
+
+The order becomes `refunded`, what the player still holds of what it granted is taken back (never below zero), and what was already spent is listed in `owed`. Recording it again answers the order as it is.
+
+### On a game server
+
+`PlayerServerClient.Purchases(playerId)` (secret key) lists a player's orders (`ListAsync`, `GetAsync`), retries a `paid` one (`RetryGrantAsync`) and records a refund made elsewhere (`RefundAsync`).
+
+### The buyer token
+
+`PrepareStoreAsync` handles the buyer token for you. If you call the store yourself, `PurrServices.purchases.GetBuyerToken(provider)` gives the signed-in player's token for that store from the options last read (`GetOptionsAsync`); `null` before they were read, or for a store without one. PurrServices reads the options again by itself whenever another player signs in, so the token is always the current player's.
 
 ## Setting a provider up
 
