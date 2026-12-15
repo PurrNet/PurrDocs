@@ -30,7 +30,7 @@ claude mcp add --transport http purrnet https://purrnet.dev/api/mcp --header "Au
 
 > I want to make a small co-op game where friends join with a code. Set up everything I need with PurrNet.
 
-It asks what it cannot decide, makes the project, adds the packages, links Unity, switches on what the game needs and checks that it arrived. A few packages are installed from the PurrNet Packages window in Unity; it tells you when.
+It asks what it cannot decide, makes the project, adds the packages, links Unity, switches on what the game needs and checks that it arrived. To add PurrLobby it asks you to close Unity for a few minutes. PurrVoice you install yourself from the PurrNet Packages window in Unity; it tells you when.
 
 ## Move a game to PurrNet
 
