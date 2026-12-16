@@ -106,6 +106,28 @@ What your code writes with `ctx.Log` comes back with each call. Press **Refresh*
 
 A token of another service goes in the scope's **secrets**: the project's owner sets them on the dashboard, **Backend → Cloud code**, **Secrets** tab. Your code reads them as `ctx.secrets["name"]`. They come with each call and are gone when it ends, so a change takes effect on the next call. At most 20 a scope, 4 KB each; a key of PurrNet Services is refused as a secret.
 
+## Calling other services
+
+A function that only servers may call can reach services outside PurrNet, such as your game server provider's API, with `ctx.http`:
+
+```csharp
+[PurrFunction("startServer", callers = FunctionCallers.Servers)]
+public static async Task<string> StartServer(FunctionContext ctx)
+{
+    using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.com/servers");
+    request.Headers.Add("Authorization", "Bearer " + ctx.secrets["ProviderToken"]);
+    using var answer = await ctx.http.SendAsync(request, ctx.cancellationToken);
+    if (!answer.IsSuccessStatusCode) throw new FunctionError("provider_failed");
+    return await answer.Content.ReadAsStringAsync();
+}
+```
+
+1. The project's owner adds the host (`api.example.com`) on the dashboard: **Backend → Cloud code**, **Allowed hosts** tab. At most 5 per scope, https only, each by its exact name.
+2. The service's token goes in **Secrets**, never in the source.
+3. The function has `callers = FunctionCallers.Servers`. Functions your players can call never reach other services, so no player can make your code send requests.
+
+`ctx.http` is a normal `HttpClient` that ends with the call. It follows no redirects. A host that is not allowed throws an `HttpRequestException` that names it. One call can send and receive about 2 MB.
+
 ## What hosted code can reach
 
 A hosted function acts for the player it was called for, through the call's grant, as on your own host. Hosted code is held to more:
