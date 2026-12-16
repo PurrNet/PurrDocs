@@ -76,13 +76,12 @@ public class NetworkTransformOriginShift : MonoBehaviour, INetworkTransformPosit
 The position transform is chosen when the object spawns, first match wins:
 
 1. The one set with `networkTransform.SetPositionTransform(transform)`. Call it before the object spawns, like the example does.
-2. A component implementing `INetworkTransformPositionTransform` on the same GameObject, even if it doesn't register itself. Not in every version, see below.
-3. The static `NetworkTransform.defaultPositionTransform`, used by every Network Transform without one of the above. Set it once at startup.
+2. The static `NetworkTransform.defaultPositionTransform`, used by every Network Transform without one of its own. Set it once at startup.
+
+A position transform has to be set in one of these two ways. Adding a component that implements `INetworkTransformPositionTransform` doesn't register it, even on the same GameObject: Network Transform doesn't look for one. Any script can pass it to `SetPositionTransform` or assign it to `defaultPositionTransform`; if neither happens, the object sends its raw Unity position.
 
 {% hint style="info" %}
 Position transforms need PurrNet 1.20.0 or newer (the first beta with them is 1.20.0-beta.171).
-
-PurrNet 1.27.0-beta.2 and older don't look for a component on the same GameObject (step 2). On 1.27.0-beta.2 and older, a component that doesn't register itself is ignored: the object uses `defaultPositionTransform`, or sends its raw Unity position if that isn't set. The example above registers itself, so it works there too.
 {% endhint %}
 
 {% hint style="warning" %}
