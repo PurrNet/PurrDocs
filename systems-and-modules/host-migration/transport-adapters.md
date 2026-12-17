@@ -10,9 +10,9 @@ For the transports below this is all done for you, so you can leave the **Transp
 
 | Transport | Adapter |
 | --- | --- |
-| [Purr Transport](../../systems-and-modules/transports/purr-transport.md) | Relay rooms, created automatically |
-| [UDP Transport](../../systems-and-modules/transports/udp-transport.md) | Peer routes, created automatically |
-| [Steam Transport](../../systems-and-modules/transports/steam-transport.md) (peer-to-peer) | Peer routes, created automatically |
+| [Purr Transport](../transports/purr-transport.md) | Relay rooms, created automatically |
+| [UDP Transport](../transports/udp-transport.md) | Peer routes, created automatically |
+| [Steam Transport](../transports/steam-transport.md) (peer-to-peer) | Peer routes, created automatically |
 | Anything else | [Direct endpoint](#direct-endpoint) or a [custom adapter](#custom-adapters) |
 
 If you prefer not to write an adapter, you can also point the transport at the new host yourself in the `beforePromote` and `beforeTransfer` [events](events-and-state.md#events).

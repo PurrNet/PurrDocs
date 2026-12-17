@@ -35,7 +35,7 @@ The defaults work for most games, so you can usually leave everything as is.
 
 ## 3. Network rules
 
-A couple of settings in your [Network Rules](../../systems-and-modules/network-manager/network-rules.md) under **Host Migration Rules** decide how the new host behaves:
+A couple of settings in your [Network Rules](../network-manager/network-rules.md) under **Host Migration Rules** decide how the new host behaves:
 
 * **Migrate As Host**: the new host also starts its client, so they keep playing as a host instead of becoming a server only. You'll want this on for most games.
 * **Share Player Cookies With Peers**: the host shares the reconnect cookies with the other players, so the new host recognizes returning players and they keep their `PlayerID`. Without it, everyone reconnects as a new player.

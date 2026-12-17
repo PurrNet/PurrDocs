@@ -78,7 +78,7 @@ That means anything the new host never received is lost, like:
 
 * Private scenes they weren't in
 * Owner-only objects of other players
-* Objects that were hidden from them by [visibility](../../systems-and-modules/network-manager/network-visibility/)
+* Objects that were hidden from them by [visibility](../network-manager/network-visibility/)
 * State from other packages that was only kept on the server
 
 If your game needs these to survive, either only let players that have everything become host (using a [custom strategy](#custom-strategy)), or save your own checkpoint that the new host can load.
