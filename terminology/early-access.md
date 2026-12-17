@@ -1,5 +1,7 @@
 # Early Access
 
-Early Access for PurrNet means that only paying members have access to these features **for now**. Full free access will come, but for now it's a closed forum. This is typically because the feature is still being thoroughly tested. We'll do our best to avoid completely unusable and non-production viable products to enter early access.\
-\
-Early access allows us to test new features in a more controlled environment, and avoid having to spend too much time publicly supporting something that we know isn't fully ready. This is to avoid us having to lose time, so we can focus on creating the best possible features for you!
+Early access lets developers try a feature before its public release. Availability varies by feature.
+
+If your project dashboard shows **Ask on Discord**, share your project name and the feature you want to try in the [PurrNet Discord](https://discord.gg/NP9tP9Qx9R).
+
+[PurrRelay, PurrVoice and PurrBackend](https://purrnet.dev/free) are already free for production. You can use them without an early access invitation or subscription.

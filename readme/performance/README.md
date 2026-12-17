@@ -1,16 +1,16 @@
 # 🏎️ Performance
 
-{% hint style="warning" %}
-PurrNet has yet to do much active performance optimization. All results seen below are prior to most attempts at bettering performance, and it should only improve for future updates.
-{% endhint %}
+PurrNet averaged 1,246.9 KiB/s for RPC broadcasts and 1,887.8 KiB/s for position and rotation updates in separate Unity server tests.
 
-We do our best to run non-biased tests, also meaning that we don't pick tests from what PurrNet will excel at, but rather tests that are relevant to users of network solutions. We do our best at sharing the method used for testing as well as the tool used for tracking the bandwidth usage.
+The [December 12, 2026 run](https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/48948869003) used Unity 6000.5.4f1 with a dedicated server, 100 connections, 100 objects and a 20 Hz tick rate.
 
-## Average of all tests
+## Server bandwidth
 
-This currently includes data from the [RPC Benchmarks](performance.md) and [Network Transform Benchmarks](network-transform-benchmarks.md). This is purely an average of how PurrNet compares to other systems, so see the individual articles for more accurate representations.
+| Test | Workload | Outgoing bandwidth |
+| --- | --- | ---: |
+| [RPC broadcasts](performance.md) | One float per object per tick | 1,246.9 KiB/s |
+| [Network Transform](network-transform-benchmarks.md) | Objects moving and rotating on wandering paths | 1,887.8 KiB/s |
 
-* **PurrNet vs. FishNet** → **49.00% lower usage**
-* **PurrNet vs. Mirror** → **67.80% lower usage**
-* **PurrNet vs. NetCode** → **72.56% lower usage**
+Each result measures total server traffic to all clients over a 10-second window. Both tests used PurrNet 1.26.2-beta.11. Your game’s traffic will depend on how often objects change and which clients receive updates.
 
+[Open the live benchmark report](https://purrnet.github.io/unity-netcode-benchmark/) to compare tick rates, bandwidth, CPU time and memory allocation. The [run summary](https://github.com/PurrNet/unity-netcode-benchmark/blob/2b0eb0d39e6ebba8799b26dc1e9c5235b6434cfd/docs/latest.md) includes the library versions and results for each workload category.

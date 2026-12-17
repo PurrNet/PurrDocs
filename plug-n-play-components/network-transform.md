@@ -35,6 +35,63 @@ Movement applied to an observer can still produce local Unity collision/trigger 
 
 For versions where the patch toggles the controller, repeated trigger entry is a known limitation of that patch. A workaround is to disable the Character Controller on observers and use an ordinary collider for the interactions those observers need. Follow Unity's collider/Rigidbody requirements for that setup; do not add a Rigidbody to an active Character Controller. Keep Network Transform and its interpolation enabled, and check that no observer movement script still writes the transform. The controller/collider choice does not require removing network interpolation.
 
+## Position transforms (floating origin / large worlds)
+
+By default, an unparented Network Transform sends its raw Unity position. If each peer shifts its own world origin, that position means something different on every peer: a player who is far away but close to their own origin shows up near `0, 0, 0` for everyone else.
+
+A **position transform** fixes this. It converts this peer's Unity position to a shared absolute position (a `double3`) before sending, and back to the receiving peer's Unity position when applying it. Only positions are converted. With Sync Position set to `Local`, a parented object keeps sending its parent-relative position, which doesn't depend on the origin.
+
+Implement `INetworkTransformPositionTransform`. This example goes on the same GameObject as the Network Transform and registers itself in `Awake`:
+
+```csharp
+using PurrNet;
+using Unity.Mathematics;
+using UnityEngine;
+
+[RequireComponent(typeof(NetworkTransform))]
+public class NetworkTransformOriginShift : MonoBehaviour, INetworkTransformPositionTransform
+{
+    private void Awake()
+    {
+        GetComponent<NetworkTransform>().SetPositionTransform(this);
+    }
+
+    // This peer's Unity position -> shared absolute position.
+    public double3 ToAbsolute(NetworkTransform self, Vector3 localWorldPos)
+    {
+        var origin = WorldOrigin.Current; // your peer's double3 origin offset
+        return new double3(localWorldPos.x, localWorldPos.y, localWorldPos.z) + origin;
+    }
+
+    // Shared absolute position -> this peer's Unity position.
+    // Must be the exact inverse of ToAbsolute for the current origin.
+    public Vector3 ToLocal(NetworkTransform self, double3 absolutePosition)
+    {
+        var local = absolutePosition - WorldOrigin.Current;
+        return new Vector3((float)local.x, (float)local.y, (float)local.z);
+    }
+}
+```
+
+The position transform is chosen when the object spawns, first match wins:
+
+1. The one set with `networkTransform.SetPositionTransform(transform)`. Call it before the object spawns, like the example does.
+2. The static `NetworkTransform.defaultPositionTransform`, used by every Network Transform without one of its own. Set it once at startup.
+
+A position transform has to be set in one of these two ways. Adding a component that implements `INetworkTransformPositionTransform` doesn't register it, even on the same GameObject: Network Transform doesn't look for one. Any script can pass it to `SetPositionTransform` or assign it to `defaultPositionTransform`; if neither happens, the object sends its raw Unity position.
+
+{% hint style="info" %}
+Position transforms need PurrNet 1.20.0 or newer (the first beta with them is 1.20.0-beta.171).
+{% endhint %}
+
+{% hint style="warning" %}
+Every peer needs a position transform for the same objects, and they must all agree on the absolute position. When you shift the origin, update the offset and move your objects in the same frame.
+
+Keep `Position` enabled in **Interpolate Settings** on these objects. Without it, an observer that shifts its origin puts the object back at its old Unity position until the next position update arrives.
+
+Network Rigidbody uses its own interface, see [its position transforms](network-rigidbody.md#position-transforms-origin-shifted-large-worlds).
+{% endhint %}
+
 ## Delivery and packet loss
 
 Regular transform updates are batched and sent over an unreliable channel to avoid reliable-channel backlog during continuous movement. Current state is delta-compressed against receiver-acknowledged baselines. If a packet is lost, a later update can recover from an acknowledged state instead of permanently applying a delta to the wrong baseline.

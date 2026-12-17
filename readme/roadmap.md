@@ -6,23 +6,17 @@ description: >-
 
 # 🗺️ Roadmap
 
-* [ ] Telemetry tooling
-
-* [ ] Diagnostics/Incident tooling (w. network state & full hierarchy)
+<br />
 
 * [ ] Network LOD
 
 * [ ] PurrDiction sample
 
-* [ ] Host migration
-
 * [ ] Client owned scenes
-
-* [ ] Deterministic physics for prediction
 
 * [ ] Predicted Animator
 
-* [ ] Network Transform V2
+* [x] Host migration
 
 * [x] PurrVoice (WWise support)
 
@@ -78,7 +72,7 @@ description: >-
 
 * [x] Plug n' play [lobby setup](../addons/lobby-system.md)
 
-* [x] [Free relay](../systems-and-modules/transports/purr-transport.md) for easy development testing
+* [x] [Free PurrRelay](../systems-and-modules/transports/purr-transport.md) for development and production
 
 * [x] Auto network [object pooling](../systems-and-modules/network-identity/pooling.md)
 

@@ -16,15 +16,16 @@ This guide will assume you have a basic understanding of how PurrDiction works, 
 
 ## Getting Started
 
-To get started, let's create a new script called `PredictedCharacterController` and inherit from `PredictedIdentity`. As well as that, let's create the `STATE` and `INPUT` structs, and implement the `Simulate` and `UpdateInput` methods.
+To get started, let's create a new script called `PredictedCharacterController` and inherit from `PredictedIdentity`. As well as that, let's create the `STATE` and `INPUT` structs, and implement the `Simulate`, `GetFinalInput`, and `UpdateInput` methods.
 
-`UpdateInput` is called every **frame** on the client and is where we will gather our input to later simulate. `Simulate` is called every **tick**, and is where we will apply our input to the state of our player.
+`GetFinalInput` is called every **tick** on the client for continuous input like movement, while `UpdateInput` is called every **frame** on the client for one-shot inputs like jumping. `Simulate` is called every **tick**, and is where we will apply our input to the state of our player.
 
 ```csharp
 using PurrNet.Prediction;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-public struct PredictedCharacterControllerInput : IPredictedData<PredictedCharacterControllerInput>
+public struct PredictedCharacterControllerInput : IPredictedData
 {
     public void Dispose() { }
 }
@@ -37,7 +38,9 @@ public struct PredictedCharacterControllerState : IPredictedData<PredictedCharac
 [RequireComponent(typeof(CharacterController))]
 public class PredictedCharacterController : PredictedIdentity<PredictedCharacterControllerInput, PredictedCharacterControllerState>
 {
-    protected override void UpdateInput(ref PredictedCharacterControllerInput input) {}
+    protected override void GetFinalInput(ref PredictedCharacterControllerInput input) { }
+
+    protected override void UpdateInput(ref PredictedCharacterControllerInput input) { }
 
     protected override void Simulate(PredictedCharacterControllerInput input, ref PredictedCharacterControllerState state, float delta) { }
 }
@@ -48,7 +51,7 @@ public class PredictedCharacterController : PredictedIdentity<PredictedCharacter
 The `INPUT` struct is what holds all of the input that we want to be able to check and use inside `Simulate`. For now, let's keep things extremely simple and check for Movement, and jumping, which we can do by adding a `Vector3` for movement and a `bool` for jumping.
 
 ```csharp
-public struct PredictedCharacterControllerInput : IPredictedData<PredictedCharacterControllerInput>
+public struct PredictedCharacterControllerInput : IPredictedData
 {
     public Vector3 Movement;
     public bool Jump;
@@ -72,13 +75,31 @@ public struct PredictedCharacterControllerState : IPredictedData<PredictedCharac
 
 ## Gathering Input
 
-Now that we have our `INPUT` and `STATE` structs, we can begin gathering input to later simulate. To do this, we use the `UpdateInput` method, which is called every frame on the client. You can gather input in any way you like, but for simplicity, we will use Unity's old input system.
+Now that we have our `INPUT` and `STATE` structs, we can begin gathering input to later simulate. To do this, we use `GetFinalInput` (called every tick) for movement, and `UpdateInput` (called every frame) for jumping. We'll also add `SanitizeInput` to clamp our movement input, and `ModifyExtrapolatedInput` to clear `Jump` so it doesn't accidentally repeat if a packet is missed. You can gather input in any way you like, but for simplicity, we will read directly from `Keyboard.current`.
 
 ```csharp
+protected override void GetFinalInput(ref PredictedCharacterControllerInput input)
+{
+    var keyboard = Keyboard.current;
+    float x = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
+    float z = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+    input.Movement = new Vector3(x, 0, z);
+}
+
 protected override void UpdateInput(ref PredictedCharacterControllerInput input)
 {
-    input.Movement = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
-    input.Jump |= Input.GetKeyDown(KeyCode.Space); // identical to: input.Jump = Input.GetKeyDown(KeyCode.Space) || input.Jump;
+    input.Jump |= Keyboard.current.spaceKey.wasPressedThisFrame; // identical to: input.Jump = Keyboard.current.spaceKey.wasPressedThisFrame || input.Jump;
+}
+
+protected override void SanitizeInput(ref PredictedCharacterControllerInput input)
+{
+    var move = new Vector3(input.Movement.x, 0, input.Movement.z);
+    input.Movement = Vector3.ClampMagnitude(move, 1f);
+}
+
+protected override void ModifyExtrapolatedInput(ref PredictedCharacterControllerInput input)
+{
+    input.Jump = false;
 }
 ```
 
@@ -99,11 +120,11 @@ This code is modified from the Unity documentation on [CharacterController.Move]
 private bool IsGrounded() {
     // controller.isGrounded is weird, dont use it
     return Physics.SphereCast(
-        transform.position - Vector3.up * (controller.height / 2 - 0.1f),
+        transform.position,
         controller.radius - 0.05f,
         Vector3.down,
         out _,
-        0.2f
+        controller.height / 2 - controller.radius + 0.15f
     );
 }
 
@@ -141,8 +162,9 @@ Putting it all together, our final script looks like this:
 ```csharp
 using PurrNet.Prediction;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-public struct PredictedCharacterControllerInput : IPredictedData<PredictedCharacterControllerInput>
+public struct PredictedCharacterControllerInput : IPredictedData
 {
     public Vector3 Movement;
     public bool Jump;
@@ -171,19 +193,37 @@ public class PredictedCharacterController : PredictedIdentity<PredictedCharacter
         controller = GetComponent<CharacterController>();
     }
 
+    protected override void GetFinalInput(ref PredictedCharacterControllerInput input)
+    {
+        var keyboard = Keyboard.current;
+        float x = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
+        float z = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+        input.Movement = new Vector3(x, 0, z);
+    }
+
     protected override void UpdateInput(ref PredictedCharacterControllerInput input)
     {
-        input.Movement = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
-        input.Jump |= Input.GetKeyDown(KeyCode.Space);
+        input.Jump |= Keyboard.current.spaceKey.wasPressedThisFrame;
     }
-    
+
+    protected override void SanitizeInput(ref PredictedCharacterControllerInput input)
+    {
+        var move = new Vector3(input.Movement.x, 0, input.Movement.z);
+        input.Movement = Vector3.ClampMagnitude(move, 1f);
+    }
+
+    protected override void ModifyExtrapolatedInput(ref PredictedCharacterControllerInput input)
+    {
+        input.Jump = false;
+    }
+
     private bool IsGrounded() {
         return Physics.SphereCast(
-            transform.position - Vector3.up * (controller.height / 2 - 0.1f),
+            transform.position,
             controller.radius - 0.05f,
             Vector3.down,
             out _,
-            0.2f
+            controller.height / 2 - controller.radius + 0.15f
         );
     }
 
@@ -218,7 +258,7 @@ public class PredictedCharacterController : PredictedIdentity<PredictedCharacter
 ## Creating the Player Prefab
 
 1. Inside of Unity, Create a new Empty `GameObject` and name it **Player**.
-2. Add the `PredictedCharacterController` component we just created, and also add the `PredictedTransform` component mentioned earlier to handle the Position and Rotation state.
+2. Add the `PredictedCharacterController` component we just created, and also add the `PredictedTransform` component mentioned earlier to handle the Position and Rotation state. Make sure **Character Controller Patch** is enabled on `PredictedTransform` so it can properly restore position during rollbacks.
 3. Under the **Player**, Create a new `Capsule` and name it **Graphics**. This will be our graphical representation of our player. Make sure to remove the `CapsuleCollider` from the **Graphics** object, as having colliders on Graphical objects is not allowed.
 4. Finally, assign the **Graphics** GameObject to the `PredictedTransform` component's `Graphics` field.
 
@@ -226,7 +266,7 @@ public class PredictedCharacterController : PredictedIdentity<PredictedCharacter
 
 1. Create a new scene and add a plane for the player to walk on and create a `Camera` in the scene so we can see our player.
 2. Create an empty `GameObject` and name it **NetworkManager**. Add the `NetworkManager` component to it.
-3. Create an empty `GameObject`, and name it **Prediction Manager**. Add the `PredictionManager` component to it. Click on _New_ under the `PredictedPrefabs` field to create a new `PredictedPrefabs` asset.
+3. Create an empty `GameObject`, and name it **Prediction Manager**. Add the `PredictionManager` component to it. Make sure **Physics 3D** is enabled under both **Built In Systems** and **Physics Provider**, and click on _New_ under the `PredictedPrefabs` field (or create one via **Assets > Create > PurrNet > Purrdiction > PredictedPrefabs**) to create a new `PredictedPrefabs` asset.
 4. Add the `PredictedPlayerSpawner` component to the **Prediction Manager** and assign the **Player** prefab to the `Player Prefab` field.
 5. Run the scene and confirm you can jump and move around!
 

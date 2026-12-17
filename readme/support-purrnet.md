@@ -1,16 +1,14 @@
 # 🥰 Support PurrNet
 
-Using PurrNet is 100% free, but supporting us by letting us support you is the best way to go about it. We have a few different support tiers depending on what you need.
+PurrNet is free and open source under the [MIT license](https://github.com/PurrNet/PurrNet/blob/dev/LICENSE). PurrRelay, PurrVoice and PurrBackend are free in production. You can ship your game without a membership.
 
-To support us and claim your Discord role and early access features, head to the [support page](https://purrnet.dev/support) and choose a tier that works for you.
+[Optional memberships](https://purrnet.dev/pricing) support development and include community benefits such as Discord roles.
 
-<table><thead><tr><th width="256">Benefits</th><th width="122" data-type="checkbox">Stray Cat (free)</th><th width="119" data-type="checkbox">House Cat</th><th width="124" data-type="checkbox">Royal British</th></tr></thead><tbody><tr><td>Custom Discord role</td><td>false</td><td>true</td><td>true</td></tr><tr><td><a href="../terminology/early-access.md">Early Access</a></td><td>false</td><td>true</td><td>true</td></tr><tr><td>1st level priority support</td><td>false</td><td>true</td><td>true</td></tr><tr><td>2nd level priority support</td><td>false</td><td>false</td><td>true</td></tr><tr><td>Hands-on project support</td><td>false</td><td>false</td><td>true</td></tr></tbody></table>
-
-If you want to support us beyond these tiers, that is of course also much appreciated. In that case, please [contact us directly](https://purrnet.dev/contact).
+To help the project, [report a bug or contribute code on GitHub](https://github.com/PurrNet/PurrNet), share a guide or help another developer on [Discord](https://discord.gg/NP9tP9Qx9R).
 
 ## For Studios
 
-If you're a studio shipping a multiplayer game, we offer a dedicated level of support that goes well beyond the tiers above. This includes things like:
+Studios can arrange optional engineering support for their projects.
 
 * **Hands-on project access** where we work directly in your project alongside your team
 * **Migration planning** with dedicated engineering to help you move from another networking solution

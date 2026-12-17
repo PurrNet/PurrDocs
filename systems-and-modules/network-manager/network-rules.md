@@ -1,30 +1,29 @@
 # Network Rules
 
-In most networking solutions, you're locked into a single authority model. Either the server controls everything, or you're on your own. This means that during early development, you're often fighting the networking just to test basic gameplay, and when you're ready to ship, switching to a stricter model can require rewriting a lot of code.
-
-Network Rules solve this by letting you configure your authority model in one place, without changing any of your game code. These allow for you to fully customize your networking experience for the easiest possible workflow or full server auth to ensure a cheat free experience.
+Network Rules control who can spawn and despawn objects, assign or transfer ownership, and perform other network actions.
 
 {% embed url="https://youtu.be/oa5Y46ruuGk" %}
 
-You can make your own network rule-set, but PurrNet also comes pre-packaged with some. In most cases, you won't need any more than these. If you want the best/easiest possible development loop, you should go for the "Unsafe" rule-set. This allows for the most freedom as a developer. If you want it to act as most networking systems with full server authority, you should select the "ServerStrict". However, the "ServerOwner" will also allow a great deal more flexibility, without great cost of cheating.
+## Choose a starting preset
 
-The rules are pretty self-explanatory if you take a look at the scriptable. It will allow you to adjust things such as (but not exclusive to):
+* `ServerStrict` keeps control on the server. Use it when the server decides gameplay outcomes.
+* `ServerOwner` allows owners to perform selected actions on their objects. Review the permissions for each action.
+* `Unsafe` gives clients broad permissions for rapid prototyping with trusted players.
 
-* Authorization to spawn and despawn
-* The default owner
-* How ownership acts when given
-* Who can assign ownership
-* Who is responsible of synchronizing values
-* And much more.
+You can also create a custom rule set. Review spawn and despawn permissions, default ownership, ownership changes and synchronization settings in the Inspector.
+
+## Validate gameplay requests
+
+PurrNet checks whether the sender has permission to perform a configured network action. Your server code checks the game rules.
+
+For example, a player who owns a weapon can request a shot through a [ServerRpc](../remote-procedure-call-rpc/README.md). On the server, check that the sender controls the weapon, the cooldown has elapsed and the weapon has ammunition. Only then consume ammunition and apply the shot.
+
+For client-initiated spawns, [register a server validator](../network-identity/spawning-and-despawning/client-spawning-validation.md) to reject invalid requests.
 
 ## Include Instantiated Scene Objects
 
-By default, PurrNet only considers objects baked into the scene (tracked via `PurrSceneInfo`) as scene identities. This gives you a deterministic ordering across all clients, since Unity likes to reorder hierarchy roots between builds for no good reason.
+When Unity processes a scene, PurrNet automatically records the root GameObjects in `PurrSceneInfo`. At runtime, PurrNet follows that order to collect `NetworkIdentity` components on those roots and their children. You don’t need to run a separate baking step.
 
-If you set up your scene programmatically, for example instantiating objects before the `NetworkManager` starts, those objects won't be picked up as scene identities. You can enable **Include Instantiated Scene Objects** in your spawn rules to change this.
+Leave **Include Instantiated Scene Objects** off if your scene uses only the saved roots. If your game creates additional roots during setup and you want them treated as scene objects, enable this option in the spawn rules. Create the objects before PurrNet collects scene identities, for example before starting the `NetworkManager` for your initial scene.
 
-When enabled, any root `NetworkIdentity` objects in the scene at the time of collection get appended after the baked set. All clients need to instantiate these objects in the same order to keep identity assignments consistent.
-
-{% hint style="warning" %}
-This is opt-in. If your clients don't set up the scene in the same order, identity assignments will diverge. Only enable this if your programmatic scene setup is deterministic across all clients.
-{% endhint %}
+PurrNet appends the extra roots after the recorded roots. **Create the same hierarchy in the same order on the server and every client.** If the order differs, the same identity can refer to different objects. For objects that appear later during gameplay, use [network spawning](../network-identity/spawning-and-despawning/).

@@ -4,9 +4,13 @@ icon: microphone-lines
 
 # PurrVoice (Voice chat)
 
-{% embed url="https://youtu.be/HM5-bJL88XQ" %}
+PurrVoice is an open-source voice chat package for PurrNet under the MIT license. It’s free in development and production.
 
-**PurrVoice** makes adding voice chat to your PurrNet game easy. You add a `PurrVoicePlayer` to your player prefab, tell it where the audio comes from and where it should play, and your players can talk to each other. It's completely free to use, just like PurrNet.
+{% embed url="https://youtu.be/UgyLE4M4MXc" %}
+
+PurrVoice sends audio over your game’s existing PurrNet connection.
+
+[Add a `PurrVoicePlayer` to your player prefab](getting-started.md), choose a microphone input and configure audio playback.
 
 Under the hood it takes care of the microphone, Opus encoding, sending the audio, buffering and playback. On top of that you can apply filters to the voice, either on the side of the person speaking or on the side of the people listening, and these filters are synced over the network for you.
 
@@ -58,13 +62,13 @@ Since the owner is the one speaking, your voice player needs to be spawned with 
 
 ## Platform support
 
-| Feature | Windows, macOS, Linux | Android | iOS | WebGL |
-| --- | --- | --- | --- | --- |
-| Voice chat with the Default Input Provider | ✓ | ✓ | ✓ | ✓ |
-| Native Input Provider | ✓ | | | |
-| Opus encoding | Native | Native | Managed | Managed |
-| RNNoise filter | ✓ | No effect | No effect | No effect |
-| Wwise output | ✓ | ✓ | ✓ | |
+| Feature                                    | Windows, macOS, Linux | Android   | iOS       | WebGL     |
+| ------------------------------------------ | --------------------- | --------- | --------- | --------- |
+| Voice chat with the Default Input Provider | ✓                     | ✓         | ✓         | ✓         |
+| Native Input Provider                      | ✓                     |           |           |           |
+| Opus encoding                              | Native                | Native    | Managed   | Managed   |
+| RNNoise filter                             | ✓                     | No effect | No effect | No effect |
+| Wwise output                               | ✓                     | ✓         | ✓         |           |
 
 Where there's no native Opus library, PurrVoice falls back to a managed version of it. It's compatible with the native one, it just uses a bit more CPU. The RNNoise filter only works where its native library is included, and otherwise leaves the audio as is. For FMOD, it depends on which platforms FMOD itself supports.
 

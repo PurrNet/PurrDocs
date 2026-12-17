@@ -1,7 +1,5 @@
 # Client Auth/Everyone (Unsafe)
 
-Client Auth, "Everyone" and Unsafe, are words used over and over again throughout PurrNet. It is important to understand that this isn't inherently "bad", just because the word "unsafe" is involved. It will simply mean that the code isn't cheat proof, and for most games such as Co-op, friendly games or casual games, this isn't relevant either.
+With **Everyone** selected for a network action, any connected client or the server can perform that action. The **Unsafe** preset in [Network Rules](../systems-and-modules/network-manager/network-rules.md) gives clients broad permissions.
 
-Allowing for unsafe networking in your [Network Rules](../systems-and-modules/network-manager/network-rules.md) will make life for you as a developer even easier with PurrNet, allowing you to cut corners at every step of the way!
-
-If the rules are not set to unsafe, you'd have to ensure that the calls are happening through the server, and ensure a safe code structure yourself.
+Use these settings for prototypes or interactions where you trust the participants. For changes that affect other players, such as awarding points, use [Server Auth](server-auth-safe.md) and validate the request on the server. To grant control only to an object’s owner, see [Owner Auth](owner-auth.md).

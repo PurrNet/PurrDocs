@@ -50,12 +50,23 @@ You need [PurrNet](https://github.com/PurrNet/PurrNet) installed in your project
 Open the tool from **Tools > PurrNet > Conversion Tool**.
 
 1. Select the networking system you're converting from in the dropdown
-2. Set which folders to include for scripts, prefabs, and scenes (defaults to the entire Assets folder)
-3. Run each conversion step in order: **Convert Code**, then **Convert Prefabs**, then **Convert Scenes**
+2. Set which folders to include for scripts, prefabs, and scenes. The default is the entire Assets folder: pick your game's own folders instead when the old library or other third-party code is in Assets, or the tool converts that too
+3. Run **Convert Prefabs**, then **Convert Scenes**, then **Convert Code**. Code goes last: the other two need a project that compiles with the old library
 
 The conversion log at the bottom of the window shows you what changed. A `ConversionChangelog.txt` file is also written to your project root with timestamped details of every modification.
 
-After conversion, you can remove the old networking library from your project.
+## After the conversion
+
+Expect to finish a few things by hand:
+
+* **Compile errors.** Typical ones from FishNet: `base.OnStartClient()` left inside `OnSpawned` (use `base.OnSpawned(asServer)`), a SyncVar callback with the previous value (use `onChangedWithOld`), and the client list (use `networkManager.players`).
+* **`OnDestroy` in networked classes.** Make it `protected override void OnDestroy()` and call `base.OnDestroy()`. It compiles without this, with a warning, but PurrNet's own cleanup is then skipped.
+* **The NetworkManager.** Set its Network Rules and Network Prefabs, and the player prefab on the PlayerSpawner. They are not carried over.
+* **Objects with only a `NetworkObject`.** It is removed and nothing takes its place: add a `NetworkIdentity` if the object must stay networked.
+
+Then remove the old networking library and its scripting defines (such as `FISHNET`), and check your scenes for missing scripts. If your NetworkManager was an instance of one of the old library's own prefabs, unpack it first.
+
+An AI assistant can do all of this for you, from installing PurrNet to the finished project: see [AI assistants](../../services/ai-assistants.md#move-a-game-to-purrnet).
 
 {% hint style="warning" %}
 Make sure your project is backed up prior to beginning any conversion!
