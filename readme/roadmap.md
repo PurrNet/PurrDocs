@@ -6,23 +6,17 @@ description: >-
 
 # 🗺️ Roadmap
 
-* [ ] Telemetry tooling
-
-* [ ] Diagnostics/Incident tooling (w. network state & full hierarchy)
+<br />
 
 * [ ] Network LOD
 
 * [ ] PurrDiction sample
 
-* [ ] Host migration
-
 * [ ] Client owned scenes
-
-* [ ] Deterministic physics for prediction
 
 * [ ] Predicted Animator
 
-* [ ] Network Transform V2
+* [x] Host migration
 
 * [x] PurrVoice (WWise support)
 
