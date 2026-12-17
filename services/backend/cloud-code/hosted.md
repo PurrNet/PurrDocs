@@ -117,7 +117,7 @@ A hosted function acts for the player it was called for, through the call's gran
 
 ## Limits and fair use
 
-Hosted functions are free, with fair use.
+PurrNet hosts functions for free in development and production. Compute usage never incurs charges.
 
 | | |
 | --- | --- |

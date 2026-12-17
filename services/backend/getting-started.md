@@ -4,11 +4,9 @@ icon: rocket
 
 # Getting started
 
-From an empty project to a signed-in player with saved data, in four steps. You need PurrNet in your Unity project
-already.
+PurrBackend is free in development and production, with no player cap or usage fees. This guide covers player sign-in and cloud saves in Unity.
 
-PurrNet Services is free, with fair use: there is no paid tier. Fair-use lines apply (cloud code calls, hosted
-compute) with safety limits far above them, to stop abuse; see [limits & errors](limits-and-errors.md).
+Start with a Unity project that has [PurrNet installed](../../getting-started/installation-setup.md).
 
 ## 1. Install PurrServices
 
@@ -34,15 +32,10 @@ saved in the project's settings, so everyone on your team gets it from version c
 
 ## 3. Enable the backend
 
-On the website (from Unity: **Open Dashboard** in the PurrServices window), open the project and, in the sidebar
-under **# manage**, open **Add-ons**. The last card is **PurrNet Backend**: press **Enable backend**. Only the
-project's owner sees the button, and the owner switches the backend on here: the page's note about asking the
-PurrNet team is for the other add-ons.
+As the project owner, open the [project dashboard](https://purrnet.dev/dashboard). Select **Services** (called **Add-ons** in the earlier dashboard), find **PurrNet Backend** and press **Enable backend**. You can do this yourself without requesting access.
 
-A **# backend** group then appears in the sidebar: Overview, Access policy, Friends and characters, Shared data,
-Stats and leaderboards, Seasons, Inventory, Payments, Cloud code, Telemetry events and Change history. An AI assistant
-connects under **Manage > Connect AI** (see [AI assistants](ai-assistants.md)).
-Its **Overview** shows what each page has set up so far, and the **Scope** box picks which scope the pages show.
+Use the scope picker to view your staging data while you test. You can also [connect an AI assistant](ai-assistants.md) from **Connect AI**.
+
 Until the backend is enabled, a game's calls are refused with `backend_not_enabled`, whose message says where to
 enable it.
 

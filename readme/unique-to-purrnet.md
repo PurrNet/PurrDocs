@@ -10,13 +10,11 @@ PurrNet has all the core networking features you'd expect: [SyncVars](../systems
 
 {% embed url="https://youtu.be/JJZY9cI2VqE" %}
 
-### Works with Unity, not against it
+### Unity scene setup
 
-A lot of networking solutions force you into a different workflow. Nested prefabs don't work, scene objects need baking, and you have to learn a whole new way of doing things you already know how to do. PurrNet is built to feel like Unity. If you can Instantiate, Destroy, and write MonoBehaviours, you can build multiplayer games with PurrNet.
+Nest prefabs, rearrange your hierarchy and use Unity’s `Instantiate()` and `Destroy()` calls. PurrNet records the order of root objects automatically when Unity processes the scene. You don’t need a separate baking step.
 
-### No baking
-
-We don't bake components or scene IDs. Scene IDs are calculated at runtime based on hierarchy order, so as long as your scenes match, the IDs match. This means no conflicts in version control, no mysterious bake issues, and no extra build steps.
+If your game creates extra root objects before PurrNet collects scene identities, see [Include Instantiated Scene Objects](../systems-and-modules/network-manager/network-rules.md#include-instantiated-scene-objects). The server and every client need to create those objects in the same order.
 
 ### No Network Objects
 
@@ -28,7 +26,7 @@ To spawn a networked object, you just call `Instantiate()`. To despawn it, you c
 
 ### Network Rules
 
-[Network Rules](../systems-and-modules/network-manager/network-rules.md) let you configure your entire authority model from a single scriptable object. Who can spawn? Who can call RPCs? Who syncs data? You control all of this without touching your game code. This means you can prototype with full client authority and tighten security later, all by swapping a scriptable.
+[Network Rules](../systems-and-modules/network-manager/network-rules.md) let you configure permissions for spawning, ownership and other actions in a single ScriptableObject. Your server code validates gameplay requests, such as whether a player has enough ammunition to fire.
 
 ### Network Modules
 

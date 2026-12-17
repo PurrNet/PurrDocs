@@ -16,21 +16,15 @@ This means that it's a great option for games where high precision doesn't matte
 
 ### [Input Sync](../systems-and-modules/network-modules/sync-types/syncinput.md)
 
-This is the absolute easiest way to get physics over the network that'll look perfect and be 100% precise as well. On top of that, PurrNet has a [SyncInput](../systems-and-modules/network-modules/sync-types/syncinput.md) module which handles most for you, and even allows you to emulate ping on the host for maximum fairness even in a peer to peer scenario.
-
-This option won't fail you. Where it does fall flat is on the responsive side. The nature of input sync is simple. Essentially the entire physics side of your game will be handled by the server, and players are essentially just watching the replay live. This means that it's very prone to input lag. But results will be as good as a local game!
+[SyncInput](../systems-and-modules/network-modules/sync-types/syncinput.md) sends player input to the server, which runs a shared physics simulation. Check the input range and game rules on the server before applying forces. Clients see the result after the server responds, so latency affects how quickly movement appears.
 
 This is generally the best option if you have a heavy controller type, like a rolling ball or a character slipping on ice for example. Because it gives you an easy way to mitigate the input lag using polish such as animations that can be played locally to give the illusion of instant input, whilst the actual simulation is ran on the server.
 
 ### [PurrDiction](../client-side-prediction/) (Client Side Prediction)
 
-With PurrNet, we have our own implementation of the technique called client-side-prediction. An implementation we're very proud of. In short: CSP is fully server auth similar to Input Sync, with the difference being that the clients are attempting to predict what's going to happen on the server. This utilizes input extrapolation with visual interpolation to yield the best possible results.&#x20;
+PurrDiction simulates input immediately on the client and reconciles the result with the server’s state. This keeps controls responsive under latency. Differences between the prediction and the server simulation can lead to visible corrections.
 
-This will not be a 100% perfect output visually, but it will be perfect most of the time, and even when imperfections happen, it'll smoothly solve it. It yields instant input response, which makes it feel great as well, and given it's a server authorized simulation, it's also safe for competitive play.
-
-It can almost be seen as the mix between the Network Rigidbody and Input Sync, attempting to get the best of both worlds.
-
-It is very important to note that PurrDiction is essentially it's own networking solution that does work with PurrNet, but it's a different way of writing logic and working with multiplayer. And mixing "normal" networking and prediction, can be a sticky affair if you don't know how the two systems interact.
+For competitive play, validate input on the server and let the server determine gameplay outcomes. When combining predicted and regular networked objects, decide which simulation controls each interaction.
 
 [^1]: How easy it is to work with
 

@@ -11,7 +11,7 @@ Just like most other systems, we have the classic and expected behaviour, such a
 ### Features
 
 * [**Network Rules**](../systems-and-modules/network-manager/network-rules.md)\
-  These allow for you to fully customize your networking experience for the easiest possible workflow or full server authority to ensure a cheat-free experience.
+  Choose who can perform each network action. Validate player requests on the server before changing game state.
 * **Working&#x20;**_**WITH**_**&#x20; Unity**\
   With many networking solutions, you're constantly fighting the workflow of Unity. For example, a lot of solutions don't allow you to nest prefabs within each other. But you can do that perfectly fine with PurrNet.
 * **No Network Objects!**\
@@ -24,10 +24,8 @@ Just like most other systems, we have the classic and expected behaviour, such a
   We're doing as much as we can to allow for easy testing. For example at runtime, you can just drag and drop any prefab within your [Network Prefabs scriptable](../systems-and-modules/network-manager/network-prefabs.md), and it will automatically be spawned. And deleting a network identity from the hierarchy will despawn it. Making multiplayer testing super easy!
 * [**Persistent Player data**](../terminology/playerid-client-connection.md)\
   With PurrNet, you have persistent user data. If a user disconnects and later connects again, they will retain the same player ID and meta data as when they left!
-* **No baked components**\
-  We're **NOT** big fans of baking. It simply creates unnecessary limitations and opens up for a lot of annoying edge cases, and therefore, we don't do that!
-* **No scene ID baking**\
-  Similar to components, we don't pre-bake scene ID's. They are calculated by the beginning of runtime, but based on the order in the hierarchy, meaning that as long as the scenes align, so will the ID's across version control tools.
+* [**Automatic scene setup**](../systems-and-modules/network-manager/network-rules.md#include-instantiated-scene-objects)\
+  PurrNet records the order of scene roots automatically. If you include root objects created in code, create them in the same order on the server and every client.
 * [**Bots**](../systems-and-modules/bots.md)\
   In order to make bot creation easy for you, we allow for "bot" connections, and easy identification of those. They will act as if they are on the network. Similar to clients, they will also receive ObserversRPCs and TargetRPCs.
 * **Generic RPCs**\

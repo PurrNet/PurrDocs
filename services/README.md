@@ -4,7 +4,11 @@ icon: cloud
 
 # PurrNet Services
 
-PurrNet Services are the online parts of a game that PurrNet runs for you. Your game talks to all of them through the PurrServices package, with one project key and one player session.
+PurrRelay, PurrVoice and PurrBackend are free in development and production. There are no subscriptions or usage fees for these services.
+
+Link a project to use [PurrRelay](../systems-and-modules/transports/purr-transport.md) and [PurrBackend](backend/getting-started.md). [PurrVoice](../tools/purrvoice-voice-chat/README.md) sends audio over your existing PurrNet connection. See [Free Stuff Fridays](https://purrnet.dev/free) for the release guides.
+
+Use the PurrServices package to connect your game to the hosted services with one project key and one player session.
 
 | Section | What it covers |
 | --- | --- |

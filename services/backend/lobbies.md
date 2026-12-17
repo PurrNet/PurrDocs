@@ -213,8 +213,8 @@ For players who want a match without picking a lobby, see [Matchmaking](matchmak
 
 | Limit | Value | Over it |
 | --- | --- | --- |
-| Players per lobby | set by your plan: **16** on Free, up to **256** ([pricing](https://purrnet.dev/pricing)) | a bigger `maxPlayers` is lowered, never refused. Joining a full lobby: 409 |
-| Lobbies at once, per project, all scopes together | Free **100**; paid plans unlimited (fair use) | 403 `lobby_limit_reached` |
+| Players per lobby | Up to **256** by default. Check your project dashboard for its configured capacity. | Larger `maxPlayers` values are clamped to capacity. Joining a full lobby returns 409. |
+| Lobbies at once, per project, all scopes together | Unlimited under fair use unless the project has a specific override | 403 `lobby_limit_reached` if a configured limit is reached |
 | Lobby metadata | **10** keys, key **64** characters, value **256** | 400 |
 | Player metadata | **5** keys per player, key **64** characters, value **256** | 400 |
 | Lobby name | **64** characters | cut to 64 |
@@ -252,7 +252,7 @@ The full list is on [Limits & errors](limits-and-errors.md).
 ## Good to know
 
 - **Players only meet players of the same game version.** Lobbies are kept apart by `PurrServices.lobbyCompatibility`, which is your build's `Application.version`. A player on 1.2.0 never sees, joins or quick-joins a 1.3.0 lobby, and their codes do not cross. `LobbyData.compatibility` shows it.
-- **Each [scope](README.md#scopes) has its own lobbies**, so lobbies made in the editor never show up in your live game. The 100 lobbies of a Free project count all scopes together.
+- **Each [scope](README.md#scopes) has its own lobbies**, so lobbies made in the editor never show up in your live game. The dashboard counts active lobbies across all scopes.
 - **One lobby at a time.** Creating or joining takes the player out of their other lobby.
 - **Display names** come from sign-in. Show them as plain text.
 - **`revision`** on `LobbyData` counts up with every change, so you can tell which of two snapshots is newer.

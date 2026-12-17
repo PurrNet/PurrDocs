@@ -17,17 +17,17 @@ Every PurrNet service (lobbies, matchmaking, player data) knows a player by the 
 | [Twitch](twitch.md) | their Twitch account | yes | yes |
 | [Discord](discord.md) | their Discord account | no | yes |
 | [Patreon](patreon.md) | their Patreon account | yes | yes |
-| [Apple](apple.md) | Sign in with Apple | yes | not yet |
-| [Game Center](game-center.md) | Game Center on iPhone, iPad, Mac, Apple TV | no | not yet |
-| [Google Play Games](google-play-games.md) | their Play Games profile on Android | no | not yet |
+| [Apple](apple.md) | Sign in with Apple | yes | pending |
+| [Game Center](game-center.md) | Game Center on iPhone, iPad, Mac, Apple TV | no | pending |
+| [Google Play Games](google-play-games.md) | their Play Games profile on Android | no | pending |
 | [Meta Quest](meta-quest.md) | their Meta account on Quest | no | yes |
-| [Facebook](facebook.md) | Facebook Login, or Limited Login on iOS | no | Facebook Login: yes; Limited Login: not yet |
+| [Facebook](facebook.md) | Facebook Login, or Limited Login on iOS | no | Facebook Login verified, Limited Login pending |
 | [Epic Games](epic.md) | their Epic account | no | yes |
 | [Battle.net](battle-net.md) | their Battle.net account | no | yes |
 | [Your own accounts (OpenID)](your-own-openid.md) | your Auth0, Keycloak or own accounts | yes | yes, with a test issuer |
 | [Your game server](game-server.md) | an id your server vouches for | n/a | yes |
 
-"Not yet" means the check is built and tested against recordings of the service, but nobody has signed in through the real service yet. Your first sign-in is that test; tell us if it fails.
+**Pending** means we’ve tested parts of the sign-in flow using recorded responses or a signing certificate. Live verification with a real account or device is still pending. Before release, test sign-in on your target device.
 
 ## Signing in from the game
 

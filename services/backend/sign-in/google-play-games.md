@@ -7,11 +7,9 @@ Players on Android sign in with their Play Games profile.
 | Player id | `google-play-games:<hash>` |
 | You need | a Google Play Console account (one-time fee) with Play Games Services set up |
 | Browser sign-in | no |
-| Tested with a real account | not yet |
+| Tested with a real account | pending |
 
-{% hint style="warning" %}
-Not yet tested with a real Play Games account: built from Google's documentation and tested against recordings. Your first sign-in is that test; tell us if it fails.
-{% endhint %}
+We tested recorded responses. Verification with a live Play Games account is pending. Test sign-in with your Android build before release.
 
 ## Set it up at Google
 

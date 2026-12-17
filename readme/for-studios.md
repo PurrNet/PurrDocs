@@ -5,7 +5,9 @@ icon: building
 
 # 🏢 For Studios
 
-PurrNet is free for everyone, but we know that studios shipping multiplayer games often need more than documentation and a Discord channel. That's why we offer dedicated studio support, tailored to your team and your project.
+PurrNet is free and open source under the [MIT license](https://github.com/PurrNet/PurrNet/blob/dev/LICENSE). PurrRelay, PurrVoice and PurrBackend are free for commercial games in production.
+
+Studio support is an optional service for teams that want our engineers to work directly on their project.
 
 Whether you're building a new multiplayer game from scratch, migrating from another networking solution, or running into production-level issues that need expert eyes, we can help.
 

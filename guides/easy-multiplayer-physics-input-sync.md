@@ -1,14 +1,8 @@
 # Easy Multiplayer Physics (input Sync)
 
-The easiest way (in my humble opinion) to add physics interactions in multiplayer, is to use Input Synchronizing. The most popular alternative is Client Side Prediction (CSP). Both have their pros and cons.
+Input synchronization lets the server run the physics simulation while clients send player input. For new projects, use [SyncInput](../systems-and-modules/network-modules/sync-types/syncinput.md). The example below shows the manual approach used in the video.
 
-{% hint style="info" %}
-If you need physics in multiplayer, you might want to read the [Physics In Multiplayer](physics-in-multiplayer.md) page to see your options.
-{% endhint %}
-
-{% hint style="warning" %}
-\[Old] This can be done much easier now by utilizing the [SyncInput](../systems-and-modules/network-modules/sync-types/syncinput.md) network module!
-{% endhint %}
+See [Physics in Multiplayer](physics-in-multiplayer.md) for a comparison of the available approaches.
 
 {% embed url="https://youtu.be/Nvc8CaAEJis" %}
 Guide going over implementing Input Synchronization with PurrNet
@@ -18,17 +12,11 @@ Guide going over implementing Input Synchronization with PurrNet
 
 #### Client Side Prediction
 
-✔️ Instant response for players\
-✔️ Easy to cheat proof\
-❌ Difficult logic and hard to work with
+Clients simulate input immediately, then reconcile their prediction with the server’s state. The server validates the input and determines the outcome.
 
 #### Input Sync
 
-✔️ Easy workflow (nearly as easy as single player code)\
-✔️ Easy to cheat proof\
-❌ Sensitive to ping
-
-Keep in mind, that even though it won't actually be as instant as something running locally, you can still [smoke and mirror](https://dictionary.cambridge.org/dictionary/english/smoke-and-mirrors) it to make it feel instant locally, by polishing to your game. This can be done with animations handled locally for example.
+The server applies each player’s input and sends back the result. Players see the physics response after a network round trip. You can start a local animation immediately while waiting for the server.
 
 ### Why can't we just do physics for each client?
 
@@ -38,9 +26,7 @@ This is why various techniques has to be used in order to properly network physi
 
 ### How does it work
 
-The idea and execution is very simple. Essentially it's fully a server auth simulation, that is conveyed to clients using the [Network Transform](../plug-n-play-components/network-transform.md).
-
-Essentially: The client sends only it's input and intentions to the server, and the server does the actual action locally, and thus the server becomes the single point of truth for the whole game. This is what makes it cheat proof, and also able to handle physics interactions (because they are all simulated in one place)
+The client sends movement and jump input. Your server should check which character the sender controls, restrict movement input to its expected range and verify that the character can jump. The server simulates the interaction and sends the resulting motion through [Network Transform](../plug-n-play-components/network-transform.md).
 
 ### Simple Example
 

@@ -6,15 +6,9 @@ This is a more advanced variation of the [SyncVar](syncvar.md) which allows you 
 This module is automatically owner-authenticated and bound to the **NetworkIdentity** it resides in.
 {% endhint %}
 
-The idea of the validated SyncVar is quite easy:\
-\- Client makes local change and gets immediate response\
-\- Server is notified of this change and can validate whether the change should be validated\
-\- If the change is validated, it's sent to everyone\
-\- If the change is not validated, it's returned to the owner gets a callback
+The owner sees a local change immediately. The server runs your `serverValidation` callbacks before accepting the new value. If a callback rejects the change, the owner reverts to the authoritative value and receives `onValidationFail`.
 
-This allows you to easily add cheat proofing to the Validated SyncVar whilst still keeping it fully responsive in fair/valid scenarios.
-
-Below is a simple example usage, which only allows the value to be counted up, but never down.&#x20;
+The example below rejects decreases. To enforce a scoring rule, also check how many points the player earned on the server.
 
 ```csharp
 private ValidatedSyncVar<int> _testVar = new();

@@ -43,7 +43,6 @@ For example:
 ❌Can't do generic RPC's\
 ❌Can't do returnable RPC's\
 ❌Only supports RPC's in NetworkBehaviours (under MonoBehaviour)\
-❌Requires baking process (scenes, prefabs, etc.)\
 ❌Can't have different owners per component
 
 In PurrNet every networked component stands on its own, meaning that every networked component ([Network Identity](../../systems-and-modules/network-identity/)) can have individual ownership, and be nested exactly as you would with the normal Unity workflow.\
@@ -53,7 +52,7 @@ For example:
 ✔️ Can do returnable RPC's\
 ✔️ Has convenient static RPC's for static type manipulation\
 ✔️ Network modules allowing non-mono networking (also nested)\
-✔️ Doesn't require a baking process\
+✔️ Records [scene root order](../../systems-and-modules/network-manager/network-rules.md#include-instantiated-scene-objects) automatically\
 ✔️ Can have split ownership on a gameobject across several components
 
 ### Spawning & Despawning

@@ -4,7 +4,9 @@ icon: cloud
 
 # Backend
 
-The backend keeps what your game needs to remember about its players: [sign-in](sign-in/README.md), small saved values ([player data](player-data.md)), saved files ([player files](player-files.md)), values shared by all your games ([shared data](shared-data.md)), numbers ranked into leaderboards ([stats & leaderboards](stats-and-leaderboards.md)), characters and other things a player has ([entities](entities.md)), [friends](friends.md), and your own server functions ([cloud code](cloud-code/README.md)). Lobbies, matchmaking and everything here know a player by the same session.
+PurrBackend is a free hosted game backend for development and production. You can grow your player base without a subscription, per-player fees or usage charges.
+
+PurrBackend handles [sign-in](sign-in/README.md), small saved values ([player data](player-data.md)), saved files ([player files](player-files.md)), values shared by all your games ([shared data](shared-data.md)), numbers ranked into leaderboards ([stats & leaderboards](stats-and-leaderboards.md)), characters and other things a player has ([entities](entities.md)), [friends](friends.md), and your own server functions ([cloud code](cloud-code/README.md)). Lobbies, matchmaking and everything here know a player by the same session.
 
 The game talks to it through PurrServices:
 
@@ -79,7 +81,6 @@ A backend that signs players in itself (a standalone backend, such as one runnin
 - **Partial updates.** A value is replaced whole. The service does not change one field inside a value: read it, change it, write it back with its version. A number the service adds to or compares is a [stat](stats-and-leaderboards.md), not player data.
 - **Several changes as one for files or shared data.** Items change hands between two players with a trade.
 - **Per-player data shared across your games** (a wallet two games both use). An account belongs to one project.
-- **Limits per project or plan.** Every project has the same [limits](limits-and-errors.md).
 - **Direct downloads from storage.** Files go through the service, which is why a file is at most 5 MiB.
 - **An audit log of what a secret key did.** Deletions and exports are recorded; other server writes are not.
 - **A dashboard browser that edits players' data.** The dashboard can [look at](accounts.md#looking-at-a-players-data) a player's data, not change it.

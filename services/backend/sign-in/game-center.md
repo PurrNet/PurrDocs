@@ -7,11 +7,9 @@ Players on iPhone, iPad, Mac and Apple TV sign in with the Game Center account t
 | Player id | `game-center:<hash>` |
 | You need | an Apple Developer Program membership (paid), Game Center enabled for your app |
 | Browser sign-in | no |
-| Tested with a real account | not yet |
+| Tested with a real account | pending |
 
-{% hint style="warning" %}
-Not yet tested with a real device: the check runs against Apple's real signing certificate, but no real device signature has been sent yet. Your first sign-in is that test; tell us if it fails.
-{% endhint %}
+We tested the signature check against Apple’s signing certificate. Verification with a signature from a real device is pending. Test Game Center sign-in on a supported device before release.
 
 ## On the dashboard
 

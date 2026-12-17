@@ -4,9 +4,9 @@ icon: gauge
 
 # Limits & errors
 
-Every limit PurrNet Services holds a game to, with its value, and every error code with what to do about it. Every refusal names the limit it hit: there are no hidden ones. If you hit a limit that is not on this page, tell us: that is a bug in this page.
+Use this reference to check request sizes, rate limits and error codes. PurrBackend is free in production. Reaching a technical limit never generates a bill.
 
-Today every project has the same limits. In Unity they are constants on `PlayerDataLimits`, and a refusal carries the limit it hit in `result.errorDetail` (`limit`, `maxBytes`, `min`, `max`), so you never have to find one by trial.
+In Unity, check `PlayerDataLimits` for player data constants. A rejected request includes details such as `limit`, `maxBytes`, `min` or `max` in `result.errorDetail`.
 
 ## Limits
 
@@ -98,8 +98,8 @@ Today every project has the same limits. In Unity they are constants on `PlayerD
 
 | Limit | Value | Over it |
 | --- | --- | --- |
-| Players per lobby | set by your plan: **16** on Free, up to **256** | a bigger `maxPlayers` is lowered, never refused; joining a full lobby: 409 |
-| Lobbies at once, per project, all scopes together | **100** on Free; paid plans: fair use | 403 `lobby_limit_reached` |
+| Players per lobby | Up to **256** by default. Check your project dashboard for its configured capacity. | Larger `maxPlayers` values are clamped to capacity. Joining a full lobby returns 409. |
+| Lobbies at once, per project, all scopes together | Unlimited under fair use unless the project has a specific override | 403 `lobby_limit_reached` if a configured limit is reached |
 | Lobby metadata | **10** keys, key **64** characters, value **256** | 400 |
 | Player metadata | **5** keys per player, key **64** characters, value **256** | 400 |
 | Chat message | **512** bytes; the last **50** are kept | 400 |
@@ -203,7 +203,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 401 | `missing_api_key`, `invalid_api_key` | no key, or a key no project has | check the project's key in PurrServices |
 | 401 | `session_required`, `session_invalid` | no player session, or one that is unknown or expired | sign the player in again |
 | 401 | `missing_player_session`, `invalid_player_session` | the same, from [lobbies](lobbies.md) and [matchmaking](matchmaking.md) | sign the player in again |
-| 403 | `lobby_limit_reached` | the project has its most [lobbies](lobbies.md) at once, all scopes together | destroy lobbies you no longer use; a paid plan raises the limit |
+| 403 | `lobby_limit_reached` | The project reached its configured concurrent lobby limit across all scopes. | Close unused lobbies and check the project’s capacity on the dashboard. |
 | 403 | `public_key_required` | a secret or admin key on a route a game uses | **that key is in a game client: revoke it now.** Games use the public key only |
 | 403 | `secret_key_required` | a public or admin key on a game server route | use the secret key, on the server |
 | 403 | `admin_key_required` | another key on a configuration route | use the admin key, from your own tooling |
@@ -293,7 +293,8 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 404 | `function_not_found` | no function of that name in this project and scope, or not one this caller may call (`callers`). Always the same answer | check the name, the scope it was deployed to and its `callers` |
 | 413 | `function_args_too_large` | the arguments are larger than the function takes (`limit`) | send less |
 | 422 | `function_error` | your function refused; its own code is `functionError` (`errorDetail.functionError` in Unity) | show the player what your code means |
-| 429 | `function_quota_exceeded` | the project (or, `scope` `account`, its account's free projects) used this month's calls; `used`, `limit`, `resetsAt` | wait for `resetsAt`, put a plan on the project, or switch pay as you go on |
+| 429 | `function_quota_exceeded` | The project or account reached the cloud code safety limit. Check `scope`, `used`, `limit` and `resetsAt`. | Retry after `resetsAt` or [contact PurrNet](https://purrnet.dev/contact) if the game needs more capacity. [Cloud code](cloud-code/README.md#fair-use) is free. |
+| 429 | `hosting_compute_exceeded` | Hosted functions reached the [compute safety limit](cloud-code/hosted.md#limits-and-fair-use). | Retry at the start of the next UTC month or contact PurrNet about capacity. |
 | 502 | `function_failed` | your endpoint failed, could not be reached, or answered something that is not a result | look at your endpoint's logs |
 | 503 | `functions_unavailable` | this deployment of the service has cloud code switched off | tell us |
 | 503 | `functions_usage_unavailable` | the month's calls could not be read right now (Admin API) | try again |

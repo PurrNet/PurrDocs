@@ -7,11 +7,9 @@ Players sign in with Sign in with Apple, in the browser or on Apple devices with
 | Player id | `oidc-apple:<hash>` |
 | You need | an Apple Developer Program membership (paid) |
 | Browser sign-in | yes |
-| Tested with a real account | not yet |
+| Tested with a real account | pending |
 
-{% hint style="warning" %}
-Not yet tested with a real Apple account: built from Apple's documentation and tested against recordings. Your first sign-in is that test; tell us if it fails.
-{% endhint %}
+We tested recorded Apple responses. Verification with a live Apple account is pending. Before release, test sign-in with your app’s Apple configuration.
 
 ## Set it up at Apple
 

@@ -12,11 +12,9 @@ They are different providers, so the same person gets two players unless they li
 | Player id | `facebook:<hash>` | `oidc-facebook:<hash>` |
 | Dashboard row | Facebook | Facebook (Limited Login, iOS) |
 | You need | App ID and App secret | App ID |
-| Tested with a real account | yes | not yet |
+| Tested with a real account | yes | pending |
 
-{% hint style="warning" %}
-Limited Login is not yet tested with a real iPhone: built from Meta's documentation and tested against recordings. Your first sign-in is that test; tell us if it fails.
-{% endhint %}
+We tested recorded Limited Login responses. Verification on an iPhone is pending. Test Limited Login on iOS before release.
 
 ## Set it up at Meta
 

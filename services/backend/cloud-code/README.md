@@ -75,7 +75,7 @@ var opened = await PurrServices.functions.CallAsync<ChestLoot>("openChest", new 
 
 ## Fair use
 
-Cloud code is free, with fair use: nothing is billed and there is no paid tier. A free project's fair-use line is
+Cloud code is free in development and production. There are no charges per call or for exceeding a fair-use threshold. The default fair-use threshold is
 **1,000,000 calls a month**, and an account's free projects share a line of **2,000,000**. A call counts when your
 server **answered** it, with a result or your own refusal; calls refused before your server, or that your server failed
 or did not answer in time, don't count. Code [hosted by PurrNet](hosted.md) counts every call that may have run, and
