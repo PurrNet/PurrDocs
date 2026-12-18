@@ -19,7 +19,7 @@ A queue is one of two types, chosen when you create it:
 | Sign-in | any, device id included | Steam, username/password or email/password (see [Sign-in](sign-in/README.md)) |
 | Result | optional, from the host | required, from your server |
 
-Matchmaking does not start game servers. With dedicated hosting, your own server code claims each match, starts a server and tells PurrNet its address.
+With dedicated hosting there are two ways to get a server for each match. Your own server code can claim the match, start a server and tell PurrNet its address (below). Or the scope uses **My own servers** ([Game Hosts](game-hosts.md)): PurrNet calls your cloud function to start the server and sends the players its address, and your backend claims nothing.
 
 ## Setting up queues
 

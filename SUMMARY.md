@@ -197,6 +197,7 @@
     * [Entities](services/backend/entities.md)
     * [Friends](services/backend/friends.md)
     * [Lobbies](services/backend/lobbies.md)
+    * [Game Hosts](services/backend/game-hosts.md)
     * [Matchmaking](services/backend/matchmaking.md)
     * [Payments](services/backend/payments/README.md)
       * [Test store](services/backend/payments/test-store.md)

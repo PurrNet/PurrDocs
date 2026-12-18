@@ -1,0 +1,137 @@
+---
+icon: play
+---
+
+# Game Hosts
+
+When a lobby's host presses start, or matchmaking forms a match, those players need one place to play. A **Game Host** decides where that is and tells every player how to join. Nobody polls: every player in the lobby is sent the address the moment there is one, including players who join later.
+
+| Game Host | Where the game runs | Set up |
+| --- | --- | --- |
+| **A player hosts** (default) | On the lobby host's machine, over the PurrNet relay | nothing |
+| **My own servers** | A dedicated server that your cloud function starts for each game | a cloud function, your server build |
+
+You choose per [scope](README.md#scopes) on the dashboard: **Lobbies** page, **Where games run**.
+
+{% hint style="info" %}
+**My own servers** is early access. PurrNet turns it on for a project on request, so ask on Discord. Until then, every game runs on the relay whatever the setting says.
+{% endhint %}
+
+## Starting a lobby's game
+
+The host starts the game, and every member gets it in `onGameChanged`:
+
+```csharp
+var started = await PurrServices.lobbies.StartGameAsync(lobbyId);   // host only
+
+lobbyConnection.onGameChanged += game =>
+{
+    if (!game.isRunning) return;           // "starting", "running", "stopped" or "failed"
+    if (game.join.kind == "relay")
+    {
+        // game.hostPlayerId hosts; everyone else joins relay room game.join.address
+    }
+    else
+    {
+        // "server": connect to game.join.address : game.join.port
+    }
+};
+```
+
+- Calling start again while a game is on returns that same game. It never starts a second one.
+- `StopGameAsync(lobbyId)` stops it (host only). Stopping a game that already ended is still a success, with `alreadyStopped` set.
+- A player who joins the lobby later gets the game in the lobby snapshot, so they can join it too.
+- On the relay the game ends when its host leaves (`reason` `host_left`).
+
+**PurrLobby does all of this for you.** Its start button calls `StartGameAsync`, and every member connects to whatever the Game Host answers, relay or server, with no code of yours.
+
+For matchmaking, a queue's **Hosting** setting picks a player host or dedicated servers ([Matchmaking](matchmaking.md)). In a scope that uses **My own servers**, a match on a dedicated queue starts its server through the same function. Your backend doesn't need to claim it.
+
+## My own servers
+
+PurrNet calls a [cloud function](cloud-code/README.md) of yours to start a server for each game, and calls it again to stop it. The function calls your server provider's API. The server is your normal game build, started with four variables.
+
+```csharp
+public class GameHostCall
+{
+    public string action;     // "start" or "stop"
+    public string gameId;
+    public string serverKey;  // only on start
+    public string reportUrl;  // only on start
+}
+
+[PurrFunction("gameHost", callers = FunctionCallers.Servers, timeoutMs = 10000)]
+public static async Task<object> GameHost(FunctionContext ctx, GameHostCall call)
+{
+    // MyProvider is your code: it calls your server provider's API.
+    if (call.action == "stop")
+    {
+        await MyProvider.Stop(call.gameId);
+        return new { };
+    }
+
+    // Start your game's server build with these four variables. It does the rest.
+    string serverId = await MyProvider.Start(call.gameId, new Dictionary<string, string>
+    {
+        ["PURR_SERVER_KEY"] = call.serverKey,
+        ["PURR_REPORT_URL"] = call.reportUrl,
+        ["PURR_SERVER_ADDRESS"] = "<where players reach it>",
+        ["PURR_SERVER_PORT"] = "<the port players reach>",
+    });
+    return new { serverId };
+}
+```
+
+Put the function's name in **Where games run**, then press **Save and test**. That starts a real server with no lobby and stops it again, and tells you what went wrong if it fails.
+
+**What the function gets**
+
+| Field | |
+| --- | --- |
+| `action` | `"start"` or `"stop"` |
+| `gameId` | the game, the same on start and stop |
+| `serverKey` | a key for this one server (start only). It isn't your project's secret key, and it stops working when the game ends. |
+| `reportUrl` | where the server reports itself (start only) |
+| `lobbyId` | the lobby, or null for a match |
+| `queueId`, `region`, `compatibility` | for a match: its queue, region and the players' build version; null for a lobby |
+| `maxPlayers`, `maxMinutes` | how many play, and how long the server may run |
+| `serverId` | on stop: what your start returned |
+
+**What it returns on start:** `{ serverId, address, port }` if the server is already up. Return `{ serverId }` if it is still starting: the server then reports its own address when it is ready, and players are told then. If it hasn't reported within 3 minutes, the game fails and the server is stopped.
+
+**Calling your provider from a function PurrNet hosts:** add the provider's API host on **Backend → Cloud code**, **Allowed hosts** tab, and give the function `callers = FunctionCallers.Servers` ([Calling other services](cloud-code/hosted.md#calling-other-services)). A function on your own endpoint needs nothing.
+
+### The server build
+
+With PurrLobby you write no server code. Start the same game build with the variables, and it runs as the server instead of showing the menu:
+
+| Variable | |
+| --- | --- |
+| `PURR_SERVER_KEY`, `PURR_REPORT_URL` | `serverKey` and `reportUrl` from the start call |
+| `PURR_SERVER_ADDRESS`, `PURR_SERVER_PORT` | where players reach the server |
+| `PURR_LISTEN_PORT` | only if it listens on a different port (a container's inner port) |
+
+The server loads the game scene, listens, and tells PurrNet that players can join. It lets in only the players of its lobby or match: anyone else who finds its address is refused. A player the lobby's host kicks is taken out of the game straight away. The server quits once everyone has left, and so does a server nobody stopped once its time is up. A match's server reports who won with `DedicatedGameServer.current.ReportResultAsync(winningTeam)`.
+
+Without PurrLobby, your server does the same over HTTP with `Authorization: Bearer <serverKey>`:
+
+- `POST <reportUrl>` with `{ "state": "running", "address": "...", "port": 7777 }` once it takes players, and `{ "state": "stopped" }` when it ends. The first address is final: a different one later is refused (`address_already_set`).
+- `POST <reportUrl path>/verify` with `{ "playerId", "connectionToken" }` for each player who connects. Let them in only when the answer is `valid`.
+- `POST <reportUrl path>/result` with `{ "resultId", "winningTeam" }` for a match.
+- A lobby's server can open a socket at `/ws/game-servers/<gameId>` to hear kicks: `{ "type": "kicked", "playerIds": [...] }`. Answer `{ "type": "ping" }` with `{ "type": "pong" }`.
+
+### Limits
+
+A server costs you money, so every limit is checked before your function is called, and a refused start never calls it.
+
+| Limit | Default | Range | Refused with |
+| --- | --- | --- | --- |
+| Server hours in 24 hours, all servers together | 100 | 1 to 2,400 | `game_server_hours` |
+| Servers running at once | 10 | 1 to 100 | `game_servers_full` |
+| Servers started in 24 hours | 200 | 1 to 5,000 | `game_starts_per_day` |
+| Games one player may start in an hour | 10 | 1 to 60 | `game_starts_per_player` |
+| Minutes a server may run | 120 | 5 to 1,440 | the server is stopped |
+
+A running server counts toward server hours with all the minutes it may still run, so the hours limit is never passed, and it gives the rest back when it ends. By default a server is stopped 2 minutes after its lobby is gone. Turn that off for games whose players leave the lobby once they are playing.
+
+A server is never left running: if a stop fails, PurrNet keeps asking your function for about a day. The dashboard lists the scope's recent servers and why each one ended.

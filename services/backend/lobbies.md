@@ -199,11 +199,9 @@ connection.onChat += msg =>
 
 ## Starting the game
 
-The lobby service has no "start match" call and does not start servers. A lobby is where players agree on a match; your game then connects them. The usual way:
+The host calls `StartGameAsync(lobbyId)`, and every member gets the game and how to join it in `onGameChanged`. By default the host plays host over the PurrNet relay. With your own servers, PurrNet starts a dedicated server through your cloud function and sends everyone its address. See [Game Hosts](game-hosts.md).
 
-1. The host closes the lobby with `SetJoinableAsync(lobbyId, false)`, so nobody joins mid-start.
-2. The host starts the match (as host, on a relay, or on a server) and writes how to reach it into lobby metadata, for example a relay room name or an address.
-3. Every member sees it in `onMetadataUpdated`, loads the game scene and connects.
+You can also start the match yourself: the host closes the lobby with `SetJoinableAsync(lobbyId, false)`, starts the match and writes how to reach it into lobby metadata, and every member sees it in `onMetadataUpdated` and connects.
 
 Players stay in the lobby while the realtime connection is open. Keep it open through the match to come back to the same lobby afterwards, or leave when the match starts.
 
