@@ -14,6 +14,17 @@ You can use all three in development and production with no subscription, usage 
 
 Investment in our work on machine learning for game characters helps fund these services. Infrastructure providers also contribute credits and support.
 
+## What if you stop using our services?
+
+Nothing in your game is locked to them:
+
+* **The library** is MIT and runs without any PurrNet service. You can fork it and ship your own build.
+* **Connections** work over the [UDP](../systems-and-modules/transports/udp-transport.md), [Steam](../systems-and-modules/transports/steam-transport.md), [EOS](../systems-and-modules/transports/eos-transport.md) and [Web](../systems-and-modules/transports/web-transport.md) transports with no PurrNet service in between. Switching transport is a component change on the Network Manager.
+* **The relay** is open source under the MIT license: [PurrRelay](https://github.com/PurrNet/PurrRelay) can be run on your own servers.
+* **PurrVoice** sends audio over your game's own PurrNet connection, so it needs no hosted service.
+
+The hosted services are free under fair use. Live status and past incidents are on the [status page](https://purrnet.dev/status).
+
 ## What can cost money?
 
 [Hands-on engineering support](for-studios.md) is optional. If you use a third-party service such as dedicated server hosting, that provider sets its own prices.

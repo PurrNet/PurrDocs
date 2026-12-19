@@ -4,6 +4,7 @@
   * [‼️ Unique to PurrNet](readme/unique-to-purrnet.md)
   * [💲 Pricing](readme/pricing.md)
   * [💻 Compatibility](readme/compatibility.md)
+  * [📦 Releases and stability](readme/releases-and-stability.md)
   * [📚 Addon library](readme/addon-library.md)
   * [🗺️ Roadmap](readme/roadmap.md)
   * [🏎️ Performance](readme/performance/README.md)
