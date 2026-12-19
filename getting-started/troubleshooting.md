@@ -77,4 +77,4 @@ The simulation is compiled out of release builds. It works in the editor, in Dev
 
 ### Predicted physics corrects itself more on some machines
 
-Unity physics isn't bit-identical across machines. Predicted rigidbodies make it rollback-compatible, and reconciliation corrects the drift. When you need exact cross-platform simulation, use [deterministic identities](../client-side-prediction/deterministic-identity.md). See [Predicted Rigidbody](../client-side-prediction/built-in-components/predicted-rigidbody-2d-and-3d.md).
+Unity physics isn't bit-identical across machines. Predicted rigidbodies make it rollback-compatible, and reconciliation corrects the drift. Deterministic physics is not built in: switching to [deterministic identities](../client-side-prediction/deterministic-identity.md) does not make Unity physics deterministic. They run code you write with deterministic math, and they can run side by side with regular predicted objects. See [Predicted Rigidbody](../client-side-prediction/built-in-components/predicted-rigidbody-2d-and-3d.md).
