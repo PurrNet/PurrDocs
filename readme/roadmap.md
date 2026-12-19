@@ -10,7 +10,6 @@ description: >-
 
 Roughly in priority order, top first.
 
-* Network LOD
 * PurrDiction sample
 * Client owned scenes
 * Predicted Animator
