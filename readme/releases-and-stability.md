@@ -26,6 +26,12 @@ PurrNet uses [semantic versioning](https://semver.org/). Releases are cut automa
 
 Every release lists its changes on [GitHub releases](https://github.com/PurrNet/PurrNet/releases) and in the [changelog](https://github.com/PurrNet/PurrNet/blob/dev/Assets/PurrNet/CHANGELOG.md).
 
+## Compatibility and long-term support
+
+PurrNet 1.x is a long-term support line. Every 1.x release is backwards compatible with the ones before it: a project built on 1.20 works on 1.27 without changes, and new releases only add features and fixes. Fixes land in the newest 1.x release, so upgrading within 1.x is how you get them.
+
+We break compatibility only when we have to, and only in a new major version (`2.0.0`), with the changes listed in its release notes.
+
 ## Pin a version for production
 
 The `#release` URL always follows the newest stable release. To stay on one version until you choose to upgrade, install from its tag instead:
@@ -46,10 +52,10 @@ PurrNet's automated tests run on GitHub Actions, and every run is public:
 
 ## Supported Unity versions
 
-Unity 2022.3 and Unity 6 are supported. Older versions are not.
+Unity 2022 and newer are supported, including Unity 6. Older versions are not.
 
 ## Reporting bugs and security issues
 
-Report bugs in the `bug-reports` channel on [Discord](https://discord.gg/NP9tP9Qx9R). Code fixes are welcome as [pull requests on GitHub](https://github.com/PurrNet/PurrNet/pulls). Report security issues privately through the [contact page](https://purrnet.dev/contact).
+Report bugs in [GitHub issues](https://github.com/PurrNet/PurrNet/issues) or in the `bug-reports` channel on [Discord](https://discord.gg/NP9tP9Qx9R). Code fixes are welcome as [pull requests on GitHub](https://github.com/PurrNet/PurrNet/pulls). Report security issues privately through the [contact page](https://purrnet.dev/contact).
 
 Studios that need a guaranteed response time can arrange [dedicated support](for-studios.md).

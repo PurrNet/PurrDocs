@@ -87,7 +87,7 @@ Every token can read the docs, plan a setup and see the project: which services 
 | **Relay** | read rooms, players, traffic, limits and daily usage. It cannot change anything |
 | **Lobbies and matchmaking** | read your lobbies (never their join codes). With matchmaking on, read queues and recent matches, and create, change, archive or restore a queue under the same rules as the dashboard |
 
-The [Backend](backend/ai-assistants.md) has a tick of its own, with its own page. A service's tools work only while the project has that service on. The relay, lobbies and sign-in are there from the start, and the assistant can switch the Backend on. Matchmaking, Telemetry and Diagnostics are in early access: ask on our [Discord](https://discord.gg/p9wqvKFjqp) and say which project.
+The [Backend](backend/ai-assistants.md) has a tick of its own, with its own page. A service's tools work only while the project has that service on. The relay, lobbies and sign-in are there from the start, and the assistant can switch the Backend on. Matchmaking, Telemetry and Diagnostics are in early access: ask on our [Discord](https://discord.gg/NP9tP9Qx9R) and say which project.
 
 **Some things stay on the dashboard**, whatever you tick: deleting a project, revoking keys, members, billing, and anything secret. An assistant never sees a secret or admin key.
 
