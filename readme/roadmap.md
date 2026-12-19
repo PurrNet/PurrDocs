@@ -37,6 +37,7 @@ These are available today. Linked items go to their documentation.
 * Compression of prediction
 * Modularized delta compression
 * [Code-stripping](../systems-and-modules/code-stripping.md)
+* Network LOD tiers (`NetworkLOD`: a distance tier per object and player for your own sync code; built-in components don't use it yet)
 * [Network Profiler tool](../systems-and-modules/bandwidth-profiler.md)
 * Improved logging
 * Lag compensation component ([collider rollback](../systems-and-modules/collider-rollback.md))
