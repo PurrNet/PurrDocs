@@ -18,6 +18,7 @@
   * [Converting to PurrNet](getting-started/converting-to-purrnet/README.md)
     * [Converting from Mirror](getting-started/converting-to-purrnet/converting-from-mirror.md)
     * [Converting from FishNet](getting-started/converting-to-purrnet/converting-from-fishnet.md)
+  * [Troubleshooting](getting-started/troubleshooting.md)
 * [📚 Simple Guides](guides/README.md)
   * [Setting up a player](guides/setting-up-a-player.md)
   * [Test with friends](guides/test-with-friends/README.md)

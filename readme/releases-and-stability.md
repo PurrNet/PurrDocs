@@ -50,6 +50,6 @@ Unity 2022.3 and Unity 6 are supported. Older versions are not.
 
 ## Reporting bugs and security issues
 
-Report bugs on [GitHub](https://github.com/PurrNet/PurrNet/issues) or in the `bug-reports` channel on [Discord](https://discord.gg/NP9tP9Qx9R). Report security issues privately through the [contact page](https://purrnet.dev/contact).
+Report bugs in the `bug-reports` channel on [Discord](https://discord.gg/NP9tP9Qx9R). Code fixes are welcome as [pull requests on GitHub](https://github.com/PurrNet/PurrNet/pulls). Report security issues privately through the [contact page](https://purrnet.dev/contact).
 
 Studios that need a guaranteed response time can arrange [dedicated support](for-studios.md).
