@@ -173,7 +173,7 @@ View updates are not part of tick callbacks; see below.
 
   * `OnPreSetup()` — before `Setup` on server‑side systems.
 
-  * `LateAwake()` — once on fresh spawn; view‑only setup.
+  * `LateAwake()`: once per fresh spawn, on every machine; per-machine and view setup, not predicted state.
 
   * `ResetState()` — clear owner/IDs and interpolation; called when reusing pooled instances.
 
@@ -191,7 +191,7 @@ View updates are not part of tick callbacks; see below.
 
 * Simulation
 
-  * `SimulationStart()` — before first `Simulate` for this identity.
+  * `SimulationStart()`: before the first `Simulate` for this identity; initial predicted state only. A client that starts from a snapshot where it has already run skips it. See [Where setup code goes](predicted-identities.md).
 
   * `Simulate(...)` — deterministic tick logic; mutate only `STATE`.
 
@@ -221,13 +221,13 @@ View updates are not part of tick callbacks; see below.
 
   * `ResetInterpolation()` — clear smoothing (e.g., teleports).
 
-  * `ViewStart(STATE viewState, STATE? verified)`: once, before the first `UpdateView`.
+  * `ViewStart(STATE viewState, STATE? verified)`: once per fresh spawn, before the first `UpdateView`.
 
   * `UpdateView(STATE viewState, STATE? verified)` — render visuals.
 
   * `LateUpdateView(STATE viewState, STATE? verified)`: after every identity's `UpdateView` this frame.
 
-  * `OnViewOwnerChanged(old, new)` — view‑only ownership transitions.
+  * `OnViewOwnerChanged(old, new)` — view‑only ownership transitions; not called when a pooled instance respawns with the same owner.
 
 * Lag compensation (inside `Simulate`)
 

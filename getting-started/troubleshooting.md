@@ -59,6 +59,10 @@ The pooling API that hands you a local instance doesn't spawn it over the networ
 
 A message bigger than the transport's MTU on an unreliable channel is split into fragments by default. If one fragment is lost, the whole message is dropped. Send large data on a reliable channel or with [SyncBigData](../systems-and-modules/network-modules/syncbigdata/README.md). The [Bandwidth Profiler](../systems-and-modules/bandwidth-profiler.md) lists dropped messages and why they were dropped. See [Unreliable messages and the MTU](../systems-and-modules/network-manager/README.md#unreliable-messages-and-the-mtu).
 
+### SimulationStart doesn't run on a client
+
+`SimulationStart` is for initial predicted state. A client that starts from a server snapshot where it has already run gets the resulting state and skips the call, which can happen after a scene change as well as when joining late. Move component references and other per-machine setup to `LateAwake`, and local player setup to a method called from both `ViewStart` and `OnViewOwnerChanged`. `OnViewOwnerChanged` alone misses a pooled player that respawns with the same owner. See [Predicted Identities](../client-side-prediction/predicted-identities.md).
+
 ## Host migration
 
 ### Players come back with a new PlayerID after a migration
