@@ -36,10 +36,12 @@ Follow the installation page for your engine, then come back here.
 {% tab title="Unity" %}
 [Installation for Unity](../unity/installation.md).
 
-That page asks you to choose between two setups, and step 3 below is different for each:
+Cheetah for Unity works in one of two setups. Where this page differs between them, it shows a tab for each, and the
+one you pick is remembered on every page:
 
-* **With PurrNet**: Cheetah uses your PurrNet `NetworkManager`, transport and lobby.
-* **Standalone**: just Cheetah, which handles the connection itself.
+* **Standalone**: just Cheetah. It runs the match and connects players itself, through PurrNet's relay or your own
+  network.
+* **With PurrNet**: Cheetah carries the match over your PurrNet `NetworkManager`, transport and lobby.
 
 If you're not sure, start standalone. You can add PurrNet later.
 {% endtab %}
@@ -409,17 +411,28 @@ Now put the scripts in your game.
 2. Make an empty GameObject, add `Spawner`, and set its **Player Prefab** to the cube's prefab.
 3. Save the scene.
 
-**With PurrNet**
+You don't add anything that runs the match. When you press Play in a scene with a simulated object, Cheetah adds a
+`Purr` object with a `PurrRunner` on it by itself, and that runs the match.
 
-If your scene already has a configured `NetworkManager`, keep it and go to step 4. For a new project, set up two players on one computer with PurrNet's UDP transport:
+{% tabs %}
+{% tab title="Standalone" %}
+That's the whole scene: the spawner and the prefab. Leave a `NetworkManager` and transport out of it.
+
+On Play, the runner starts a match on your machine with you as its only player. Nobody can join it yet: letting
+others in is a call your game makes (`Session.Open()`, `Session.Join(code)`), which [step 5](#5-play-with-someone)
+adds with a ready-made menu.
+{% endtab %}
+{% tab title="With PurrNet" %}
+The runner carries the match over your `NetworkManager`, so the scene needs one. If it already has a configured
+manager, keep it and go to step 4. For a new project, set up two players on one computer with PurrNet's UDP transport:
 
 1. Create an empty GameObject. Add **UDP Transport** first, then **Network Manager**.
 2. In the Project window, choose **Create > PurrNet > Network Rules**. Drag the new asset into **Network Rules** on the manager to reveal its other settings.
 3. Assign the UDP Transport component to the manager's **Transport** field. Keep the address `127.0.0.1` and port `5000` on the transport. Save the scene.
 
-**Standalone**
-
-The spawner and the prefab are enough. Leave the manager and transport out of the scene.
+Who hosts and who joins is then up to the manager, as in any PurrNet game.
+{% endtab %}
+{% endtabs %}
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 You need two scenes: the player, and the level that spawns it.
@@ -479,8 +492,14 @@ Time to play the match, alone for now.
 {% tab title="Unity" %}
 Press **Play**.
 
-* **With PurrNet**, the match waits for the manager to connect. The standard editor start flags start a host automatically. If your lobby controls startup, use its **Host** button, or call `networkManager.StartHost()` for a player-hosted match.
-* **Standalone**, a local match starts immediately.
+{% tabs %}
+{% tab title="Standalone" %}
+The match starts at once, on your machine, with you as its only player.
+{% endtab %}
+{% tab title="With PurrNet" %}
+The match waits for the manager to connect. The standard editor start flags start a host automatically. If your lobby controls startup, use its **Host** button, or call `networkManager.StartHost()` for a player-hosted match.
+{% endtab %}
+{% endtabs %}
 
 Once you join, your cube appears in the middle. Move it with the arrow keys.
 
@@ -517,18 +536,8 @@ Now a second player joins. You need two copies of the game running, and a way fo
 {% tab title="Unity" %}
 How you join depends on the setup you chose.
 
-**Join through PurrNet**
-
-1. In **File > Build Profiles**, add the scene to the scene list and make a **Development Build**.
-2. Start the host in the editor as in step 4, then launch the built player on the same computer.
-3. With the UDP setup above and the standard start flags, the player connects automatically. If your game controls startup, join from your lobby or call `networkManager.StartClient()` in the built player.
-
-A second cube appears. Each player controls their own cube.
-
-[Where a match is played](../multiplayer/where-a-match-is-played/with-networkmanager.md#a-player-hosted-game) covers connections and player IDs with a `NetworkManager`. If your PurrTransport uses **Consensus**, follow the [Consensus room setup](../multiplayer/consensus.md).
-
-**Join a standalone match**
-
+{% tabs %}
+{% tab title="Standalone" %}
 The **Host and Join** sample gives you a menu for this. It uses Unity UI: in a minimal Unity 6 project, install **Unity UI** (`com.unity.ugui` 2.0.0) by package name before importing the sample.
 
 1. In the Package Manager, select **PurrNet Cheetah**, open **Samples** and import **Host and Join**.
@@ -540,10 +549,19 @@ The **Host and Join** sample gives you a menu for this. It uses Unity UI: in a m
 A second cube joins. Each player controls their own cube.
 
 Until you link a PurrNet project (**Project Settings > PurrNet Cheetah**), rooms are on PurrNet's shared test relay, which is not for a released game. In code, `Session.Open()` opens the match to others, `Session.Join(code)` joins a room, and `Session.Connect("192.168.1.5")` joins a machine on your network directly. [Where a match is played](../multiplayer/where-a-match-is-played.md) has the rest, including your own network without the relay.
+{% endtab %}
+{% tab title="With PurrNet" %}
+1. In **File > Build Profiles**, add the scene to the scene list and make a **Development Build**.
+2. Start the host in the editor as in step 4, then launch the built player on the same computer.
+3. With the UDP setup above and the standard start flags, the player connects automatically. If your game controls startup, join from your lobby or call `networkManager.StartClient()` in the built player.
 
-**Both setups**
+A second cube appears. Each player controls their own cube.
 
-Rebuild the player after changing a script or scene, so the editor and the player run the same game. You can also [build a native dedicated server](../multiplayer/where-a-match-is-played/dedicated-servers.md) and connect to it directly.
+[Where a match is played](../multiplayer/where-a-match-is-played/with-networkmanager.md#a-player-hosted-game) covers connections and player IDs with a `NetworkManager`. If your PurrTransport uses **Consensus**, follow the [Consensus room setup](../multiplayer/consensus.md).
+{% endtab %}
+{% endtabs %}
+
+In both setups, rebuild the player after changing a script or scene, so the editor and the player run the same game. You can also [build a native dedicated server](../multiplayer/where-a-match-is-played/dedicated-servers.md) and connect to it directly.
 {% endtab %}
 {% tab title="Godot" %}
 First, a menu with a **Host** button, a **Join** button and a box for the room code. Add a `CanvasLayer` named `Menu` to `main.tscn`, and attach this script, saved as `menu.gd`.

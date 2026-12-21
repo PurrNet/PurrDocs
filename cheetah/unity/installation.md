@@ -31,13 +31,20 @@ https://github.com/PurrNet/Cheetah-Unity.git
 
 Cheetah runs in either of two setups. You choose by what you put in your scene, not by installing anything different.
 
-**With PurrNet.** Keep your [NetworkManager](../multiplayer/where-a-match-is-played/with-networkmanager.md#a-player-hosted-game), transport and lobby. Cheetah detects the PurrNet package (1.26 or newer) and uses the manager's connection.
+{% tabs %}
+{% tab title="Standalone" %}
+Install just Cheetah. Leave the manager and transport out of the scene for solo play, [relay rooms](../multiplayer/where-a-match-is-played/relay-rooms.md), [direct UDP](../multiplayer/where-a-match-is-played/your-own-network.md) or [dedicated servers](../multiplayer/where-a-match-is-played/dedicated-servers.md).
+
+Cheetah runs the match and connects players itself. The first game shows how others join.
+{% endtab %}
+{% tab title="With PurrNet" %}
+Keep your [NetworkManager](../multiplayer/where-a-match-is-played/with-networkmanager.md#a-player-hosted-game), transport and lobby. Cheetah detects the PurrNet package (1.26 or newer) and uses the manager's connection.
 
 * If you're starting a new PurrNet project, install PurrNet through the same Package Manager menu.
 * One version that also supports [Consensus](../multiplayer/consensus.md) is `https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.13`.
 * Use the package version of PurrNet. A copy under `Assets/` can cause duplicate player types.
-
-**Standalone.** Install just Cheetah. Leave the manager and transport out of the scene for solo play, [relay rooms](../multiplayer/where-a-match-is-played/relay-rooms.md), [direct UDP](../multiplayer/where-a-match-is-played/your-own-network.md) or [dedicated servers](../multiplayer/where-a-match-is-played/dedicated-servers.md).
+{% endtab %}
+{% endtabs %}
 
 {% hint style="info" %}
 Cheetah never installs or updates PurrNet for you.
