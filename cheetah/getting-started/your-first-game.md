@@ -411,16 +411,19 @@ Now put the scripts in your game.
 2. Make an empty GameObject, add `Spawner`, and set its **Player Prefab** to the cube's prefab.
 3. Save the scene.
 
-You don't add anything that runs the match. When you press Play in a scene with a simulated object, Cheetah adds a
-`Purr` object with a `PurrRunner` on it by itself, and that runs the match.
+What runs the match is a `PurrRunner`. A scene without one still plays: Cheetah adds one by itself on Play, which
+starts a match with you alone in it.
 
 {% tabs %}
 {% tab title="Standalone" %}
-That's the whole scene: the spawner and the prefab. Leave a `NetworkManager` and transport out of it.
+Add a runner, so the match is ready for a second player:
 
-On Play, the runner starts a match on your machine with you as its only player. Nobody can join it yet: letting
-others in is a call your game makes (`Session.Open()`, `Session.Join(code)`), which [step 5](#5-play-with-someone)
-adds with a ready-made menu.
+4. Choose **GameObject > PurrNet Cheetah > Runner**. It adds a `Purr` object with a `PurrRunner`. Save the scene.
+
+Leave a `NetworkManager` and transport out of the scene. The runner connects players itself, and its **Start Server
+Flags** and **Start Client Flags** say where it does so by itself. They are Lion's `NetworkManager` start flags,
+with the same defaults: the editor hosts the match when you press Play, and a built player joins it.
+[Step 5](#5-play-with-someone) uses that.
 {% endtab %}
 {% tab title="With Lion" %}
 The runner carries the match over your `NetworkManager`, so the scene needs one. If it already has a configured
@@ -494,7 +497,7 @@ Press **Play**.
 
 {% tabs %}
 {% tab title="Standalone" %}
-The match starts at once, on your machine, with you as its only player.
+The editor hosts the match at once, with you as its first player. Nobody else is in it yet.
 {% endtab %}
 {% tab title="With Lion" %}
 The match waits for the manager to connect. The standard editor start flags start a host automatically. If your lobby controls startup, use its **Host** button, or call `networkManager.StartHost()` for a player-hosted match.
@@ -534,21 +537,26 @@ Now a second player joins. You need two copies of the game running, and a way fo
 
 {% tabs %}
 {% tab title="Unity" %}
-How you join depends on the setup you chose.
+Both copies run on your computer: the editor, and a build of the game.
 
 {% tabs %}
 {% tab title="Standalone" %}
-The **Host and Join** sample gives you a menu for this. It uses Unity UI: in a minimal Unity 6 project, install **Unity UI** (`com.unity.ugui` 2.0.0) by package name before importing the sample.
+The runner you added in step 3 does the connecting:
 
-1. In the Package Manager, select **PurrNet Cheetah**, open **Samples** and import **Host and Join**.
-2. Put its menu in your scene: open the sample's `HostAndJoin` scene, select its `Menu` object and copy it (Ctrl+C), open your own scene again, paste it (Ctrl+V) and save. The menu has to be in your scene, since a built player starts with that scene alone.
-3. In **File > Build Profiles**, add your scene to the scene list and make a **Development Build**.
-4. Press Play in the editor and press **Host**. The menu shows the code others join with: a room on PurrNet's relay.
-5. Start the built player, type that code and press **Join**.
+1. In **File > Build Profiles**, add your scene to the scene list and make a **Development Build**.
+2. Press Play in the editor. It hosts the match.
+3. Start the built player on the same computer. It joins the editor's match by itself.
 
-A second cube joins. Each player controls their own cube.
+A second cube appears. Each player controls their own cube.
 
-Until you link a PurrNet project (**Project Settings > PurrNet Cheetah**), rooms are on PurrNet's shared test relay, which is not for a released game. In code, `Session.Open()` opens the match to others, `Session.Join(code)` joins a room, and `Session.Connect("192.168.1.5")` joins a machine on your network directly. [Where a match is played](../multiplayer/where-a-match-is-played.md) has the rest, including your own network without the relay.
+That's the runner's start flags at work: **Start Server Flags** has **Editor**, so the editor hosts, and **Start
+Client Flags** has **Client Build**, so a built player joins it. The two connect straight to each other on this
+computer, with no relay and no room code. They are there to make testing quick.
+
+For someone on another computer, your game opens the match itself: `Session.Open()` gives a room code on PurrNet's
+relay, and `Session.Join(code)` joins it. The package's **Host and Join** sample is a ready-made menu of those calls.
+[Where a match is played](../multiplayer/where-a-match-is-played.md) shows it, with your own network and dedicated
+servers.
 {% endtab %}
 {% tab title="With Lion" %}
 1. In **File > Build Profiles**, add the scene to the scene list and make a **Development Build**.

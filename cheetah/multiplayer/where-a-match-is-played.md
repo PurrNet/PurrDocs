@@ -145,8 +145,57 @@ frame, as the example does, rather than reading it on the line after the call.
 In plain C#, the room is `PurrRunner.current.room`. A `[View]` method or an `[On<T>, Local]` handler reads it as
 `Session.room`.
 
-The package's **Host and Join** sample (**Package Manager > PurrNet Cheetah > Samples**) is a ready-made menu of
-these calls.
+### A ready-made menu
+
+The package's **Host and Join** sample is a menu of these calls: a Host button, a box for the code or address, a Join
+button and a Leave button. It uses Unity UI, so in a minimal Unity 6 project install **Unity UI** (`com.unity.ugui`
+2.0.0) by package name first.
+
+1. In the Package Manager, select **PurrNet Cheetah**, open **Samples** and import **Host and Join**.
+2. Put its menu in your scene: open the sample's `HostAndJoin` scene, select its `Menu` object and copy it (Ctrl+C),
+   open your own scene again, paste it (Ctrl+V) and save. The menu has to be in your scene, since a built player
+   starts with that scene alone.
+3. On your `PurrRunner`, set **Start Server Flags** and **Start Client Flags** to **None**, so the menu decides and the game starts
+   alone.
+4. Make a build, press Play in the editor and press **Host**. The menu shows the code others join with: a room on
+   PurrNet's relay.
+5. Start the built player, on this computer or another, type that code and press **Join**.
+
+Until you link a PurrNet project (**Project Settings > PurrNet Cheetah**), rooms are on PurrNet's shared test relay,
+which is not for a released game.
+
+### Start flags, for testing
+
+A `PurrRunner` can host or join by itself as the game starts, so two players are in one match with no menu. Add a
+runner with **GameObject > PurrNet Cheetah > Runner**. Its two flag fields work as Lion's `NetworkManager`'s
+start flags, by the same names:
+
+| Flag | Where it applies |
+| --- | --- |
+| **Editor** | The editor, when you press Play |
+| **Clone** | Another editor on a copy of the project (ParrelSync, Multiplayer Play Mode) |
+| **Client Build** | A built player with a window |
+| **Server Build** | A server build, or a built player run with `-batchmode` |
+
+* **Start Server Flags** says where the game hosts the match by itself, and plays in it. It starts with **Editor**
+  and **Server Build**.
+* **Start Client Flags** says where it joins that match by itself. It starts with **Editor**, **Clone** and **Client
+  Build**. A game both flags name hosts.
+
+This connection is direct, not through the relay: the host listens on port 5000 and the others join this computer
+(`127.0.0.1`) at that port. For another computer or port, set `PurrRunner.address` and `PurrRunner.port` from code.
+
+So the editor hosts, and clones and built players join it. A runner Cheetah makes by itself, for a scene without
+one, has neither flag and starts alone. `Session.Open`, `Session.Join` and `Session.Connect` work
+whatever the flags say.
+
+The flags are for testing. Set them to None, or leave the runner out, for a game whose menu or lobby decides who
+hosts.
+
+How `Session.Open()` lets others join (**Hosting Mode**), the relay's **Region** and the linked PurrNet project are
+set once for the project, in **Project Settings > PurrNet Cheetah**. You don't need a linked project to test: start
+flags and Player Hosted rooms work without one. Consensus rooms need one, and a build made without it says so.
+With Lion's `NetworkManager` in the scene, its own start flags apply and the runner's aren't used.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}

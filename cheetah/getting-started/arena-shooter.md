@@ -1461,7 +1461,7 @@ On your own there's nobody to shoot, so bring in a second player.
 
 {% tabs %}
 {% tab title="Unity" %}
-Others join with the Host and Join menu, as [Your first game](your-first-game.md) shows. Each new player appears in the
+Others join as in [Your first game](your-first-game.md#5-play-with-someone): a built player joins the editor by the runner's start flags, or use the [Host and Join menu](../multiplayer/where-a-match-is-played.md#a-ready-made-menu). Each new player appears in the
 next corner. Hit someone three times and they reappear at their corner, and your score goes up by one.
 {% endtab %}
 {% tab title="Godot / Godot C# / Three.js" %}
