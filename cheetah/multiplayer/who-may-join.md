@@ -170,7 +170,7 @@ export default defineConfig({ plugins: [purr({ authenticator: "./src/auth.ts" })
 
 {% tabs %}
 {% tab title="Unity" %}
-On a `NetworkManager`, it is PurrNet that asks, before it gives the player a `PlayerID`. Cheetah gives the manager
+On Lion's `NetworkManager`, it is Lion that asks, before it gives the player a `PlayerID`. Cheetah gives the manager
 this check by itself, unless you put an authenticator of your own on it. There, the host's own player is asked too.
 
 On a player host, `ValidateClientPayload` runs on the game's main thread, between frames, as a coroutine would. It may

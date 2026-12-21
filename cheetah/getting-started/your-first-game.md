@@ -39,11 +39,11 @@ Follow the installation page for your engine, then come back here.
 Cheetah for Unity works in one of two setups. Where this page differs between them, it shows a tab for each, and the
 one you pick is remembered on every page:
 
-* **Standalone**: just Cheetah. It runs the match and connects players itself, through PurrNet's relay or your own
-  network.
-* **With PurrNet**: Cheetah carries the match over your PurrNet `NetworkManager`, transport and lobby.
+* **Standalone**: Cheetah on its own. It connects the players itself, through PurrNet's relay or your own network.
+* **With Lion**: you also use [PurrNet Lion](../README.md#cheetah-and-lion), PurrNet's Unity networking library. Its
+  `NetworkManager` connects the players, and Cheetah's match runs over that connection.
 
-If you're not sure, start standalone. You can add PurrNet later.
+If you're not sure, start standalone. The scripts are the same, and you can add Lion later.
 {% endtab %}
 {% tab title="Godot" %}
 [Installation for Godot](../godot/installation.md). When you're done, the plugin is enabled and the **Cheetah** panel is at the bottom of the editor.
@@ -422,15 +422,15 @@ On Play, the runner starts a match on your machine with you as its only player. 
 others in is a call your game makes (`Session.Open()`, `Session.Join(code)`), which [step 5](#5-play-with-someone)
 adds with a ready-made menu.
 {% endtab %}
-{% tab title="With PurrNet" %}
+{% tab title="With Lion" %}
 The runner carries the match over your `NetworkManager`, so the scene needs one. If it already has a configured
-manager, keep it and go to step 4. For a new project, set up two players on one computer with PurrNet's UDP transport:
+manager, keep it and go to step 4. For a new project, set up two players on one computer with Lion's UDP transport:
 
 1. Create an empty GameObject. Add **UDP Transport** first, then **Network Manager**.
 2. In the Project window, choose **Create > PurrNet > Network Rules**. Drag the new asset into **Network Rules** on the manager to reveal its other settings.
 3. Assign the UDP Transport component to the manager's **Transport** field. Keep the address `127.0.0.1` and port `5000` on the transport. Save the scene.
 
-Who hosts and who joins is then up to the manager, as in any PurrNet game.
+Who hosts and who joins is then up to the manager, as in any Lion game.
 {% endtab %}
 {% endtabs %}
 {% endtab %}
@@ -496,7 +496,7 @@ Press **Play**.
 {% tab title="Standalone" %}
 The match starts at once, on your machine, with you as its only player.
 {% endtab %}
-{% tab title="With PurrNet" %}
+{% tab title="With Lion" %}
 The match waits for the manager to connect. The standard editor start flags start a host automatically. If your lobby controls startup, use its **Host** button, or call `networkManager.StartHost()` for a player-hosted match.
 {% endtab %}
 {% endtabs %}
@@ -550,7 +550,7 @@ A second cube joins. Each player controls their own cube.
 
 Until you link a PurrNet project (**Project Settings > PurrNet Cheetah**), rooms are on PurrNet's shared test relay, which is not for a released game. In code, `Session.Open()` opens the match to others, `Session.Join(code)` joins a room, and `Session.Connect("192.168.1.5")` joins a machine on your network directly. [Where a match is played](../multiplayer/where-a-match-is-played.md) has the rest, including your own network without the relay.
 {% endtab %}
-{% tab title="With PurrNet" %}
+{% tab title="With Lion" %}
 1. In **File > Build Profiles**, add the scene to the scene list and make a **Development Build**.
 2. Start the host in the editor as in step 4, then launch the built player on the same computer.
 3. With the UDP setup above and the standard start flags, the player connects automatically. If your game controls startup, join from your lobby or call `networkManager.StartClient()` in the built player.

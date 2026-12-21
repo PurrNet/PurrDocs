@@ -18,7 +18,7 @@ On the web, your game's TypeScript runs as the match, and Three.js draws it. A c
 * **Decorators mark the match's code**: `@simulate` for every tick, `@on(...)` for an event, `@command` for a button's request, `@view` and `@local` for this machine.
 * **Input is a class.** A class that extends `Input` says what a player presses. Its `sample(devices)` runs on the player's own machine once a tick, and the match reads the result ([Input](../world/input/README.md)).
 * **Code for the whole match** goes in `static` methods and fields of a simulated class, since there is no scene object to put it on.
-* **Standalone.** Cheetah handles the connection itself, with rooms on PurrNet's relay ([Where a match is played](../multiplayer/where-a-match-is-played.md)).
+* **It connects players itself.** Cheetah needs no other networking library, with rooms on PurrNet's relay ([Where a match is played](../multiplayer/where-a-match-is-played.md)).
 * **Settings** are options of `purr()` in `vite.config.ts` ([A game's settings](../multiplayer/settings.md)).
 
 ## In this chapter

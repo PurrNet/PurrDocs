@@ -16,17 +16,17 @@ again. Where the match's traffic actually travels depends on how players connect
   port is forwarded, connect by address.
 * [Dedicated servers](where-a-match-is-played/dedicated-servers.md): the match runs on a server you control, with no
   player as its host.
-* [With PurrNet's NetworkManager](where-a-match-is-played/with-networkmanager.md): for Unity projects that already use
-  PurrNet's lobby and transports.
+* [With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md): for Unity projects that use
+  [PurrNet Lion](../README.md#cheetah-and-lion), its lobby and transports.
 * [When the host leaves](where-a-match-is-played/when-the-host-leaves.md): what happens to the match, and how another
   player can take it over.
 
 {% tabs %}
 {% tab title="Unity" %}
-This page is about a scene with no PurrNet `NetworkManager` and no transport in it. Cheetah then handles the
-connection itself, and `Session` is how you host and join. If your scene has a `NetworkManager`, Cheetah uses its
-connection instead, and your menu keeps calling `StartHost()` and `StartClient()`: see
-[With PurrNet's NetworkManager](where-a-match-is-played/with-networkmanager.md).
+This page is about a **standalone** game: a scene with no Lion `NetworkManager` and no transport in it. Cheetah then
+handles the connection itself, and `Session` is how you host and join. If your scene has Lion's `NetworkManager`,
+Cheetah uses its connection instead, and your menu keeps calling `StartHost()` and `StartClient()`: see
+[With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md).
 {% endtab %}
 {% endtabs %}
 

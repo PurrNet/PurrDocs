@@ -15,12 +15,12 @@ office), two copies of the game on one machine, and a host on the internet that 
 With no transport in the scene, call `Session.Open(9000)` on the host, and `Session.Connect("192.168.1.20", 9000)` on
 the client, with the host's address. This works with Cheetah alone.
 
-### With PurrNet's UDP Transport
+### With Lion's UDP Transport
 
-If you have PurrNet installed, you can also carry the match on its **UDP Transport**, without a `NetworkManager`:
+If you have [PurrNet Lion](../../README.md#cheetah-and-lion) installed, you can also carry the match on its **UDP Transport**, without a `NetworkManager`:
 
 1. Add the **UDP Transport** component to a GameObject in the scene.
-2. Make the same calls. `Session.Open()` listens on the transport's **Server Port** (5000 as PurrNet ships it), and
+2. Make the same calls. `Session.Open()` listens on the transport's **Server Port** (5000 as Lion ships it), and
    `Session.Open(9000)` listens on another. The room is this machine's address on its network, like
    `192.168.1.20:5000`.
 3. Another machine joins with that address: `Session.Join("192.168.1.20:5000")`. It can also give a name

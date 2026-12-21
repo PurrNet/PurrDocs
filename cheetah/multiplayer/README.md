@@ -26,9 +26,10 @@ depend on any player staying. See [Dedicated servers](where-a-match-is-played/de
 
 {% tabs %}
 {% tab title="Unity" %}
-**PurrNet's NetworkManager** is for projects that already use PurrNet. Keep your lobby, transport and
+The ways above are Cheetah's own, for a **standalone** game. **Lion's NetworkManager** is for projects that use
+[PurrNet Lion](../README.md#cheetah-and-lion), PurrNet's Unity networking library. Keep your lobby, transport and
 `StartHost()`/`StartClient()` buttons, and Cheetah carries the match on the manager's connection. See
-[With PurrNet's NetworkManager](where-a-match-is-played/with-networkmanager.md).
+[With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md).
 
 **Consensus** rooms run on PurrTransport, where every player is a client and the relay settles each tick's inputs. The
 player who made the room can leave and everyone else keeps playing. See

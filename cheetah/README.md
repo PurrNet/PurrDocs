@@ -18,7 +18,7 @@ Cheetah takes that second layer away. Your gameplay code is the match. Since eve
 
 Cheetah suits games where players act on the same world and it has to feel responsive: action games, shooters, fighting and sports games, physics games, co-op with lots of moving parts, strategy games with many units. It is also a good fit if you want to write the game first and have multiplayer come with it, rather than designing the netcode up front.
 
-If your game is mostly menus and turns, or players barely touch each other's state, plain PurrNet with RPCs and SyncVars may be all you need.
+If your game is mostly menus and turns, or players barely touch each other's state, [PurrNet Lion](#cheetah-and-lion) with its RPCs and SyncVars may be all you need.
 
 ## The mental model
 
@@ -38,18 +38,40 @@ flowchart LR
 
 [How Cheetah works](how-it-works.md) explains ticks, prediction, rollback and why the same code gives the same result everywhere.
 
-## Cheetah, PurrNet and PurrDiction
+## Cheetah and Lion
 
-Cheetah is part of PurrNet.
+PurrNet has two ways to make a game multiplayer:
 
-* **PurrNet**: in Unity, Cheetah can use your existing `NetworkManager`, transport and lobby, and your other PurrNet objects, RPCs and SyncVars share the connection. Or it runs standalone: with no `NetworkManager` in the scene, Cheetah opens rooms on PurrNet's relay itself, so players can join each other with a code and nobody forwards a port. In Godot, Three.js and Unreal, Cheetah always runs standalone and handles the connection itself ([Where a match is played](multiplayer/where-a-match-is-played.md)).
-* **PurrDiction**: [PurrDiction](../client-side-prediction/README.md) is PurrNet's client-side prediction addon, where you write the input, state and replay-safe simulation of each predicted object yourself. With Cheetah you don't write prediction at all: the whole match is predicted and rolled back for you, because the whole match is deterministic.
+| | PurrNet Cheetah | PurrNet Lion |
+|---|---|---|
+| **What it does** | Runs your gameplay as one match, the same on every machine | Syncs the objects and values you choose between machines |
+| **What you write** | Ordinary gameplay code in simulated classes | `NetworkIdentity` classes with RPCs and SyncVars |
+| **Prediction and rollback** | Done for you, for the whole match | Not part of it. [PurrDiction](../client-side-prediction/README.md) adds it, for objects you write it for |
+| **Engines** | Unity, Godot, Three.js and Unreal | Unity |
+| **Suits** | Action, physics, many units: players acting on the same world | Social, turn-based or slower games, and anything that isn't gameplay: chat, lobbies, inventories |
+
+Lion is the Unity networking library with the `NetworkManager`, long known simply as PurrNet. Some names still say
+so: its package, its menus and its code are all called `PurrNet`. In these docs, **Lion** is that library, and
+**PurrNet** is the family both belong to, with the relay and services they share.
+
+### Standalone or with Lion
+
+Cheetah doesn't need Lion. What differs between the two setups is only who connects the players. Your simulated code
+is the same in both.
+
+* **Standalone**: Cheetah on its own. It connects the players itself, with room codes on PurrNet's relay, on your own
+  network or through a dedicated server. In Godot, Three.js and Unreal, Cheetah always works this way.
+* **With Lion** (Unity only): Lion's `NetworkManager` connects the players, and Cheetah's match runs over that
+  connection. Your Lion transport, lobby, RPCs and SyncVars keep working beside the match.
+
+Start standalone for a new game. Choose Lion if your project already uses it, or if you want its RPCs and SyncVars
+beside the match. You can add it later.
 
 {% tabs %}
 {% tab title="Unity" %}
-### Already using PurrNet?
-
-Keep your `NetworkManager`, transport and lobby: Cheetah detects PurrNet 1.26 or newer and uses the manager's connection ([Where a match is played](multiplayer/where-a-match-is-played/with-networkmanager.md#a-player-hosted-game)). For a standalone game, use `Session` to host or join ([Standalone with Session](multiplayer/where-a-match-is-played.md#host-join-and-leave)).
+[Installation for Unity](unity/installation.md) sets up either one. For how players then join, see
+[Standalone with Session](multiplayer/where-a-match-is-played.md#host-join-and-leave) or
+[With Lion's NetworkManager](multiplayer/where-a-match-is-played/with-networkmanager.md).
 
 [Consensus](multiplayer/consensus.md) is a way to play through the relay with no player acting as the server: every player is a client and the relay runs the clock. The **Consensus Sprint** sample is a two-player race that uses it.
 {% endtab %}

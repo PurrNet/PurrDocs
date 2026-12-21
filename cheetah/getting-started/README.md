@@ -20,7 +20,7 @@ Installing takes a few minutes and is different for each engine:
 
 {% tabs %}
 {% tab title="Unity" %}
-[Installation for Unity](../unity/installation.md): the package from git, with or without PurrNet.
+[Installation for Unity](../unity/installation.md): the package from git, standalone or with PurrNet Lion.
 {% endtab %}
 {% tab title="Godot" %}
 [Installation for Godot](../godot/installation.md): the addon, from the AssetLib tab or by hand.

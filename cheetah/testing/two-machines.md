@@ -105,7 +105,7 @@ public class CommandLineJoin : MonoBehaviour
 
 Joining can replace the scene, so the script keeps itself alive through the load (`DontDestroyOnLoad`) and the new
 copy skips the join (`attempted`). Keep simulated identities off the bot's root and its children, or a scene search can
-find an old solo copy. The example uses a scene without a transport; for PurrNet's UDP Transport, see the changes
+find an old solo copy. The example uses a scene without a transport; for Lion's UDP Transport, see the changes
 below.
 
 The test hosts, starts the built player and compares the world at the tick the guest reported:
@@ -223,7 +223,7 @@ If the player build reports warnings in `report.summary.totalWarnings` but the e
 
 - **`Session.Open(port)` needs no transport.** With nothing else in the scene it listens on that port, and
   `Session.Connect("127.0.0.1", port)` joins it with no relay.
-- **With PurrNet's UDP Transport**, set `Port` to the transport's Server Port (default 5000). Use `Session.Open()` on
+- **With Lion's UDP Transport**, set `Port` to the transport's Server Port (default 5000). Use `Session.Open()` on
   the host. In the bot, replace the `Session.Connect` line with `Session.Join("127.0.0.1:" + args[at + 1]);`, so both
   machines use the same transport. See [Where a match is played](../multiplayer/where-a-match-is-played.md).
 - **In a standalone UDP test after loading a checkpoint**, call `Session.Open(port)` on the host again. Once the host is

@@ -15,7 +15,7 @@ Because no player is the host, the person who created the room can leave, and ev
 {% tabs %}
 {% tab title="Godot / Godot C# / Three.js / Unreal" %}
 {% hint style="info" %}
-Not available in your engine yet. Consensus rooms run through PurrTransport, PurrNet's transport for Unity, and each
+Not available in your engine yet. Consensus rooms run through PurrTransport, PurrNet Lion's transport for Unity, and each
 other engine needs its own Consensus integration. The
 [Unity quickstart](https://github.com/PurrNet/Cheetah-Unity/blob/main/Documentation~/consensus.md) shows how it works
 there. In your engine, play together through [a room on the relay](where-a-match-is-played/relay-rooms.md).
@@ -32,7 +32,7 @@ Unity UI installed. The sample sets the whole game's tick rate to 60 Hz and its 
 
 1. In **Window → Package Manager → + → Install package from git URL**, install
    `https://github.com/PurrNet/Cheetah-Unity.git`. Use a Cheetah release that includes **Consensus Sprint**.
-   Consensus uses PurrNet's transport: if you don't have **PurrNet 1.27.0-beta.13** or newer, install
+   Consensus uses Lion's transport: if you don't have Lion (the **PurrNet** package) 1.27.0-beta.13 or newer, install
    `https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.13` from the same menu.
 2. In the Package Manager, select **PurrNet Cheetah → Samples → Consensus Sprint → Import**, and open
    `ConsensusSprint.unity`. On the **NetworkManager**, check that **Purr Transport → Hosting Mode** is
@@ -100,7 +100,7 @@ networkManager.StartClient();
 ```
 
 A PurrTransport saved before Local Discovery existed keeps its Room Name until you check the box. If the Inspector
-shows no **Local Discovery**, update PurrNet or set room names as above.
+shows no **Local Discovery**, update Lion or set room names as above.
 
 ### How the sample's game code works
 
@@ -129,7 +129,7 @@ validation.
 
 ## When a room won't open
 
-* **Missing Hosting Mode.** PurrNet 1.26 still runs Player Hosted games. To use Consensus, update PurrNet as described
+* **Missing Hosting Mode.** Lion 1.26 still runs Player Hosted games. To use Consensus, update Lion as described
   above. If an earlier beta shows a separate **PurrLay URL**, check that it points to
   `https://purrtransport.purrservers.com/`.
 * **Missing project.** Check the active Editor and Player Builds links. A public `transport.projectKey` override takes

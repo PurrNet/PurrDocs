@@ -16,7 +16,7 @@ Godot 4.4 or newer.
 
 * **A leading underscore means local.** A field whose name starts with `_` is this machine's own. Every other typed field of a simulated script is the match's ([Simulated scripts](../simulated-code/simulated-scripts.md)).
 * **Simulated functions are connected in `_ready`.** `Simulated.on(tick, fn)` runs a function every tick, `Simulated.on(signal, fn)` runs it on an event, and `_process` is this machine's view of the match.
-* **Standalone.** Cheetah handles the connection itself: rooms on PurrNet's relay, your own network, or a dedicated server ([Where a match is played](../multiplayer/where-a-match-is-played.md)).
+* **It connects players itself.** Cheetah needs no other networking library: rooms on PurrNet's relay, your own network, or a dedicated server ([Where a match is played](../multiplayer/where-a-match-is-played.md)).
 * **Settings** are in **Project Settings > Cheetah**, and the tick rate is Godot's own physics ticks per second ([A game's settings](../multiplayer/settings.md)).
 
 ## What you get in the editor

@@ -47,10 +47,10 @@ Here is what each reference is for:
 - **`PurrNet.Cheetah.Api`** is what simulated scripts use.
 - **`PurrNet.Cheetah.Runtime`** has the `PurrRunner`, which a test starts the match with. Plain scripts of the game
   read it too, for example `PurrRunner.current.room` for a menu's room code.
-- **`PurrNet.Runtime`** supplies `PlayerID` when you use Cheetah with PurrNet.
+- **`PurrNet.Runtime`** supplies `PlayerID` when you use Cheetah with PurrNet Lion, whose assembly it is.
 - **`UnityEngine.UI`** is there because the arena's HUD uses Unity UI. Leave it out if neither assembly uses it.
 
-For a standalone project (Cheetah's own UDP connection, without PurrNet) and without Unity UI, the two files can be
+For a standalone project (Cheetah on its own, without Lion) and without Unity UI, the two files can be
 smaller. Save the first under `Assets/Game` and the second under `Assets/Tests`, alongside the scripts they compile.
 
 ```json
@@ -69,7 +69,7 @@ smaller. Save the first under `Assets/Game` and the second under `Assets/Tests`,
 ```
 
 Standalone projects get `PlayerID` from `PurrNet.Cheetah.Runtime`. You can leave `PurrNet.Runtime` out of both lists,
-but scripts that name `PlayerID` still need `using PurrNet;`. Include `PurrNet.Runtime` when PurrNet supplies
+but scripts that name `PlayerID` still need `using PurrNet;`. Include `PurrNet.Runtime` when Lion supplies
 `PlayerID`.
 
 ## The language version

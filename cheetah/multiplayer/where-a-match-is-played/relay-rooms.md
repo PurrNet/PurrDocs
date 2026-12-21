@@ -9,7 +9,7 @@ out to the relay, nobody has to forward a port or know anyone's address: the hos
 with the room's code. This is what `Session` does unless you choose otherwise, so it is the easiest way to play with
 friends over the internet.
 
-The relay is PurrRelay, the same one PurrNet's PurrTransport uses in Unity.
+The relay is PurrRelay, the same one Lion's PurrTransport uses in Unity.
 
 ## Open a room
 

@@ -16,7 +16,7 @@ asks it for a new match, and the others join that match by name.
 
 {% tabs %}
 {% tab title="Unity" %}
-The server runs without Unity or PurrNet. Clients connect to it directly with `Session.Connect`, even when their
+The server runs without Unity or Lion. Clients connect to it directly with `Session.Connect`, even when their
 project has a `NetworkManager` waiting to start.
 
 Build it with **Tools > PurrNet Cheetah > Build Dedicated Server...**. In that window:

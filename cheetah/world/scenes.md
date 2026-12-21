@@ -84,7 +84,7 @@ public class TitleMenu : MonoBehaviour
 - **Call `Session` once the level has loaded.** Before the first level there is no game to host or to join with.
 - **To go back to the menu**, leave the match, then load the menu: `Session.Leave(); SceneManager.LoadScene("Menu");`.
   The next level it loads starts the next match. Without the `Leave`, the match goes on and loads its level again.
-- **With PurrNet's `NetworkManager`**, the match starts when the manager does. Load the level on the server with
+- **With Lion's `NetworkManager`**, the match starts when the manager does. Load the level on the server with
   `networkManager.sceneModule`.
 - **A dedicated server opens no menu.** It starts in the list's first scene, so its build needs a level there.
 

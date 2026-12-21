@@ -19,7 +19,7 @@ This chapter is for C#. For GDScript, pick **Godot** in the engine picker and se
 * **Attributes mark the match's code**: `[Simulate]` for every tick, `[On<T>]` for an event, `[Command]` for a button's request, `[View]` and `[Local]` for this machine.
 * **One language for the simulation.** A game's simulated code is all C# or all GDScript. Plain scripts of either language mix freely with it.
 * **`purr-cs`** reads your simulated C#. It comes with `purr`, and runs with your .NET SDK's `dotnet`.
-* **Standalone.** Cheetah handles the connection itself: rooms on PurrNet's relay, your own network, or a dedicated server ([Where a match is played](../multiplayer/where-a-match-is-played.md)).
+* **It connects players itself.** Cheetah needs no other networking library: rooms on PurrNet's relay, your own network, or a dedicated server ([Where a match is played](../multiplayer/where-a-match-is-played.md)).
 * **Settings** are one line of C#, `[assembly: Settings(...)]`, or **Project Settings > Cheetah** ([A game's settings](../multiplayer/settings.md)).
 
 ## What you get in the editor
