@@ -305,8 +305,8 @@ back. To ask the match for a change, send a command, as the arena's HUD does wit
 {% tab title="Unity" %}
 ## A target to shoot at
 
-To test hits, give the test something to hit: a scene of its own with a `Player` placed in it that nobody owns. It
-stands still, since `With(typeof(Owner))` runs only for an owned player. Put that scene in the build's scene list too.
+To test hits, give the test something to hit: a scene of its own with a `Player` placed in it that nobody owns. An
+object nobody owns reads the host's keys, so set its `speed` to 0 in the Inspector to keep it standing still. Put that scene in the build's scene list too.
 
 The match plays the scenes that are open when the runner starts. The build's first scene isn't loaded unless it's one
 of them, and that includes a match the test starts again.

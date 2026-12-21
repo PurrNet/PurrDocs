@@ -274,7 +274,7 @@ public class GalleryGun : SimulatedIdentity
         // All eight are busy. Leave ammo and cooldown alone.
     }
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void TickGun()
     {
         if (cooldown > 0) cooldown--;
@@ -608,7 +608,7 @@ void ARound::Join(FPlayerID Player)
 - Write `using PurrNet;` for `PlayerID` in both setups. Cheetah supplies the type in standalone projects and uses
   PurrNet's own type when installed. Match code can store and compare players. Read `sender.id` only in a view or plain
   C# (PCS0586). For a seat or a color, keep a field of your own.
-- `[Simulate, With(typeof(Owner))]` runs a method only for objects a player owns.
+- `[Simulate]` methods read the input of the player who owns the object. An object nobody owns reads the host's.
 {% endtab %}
 {% tab title="Godot" %}
 - `owner_id` is the player who owns it, the same on every machine. `is_owner` says whether this machine's player does:
@@ -634,7 +634,7 @@ void ARound::Join(FPlayerID Player)
 - Plain code (a HUD, a `[View]`, an `[On<T>, Local]`, `View(() => ...)`) reads a player's number, `player.Id`: 1 for
   the first player, 0 for nobody. For example, in a `[View]`:
   `Badge.Text = IsOwner ? "You" : $"Player {OwnerId.Id}";`.
-- `[Simulate, With<Owner>]` runs a method only for objects a player owns.
+- `[Simulate]` methods read the input of the player who owns the object. An object nobody owns reads the host's.
 {% endtab %}
 {% tab title="Three.js" %}
 - `owner` is the `PlayerID` who owns it, `noPlayer` for nobody. `giveOwnership(player)` and `removeOwnership()` change

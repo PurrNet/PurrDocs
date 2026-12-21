@@ -52,7 +52,7 @@ public class Kicker : SimulatedIdentity
     public int kicks;
     public Vector2 aimedAt;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void Kick(in Aim aim)                                   // the owner's Aim, that tick
     {
         aimedAt = aim.at;
@@ -87,7 +87,7 @@ public partial class Kicker : SimulatedIdentity
     public int Kicks;
     public Vector2 AimedAt;
 
-    [Simulate, With<Owner>]
+    [Simulate]
     void Kick(in Aim aim)                                   // the owner's Aim, that tick
     {
         AimedAt = aim.At;
@@ -351,7 +351,7 @@ public class Walker : SimulatedIdentity
     public float speed = 5f;
     public int jumps;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void OnTick(in PlayerInput input)                   // the owner's, on every machine
     {
         Quaternion facing = Quaternion.Euler(0f, input.yaw, 0f);
@@ -396,7 +396,7 @@ public partial class Walker : SimulatedIdentity
     public float Speed = 5f;
     public int Jumps;
 
-    [Simulate, With<Owner>]
+    [Simulate]
     void OnTick(in PlayerInput input)                   // the owner's, on every machine
     {
         Quaternion facing = new Quaternion(Vector3.Up, input.Yaw);

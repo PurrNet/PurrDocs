@@ -29,7 +29,7 @@ public class Gunner : SimulatedIdentity
 {
     public bool hitAny;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void Fire()
     {
         if (!Input.GetKeyDown(KeyCode.F)) return;

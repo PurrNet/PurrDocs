@@ -28,7 +28,7 @@ public class Turret : SimulatedIdentity
 {
     public float speed = 90f;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void OnTick()                                    // reads the owner's keys, mouse and camera
     {
         transform.Rotate(0f, Input.GetAxisRaw("Horizontal") * speed * Match.deltaTime, 0f);
@@ -62,7 +62,7 @@ public partial class Mover : SimulatedIdentity
 {
     [Export] public float Speed = 5f;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void Move()                                      // reads the owner's actions
     {
         Vector2 input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
@@ -202,8 +202,7 @@ never changes the match, so it doesn't need anyone else's. See [What only this m
 {% tab title="Unity" %}
 A view method is a `[View]` method.
 
-In simulated code, give a method that reads input `[With(typeof(Owner))]` so it runs for owned objects. Where a method
-reads input and nothing says whose, the compiler gives a hint (PCS0935).
+In simulated code, input is the owner's, or the host's for an object nobody owns, as described above.
 {% endtab %}
 {% tab title="Godot" %}
 A view method is `_process`.
@@ -211,8 +210,7 @@ A view method is `_process`.
 {% tab title="Godot C#" %}
 A view method is a `[View]` method, or an unmarked `_Process`.
 
-In simulated code, give a method that reads input `[With(typeof(Owner))]` so it runs for owned objects. Where a method
-reads input and nothing says whose, the compiler gives a hint (PCS0935).
+In simulated code, input is the owner's, or the host's for an object nobody owns, as described above.
 {% endtab %}
 {% tab title="Three.js" %}
 A view method is a `@view` method.

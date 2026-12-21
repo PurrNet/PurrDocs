@@ -103,7 +103,7 @@ public class Mover : SimulatedIdentity
     public float speed = 5;
 
     // Once a tick, on every machine, with the input of the player who owns this object
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void Move()
     {
         var input = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
@@ -113,7 +113,7 @@ public class Mover : SimulatedIdentity
 ```
 {% endcode %}
 
-`Mover` derives from `SimulatedIdentity` instead of `MonoBehaviour`. `[Simulate]` makes `Move` run once every tick, on every machine. Inside it, `Input` reads the keys of the player who owns this cube, not the keys of the machine it runs on, so every machine moves it the same way. `With(typeof(Owner))` makes `Move` run only while the cube has an owner: without an owner, it would read the host's keys, and the compiler gives a hint (PCS0935) to say so. `Match.deltaTime` in a simulated method is the length of one tick.
+`Mover` derives from `SimulatedIdentity` instead of `MonoBehaviour`. `[Simulate]` makes `Move` run once every tick, on every machine. Inside it, `Input` reads the keys of the player who owns this cube, not the keys of the machine it runs on, so every machine moves it the same way. A cube nobody owns reads the host's keys. `Match.deltaTime` in a simulated method is the length of one tick.
 {% endtab %}
 {% tab title="Godot" %}
 Save this as `mover.gd`:
@@ -157,7 +157,7 @@ public partial class Mover : SimulatedIdentity
     [Export] public float Speed = 5f;
 
     // Once a tick, on every machine, with the input of the player who owns this node
-    [Simulate, With<Owner>]
+    [Simulate]
     void Move()
     {
         var input = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
@@ -167,7 +167,7 @@ public partial class Mover : SimulatedIdentity
 ```
 {% endcode %}
 
-`Mover` derives from `SimulatedIdentity` instead of `Node3D`. `[Simulate]` makes `Move` run once every tick, on every machine. Inside it, `Input` reads the keys of the player who owns this node, so every machine moves it the same way. `With<Owner>` makes `Move` run only while the node has an owner: without an owner, it would read the host's keys, and the compiler gives a hint (PCS0935) to say so. `Match.DeltaTime` is the length of one tick.
+`Mover` derives from `SimulatedIdentity` instead of `Node3D`. `[Simulate]` makes `Move` run once every tick, on every machine. Inside it, `Input` reads the keys of the player who owns this node, so every machine moves it the same way. A node nobody owns reads the host's keys. `Match.DeltaTime` is the length of one tick.
 {% endtab %}
 {% tab title="Three.js" %}
 Save this as `src/mover.ts`:

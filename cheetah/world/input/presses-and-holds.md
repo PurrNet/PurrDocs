@@ -75,7 +75,7 @@ public class Launcher : SimulatedIdentity
 {
     public int chargeTicks, launches;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void Charge(in ChargeInput input)
     {
         if (input.hold) chargeTicks++;

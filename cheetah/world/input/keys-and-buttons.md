@@ -85,7 +85,7 @@ public class Door : SimulatedIdentity
     public Door visitor;
     public int opened, passing;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void OnTick()
     {
         if (Input.GetKeyDown(useKey)) opened++;
@@ -203,7 +203,7 @@ public partial class Shooter : SimulatedIdentity
     public float Heading;
     public bool Sprinting, Aiming;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void Aim()
     {
         float turn = Input.GetAxis("move_left", "move_right");

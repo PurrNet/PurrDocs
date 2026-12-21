@@ -411,6 +411,11 @@ Actor is `OwnerId`, an `FPlayerID` whose default is nobody.
 
 A tick method runs every tick, on every machine, for every object of its class. You can name it as you like.
 
+When a tick method reads input, it reads **the input of the player who owns the object**, on every machine, so every
+machine moves that object the same way. An object nobody owns reads **the host's** input. You don't mark whose input
+it is: give the object an owner when you spawn it ([Spawning, owners and finding objects](spawning.md)), and its
+tick methods follow that player. See [Input](../world/input/README.md) for the details.
+
 {% tabs %}
 {% tab title="Unity" %}
 A tick method is a method marked `[Simulate]`.

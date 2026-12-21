@@ -90,7 +90,7 @@ public class Player : SimulatedIdentity
     }
 
     // Once a tick, on every machine, for the player who owns this object, with their keys
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void Control()
     {
         var move = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
@@ -214,7 +214,7 @@ public partial class Player : SimulatedRigidBody3D
     }
 
     // Once a tick, on every machine, for the player who owns this node, with their keys
-    [Simulate, With<Owner>]
+    [Simulate]
     void Control()
     {
         var move = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
@@ -491,8 +491,8 @@ by snapping the object, which is what the last line of the respawn method does.
 {% tabs %}
 {% tab title="Unity" %}
 - **`entity.Snap()`** must be called in the `[Simulate]` or `[On<T>]` method itself, not in a method that method calls.
-- **`With(typeof(Owner))`** runs `Control` only for an object a player owns, and runs it with that player's keys.
-  Each machine steers its own player, and the server runs everyone's.
+- **`Control` reads the keys of the player who owns this object**, on every machine. Each machine steers its own
+  player, and the server runs everyone's.
 - **`Input.GetKeyDown`** is true for one tick per press, however long the key is held. Holding Space fires one shot.
 - **A simulated object is made with `Instantiate`**, and you set its values on the lines right after it, as
   `Control` does with the shot's `direction` and `shooter`.
@@ -511,8 +511,8 @@ by snapping the object, which is what the last line of the respawn method does.
 {% endtab %}
 {% tab title="Godot C#" %}
 - **`Entity.Snap()`** snaps the node, as described above.
-- **`With<Owner>`** runs `Control` only for a node a player owns, and runs it with that player's keys. Each machine
-  steers its own player, and the server runs everyone's.
+- **`Control` reads the keys of the player who owns this node**, on every machine. Each machine steers its own
+  player, and the server runs everyone's.
 - **`Input.IsActionJustPressed`** is true for one tick per press, however long the key is held. Holding Space fires
   one shot. The actions come from the project's Input Map, which you set up in step 5.
 - **A simulated node is made with `Instantiate<T>()` and `AddSibling`**, and you set its values on the lines in

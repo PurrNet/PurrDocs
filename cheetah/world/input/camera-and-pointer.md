@@ -31,7 +31,7 @@ public class Turret : SimulatedIdentity
     public Vector3 target;
     public Quaternion facing;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void OnTick()
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -91,7 +91,7 @@ public class Walker : SimulatedIdentity
     public float speed = 5f;
     public Vector3 aim;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void OnTick()                                       // the owner's camera, sent as their input
     {
         Quaternion facing = Quaternion.Euler(0f, Camera.main.transform.eulerAngles.y, 0f);
@@ -163,7 +163,7 @@ public class Swiper : SimulatedIdentity
     public int taps;
     public Vector3 aim;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void OnTick()
     {
         if (Input.touchCount > 0)
@@ -246,7 +246,7 @@ public partial class Aimer : SimulatedIdentity
     public Vector3 AimFrom, AimAlong;
     public Vector2 Share;
 
-    [Simulate, With(typeof(Owner))]
+    [Simulate]
     void Aim()
     {
         var camera = GetViewport().GetCamera3D();
