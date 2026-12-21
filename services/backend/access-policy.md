@@ -94,6 +94,7 @@ The policy also holds two more sections. Both are optional; left out, they are t
 | --- | --- | --- |
 | `friends` | two-way friends, one-way follows, or both (`mode`), and whether the player's client may change them or only your server (`player`). See [Friends](friends.md#modes) | two-way; the client does everything |
 | `entities` | which kinds of entity a player can have (characters, pets, save slots), how many, who creates them, and whether other players see them. At most **8** types. See [Entities](entities.md#declaring-types) | `characters`: 3 per player, made by your server only |
+| `players` | whether players' display names are unique (`uniqueNames`, `releaseAfter`). Standalone backend only. See [Unique player names](sign-in/README.md#unique-player-names-standalone-backend) | names may repeat |
 
 What an entity holds follows the data and files rules above, exactly like the player's own: a `server.*` key on a character is read-only for the player.
 

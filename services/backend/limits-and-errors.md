@@ -270,7 +270,7 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 400 | `invalid_entity_name` | a name that is not 1 to 64 characters of plain text (`field`) | |
 | 403 | `server_only` | a player's create, rename or delete of a type whose `player` is not `write` | do it from your [game server](game-servers.md), or change the type in the [access policy](access-policy.md#friends-and-entities) |
 | 403 | `entity_limit`, `entity_total_limit` | the most of this type, or of all types together (`limit`, `type`) | delete one first |
-| 409 | `name_taken` | the type keeps names unique and another entity of its pool holds this name (`field`, `pool`) | pick another name |
+| 409 | `name_taken` | the type keeps names unique and another entity of its pool holds this name, or the project keeps player names unique and another player holds this display name (`field`, `pool`) | pick another name |
 | 402 | `rename_item_required` | the type's `renameCost` takes `amount` of `item`, and the player has fewer | grant or sell the item first |
 | 409 | `rename_cost_unavailable` | the `renameCost` item is no longer one the catalog can take (`item`) | put the item back in the catalog, or change the policy |
 | 400 | `invalid_charge` | a server rename's `charge` that is not `true` or `false` | |

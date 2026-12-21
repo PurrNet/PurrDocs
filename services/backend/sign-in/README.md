@@ -77,7 +77,22 @@ The name other players see (on leaderboards, to friends) comes from the sign-in:
 
 Leaderboards show the new name after the player's next stats or leaderboard request ([Stats & leaderboards](../stats-and-leaderboards.md)). Show names as plain text, never as rich text.
 
-A backend that signs players in itself (a [standalone backend](../README.md)) owns the name instead: rename with `PurrServices.account.SetDisplayNameAsync(name)` (1 to 64 characters; control characters are removed). With PurrNet sign-in that call answers 501, because the name belongs to the PurrNet account.
+A backend that signs players in itself (a [standalone backend](../README.md)) owns the name instead: rename with `PurrServices.account.SetDisplayNameAsync(name)` (1 to 64 characters; control characters are removed). With PurrNet sign-in that call answers 501, because the name belongs to the PurrNet account. After a rename, `PurrServices.backendAuth.displayName` is the name the backend kept.
+
+### Unique player names (standalone backend)
+
+To stop two players from having the same name, add a `players` section to the [access policy](../access-policy.md):
+
+```json
+"players": { "uniqueNames": true, "releaseAfter": 86400 }
+```
+
+- Names are compared ignoring case, look-alike forms (full-width letters) and invisible characters. Each player keeps the spelling they typed.
+- `SetDisplayNameAsync` with a name another player holds fails with `PlayerDataErrors.NameTaken` (`name_taken`). Nothing changes.
+- A sign-in never fails because of a name. A new player whose name is taken gets it with a short suffix, like `Ash #1f3a`. A returning player who signs in with someone else's name keeps their own.
+- A rename frees the old name at once. With `releaseAfter` (seconds, up to 90 days) the player's last old name stays theirs that long first. Deleting the account frees its name.
+- Turning it on keeps the duplicates you already have. Only names given from then on are checked.
+- Player names have their own pool, separate from [entity names](../entities.md#unique-names), and renaming a player has no item cost.
 
 ## One account, several ways in
 
