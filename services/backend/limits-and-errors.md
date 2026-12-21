@@ -92,6 +92,7 @@ In Unity, check `PlayerDataLimits` for player data constants. A rejected request
 | Friend changes | **30** per player per minute | 429 `rate_limited` |
 | Requests to the same player | **5** per hour | 429 `rate_limited` |
 | Friend code lookups | **20** per player per minute | 429 `rate_limited` |
+| Name checks and finds by name | **30** per player per minute together, where names are unique | 429 `rate_limited` |
 | Friend code | 10 letters and digits, shown `XXXXX-XXXXX` | 400 `invalid_friend_code` |
 
 ### Lobbies
@@ -269,7 +270,15 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 | 400 | `invalid_id` | a lookup of something that is neither a player id nor an entity id | |
 | 400 | `invalid_entity_name` | a name that is not 1 to 64 characters of plain text (`field`) | |
 | 403 | `server_only` | a player's create, rename or delete of a type whose `player` is not `write` | do it from your [game server](game-servers.md), or change the type in the [access policy](access-policy.md#friends-and-entities) |
+| 403 | `server_only` | a player renaming themselves when the access policy's `players.rename` is `server` | rename them from your [game server](game-servers.md) |
 | 403 | `entity_limit`, `entity_total_limit` | the most of this type, or of all types together (`limit`, `type`) | delete one first |
+| 409 | `name_taken` | the type keeps names unique and another entity of its pool holds this name, or the project keeps player names unique and another player holds this display name (`field`, `pool`) | pick another name |
+| 409 | `rename_cooldown` | a player's own rename (or a server's with `charge: true`) sooner than the type's or `players`' `renameCooldown` allows (`until`) | wait until `until` |
+| 403 | `find_by_name_off` | finding a player by name in a project without `players.findByName` | use a [friend code](friends.md), or turn it on in the [access policy](access-policy.md) |
+| 409 | `name_in_use` | a server freeing a name its holder goes by now; only a name kept after a rename is freed | rename the holder instead |
+| 402 | `rename_item_required` | the type's `renameCost` takes `amount` of `item`, and the player has fewer | grant or sell the item first |
+| 409 | `rename_cost_unavailable` | the `renameCost` item is no longer one the catalog can take (`item`) | put the item back in the catalog, or change the policy |
+| 400 | `invalid_charge` | a server rename's `charge` that is not `true` or `false` | |
 | 404 | `unknown_entity_type` | the type is not declared, or is closed to players' clients: the same answer | check the policy's `entities` |
 | 409 | `entity_retained` | a player deleting an entity that holds something the policy keeps past account deletion | your server deletes it |
 | 503 | `entities_unavailable` | this deployment of the service has no entities | tell us |

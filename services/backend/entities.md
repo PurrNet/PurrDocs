@@ -60,6 +60,11 @@ In the `entities` list of the access policy:
 | `player` | what the player's own client may do with the entities themselves. `write`: create, rename, delete. `read`: list and read; only your server manages them. `none`: to the client the type does not exist | `read` |
 | `maxPerPlayer` | how many of this type one player may have, 1 to 16 | `3` |
 | `public` | other signed-in players may look these up and read what was made public on them | `false` |
+| `uniqueNames` | no two entities of this type hold the same name in the project and scope ([Unique names](#unique-names)) | `false` |
+| `nameGroup` | with `uniqueNames`: types naming the same group share one pool of names | own pool |
+| `renameCost` | `{ "item", "amount" }`: what a rename takes from the player's inventory ([Rename costs](#rename-costs)) | free |
+| `releaseAfter` | with `uniqueNames`: seconds an old name stays its player's after a rename, up to 90 days | freed at once |
+| `renameCooldown` | seconds between a player's own renames of one entity, up to a year ([Rename cooldown](#rename-cooldown)) | none |
 | `description` | a note for whoever reads the policy next | |
 
 - Left out, the list is the `characters` type above. `[]` means no types at all.
@@ -92,6 +97,48 @@ It lists the policy's types only, the same for every player: no counts. From you
 - An entity is always looked up under its own player. Another player's, one of another type than the one named, or one in another scope or project is 404 `not_found`, exactly like an id nothing has.
 - Past `maxPerPlayer` the create fails with 403 `entity_limit`, past 16 of all types with `entity_total_limit` (both with `limit` and `type`). Two creates at once never pass a limit together.
 - A name is cleaned to one line of plain text. Nothing left is 400 `invalid_entity_name`.
+
+### Unique names
+
+```json
+{ "name": "heroes", "player": "write", "maxPerPlayer": 3, "uniqueNames": true }
+```
+
+- With `uniqueNames: true` no two heroes in the project and scope share a name. A taken name is 409 `name_taken` (with `field` and `pool`), and nothing is created or renamed.
+- Names are compared ignoring case, look-alike forms (full-width letters) and invisible characters, so `Ash`, `ASH` and `Ａｓｈ` are one name. Each hero keeps the spelling its player typed.
+- Renaming frees the old name at once. So does deleting the hero or the player's account. Changing only the case keeps the name.
+- `releaseAfter: 86400` keeps an old name for its player for a day after a rename, so they can change their mind before someone else takes it.
+- `nameGroup: "living"` on two types makes them share names: a pet can't take a hero's name.
+- Turning it on keeps the duplicates you already have. Only names given from then on are checked.
+
+```csharp
+var made = await PurrServices.entities.CreateAsync("heroes", input.text);
+if (made.errorCode == PlayerDataErrors.NameTaken) ShowError("That name is taken");
+```
+
+To say "taken" before the player submits, check first: `PurrServices.account.CheckNameAsync(input.text, "heroes", heroId)` answers `available` (pass the hero being renamed, or null for a new one). It never says who holds the name. With the secret key, `server.GetNameHolderAsync(name, "heroes")` does, for moderation, and `server.ReleaseNameAsync(name, "heroes")` frees a name kept after a rename (a name in use fails with `NameInUse`: rename its holder).
+
+### Rename cooldown
+
+```json
+{ "name": "heroes", "player": "write", "maxPerPlayer": 3, "renameCooldown": 604800 }
+```
+
+- `renameCooldown` (seconds, up to a year) is the least time between a player's own renames of one hero. Sooner fails with 409 `rename_cooldown` (`PlayerDataErrors.RenameCooldown`), `errorDetail.until` says when, and nothing is taken.
+- Naming a hero when it is created starts no cooldown. A rename from your server neither waits for it nor restarts it, unless it sends `"charge": true`, which counts as the player's own.
+- It works with or without `uniqueNames` and `renameCost`.
+
+### Rename costs
+
+```json
+{ "name": "heroes", "player": "write", "maxPerPlayer": 3, "renameCost": { "item": "name-change", "amount": 1 } }
+```
+
+- A rename takes `amount` of `item` from the player's own [inventory](inventory.md), in the same step as the rename. If the player has fewer, the rename fails with 402 `rename_item_required` (with `item` and `amount`) and nothing changes.
+- Naming a hero when it is created is free. A rename from your server is free too, unless it sends `"charge": true` (`server.Entities(playerId).RenameAsync(type, id, name, charge: true)`).
+- Hand the item out however you like: grant it from your server, sell it in the shop, or make it a season reward.
+- The item must be in the catalog, held by the player (not per entity), and not a bundle, a timed item, an instanced item, a battle pass item or one that grants other items when consumed. A policy naming any other item can't be saved.
+- The inventory history shows each paid rename as a `consume` whose `ref` is `rename:<entity id>`.
 
 ## What an entity holds
 
@@ -156,6 +203,10 @@ if (what.data.kind == IdKind.Entity) Debug.Log($"{what.data.name}, a {what.data.
 | 400 | `entity_leaderboard` (`EntityLeaderboard`) | around me or friends of a leaderboard that ranks entities (`name`, `entity`) |
 | 403 | `server_only` | a player's create, rename or delete of a type that is not `write` |
 | 403 | `entity_limit`, `entity_total_limit` | the most of this type, or of all types together (`limit`, `type`) |
+| 402 | `rename_item_required` (`RenameItemRequired`) | the rename costs `amount` of `item`, and the player has fewer; nothing changed |
+| 409 | `name_taken` (`NameTaken`) | another entity of the pool holds this name (`field`, `pool`); nothing changed |
+| 409 | `rename_cooldown` (`RenameCooldown`) | the player renamed this entity sooner than `renameCooldown` allows (`until`); nothing changed |
+| 409 | `rename_cost_unavailable` (`RenameCostUnavailable`) | the rename cost's item is no longer one the catalog can take (`item`): fix the catalog or the policy |
 | 404 | `unknown_entity_type` (`UnknownEntityType`) | the type is not declared, or is closed to players' clients: the same answer |
 | 404 | `not_found` | no such entity, or not one this caller may see |
 | 409 | `entity_retained` (`EntityRetained`) | a player deleting an entity that holds something the policy keeps; only your server deletes it |

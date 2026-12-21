@@ -32,7 +32,7 @@ Other players are named by their **player id**: the id sign-in gives every playe
 | A player on a leaderboard | each leaderboard entry has `playerId` (see [Stats & leaderboards](stats-and-leaderboards.md#reading-a-leaderboard)): "add this player" from a scoreboard |
 | A player your game server knows | the id a [server ticket](game-servers.md#knowing-who-connected-server-tickets) proved, for a server that makes friends for players (say, after a match) |
 
-There is no way to list players or search them by name: see [why](#friend-codes).
+There is no way to list players, and none to search them by name unless you turn it on: see [why](#friend-codes). A game with [unique player names](sign-in/README.md#unique-player-names-standalone-backend) on a standalone backend can let players find each other by exact name (`players.findByName` in the access policy, then `PurrServices.players.FindByNameAsync(name)`).
 
 | | |
 | --- | --- |
