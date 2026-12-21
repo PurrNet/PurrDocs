@@ -4,6 +4,10 @@ description: Install the PurrNet Cheetah addon in a Godot project, from the Asse
 
 # Installation
 
+{% hint style="info" %}
+**Early access:** while Cheetah is in early access, its GitHub repositories are private, so the git and GitHub download links on this page won't work for you yet. Sign in and download it from [purrnet.dev/early-access](https://purrnet.dev/early-access) instead: it has every version, with the same install steps.
+{% endhint %}
+
 Cheetah for Godot is an addon: a folder, `addons/purr`, in your project. You can install it from Godot's AssetLib tab or copy it in by hand. The same addon serves GDScript and C#; this page is for GDScript. For C#, see [Installation for Godot C#](../godot-csharp/installation.md).
 
 ## What you need

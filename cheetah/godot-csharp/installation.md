@@ -4,6 +4,10 @@ description: Install the PurrNet Cheetah addon in a Godot .NET project and add i
 
 # Installation
 
+{% hint style="info" %}
+**Early access:** while Cheetah is in early access, its GitHub repositories are private, so the git and GitHub download links on this page won't work for you yet. Sign in and download it from [purrnet.dev/early-access](https://purrnet.dev/early-access) instead: it has every version, with the same install steps.
+{% endhint %}
+
 Cheetah for Godot C# is the same addon as for GDScript, `addons/purr`, plus one line in your project's `.csproj` that gives your C# scripts the simulation's types.
 
 ## What you need

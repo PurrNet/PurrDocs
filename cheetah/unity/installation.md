@@ -4,6 +4,10 @@ description: Install PurrNet Cheetah in a Unity project, with your existing Purr
 
 # Installation
 
+{% hint style="info" %}
+**Early access:** while Cheetah is in early access, its GitHub repositories are private, so the git and GitHub download links on this page won't work for you yet. Sign in and download it from [purrnet.dev/early-access](https://purrnet.dev/early-access) instead: it has every version, with the same install steps.
+{% endhint %}
+
 Cheetah for Unity is a package you add from git through the Package Manager. It works with PurrNet's `NetworkManager` if your project has one, or on its own.
 
 ## What you need
