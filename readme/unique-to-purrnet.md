@@ -4,25 +4,25 @@ description: >-
   it.
 ---
 
-# ‼️ Unique to PurrNet
+# ‼️ Unique to PurrNet Lion
 
-PurrNet has all the core networking features you'd expect: [SyncVars](../systems-and-modules/network-modules/sync-types/syncvar.md), [RPCs](../systems-and-modules/remote-procedure-call-rpc/), [spawning & despawning](../systems-and-modules/network-identity/spawning-and-despawning/), and much more. But beyond the basics, there are a number of things we do differently that we think make a real difference in how you build multiplayer games.
+PurrNet Lion has all the core networking features you'd expect: [SyncVars](../systems-and-modules/network-modules/sync-types/syncvar.md), [RPCs](../systems-and-modules/remote-procedure-call-rpc/), [spawning & despawning](../systems-and-modules/network-identity/spawning-and-despawning/), and much more. But beyond the basics, there are a number of things we do differently that we think make a real difference in how you build multiplayer games.
 
 {% embed url="https://youtu.be/JJZY9cI2VqE" %}
 
 ### Unity scene setup
 
-Nest prefabs, rearrange your hierarchy and use Unity’s `Instantiate()` and `Destroy()` calls. PurrNet records the order of root objects automatically when Unity processes the scene. You don’t need a separate baking step.
+Nest prefabs, rearrange your hierarchy and use Unity’s `Instantiate()` and `Destroy()` calls. Lion records the order of root objects automatically when Unity processes the scene. You don’t need a separate baking step.
 
-If your game creates extra root objects before PurrNet collects scene identities, see [Include Instantiated Scene Objects](../systems-and-modules/network-manager/network-rules.md#include-instantiated-scene-objects). The server and every client need to create those objects in the same order.
+If your game creates extra root objects before Lion collects scene identities, see [Include Instantiated Scene Objects](../systems-and-modules/network-manager/network-rules.md#include-instantiated-scene-objects). The server and every client need to create those objects in the same order.
 
 ### No Network Objects
 
-Most networking solutions require a single "Network Object" component per GameObject to identify it across the network. This creates limitations on how you structure your objects. PurrNet doesn't do this. Instead, every [NetworkBehaviour](../systems-and-modules/network-identity/networkbehaviour.md) acts as its own [Network Identity](../systems-and-modules/network-identity/), giving you per-component ownership and much more flexibility in how you build your objects.
+Most networking solutions require a single "Network Object" component per GameObject to identify it across the network. This creates limitations on how you structure your objects. Lion doesn't do this. Instead, every [NetworkBehaviour](../systems-and-modules/network-identity/networkbehaviour.md) acts as its own [Network Identity](../systems-and-modules/network-identity/), giving you per-component ownership and much more flexibility in how you build your objects.
 
 ### Spawning and despawning
 
-To spawn a networked object, you just call `Instantiate()`. To despawn it, you call `Destroy()`. That's it. PurrNet handles the rest. Even our built-in [object pooling](../systems-and-modules/network-identity/pooling.md) hooks into these same Unity calls, so you don't have to change your workflow at all. If you prefer an explicit spawn call like other systems offer, you can configure that through [Network Rules](../systems-and-modules/network-manager/network-rules.md).
+To spawn a networked object, you just call `Instantiate()`. To despawn it, you call `Destroy()`. That's it. Lion handles the rest. Even our built-in [object pooling](../systems-and-modules/network-identity/pooling.md) hooks into these same Unity calls, so you don't have to change your workflow at all. If you prefer an explicit spawn call like other systems offer, you can configure that through [Network Rules](../systems-and-modules/network-manager/network-rules.md).
 
 ### Network Rules
 
@@ -34,7 +34,7 @@ To spawn a networked object, you just call `Instantiate()`. To despawn it, you c
 
 ### Generic RPCs
 
-You can use generics with [RPCs](../systems-and-modules/remote-procedure-call-rpc/generic-rpc.md). This is great for modular code and tool makers who want to build flexible addons and systems on top of PurrNet.
+You can use generics with [RPCs](../systems-and-modules/remote-procedure-call-rpc/generic-rpc.md). This is great for modular code and tool makers who want to build flexible addons and systems on top of Lion.
 
 ### Static RPCs
 
@@ -46,7 +46,7 @@ You can call [RPCs on static methods](../systems-and-modules/remote-procedure-ca
 
 ### Persistent player data
 
-With PurrNet's [cookie system](../terminology/playerid-client-connection.md), if a player disconnects and reconnects, they keep the same player ID and metadata. The server knows it's the same person without you having to build that yourself.
+With Lion's [cookie system](../terminology/playerid-client-connection.md), if a player disconnects and reconnects, they keep the same player ID and metadata. The server knows it's the same person without you having to build that yourself.
 
 ### Easy testing
 

@@ -1,7 +1,7 @@
 # Table of contents
 
 * [🐈 Introduction](README.md)
-  * [‼️ Unique to PurrNet](readme/unique-to-purrnet.md)
+  * [‼️ Unique to PurrNet Lion](readme/unique-to-purrnet.md)
   * [💲 Pricing](readme/pricing.md)
   * [💻 Compatibility](readme/compatibility.md)
   * [📦 Releases and stability](readme/releases-and-stability.md)
@@ -15,7 +15,7 @@
 * [🏁 Getting Started](getting-started/README.md)
   * [Installation](getting-started/installation-setup.md)
   * [Minimal Setup](getting-started/getting-started.md)
-  * [Converting to PurrNet](getting-started/converting-to-purrnet/README.md)
+  * [Converting to PurrNet Lion](getting-started/converting-to-purrnet/README.md)
     * [Converting from Mirror](getting-started/converting-to-purrnet/converting-from-mirror.md)
     * [Converting from FishNet](getting-started/converting-to-purrnet/converting-from-fishnet.md)
   * [Troubleshooting](getting-started/troubleshooting.md)

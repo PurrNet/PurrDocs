@@ -4,17 +4,17 @@ icon: unity
 
 # Installation
 
-Getting set up with PurrNet is very easy, and takes only a few steps to get you started making multiplayer games!
+Getting set up with PurrNet Lion is very easy, and takes only a few steps to get you started making multiplayer games!
 
 {% embed url="https://youtu.be/NPwPKmw2Cd8" %}
 
 ## Adding it to your project
 
-You can add PurrNet to your project in 3 ways:
+Lion's package is called **PurrNet** in Unity. You can add it to your project in 3 ways:
 
 ### **Git through Package Manager**
 
-Through the package manager you can add a package using a git URL. Just add the following URL, and whenever you need PurrNet updated, you can update it directly from the package manager:
+Through the package manager you can add a package using a git URL. Just add the following URL, and whenever you need Lion updated, you can update it directly from the package manager:
 
 `https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#release`\
 \

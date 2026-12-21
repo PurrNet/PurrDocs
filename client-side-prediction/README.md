@@ -4,7 +4,7 @@ icon: crystal-ball
 
 # PurrDiction
 
-PurrDiction is PurrNet's client-side prediction addon. It lets the controlling client simulate input immediately while the server runs the authoritative simulation. When a verified server frame arrives, the client restores the verified state, replays newer inputs, and smooths any visible correction.
+PurrDiction is PurrNet Lion's client-side prediction addon. It lets the controlling client simulate input immediately while the server runs the authoritative simulation. When a verified server frame arrives, the client restores the verified state, replays newer inputs, and smooths any visible correction.
 
 {% embed url="https://youtu.be/GcDFfpGypZM" %}
 
@@ -12,7 +12,7 @@ Use PurrDiction for gameplay where waiting for a round trip would feel bad: play
 
 ## Do you need PurrDiction?
 
-If all you want is movement that responds instantly for the player who controls it, you may not need prediction. PurrNet has two ways to get there:
+If all you want is movement that responds instantly for the player who controls it, you may not need prediction. Lion has two ways to get there:
 
 | | [Owner auth](../terminology/owner-auth.md) on `NetworkTransform` / `NetworkRigidbody` | PurrDiction with `PredictedIfOwned` |
 | --- | --- | --- |
