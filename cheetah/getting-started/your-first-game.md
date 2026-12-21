@@ -551,7 +551,9 @@ A second cube appears. Each player controls their own cube.
 
 That's the runner's start flags at work: **Start Server Flags** has **Editor**, so the editor hosts, and **Start
 Client Flags** has **Client Build**, so a built player joins it. The two connect straight to each other on this
-computer, with no relay and no room code. They are there to make testing quick.
+computer, with no relay and no room code. They are there to make testing quick. To test the same way with someone on
+another computer, turn off the runner's **Local Discovery** and give them a build: you meet in the room of its **Room
+Name**.
 
 For someone on another computer, your game opens the match itself: `Session.Open()` gives a room code on PurrNet's
 relay, and `Session.Join(code)` joins it. The package's **Host and Join** sample is a ready-made menu of those calls.

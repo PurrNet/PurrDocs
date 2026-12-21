@@ -27,6 +27,12 @@ steers it (see [Owners](#owners)).
 
 {% tabs %}
 {% tab title="Unity" %}
+The **Player Spawner** component does this without code. Add it to an object in the scene (**Add Component > PurrNet
+Cheetah > Player Spawner**), give it a **Player Prefab** and, if you like, **Spawn Points**, which it uses in turn. The
+prefab needs a simulated class on it. **Despawn On Leave** removes a player's object when they leave.
+
+To do more than that, write your own:
+
 ```csharp
 public class Arena : SimulatedIdentity
 {

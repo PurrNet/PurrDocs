@@ -182,12 +182,20 @@ start flags, by the same names:
 * **Start Client Flags** says where it joins that match by itself. It starts with **Editor**, **Clone** and **Client
   Build**. A game both flags name hosts.
 
-This connection is direct, not through the relay: the host listens on port 5000 and the others join this computer
-(`127.0.0.1`) at that port. For another computer or port, set `PurrRunner.address` and `PurrRunner.port` from code.
-
 So the editor hosts, and clones and built players join it. A runner Cheetah makes by itself, for a scene without
 one, has neither flag and starts alone. `Session.Open`, `Session.Join` and `Session.Connect` work
 whatever the flags say.
+
+Where the two meet is the next field, **Local Discovery**, which a new runner has on:
+
+* **On**: games on this computer find each other. This connection is direct, not through the relay: the host listens on
+  port 5000 and the others join this computer (`127.0.0.1`) at that port. For another port or address, set
+  `PurrRunner.port` and `PurrRunner.address` from code.
+* **Off**: they meet in the room of the **Room Name** below it, through PurrNet's relay, so someone on another computer
+  can join. A name is filled in already. Everyone whose project or build has the same name meets in that room, with no
+  code to pass on, and only one of them can host it at a time.
+
+A player who calls `Session.Open()` in a build still gets a room code of their own.
 
 The flags are for testing. Set them to None, or leave the runner out, for a game whose menu or lobby decides who
 hosts.
@@ -196,6 +204,15 @@ How `Session.Open()` lets others join (**Hosting Mode**), the relay's **Region**
 set once for the project, in **Project Settings > PurrNet Cheetah**. You don't need a linked project to test: start
 flags and Player Hosted rooms work without one. Consensus rooms need one, and a build made without it says so.
 With Lion's `NetworkManager` in the scene, its own start flags apply and the runner's aren't used.
+
+### Seeing what the match is doing
+
+* **The runner's Inspector** says how this editor starts when you press Play: as a **HOST**, a **CLIENT** or **ALONE**.
+  In Play it shows whether you host, joined or play alone, the room's code, and buttons to host, join and leave.
+* **The editor's main toolbar** shows the same, with **S** to host and **C** to join.
+* **Any object of the match** shows its **Owner** under its name when you select it in Play.
+* **Cheetah Statistics** (**Add Component > PurrNet Cheetah**) shows ping, upload and download, ticks simulated again and
+  desyncs on the screen, in builds too.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
