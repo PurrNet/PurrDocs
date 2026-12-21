@@ -84,15 +84,32 @@ A backend that signs players in itself (a [standalone backend](../README.md)) ow
 To stop two players from having the same name, add a `players` section to the [access policy](../access-policy.md):
 
 ```json
-"players": { "uniqueNames": true, "releaseAfter": 86400 }
+"players": { "uniqueNames": true, "releaseAfter": 86400, "renameCooldown": 2592000, "findByName": true }
 ```
 
-- Names are compared ignoring case, look-alike forms (full-width letters) and invisible characters. Each player keeps the spelling they typed.
+- Names are compared ignoring case, look-alike forms (full-width letters) and invisible characters. Letters of different alphabets stay different, so names in every script work. Each player keeps the spelling they typed.
 - `SetDisplayNameAsync` with a name another player holds fails with `PlayerDataErrors.NameTaken` (`name_taken`). Nothing changes.
 - A sign-in never fails because of a name. A new player whose name is taken gets it with a short suffix, like `Ash #1f3a`. A returning player who signs in with someone else's name keeps their own.
 - A rename frees the old name at once. With `releaseAfter` (seconds, up to 90 days) the player's last old name stays theirs that long first. Deleting the account frees its name.
 - Turning it on keeps the duplicates you already have. Only names given from then on are checked.
-- Player names have their own pool, separate from [entity names](../entities.md#unique-names), and renaming a player has no item cost.
+
+**Check a name before using it.** `PurrServices.account.CheckNameAsync(name)` says whether a name is free for this player (`available`), so a name field can say "taken" while they type. It never says who holds it. Pass an entity type (and the entity being renamed) to check an [entity name](../entities.md#unique-names) instead: `CheckNameAsync(name, "heroes", heroId)`.
+
+**Rename cooldown.** `renameCooldown` (seconds, up to a year) is the least time between a player's own renames. Sooner fails with `PlayerDataErrors.RenameCooldown` (`rename_cooldown`), and `errorDetail.until` says when they may rename again. A sign-in under another name keeps the old one meanwhile. It works without `uniqueNames` too.
+
+**Only your server renames.** With `"rename": "server"` a player can't rename themselves (`server_only`), and a sign-in under another name keeps the old one. Your [game server](../game-servers.md) or a [function](../cloud-code/README.md) renames them after its own checks, for example after the player paid:
+
+```csharp
+var renamed = await server.RenamePlayerAsync(playerId, "Ash", charge: true);
+```
+
+A server's rename is free of the cooldown unless it sends `charge: true`, which counts as the player's own rename. A PurrNet-hosted function may rename the player who called it. Left out, `rename` is `"player"`: players rename themselves, the frictionless default.
+
+**Find a player by name.** With `findByName: true` (and `uniqueNames`), `PurrServices.players.FindByNameAsync("Ash")` finds the player who goes by exactly that name, for "add a friend by name". It is off by default: then players find each other only by [friend code](../friends.md), and nobody can look up who plays your game. Off, it fails with `PlayerDataErrors.FindByNameOff`. Name checks and finds share a budget of 30 a minute per player.
+
+**Moderation.** With the secret key, `server.GetNameHolderAsync(name)` says who holds a name (add an entity type for an entity name), and `server.ReleaseNameAsync(name)` frees a name kept for a player after a rename. A name someone goes by now fails with `NameInUse`: rename its holder instead.
+
+**One name per player, not one per character.** Player names have their own pool, separate from [entity names](../entities.md#unique-names), and the two can never share one: a player is not one of their characters. A game where an account has several characters usually shows only the characters' names; leave the account's display name out of the game (it still names the player on leaderboards and friend lists). Renaming a player has no item cost; with `rename: "server"` your own code charges what it likes.
 
 ## One account, several ways in
 

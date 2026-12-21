@@ -64,6 +64,7 @@ In the `entities` list of the access policy:
 | `nameGroup` | with `uniqueNames`: types naming the same group share one pool of names | own pool |
 | `renameCost` | `{ "item", "amount" }`: what a rename takes from the player's inventory ([Rename costs](#rename-costs)) | free |
 | `releaseAfter` | with `uniqueNames`: seconds an old name stays its player's after a rename, up to 90 days | freed at once |
+| `renameCooldown` | seconds between a player's own renames of one entity, up to a year ([Rename cooldown](#rename-cooldown)) | none |
 | `description` | a note for whoever reads the policy next | |
 
 - Left out, the list is the `characters` type above. `[]` means no types at all.
@@ -114,6 +115,18 @@ It lists the policy's types only, the same for every player: no counts. From you
 var made = await PurrServices.entities.CreateAsync("heroes", input.text);
 if (made.errorCode == PlayerDataErrors.NameTaken) ShowError("That name is taken");
 ```
+
+To say "taken" before the player submits, check first: `PurrServices.account.CheckNameAsync(input.text, "heroes", heroId)` answers `available` (pass the hero being renamed, or null for a new one). It never says who holds the name. With the secret key, `server.GetNameHolderAsync(name, "heroes")` does, for moderation, and `server.ReleaseNameAsync(name, "heroes")` frees a name kept after a rename (a name in use fails with `NameInUse`: rename its holder).
+
+### Rename cooldown
+
+```json
+{ "name": "heroes", "player": "write", "maxPerPlayer": 3, "renameCooldown": 604800 }
+```
+
+- `renameCooldown` (seconds, up to a year) is the least time between a player's own renames of one hero. Sooner fails with 409 `rename_cooldown` (`PlayerDataErrors.RenameCooldown`), `errorDetail.until` says when, and nothing is taken.
+- Naming a hero when it is created starts no cooldown. A rename from your server neither waits for it nor restarts it, unless it sends `"charge": true`, which counts as the player's own.
+- It works with or without `uniqueNames` and `renameCost`.
 
 ### Rename costs
 
@@ -192,6 +205,7 @@ if (what.data.kind == IdKind.Entity) Debug.Log($"{what.data.name}, a {what.data.
 | 403 | `entity_limit`, `entity_total_limit` | the most of this type, or of all types together (`limit`, `type`) |
 | 402 | `rename_item_required` (`RenameItemRequired`) | the rename costs `amount` of `item`, and the player has fewer; nothing changed |
 | 409 | `name_taken` (`NameTaken`) | another entity of the pool holds this name (`field`, `pool`); nothing changed |
+| 409 | `rename_cooldown` (`RenameCooldown`) | the player renamed this entity sooner than `renameCooldown` allows (`until`); nothing changed |
 | 409 | `rename_cost_unavailable` (`RenameCostUnavailable`) | the rename cost's item is no longer one the catalog can take (`item`): fix the catalog or the policy |
 | 404 | `unknown_entity_type` (`UnknownEntityType`) | the type is not declared, or is closed to players' clients: the same answer |
 | 404 | `not_found` | no such entity, or not one this caller may see |
