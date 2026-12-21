@@ -306,6 +306,7 @@
     * [Physics](cheetah/unreal/physics.md)
     * [Hosting and joining](cheetah/unreal/playing-together.md)
     * [The console and dev commands](cheetah/unreal/console.md)
+  * [Custom engine](cheetah/custom-engine.md)
   * [Getting started](cheetah/getting-started/README.md)
     * [Your first game](cheetah/getting-started/your-first-game.md)
     * [A whole small game: an arena shooter](cheetah/getting-started/arena-shooter.md)
