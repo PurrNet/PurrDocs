@@ -91,6 +91,14 @@ Start with the player: a cube that moves when its player presses the keys.
 
 {% tabs %}
 {% tab title="Unity" %}
+{% hint style="info" %}
+This script reads the keys the classic way, with `Input.GetAxisRaw`. In simulated code that works whichever input
+handling your project uses (Project Settings > Player > Active Input Handling), including the new Input System only:
+Cheetah reads the keys itself and only takes the "Horizontal" and "Vertical" key bindings from Project Settings >
+Input Manager. If you prefer the Input System's names, `Keyboard.current` and `Gamepad.current` work in simulated code
+too. See [Input](../world/input/README.md).
+{% endhint %}
+
 Save this as `Mover.cs`:
 
 {% code title="Mover.cs" %}
