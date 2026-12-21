@@ -133,6 +133,110 @@ The owner always uses its own recorded input, so this setting never affects the 
 
 ***
 
+**Missing Input vs Released Input**
+
+When there is no input to use for a tick, `Simulate` gets the default `INPUT`. This happens, for example, to remote players past the repeat window, and on the server when **Extrapolate Missing Inputs** is off. In a default struct a `bool` is `false`, so a held key looks released even though the player never let go.
+
+Make the field nullable to tell the two apart. `null` means no input arrived, `false` means the key is up. Keep the last known value in `STATE`, so it rolls back with everything else:
+
+```csharp
+public struct SlideInput : IPredictedData
+{
+    public bool? slide;
+    public void Dispose() {}
+}
+
+public struct SlideState : IPredictedData<SlideState>
+{
+    public bool sliding;
+    public void Dispose() {}
+}
+
+public class PlayerSlide : PredictedIdentity<SlideInput, SlideState>
+{
+    protected override void GetFinalInput(ref SlideInput input)
+    {
+        // Always set it, so null only ever means "missing"
+        input.slide = Input.GetKey(KeyCode.LeftControl);
+    }
+
+    protected override void Simulate(SlideInput input, ref SlideState state, float delta)
+    {
+        if (input.slide.HasValue)
+            state.sliding = input.slide.Value;
+
+        // Use state.sliding from here on
+    }
+}
+```
+
+- The held value stays on until new input or verified state arrives. If the player released the key in the meantime, the remote copy slides too far and is then corrected. Where stopping is the safer guess, treat `null` as released instead.
+- Keep one-shot inputs like jump as a plain `bool`. For those, missing input should mean "not pressed".
+
+***
+
+**Sending the Camera as Input**
+
+If the simulation depends on where the camera looks, such as a player that always faces the camera's forward, send the camera's rotation as input. The camera itself doesn't need to be predicted. It can stay a normal `MonoBehaviour` that exists only on the local machine, and it can switch between third person and a fixed view without the simulation knowing.
+
+This example goes on an object with a [`PredictedTransform`](built-in-components/predicted-transform.md), which stores the rotation and rolls it back:
+
+```csharp
+public struct LookInput : IPredictedData
+{
+    public Quaternion? cameraRotation;
+    public void Dispose() {}
+}
+
+public struct LookState : IPredictedData<LookState>
+{
+    public void Dispose() {}
+}
+
+public class PlayerLook : PredictedIdentity<LookInput, LookState>
+{
+    protected override void GetFinalInput(ref LookInput input)
+    {
+        var cam = Camera.main;
+        if (cam)
+            input.cameraRotation = cam.transform.rotation;
+    }
+
+    protected override void SanitizeInput(ref LookInput input)
+    {
+        if (!input.cameraRotation.HasValue)
+            return;
+
+        // Ignore anything that isn't a valid rotation (zero, NaN)
+        var rotation = input.cameraRotation.Value;
+        if (!(Mathf.Abs(Quaternion.Dot(rotation, rotation) - 1f) < 0.01f))
+            input.cameraRotation = null;
+    }
+
+    protected override void Simulate(LookInput input, ref LookState state, float delta)
+    {
+        // No input for this tick: keep facing the same way
+        if (!input.cameraRotation.HasValue)
+            return;
+
+        var forward = input.cameraRotation.Value * Vector3.forward;
+        forward.y = 0f;
+
+        if (forward.sqrMagnitude > 0.0001f)
+            transform.rotation = Quaternion.LookRotation(forward);
+    }
+}
+```
+
+- The field is nullable for the same reason as above. A plain `Quaternion` defaults to all zeros, which isn't a valid rotation.
+- Send the rotation itself, not the mouse movement. Repeating a rotation keeps the player facing the same way, while repeating mouse movement keeps turning them.
+- Never read the camera in `Simulate`. The server and other clients don't have this player's camera.
+- To follow the player smoothly, move the camera after the player's visuals are updated, for example from the player's [`LateUpdateView`](views-and-interpolation.md).
+- If the player has a `Rigidbody`, set its `rotation` in `Simulate` instead of `transform.rotation`.
+- A `Quaternion` is 16 bytes. If you only need the horizontal direction, send the yaw as a `float?` instead.
+
+***
+
 **Redundancy and Bandwidth**
 
 Input travels over unreliable channels; redundancy replaces reliable delivery:
