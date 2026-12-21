@@ -186,19 +186,21 @@ So the editor hosts, and clones and built players join it. A runner Cheetah make
 one, has neither flag and starts alone. `Session.Open`, `Session.Join` and `Session.Connect` work
 whatever the flags say.
 
-Where the two meet is the next field, **Local Discovery**, which a new runner has on:
+They meet in the room of the next field, **Room Name**. A new runner has one filled in, and it's the same in every copy
+of the project and every build of it. So a build finds your editor, whether it runs on this computer or someone else's:
 
-* **On**: games on this computer find each other. This connection is direct, not through the relay: the host listens on
-  port 5000 and the others join this computer (`127.0.0.1`) at that port. For another port or address, set
-  `PurrRunner.port` and `PurrRunner.address` from code.
-* **Off**: they meet in the room of the **Room Name** below it, through PurrNet's relay, so someone on another computer
-  can join. A name is filled in already. Everyone whose project or build has the same name meets in that room, with no
-  code to pass on, and only one of them can host it at a time.
+* **Player Hosted**: a game that joins looks on this computer first and connects directly, with no relay. If nobody
+  hosts here, it joins the room of that name on PurrNet's relay. One player can host the name at a time. If someone else
+  has it, the Console says so, and you still host for this computer.
+* **Consensus**: nobody hosts. Whoever starts first opens the room and everyone else joins it, in any order. If the room
+  is running another build of the game, yours meets in a room of its own, and the Console says to rebuild.
 
-A player who calls `Session.Open()` in a build still gets a room code of their own.
+Teammates testing at the same time share the name too. To stay apart, give your runner another one. With no name, games
+only meet on this computer.
 
-The flags are for testing. Set them to None, or leave the runner out, for a game whose menu or lobby decides who
-hosts.
+The flags are for testing. Before you release, set them to None or leave the runner out, and let your menu or lobby
+decide who hosts: every player's build has the same Room Name, so with the flags on they would all go to one room.
+Without them, `Session.Open()` gives each game a room code of its own.
 
 How `Session.Open()` lets others join (**Hosting Mode**), the relay's **Region** and the linked PurrNet project are
 set once for the project, in **Project Settings > PurrNet Cheetah**. You don't need a linked project to test: start
@@ -207,7 +209,8 @@ With Lion's `NetworkManager` in the scene, its own start flags apply and the run
 
 ### Seeing what the match is doing
 
-* **The runner's Inspector** says how this editor starts when you press Play: as a **HOST**, a **CLIENT** or **ALONE**.
+* **The runner's Inspector** says how this editor starts when you press Play: as a **HOST**, a **CLIENT**, in
+  **CONSENSUS** or **ALONE**.
   In Play it shows whether you host, joined or play alone, the room's code, and buttons to host, join and leave.
 * **The editor's main toolbar** shows the same, with **S** to host and **C** to join.
 * **Any object of the match** shows its **Owner** under its name when you select it in Play.
