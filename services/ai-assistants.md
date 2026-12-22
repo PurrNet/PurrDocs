@@ -11,10 +11,10 @@ There are three ways to connect. Each has everything the one before it has:
 | Connection | Address | Needs |
 | --- | --- | --- |
 | **The docs**, and planning a setup | `https://purrnet.dev/api/mcp` | nothing: no account, no token |
-| **One project** | shown on the project, under **Manage → Connect AI** | a token you make there |
+| **One project** | shown on the project, under **Manage → Connect AI → Only this project** | a token you make there |
 | **Your whole account**: all your projects, and making new ones | `https://purrnet.dev/api/mcp` | a token you make at [purrnet.dev/dashboard/mcp](https://purrnet.dev/dashboard/mcp) |
 
-New to PurrNet? Connect your whole account.
+Not sure? Connect your whole account: one token covers every project you own, new ones included.
 
 ## Set everything up with an assistant
 
