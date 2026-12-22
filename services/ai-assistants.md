@@ -32,6 +32,14 @@ claude mcp add --transport http purrnet https://purrnet.dev/api/mcp --header "Au
 
 It asks what it cannot decide, makes the project, adds the packages, links Unity, switches on what the game needs and checks that it arrived. To add PurrLobby it asks you to close Unity for a few minutes. PurrVoice you install yourself from the PurrNet Packages window in Unity; it tells you when.
 
+## Make a game and share it
+
+Any connection can do this, even the docs address with no account:
+
+> Make a small two-player tank game, publish it and give me the link.
+
+The assistant puts the game online and answers with a link anyone can play it from. It works with web builds from any engine. With an account token that has **Project setup** ticked, the game goes to one of your projects and stays up. Without one, the link is temporary. See [Web games](web-games.md).
+
 ## Move a game to PurrNet
 
 Connect as above, open the assistant in your game's folder and say:
@@ -74,6 +82,8 @@ For other clients:
 | `read_docs_page` | a page as Markdown, for the given versions or the project's |
 | `list_docs_pages` | the pages of a product or section |
 | `get_docs_versions` | the released versions of each product, newest first |
+| `publish_html_game` | puts a small HTML and JavaScript game online and answers with its link |
+| `publish_web_game` | how to build a game for the web with its engine, and the command that puts the build online |
 
 ## What a token reaches
 
@@ -81,7 +91,7 @@ Every token can read the docs, plan a setup and see the project: which services 
 
 | Tick | It can |
 | --- | --- |
-| **Project setup** | link Unity, rename the project, make public keys, choose how players sign in, switch on the services you can switch on yourself. With an account token, also create projects. With Telemetry or Diagnostics ticked too, make Telemetry dashboards and change Diagnostics settings |
+| **Project setup** | link Unity, rename the project, make public keys, choose how players sign in, switch on the services you can switch on yourself, publish [web games](web-games.md) to the project. With an account token, also create projects. With Telemetry or Diagnostics ticked too, make Telemetry dashboards and change Diagnostics settings |
 | **Diagnostics** | read incidents and stack traces, resolve or reopen them, request captures |
 | **Telemetry** | answer questions with totals, counts and charts. It never shows one player's events |
 | **Relay** | read rooms, players, traffic, limits and daily usage. It cannot change anything |
@@ -112,6 +122,7 @@ While you are signed in to PurrNet in the Unity editor and the project is linked
 | `report_project_packages` | saves which PurrNet packages the game uses and their versions |
 | `get_unity_link`, `check_project_setup` | links the Unity project, and shows how far the setup got (**Project setup**) |
 | `get_project_settings`, `rename_project`, `create_public_key`, `set_sign_in_methods`, `enable_service` | the project itself (**Project setup**) |
+| `list_web_games` | the project's web games, their links and when each was last played (**Project setup**) |
 | `get_relay_status`, `list_relay_rooms`, `get_relay_usage` | the relay (**Relay**) |
 | `get_lobby_status`, `list_lobbies` | lobbies (**Lobbies and matchmaking**) |
 | `get_matchmaking`, `save_matchmaking_queue`, `archive_matchmaking_queue` | matchmaking, while it is on (**Lobbies and matchmaking**) |
