@@ -183,7 +183,8 @@ start flags, by the same names:
   Build**. A game both flags name hosts.
 
 So the editor hosts, and clones and built players join it. A runner Cheetah makes by itself, for a scene without
-one, has neither flag and starts alone. `Session.Open`, `Session.Join` and `Session.Connect` work
+one, has neither flag and starts alone. To add one to the scene, select that runner while you play and press **Add
+Runner to Scene**: it's there when you stop. `Session.Open`, `Session.Join` and `Session.Connect` work
 whatever the flags say.
 
 They meet in the room of the next field, **Room Name**. A new runner has one filled in, and it's the same in every copy
