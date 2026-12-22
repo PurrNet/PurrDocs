@@ -40,6 +40,7 @@ Installing takes a few minutes and is different for each engine:
 
 1. [Your first game](your-first-game.md): a cube for each player, moved with the keyboard, played by two people. Two scripts and about ten minutes.
 2. [A whole small game: an arena shooter](arena-shooter.md): players who move and shoot, hits, a score, a HUD and effects.
-3. [Upgrading](upgrading.md): moving a project to a new version of Cheetah, and from PurrNet Simulation.
+3. [Send friends a link](../multiplayer/where-a-match-is-played/relay-rooms.md#send-friends-a-link): put a web build online with one command and no account, and play it together.
+4. [Upgrading](upgrading.md): moving a project to a new version of Cheetah, and from PurrNet Simulation.
 
 Before you write much code, [How Cheetah works](../how-it-works.md) explains the ideas the rest of the docs build on: the match, ticks, prediction and rollback.
