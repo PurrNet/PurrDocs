@@ -219,6 +219,7 @@
     * [AI assistants (MCP)](services/backend/ai-assistants.md)
     * [Deleting & exporting accounts](services/backend/accounts.md)
     * [Limits & errors](services/backend/limits-and-errors.md)
+  * [Web games](services/web-games.md)
   * [Data sharing](services/data-sharing.md)
 * [Plug n' play components](plug-n-play-components/README.md)
   * [Network Transform](plug-n-play-components/network-transform.md)

@@ -13,5 +13,6 @@ Use the PurrServices package to connect your game to the hosted services with on
 | Section | What it covers |
 | --- | --- |
 | [Backend](backend/README.md) | sign-in, player data and files, stats and leaderboards, inventory, friends, payments, cloud code, analytics |
+| [Web games](web-games.md) | put a web build from any engine online and share the link to play it |
 | [Data sharing](data-sharing.md) | whether the project's owner shares anonymous data, and how a game checks before it records |
 | [AI assistants (MCP)](ai-assistants.md) | an AI assistant that reads these docs for your versions and works with your project's services |
