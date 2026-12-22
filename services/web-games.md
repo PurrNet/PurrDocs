@@ -56,7 +56,7 @@ node publish-game.mjs "<build folder>" --title "Tank Duel"
 
 The build folder is the one with `index.html` at its top. If your engine lets you name the exported page, name it `index.html`.
 
-The script writes `.purrnet-web-game.json` next to the build folder, so that publishing again updates the same link. For a temporary game it also holds the token that manages it: do not commit it to a public repository.
+The script writes `.purrnet-web-game-<build folder>.json` next to the build folder, so that publishing again updates the same link. For a temporary game it also holds the token that manages it: do not commit it to a public repository.
 
 ## Temporary games
 
