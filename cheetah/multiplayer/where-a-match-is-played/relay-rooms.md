@@ -26,6 +26,24 @@ Call `Session.open()` with the default transport. The match this machine plays b
 A player anywhere can now join with the room code, which you show as in
 [Host, join and leave](../where-a-match-is-played.md#host-join-and-leave).
 
+## Send friends a link
+
+The quickest way to play with others is a web build on a temporary link. You need no account, and nobody installs
+anything:
+
+1. Export your game for the web. In Unity, build for **Web** in **File > Build Profiles**. In Godot, export with the
+   **Web** preset as `index.html` (Godot C# can't export for the web). With Three.js, run `npm run build`.
+2. Publish the folder: `node publish-game.mjs "<build folder>"`, with the script from
+   [Web games](../../../services/web-games.md#from-the-command-line). Your AI assistant can do both steps for you.
+3. Host a room in the page, then send the link with `?join=` and the room's code at its end:
+   `https://<your game>.purrgames.dev/?join=K7QF2M`. Whoever opens it is in your room as the game starts, with no code
+   to write for it.
+
+If your game asks for something first, such as a name, use another word in the link, such as `?invite=K7QF2M`. Read it
+from the page's address and call `Session.Join(code)` once the player is ready.
+
+A temporary link has test rooms with no project linked. It is deleted after 7 days without a play.
+
 ## Link your project before you release
 
 Until you link your game to a PurrNet project, its rooms go on PurrNet's shared test relay. That is fine while you

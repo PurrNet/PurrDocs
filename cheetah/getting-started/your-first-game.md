@@ -805,3 +805,4 @@ A few things are worth knowing before your game grows:
 
 * [A whole small game: an arena shooter](arena-shooter.md): players, shots, hits, a score, a HUD and effects.
 * [How Cheetah works](../how-it-works.md): ticks, prediction and rollback, and why simulated code has rules.
+* [Send friends a link](../multiplayer/where-a-match-is-played/relay-rooms.md#send-friends-a-link): publish a web build with one command and play it together.
