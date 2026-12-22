@@ -18,8 +18,8 @@ It reaches what the [admin key](README.md#three-keys-three-jobs) reaches and not
 
 ## Connect it
 
-Nothing to install. On the dashboard: your project → **Manage** → **Connect AI**. It is one connection for the whole
-dashboard: the same token can also reach the project's Diagnostics, Telemetry, Relay, lobbies and matchmaking if you
+Nothing to install. On the dashboard: your project → **Manage** → **Connect AI**, then **Connect all projects**
+(or **Only this project**). It is one connection for the whole dashboard: the same token can also reach the project's Diagnostics, Telemetry, Relay, lobbies and matchmaking if you
 tick them, and always reads these docs for your game's versions ([AI assistants](../ai-assistants.md)).
 
 1. Give the token a name ("My laptop's Claude Code"), tick what it may reach (**Backend configuration** for everything
