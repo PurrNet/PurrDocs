@@ -145,4 +145,6 @@ Two kinds of match always need a server: competitive ones, because a player's ma
 
 If your function accepted the start but the server doesn't come up within 3 minutes, a casual match falls back too. A lobby's game ends with `start_timeout`, and the host can start it again.
 
-A server is never left running: if a stop fails, PurrNet keeps asking your function for about a day. The dashboard lists the scope's recent servers and why each one ended.
+A server is never left running: if a stop fails, PurrNet keeps asking your function for about a day. The dashboard lists the scope's recent servers and why each one ended, and how much of each limit is used.
+
+PurrNet counts a server's hours from start to stop. Your provider's bill can differ: it may charge for idle machines, larger ones or traffic.

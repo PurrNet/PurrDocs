@@ -127,6 +127,7 @@ While you are signed in to PurrNet in the Unity editor and the project is linked
 | `get_relay_status`, `list_relay_rooms`, `get_relay_usage` | the relay (**Relay**) |
 | `get_lobby_status`, `list_lobbies` | lobbies (**Lobbies and matchmaking**) |
 | `get_matchmaking`, `save_matchmaking_queue`, `archive_matchmaking_queue` | matchmaking, while it is on (**Lobbies and matchmaking**) |
+| `get_game_host`, `set_game_host` | [where games run](backend/game-hosts.md), where your own servers are switched on for the project (**Lobbies and matchmaking**). Spending limits can only be changed on the dashboard. |
 | `list_telemetry_events`, `query_telemetry`, `list_telemetry_dashboards` | Telemetry (**Telemetry**) |
 | `create_telemetry_dashboard`, `add_telemetry_widget` | Telemetry dashboards (**Telemetry** and **Project setup**) |
 | `get_diagnostics_settings`, `set_diagnostics_settings` | what Diagnostics captures (**Diagnostics**; changing it needs **Project setup** too) |
