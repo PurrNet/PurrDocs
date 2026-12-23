@@ -169,7 +169,7 @@ public struct PlayerInput : IInput
 {
     [Absolute] public float yaw;                        // where they face: a guess keeps it
     public Vector2 move;
-    [DontPredict] public bool jump;                     // a guess lets go of it at once
+    [DontExtrapolate] public bool jump;                 // a guess lets go of it at once
 }
 
 public class PlayerControls : MonoBehaviour             // plain Unity, every frame
@@ -190,7 +190,7 @@ public class PlayerControls : MonoBehaviour             // plain Unity, every fr
 ```
 {% endcode %}
 
-The struct and the plain MonoBehaviour that fills it live in the same file here. `[Absolute]` and `[DontPredict]` are
+The struct and the plain MonoBehaviour that fills it live in the same file here. `[Absolute]` and `[DontExtrapolate]` are
 explained [below](#how-a-guest-guesses-other-players-input).
 {% endtab %}
 {% tab title="Godot" %}
@@ -208,7 +208,7 @@ var jump := false
 
 func _init() -> void:
 	Simulated.absolute(yaw)                             # where they face: a guess keeps it
-	Simulated.dont_predict(jump)                        # a guess lets go of it at once
+	Simulated.dont_extrapolate(jump)                    # a guess lets go of it at once
 ```
 {% endcode %}
 
@@ -233,7 +233,7 @@ func _process(_delta: float) -> void:
 ```
 {% endcode %}
 
-`Simulated.absolute` and `Simulated.dont_predict` are explained [below](#how-a-guest-guesses-other-players-input).
+`Simulated.absolute` and `Simulated.dont_extrapolate` are explained [below](#how-a-guest-guesses-other-players-input).
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="PlayerControls.cs" %}
@@ -242,7 +242,7 @@ public struct PlayerInput : IInput
 {
     [Absolute] public float Yaw;                        // where they face: a guess keeps it
     public Vector2 Move;
-    [DontPredict] public bool Jump;                     // a guess lets go of it at once
+    [DontExtrapolate] public bool Jump;                 // a guess lets go of it at once
 }
 
 public partial class PlayerControls : Node              // plain Godot, every frame
@@ -267,7 +267,7 @@ public partial class PlayerControls : Node              // plain Godot, every fr
 ```
 {% endcode %}
 
-The struct and the plain node that fills it live in the same file here. `[Absolute]` and `[DontPredict]` are explained
+The struct and the plain node that fills it live in the same file here. `[Absolute]` and `[DontExtrapolate]` are explained
 [below](#how-a-guest-guesses-other-players-input).
 {% endtab %}
 {% tab title="Three.js" %}
@@ -275,12 +275,12 @@ Declare the input and the simulated class that uses it:
 
 {% code title="walker.ts" %}
 ```ts
-import { absolute, dontPredict, Events, type i32, Input, Match, on, Quat, simulate, Simulated, Vec2, Vec3 } from "@purrnet/cheetah";
+import { absolute, dontExtrapolate, Events, type i32, Input, Match, on, Quat, simulate, Simulated, Vec2, Vec3 } from "@purrnet/cheetah";
 
 export class PlayerInput extends Input {
     @absolute yaw = 0;                                  // where they face: a guess keeps it
     move = Vec2.zero;
-    @dontPredict jump = false;                          // a guess lets go of it at once
+    @dontExtrapolate jump = false;                      // a guess lets go of it at once
 }
 
 export class Walker extends Simulated {
@@ -333,7 +333,7 @@ Each tick, `sample(devices)` starts with the values the page last submitted thro
 inside `sample` apply to that tick only. To keep something between key presses, such as a selected lane, store it on
 the page and submit it with `sim.setInput` when it changes.
 
-`@absolute` and `@dontPredict` are explained [below](#how-a-guest-guesses-other-players-input).
+`@absolute` and `@dontExtrapolate` are explained [below](#how-a-guest-guesses-other-players-input).
 {% endtab %}
 {% endtabs %}
 
@@ -476,21 +476,21 @@ samples, so their objects keep moving smoothly. Each field of your input tells t
   held button doesn't stay held for ever in the guess.
 - **An absolute field** is kept however long the guess goes on. Use it for a field that says where or which: where the
   player faces, a point in the world, the weapon they chose.
-- **A field marked not to predict** goes back to its default at once. Use it for a one-tick action such as a jump, so
+- **A field marked not to extrapolate** goes back to its default at once. Use it for a one-tick action such as a jump, so
   other players don't see it held down.
 
 {% tabs %}
 {% tab title="Unity" %}
-Mark fields with `[Absolute]` and `[DontPredict]`.
+Mark fields with `[Absolute]` and `[DontExtrapolate]`.
 {% endtab %}
 {% tab title="Godot" %}
-Mark fields with `Simulated.absolute(field)` and `Simulated.dont_predict(field)` in the input's `_init`.
+Mark fields with `Simulated.absolute(field)` and `Simulated.dont_extrapolate(field)` in the input's `_init`.
 {% endtab %}
 {% tab title="Godot C#" %}
-Mark fields with `[Absolute]` and `[DontPredict]`.
+Mark fields with `[Absolute]` and `[DontExtrapolate]`.
 {% endtab %}
 {% tab title="Three.js" %}
-Mark fields with `@absolute` and `@dontPredict`.
+Mark fields with `@absolute` and `@dontExtrapolate`.
 {% endtab %}
 {% endtabs %}
 

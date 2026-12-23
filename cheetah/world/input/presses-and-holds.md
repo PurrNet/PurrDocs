@@ -89,10 +89,10 @@ public class Launcher : SimulatedIdentity
 ```
 {% endcode %}
 
-Don't use `[DontPredict]` here. With it, the first guess after a held sample is `false`, which looks like a release to
+Don't use `[DontExtrapolate]` here. With it, the first guess after a held sample is `false`, which looks like a release to
 this code. Each new held sample can undo the launch and move it to the next guessed tick. In one two-player test, the
 guest heard 350 predicted launches for two confirmed shots. An ordinary field can do the same after 0.15 seconds. Keep
-`[DontPredict]` for a one-tick action such as a jump request.
+`[DontExtrapolate]` for a one-tick action such as a jump request.
 
 For a sound that should play only once the shot is confirmed, use a
 [verified event handler](../../simulated-code/events.md) (`[On<Launched>, Local, Verified]`). A predicted sound can

@@ -128,7 +128,7 @@ struct FAimInput : public FMatchInput
 	UPROPERTY(BlueprintReadWrite, Category = "Aim") float Yaw = 0;
 	UPROPERTY() FVector2D Move = FVector2D::ZeroVector;
 	UPROPERTY() FRotator View;
-	UPROPERTY(BlueprintReadWrite, Category = "Aim", meta = (DontPredict)) bool bFire = false;   // Let go at once in a guess
+	UPROPERTY(BlueprintReadWrite, Category = "Aim", meta = (DontExtrapolate)) bool bFire = false;   // Let go at once in a guess
 	UPROPERTY() EAimStance Stance = EAimStance::Stand;
 	UPROPERTY() FAimLean Lean;
 	UPROPERTY(meta = (Absolute)) TObjectPtr<AAimer> Target;    // Kept while a guess goes on
@@ -175,7 +175,7 @@ void AAimer::Walk(const FAimInput& In)
 * **A simulated method takes it** as a parameter, `const FAimInput&` or by value: `SIMULATE` methods and the Actor's own `ON` methods.
 * **Each `UPROPERTY` of the struct is sent** each tick: numbers, `bool`, enums, vectors, rotators, players, pointers to simulated Actors, and structs of those. A member without one stays on this machine.
 * **A field of the struct's type in an Actor**, such as `Aim` above, is this machine's: plain code fills it.
-* **While another player's input is late, it is guessed.** A field keeps its last value for a short while. One marked `meta = (Absolute)` keeps it for as long as the guess goes on, and one marked `meta = (DontPredict)` goes back to its default at once, for a trigger you don't want fired twice.
+* **While another player's input is late, it is guessed.** A field keeps its last value for a short while. One marked `meta = (Absolute)` keeps it for as long as the guess goes on, and one marked `meta = (DontExtrapolate)` goes back to its default at once, for a trigger you don't want fired twice.
 
 `Session::SetInput` returns `false`, and the Output Log says why, where the struct can't be the match's input: it isn't the one the match takes, it points at an Actor the match doesn't have, or the build is older than the struct.
 
@@ -191,7 +191,7 @@ These are errors at their line, each with what to write instead:
 * `FAimInput&` without `const`,
 * `Session::SetInput` in simulated code,
 * reading a member of the struct that has no `UPROPERTY`,
-* `Absolute` or `DontPredict` on a field of anything but the input, or both on one field.
+* `Absolute` or `DontExtrapolate` on a field of anything but the input, or both on one field.
 
 In a Blueprint, **Set Input** in a simulated graph is refused, and so is reading Input after a Delay: set a variable to the part you need before the Delay.
 
