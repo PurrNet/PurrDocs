@@ -57,6 +57,74 @@ Each of these is an error that tells you what to write instead:
 - **A button or an axis the simulation's devices don't have** (a key named `"hyper"`, a joystick's 8th axis). The
   error lists the ones there are.
 
+## The Input System's actions
+
+Your input actions work in simulated code too. You can read them, or subscribe to `performed`, `started` and
+`canceled`:
+
+```csharp
+using PurrNet.Cheetah;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class Hero : SimulatedIdentity
+{
+    public InputActionReference fire;                   // set in the Inspector
+    InputAction move, jump;
+    public Vector2 dir;
+    public int jumps, shots;
+
+    void Awake()                                        // find your actions here, as in any Unity script
+    {
+        move = InputSystem.actions.FindAction("Move");
+        jump = InputSystem.actions.FindAction("Jump");
+    }
+
+    [On<Events.Spawned>]
+    void OnSpawned() => fire.action.performed += OnFire;
+
+    void OnFire(InputAction.CallbackContext context) => shots++;
+
+    [Simulate, With<Owner>]
+    void OnTick()
+    {
+        dir = move.ReadValue<Vector2>();
+        if (jump.WasPressedThisFrame()) jumps++;
+    }
+}
+```
+
+The C# class Unity generates from your actions works the same way (`controls.Player.Jump.IsPressed()`). So does an
+input manager of your own that holds it: `InputManager.Instance.Controls.Player.Jump.IsPressed()`.
+
+- **What you can read:** `IsPressed`, `WasPressedThisFrame`, `WasReleasedThisFrame`, `WasPerformedThisFrame`,
+  `triggered`, `IsInProgress`, and `ReadValue` as a `float`, `int`, `Vector2` or `Vector3`. "This frame" means this
+  tick.
+- **The mouse's movement** (a Look action, for example) is everything it moved since the last tick, at any frame rate.
+- **Callbacks run in the tick**, at most once per tick, so they can change simulated state. Use a method of the class
+  or a lambda.
+- **Bindings stay Unity's.** Composites, Hold and Tap interactions, rebinding while playing and switching action maps
+  all work.
+
+{% hint style="info" %}
+Subscribe in `[On<Events.Spawned>]` when the handler changes the game. A subscription in `OnEnable` is plain Unity and
+runs only on this machine, which is what you want for a sound or a menu. You don't need to unsubscribe the simulated
+one.
+{% endhint %}
+
+Mark at least one simulated method of the class `[With<Owner>]`, as above, so its callbacks only run on objects a
+player owns.
+
+### What is refused
+
+Each of these is an error that tells you what to write instead:
+
+- **`Enable()` or `Disable()` in simulated code.** Write it in `Awake`, or wherever your menu is.
+- **`context.time`, `context.duration` and `context.control`.** They belong to the player's own machine. Count ticks
+  while `IsPressed()` instead.
+- **Another object's action** (`other.jump.IsPressed()`). Each object reads its own owner's input.
+- **The PlayerInput component's messages** (`void OnMove(InputValue value)`). Read or subscribe to the action instead.
+
 ## A pad without the Input System package
 
 With the Input System package installed, the simulation reads the gamepad itself.
