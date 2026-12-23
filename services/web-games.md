@@ -58,6 +58,36 @@ The build folder is the one with `index.html` at its top. If your engine lets yo
 
 The script writes `.purrnet-web-game-<build folder>.json` next to the build folder, so that publishing again updates the same link. For a temporary game it also holds the token that manages it: do not commit it to a public repository.
 
+## Show it on the games site
+
+[purrnet.dev/games](https://purrnet.dev/games) is where anyone can browse, play and star games. Your game isn't there until you put it there: publishing alone only gives you the link. The game has to be in a project, so a [temporary one](#temporary-games) needs to be kept first.
+
+Open your project's **Web games** page and press **List it** next to the game. Then fill in:
+
+- **Made by**: the name to show, such as yours or your studio's. Your account name and email are never shown.
+- **Description**: what the game is and how to play it.
+- **Tags**: up to 5, so people can find it.
+- **Cover**: any picture. The middle of it is kept, 16:9.
+
+You can change all of it later, or take the game off the site. Its link works either way. In Unity, **Show it on the games site** in the Publish Web Game window opens that page after you publish.
+
+An assistant connected to your account can list a game too: ask it to, and say which name to show. With the script, add:
+
+```bash
+node publish-game.mjs "<build folder>" --title "Tank Duel" --list --by "Your name" --description "A tank game for two" --tags multiplayer,action --cover cover.jpg
+```
+
+This needs a project's publish key in `PURRNET_PUBLISH_KEY`, which your assistant gets for you. There the cover must be a JPEG of at most 1280 × 720 pixels and 500 KB.
+
+What you list:
+
+- is a finished or playable game that you have the right to publish,
+- has a name, cover and description that say what it is,
+- has nothing sexual, hateful or illegal, and no gambling for money,
+- doesn't ask for passwords or payments, or pretend to be somebody else's game.
+
+Games that break these are taken off the site, and your project's Web games page says why. You can list 20 games per account. That page also shows how often each game was played and how many stars it has.
+
 ## Temporary games
 
 A game published without a project is for testing, not for a real release. It is deleted after 7 days without a play, and its start page says so.
