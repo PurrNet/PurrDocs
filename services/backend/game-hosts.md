@@ -49,7 +49,7 @@ For matchmaking, a queue's **Hosting** setting picks a player host or dedicated 
 
 ## My own servers
 
-PurrNet calls a [cloud function](cloud-code/README.md) of yours to start a server for each game, and calls it again to stop it. The function calls your server provider's API. The server is your normal game build, started with four variables.
+PurrNet calls a [cloud function](cloud-code/README.md) of yours to start a server for each game, and calls it again to stop it. The function calls your server provider's API. The server is your game as a [Dedicated Server build](#the-server-build), started with four variables.
 
 ```csharp
 public class GameHostCall
@@ -103,7 +103,11 @@ Put the function's name in **Where games run**, then press **Save and test**. Th
 
 ### The server build
 
-With PurrLobby you write no server code. Start the same game build with the variables, and it runs as the server instead of showing the menu:
+With PurrLobby you write no server code. Build your game for Unity's **Dedicated Server** platform (**File → Build Profiles**, **Linux Server** for most providers) and start it with these variables. It then runs as the server instead of showing the menu.
+
+{% hint style="warning" %}
+Don't use a normal Linux build as the server. It crashes at startup on a machine without a display, which is what most providers give you.
+{% endhint %}
 
 | Variable | |
 | --- | --- |
@@ -119,6 +123,18 @@ Without PurrLobby, your server does the same over HTTP with `Authorization: Bear
 - `POST <reportUrl path>/verify` with `{ "playerId", "connectionToken" }` for each player who connects. Let them in only when the answer is `valid`.
 - `POST <reportUrl path>/result` with `{ "resultId", "winningTeam" }` for a match.
 - A lobby's server can open a socket at `/ws/game-servers/<gameId>` to hear kicks: `{ "type": "kicked", "playerIds": [...] }`. Answer `{ "type": "ping" }` with `{ "type": "pong" }`.
+
+### A server for every new room
+
+In a drop-in game, players don't ready up: they search for a room, and whoever finds none gets a new one. Turn on **Start a server as soon as a lobby is created** in **Where games run**, and creating the lobby starts its server too. Nobody presses start.
+
+1. The player searches (`ListAsync` or `QuickJoinAsync`) and finds no free room.
+2. They create a public lobby. PurrNet calls your function at once, and the lobby already has a game that is `"starting"`.
+3. When the server is up, everyone in the lobby gets the address in `onGameChanged`. Players who find the room later get it when they join.
+
+PurrLobby 2.0 does step 3 for you: its lobby screen takes players straight into the game. If the server can't be had, they stay in the lobby and can ready up as usual.
+
+Every new lobby starts a server, private ones too, even if nobody ends up playing. Each one counts toward the limits below, including the games one player may start in an hour. A lobby is still created when a limit refuses its server.
 
 ### Limits
 
