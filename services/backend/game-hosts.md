@@ -134,4 +134,15 @@ A server costs you money, so every limit is checked before your function is call
 
 A running server counts toward server hours with all the minutes it may still run, so the hours limit is never passed, and it gives the rest back when it ends. By default a server is stopped 2 minutes after its lobby is gone. Turn that off for games whose players leave the lobby once they are playing.
 
+### When no server can be had
+
+Your function can fail, or a limit can be reached. By default the lobby's start is refused, and a match ends so its players can search again. Turn on **If no server can be had, let a player host** and they play over the PurrNet relay instead:
+
+- **Lobby:** the lobby's host hosts the game. Players see a normal relay game, not a failed one.
+- **Casual match:** PurrNet picks the player closest to the relay as the host.
+
+Two kinds of match always need a server: competitive ones, because a player's machine should not decide a ranking, and queues with a region list of your own.
+
+If your function accepted the start but the server doesn't come up within 3 minutes, a casual match falls back too. A lobby's game ends with `start_timeout`, and the host can start it again.
+
 A server is never left running: if a stop fails, PurrNet keeps asking your function for about a day. The dashboard lists the scope's recent servers and why each one ended.
