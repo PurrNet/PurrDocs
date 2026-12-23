@@ -306,6 +306,103 @@ While the scale is `0`:
 
 An integer countdown that subtracts one each tick keeps counting through a pause, because it doesn't use the delta. Guard it yourself. For example, for a lift carrying two crates, handle resume and reset first, then return if the scale is zero before you decrement the lift timer or move either crate. Apply the same guard to any crate that moves in its own tick method.
 
+{% tabs %}
+{% tab title="Unity" %}
+## A pause menu
+
+This pause menu works for everyone: any player presses Escape, the match stops on every machine, and every machine shows
+the panel. It takes two scripts.
+
+The first is simulated. Put it on an object in your scene:
+
+{% code title="MatchPause.cs" %}
+```csharp
+using PurrNet;
+using PurrNet.Cheetah;
+
+public class MatchPause : SimulatedIdentity
+{
+    public bool paused;
+
+    [Command]
+    public void SetPaused(bool pause, [Sender] PlayerID sender = default)
+    {
+        paused = pause;
+        Match.timeScale = pause ? 0f : 1f;
+    }
+}
+```
+{% endcode %}
+
+The second is a plain script for the menu itself. It asks the match to pause, and shows what the match says:
+
+{% code title="PauseMenu.cs" %}
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PauseMenu : MonoBehaviour
+{
+    public MatchPause match;
+    public GameObject panel;
+
+    void Update()
+    {
+        if (Keyboard.current.escapeKey.wasPressedThisFrame) match.SetPaused(!match.paused);
+        if (panel.activeSelf != match.paused) panel.SetActive(match.paused);
+    }
+
+    public void Resume() => match.SetPaused(false);     // the panel's Resume button
+}
+```
+{% endcode %}
+
+Drag the `MatchPause` object into **Match** and your panel into **Panel**, and have the panel's Resume button call
+`PauseMenu.Resume`. Keep the `PauseMenu` script outside the panel, so it still runs while the panel is hidden.
+
+Anything that moves by `Match.deltaTime` now stops, and so does physics. Key presses still arrive, so leave out what a
+player shouldn't do while paused:
+
+```csharp
+[Simulate, With<Owner>]
+void OnTick()
+{
+    if (Match.timeScale == 0f) return;                  // paused
+    if (jump.WasPressedThisFrame()) Jump();
+}
+```
+
+Start the handlers of input callbacks (`jump.performed += OnJump`) with the same check.
+
+{% hint style="info" %}
+Any player can pause and resume here. To allow only some of them, compare `sender` in `SetPaused` before you change
+anything.
+{% endhint %}
+
+### A menu for one player only
+
+A settings menu shouldn't stop the match for the others. Leave the match alone and turn off this player's game controls
+while the menu is open, in a plain script:
+
+```csharp
+public void Open()
+{
+    panel.SetActive(true);
+    InputManager.Instance.Controls.Player.Disable();    // this player's keys read as let go
+}
+
+public void Close()
+{
+    panel.SetActive(false);
+    InputManager.Instance.Controls.Player.Enable();
+}
+```
+
+The rest of the match goes on, so the player can still be hit while the menu is open. `InputManager` here is your own
+script that holds the [class Unity generates from your input actions](../world/input/keys-and-buttons.md#the-input-systems-actions).
+{% endtab %}
+{% endtabs %}
+
 ## Timing real seconds in slow motion
 
 Scaled time stretches with slow motion. To time something the scale shouldn't stretch, such as slow motion that lasts three real seconds, add up the unscaled delta or compare against the unscaled time:
