@@ -23,7 +23,7 @@ Nothing to install. On the dashboard: your project → **Manage** → **Connect 
 tick them, and always reads these docs for your game's versions ([AI assistants](../ai-assistants.md)).
 
 1. Give the token a name ("My laptop's Claude Code"), tick what it may reach (**Backend configuration** for everything
-   on this page) and **Create token**. Copy it: it is shown only once.
+   on this page but [cloud code deploys](#cloud-code-deploys), which has a tick of its own) and **Create token**. Copy it: it is shown only once.
 2. Copy the server's URL from the page, and add it to your client. For Claude Code the page shows the command:
 
 ```bash
@@ -65,6 +65,25 @@ Put the token in your user settings, not in a file the project commits. A token 
 - A preview is checked as the real change would be: one the service would refuse says so, with the problems, and offers nothing to confirm.
 
 The confirm step guards against an assistant's mistake. It is not a security boundary: whoever holds the admin key or a token can make the change directly. Keep both as safe as a password.
+
+## Cloud code deploys
+
+Tick **Cloud code deploys** and the assistant can put [functions PurrNet hosts](cloud-code/hosted.md) live, with nobody signed in to Unity: "write a daily reward function and deploy it to staging", "why does `claimReward` fail?", "roll staging back to version 6". [Hosting](cloud-code/hosted.md#once-before-the-first-deploy) has to be on for the scope, with the Unity editor allowed to deploy; with **Backend configuration** ticked too, the assistant can turn it on.
+
+| Tool | Does |
+| --- | --- |
+| `list_cloud_code_versions` | the live version and the kept ones |
+| `deploy_cloud_code` | builds the C# files sent and makes them live. They replace every function of the scope |
+| `rollback_cloud_code` | makes a kept version live again |
+| `read_cloud_code_logs` | what your functions logged on their newest calls, player ids included |
+
+- In `production` a deploy or rollback first comes back as a preview, and the assistant is told to ask you. In other scopes it happens at once.
+- The project's owner gets a mail the first time a token deploys to a scope.
+- A deploy takes about 400 KB of source. Deploy a larger folder from Unity.
+
+{% hint style="warning" %}
+Code an assistant deploys runs with the scope's [secrets](cloud-code/hosted.md#secrets) and can change your players' data. Give this tick only to an assistant you would trust with both, and untick it when you are done.
+{% endhint %}
 
 ## Tools
 
