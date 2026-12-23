@@ -122,7 +122,8 @@ While you are signed in to PurrNet in the Unity editor and the project is linked
 | `report_project_packages` | saves which PurrNet packages the game uses and their versions |
 | `get_unity_link`, `check_project_setup` | links the Unity project, and shows how far the setup got (**Project setup**) |
 | `get_project_settings`, `rename_project`, `create_public_key`, `set_sign_in_methods`, `enable_service` | the project itself (**Project setup**) |
-| `list_web_games` | the project's web games, their links and when each was last played (**Project setup**) |
+| `list_web_games` | the project's web games, their links, plays and stars (**Project setup**) |
+| `list_game_on_games_site` | puts a web game on [purrnet.dev/games](https://purrnet.dev/games), changes its page, or takes it off again (**Project setup**) |
 | `get_relay_status`, `list_relay_rooms`, `get_relay_usage` | the relay (**Relay**) |
 | `get_lobby_status`, `list_lobbies` | lobbies (**Lobbies and matchmaking**) |
 | `get_matchmaking`, `save_matchmaking_queue`, `archive_matchmaking_queue` | matchmaking, while it is on (**Lobbies and matchmaking**) |
