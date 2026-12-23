@@ -10,11 +10,12 @@ When a lobby's host presses start, or matchmaking forms a match, those players n
 | --- | --- | --- |
 | **A player hosts** (default) | On the lobby host's machine, over the PurrNet relay | nothing |
 | **My own servers** | A dedicated server that your cloud function starts for each game | a cloud function, your server build |
+| **Always-on servers** | On a dedicated server you keep running, which waits for its next game | your server build, a key |
 
 You choose per [scope](README.md#scopes) on the dashboard: **Lobbies** page, **Where games run**.
 
 {% hint style="info" %}
-**My own servers** is early access. PurrNet turns it on for a project on request, so ask on Discord. Until then, every game runs on the relay whatever the setting says.
+**My own servers** and **Always-on servers** are early access. PurrNet turns them on for a project on request, so ask on Discord. Until then, every game runs on the relay whatever the setting says.
 {% endhint %}
 
 ## Starting a lobby's game
@@ -45,7 +46,7 @@ lobbyConnection.onGameChanged += game =>
 
 **PurrLobby does all of this for you.** Its start button calls `StartGameAsync`, and every member connects to whatever the Game Host answers, relay or server, with no code of yours.
 
-For matchmaking, a queue's **Hosting** setting picks a player host or dedicated servers ([Matchmaking](matchmaking.md)). In a scope that uses **My own servers**, a match on a dedicated queue starts its server through the same function. Your backend doesn't need to claim it.
+For matchmaking, a queue's **Hosting** setting picks a player host or dedicated servers ([Matchmaking](matchmaking.md)). In a scope that uses **My own servers** or **Always-on servers**, a match on a dedicated queue gets its server the same way a lobby does. Your backend doesn't need to claim it.
 
 ## My own servers
 
@@ -166,3 +167,50 @@ If your function accepted the start but the server doesn't come up within 3 minu
 A server is never left running: if a stop fails, PurrNet keeps asking your function for about a day. The dashboard lists the scope's recent servers and why each one ended, and how much of each limit is used.
 
 PurrNet counts a server's hours from start to stop. Your provider's bill can differ: it may charge for idle machines, larger ones or traffic.
+
+## Always-on servers
+
+Keep your game servers running wherever you like: a rented machine, your own hardware, a PC under your desk. Each one connects to PurrNet and waits. When a game starts, PurrNet hands it to a server that is waiting, and players join at once. There is no cloud function, and nothing is started or stopped for a game.
+
+1. On the dashboard's **Lobbies** page, under **Where games run**, choose **Always-on servers** and press **Make a key**. It is shown once.
+2. Build your game as a [Dedicated Server build](#the-server-build), with PurrLobby 2.0 or newer.
+3. Start it with that key and the port players reach, and open that UDP port in the machine's firewall. With Docker, for example:
+
+```bash
+docker run -d --restart always -p 7777:7777/udp \
+  -e PURR_HOST_KEY=<your key> \
+  -e PURR_SERVER_PORT=7777 \
+  my-game-server
+```
+
+4. Within seconds, the page says that a server is waiting. Press **Save and test**: the server takes a game, and that game ends again.
+
+A server plays one game, then quits. `--restart always` (or systemd's `Restart=always`) starts it again, so every game gets a fresh server. To play several games at once, run several servers, each with its own port.
+
+| Variable | |
+| --- | --- |
+| `PURR_HOST_KEY` | the scope's key |
+| `PURR_SERVER_PORT` | the port players reach |
+| `PURR_LISTEN_PORT` | only when the server listens on another port than that one |
+| `PURR_SERVER_ADDRESS` | only when players reach the server at another address than the one it connects from, or when it connects over IPv6 |
+| `PURR_SERVER_REGION` | a matchmaking region such as `eu-central`: matches of other regions then never use this server |
+
+{% hint style="warning" %}
+Anyone with the key can offer a server to your players. Keep it out of your game build and your repository. **Make a new key** if it leaks: the old one stops working at once, and games already being played go on.
+{% endhint %}
+
+**Which server is picked.** Only one that waits, and only one with the players' build (their [lobby compatibility](lobbies.md)), so you can run two versions side by side during an update. A match prefers a server of its own region, then one without a region.
+
+**When every server is in use,** starting a game is refused with `no_server_waiting`. Turn on **If every server is in use, let a player host** and they play over the PurrNet relay instead, with the same rules as [above](#when-no-server-can-be-had). A server that takes a game and doesn't say it is ready within a minute loses it, and the lobby's host can start again.
+
+**Limits.** These servers run anyway, so only two limits apply: the games one player may start in an hour, and how many minutes a game may last. At most 200 servers can be connected per scope.
+
+**If a server crashes,** the game it was running ends as soon as the server is back, and its lobby can start a new one.
+
+Without PurrLobby, your server does the same over a WebSocket at `wss://purrnet.dev/ws/always-on-servers`, with `Authorization: Bearer <key>`:
+
+- After `{ "type": "authenticated" }`, send `{ "type": "ready", "port": 7777 }` once, with `address`, `region` and `compatibility` if you need them. The answer is `{ "type": "waiting", "address", "port" }`, or `{ "type": "error", "code", "message" }`.
+- `{ "type": "game", "gameId", "serverKey", "reportUrl", "maxMinutes" }` is your next game. Report `running` to `reportUrl` with that `serverKey` and the address from `waiting`, then check players and report the end [as above](#the-server-build).
+- `{ "type": "game_over", "gameId" }` means somebody ended it. Send `ready` again when you can take the next game, on this socket or a new one.
+- Answer `{ "type": "ping" }` with `{ "type": "pong" }`. Connect again if you hear nothing for 45 seconds.
+- Close code 4001 means the key is wrong or was replaced, 4002 that another server took this address and port, and 4029 that too many servers use this key. After any other, connect again.
