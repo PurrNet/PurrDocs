@@ -150,7 +150,7 @@ engine's parts become.
 | **Is Trigger** | A sensor: bodies pass through it, queries meet it, and it sends `OnTriggerEnter` and `OnTriggerExit` ([Collisions and triggers](touches.md)) |
 | A collider on a child of a `PurrRigidbody`'s object, at any depth | A part of that body, placed and turned as the child and the objects in between put it |
 | A collider with no `PurrRigidbody` on or above it | Scenery: a static body, in both the match and Unity. Where your code moves its object (`transform.position += ...`), the body goes where the Transform is at each step, as Unity moves the collider |
-| **Fixed Timestep** (Project Settings > Time) | The match rounds the reciprocal to whole ticks per second, so Unity's default of 0.02 seconds gives 50 Hz. `[assembly: Settings(tickRate = 60)]` overrides it for the match |
+| **Fixed Timestep** (Project Settings > Time) | Nothing: it only affects Unity's own physics. The match steps at [its tick rate](../../multiplayer/settings.md#the-tick-rate) |
 | **Gravity** and **Bounce Threshold** (Project Settings > Physics) | The same, set as the match starts |
 | The object's **Layer**, and the **Layer Collision Matrix** (Project Settings > Physics) | Each of its colliders on that layer, meeting the layers its row of the matrix meets, as in Unity ([Layers](layers.md)) |
 

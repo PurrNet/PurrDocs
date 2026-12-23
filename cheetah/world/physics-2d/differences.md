@@ -26,8 +26,8 @@ describe how the match's 2D physics behaves.
 
 ### Timing
 
-- **The tick is your Fixed Timestep.** The match ticks at your Fixed Timestep (50 times a second for Unity's 0.02)
-  unless your game sets its own `tickRate`, which is then the only place to change it.
+- **The step is the match's tick, not Fixed Timestep.** The match steps at
+  [its tick rate](../../multiplayer/settings.md#the-tick-rate).
 - **When code runs against the step.** A method that changes its `PurrRigidbody2D` runs before the physics step, as
   `FixedUpdate` runs before Unity's 2D physics: a push is in this tick's step, given there as in Unity, so code that
   reads `rb.linearVelocity` after an `AddForce` in the same method sees the speed from before it. A method that should

@@ -6,7 +6,7 @@ description: SetActive(false) and enabled = false in simulated code - turning ob
 
 `gameObject.SetActive(false)` in your simulated code turns the object off as Unity does, on every machine. The object stays, with every value it has, and none of its `[Simulate]` or `[View]` methods run until it is on again. Unity's own object is off too, so it is not drawn and its plain scripts' `Update` isn't called.
 
-Whether an object is on is part of the match's state. It is rolled back and replayed with the match, kept in a snapshot and checked every tick, like any field. (A tick is one step of the match: Unity's Fixed Timestep, or `[assembly: Settings(tickRate = ...)]`.)
+Whether an object is on is part of the match's state. It is rolled back and replayed with the match, kept in a snapshot and checked every tick, like any field. (A tick is one step of the match, at [its tick rate](../multiplayer/settings.md#the-tick-rate).)
 
 You can also turn a single script off with `enabled = false`, as in Unity ([Turning a script off](#turning-a-script-off)).
 

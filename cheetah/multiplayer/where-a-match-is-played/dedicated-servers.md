@@ -36,6 +36,9 @@ If your build tool can only run a static editor method, put the call in an edito
 server, call `PurrNet.Cheetah.Editor.PurrServerBuild.Build("Builds/Server/Game", true, false, out var error)`. The two
 booleans select a release build and a Linux target. If the call returns false, log `error` and exit the batch with a
 nonzero code.
+
+The server ticks at the **Tick Rate** of your build's scenes ([The tick rate](../settings.md#the-tick-rate)). Start it
+with `--tick-rate <n>` to run at another.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}

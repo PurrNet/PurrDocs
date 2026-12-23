@@ -245,7 +245,7 @@ After a wait, a `FindAll<T>()` loop in a helper still reads the stored rows. If 
 {% tab title="Unity" %}
 ## Coroutines
 
-A coroutine in your simulated code is written as in any Unity script: an `IEnumerator` method, started with `StartCoroutine`, that waits with `yield return`. It runs in the match's time too. A tick is one step of the match (`tickRate` in your game's settings, or Unity's Fixed Timestep).
+A coroutine in your simulated code is written as in any Unity script: an `IEnumerator` method, started with `StartCoroutine`, that waits with `yield return`. It runs in the match's time too. A tick is one step of the match ([its rate](../multiplayer/settings.md#the-tick-rate)).
 
 This gun reloads itself 0.3 seconds after it runs out of ammo:
 

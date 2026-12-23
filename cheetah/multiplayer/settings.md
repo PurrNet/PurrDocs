@@ -30,7 +30,7 @@ One line of C#, once, in any script of the game:
 using PurrNet.Cheetah;
 using UnityEngine;
 
-[assembly: Settings(tickRate = 30, maxPlayers = 4, hostMigration = true)]
+[assembly: Settings(maxPlayers = 4, hostMigration = true)]
 
 public class Ship : SimulatedIdentity
 {
@@ -45,7 +45,6 @@ A field you leave out keeps its default.
 
 | Field | What it does | Default |
 |---|---|---|
-| `tickRate` | Ticks per second. `Match.deltaTime` is one tick | **Project Settings > Time > Fixed Timestep** (0.02 seconds gives 50 Hz) |
 | `maxPlayers` | Max players, from 1 to 65536 | `16` |
 | `prediction` | How clients keep up. `Prediction.Rollback` has little or no input delay: a client guesses others' inputs and runs ticks again when a guess was wrong. `Prediction.Delay` never guesses, and delays input until it reaches the host in time | `Prediction.Rollback` |
 | `predictionRange` | With `Prediction.Rollback`, how far from this player's objects a client predicts, in world units. Objects farther away show their last confirmed state. Needs a `Transform` | everything is predicted |
@@ -54,6 +53,25 @@ A field you leave out keeps its default.
 | `shards` | Splits the world between several servers by position, for worlds too big for one. Needs `reach` | `false` |
 | `reach` | With `shards`, how far anything in the game can see or act, in world units | none |
 | `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
+
+### The tick rate
+
+You set the tick rate in the Inspector, in one place:
+
+* **With a PurrNet NetworkManager in the scene**, it is the manager's **Tick Rate**. The match and PurrNet's own RPCs
+  and SyncVars run at the same rate. A new NetworkManager starts at 20.
+* **Without one**, it is the **Tick Rate** of the scene's `PurrRunner`, which is 60 unless you change it.
+
+`Match.deltaTime` is one tick. The rate is read as the game starts and stays the same for the whole match. Players who
+join run at the rate of the match they join. Unity's **Fixed Timestep** only affects Unity's own physics.
+
+To set it from plain C#, set `NetworkManager.tickRate` before the manager starts, or `PurrRunner.current.tickRate` for
+the next match.
+
+{% hint style="warning" %}
+Before v0.36.0 you set it with `tickRate` in the `Settings` attribute, or it followed Fixed Timestep. Using `tickRate`
+there is now a compile error: remove it and set **Tick Rate** in the Inspector.
+{% endhint %}
 {% endtab %}
 
 {% tab title="Godot C#" %}

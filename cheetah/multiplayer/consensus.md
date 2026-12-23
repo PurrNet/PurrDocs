@@ -28,7 +28,7 @@ there. In your engine, play together through [a room on the relay](where-a-match
 ## Race a second player
 
 The **Consensus Sprint** sample is a two-player race that shows the whole setup. Use a **fresh Unity 6 project** with
-Unity UI installed. The sample sets the whole game's tick rate to 60 Hz and its player limit to two.
+Unity UI installed. The sample plays at 60 Hz, its NetworkManager's **Tick Rate**, with two players.
 
 1. In **Window → Package Manager → + → Install package from git URL**, install
    `https://github.com/PurrNet/Cheetah-Unity.git`. Use a Cheetah release that includes **Consensus Sprint**.
@@ -53,14 +53,16 @@ The first to ten wins. Pick a fresh code for the next race.
 
 ### Settings
 
-Consensus runs at **60 Hz**, and Unity's usual 0.02 second Fixed Timestep gives you 50 Hz. Set the tick rate in your
-game's existing settings, or declare them once, above your classes. For a two-player game, use the same settings as the
-sample:
+A room runs at the **Tick Rate** of the NetworkManager on the machine that creates it, up to 120. Everyone who joins
+runs at the room's rate ([The tick rate](settings.md#the-tick-rate)).
+
+Set the most players in your game's existing settings, or declare them once, above your classes. For a two-player game,
+use the same as the sample:
 
 ```csharp
 using PurrNet.Cheetah;
 
-[assembly: Settings(tickRate = 60, maxPlayers = 2)]
+[assembly: Settings(maxPlayers = 2)]
 ```
 
 ### The scene

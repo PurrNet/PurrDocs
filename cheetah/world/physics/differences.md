@@ -21,9 +21,8 @@ describe how the match's physics behaves.
 
 ### Timing
 
-- **The tick is your Fixed Timestep.** A `[Simulate]` method runs once a tick, as `FixedUpdate` does, and the match
-  ticks at your Fixed Timestep (50 times a second for Unity's 0.02) unless your game sets its own `tickRate`, which is
-  then the only place to change it.
+- **The step is the match's tick, not Fixed Timestep.** A `[Simulate]` method runs once a tick, as `FixedUpdate` runs
+  once a step, at [the match's tick rate](../../multiplayer/settings.md#the-tick-rate).
 - **When code runs against the step.** A method that changes its `PurrRigidbody` or asks `Physics` runs before the
   physics step, as `FixedUpdate` runs before PhysX's: a push is in this tick's step, and a query sees the world as the
   last step left it. A method that only reads its `PurrRigidbody` runs after the step, and reads what this tick's step

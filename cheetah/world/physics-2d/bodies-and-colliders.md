@@ -155,7 +155,7 @@ level of a thousand tiles is a handful of shapes.
 | A collider on a child of a `PurrRigidbody2D`'s object, at any depth | A part of that body, placed and turned as the child and the objects in between put it |
 | A collider with no `PurrRigidbody2D` on or above it | Scenery: a static body. Where your code moves its object (`transform.position += ...`, `transform.rotation = ...`), the body goes where the Transform is at each step, as Unity moves the collider: what rests on it is woken, pushed up or left to fall after it, and isn't carried along, as in Unity. A static `PurrRigidbody2D` goes where its Transform goes too, and where your code sets its `position` or `rotation`, its Transform goes there |
 | A `TilemapCollider2D` or `CompositeCollider2D` of a scene | Its shapes, exported by the editor as it builds the game |
-| **Fixed Timestep** (Project Settings > Time) | The match's tick rate, unless your game sets its own `tickRate` |
+| **Fixed Timestep** (Project Settings > Time) | Nothing: it only affects Unity's own physics. The match steps at [its tick rate](../../multiplayer/settings.md#the-tick-rate) |
 | **Gravity** and **Bounce Threshold** (Project Settings > Physics 2D) | The same, set as the match starts |
 | The object's **Layer**, and Physics 2D's **Layer Collision Matrix** | The same: each collider meets what its layer's row meets ([Layers](layers.md)) |
 | `PurrHingeJoint2D`, `PurrDistanceJoint2D`, `PurrSpringJoint2D`, `PurrFixedJoint2D`, `PurrSliderJoint2D`, `PurrWheelJoint2D`, `PurrFrictionJoint2D` | The same joint, between the same bodies or the body and the world ([Joints](joints.md)) |

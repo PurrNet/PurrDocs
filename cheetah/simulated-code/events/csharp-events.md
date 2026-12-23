@@ -42,7 +42,7 @@ it in any Unity project. Subscribe a method or a lambda with `+=` or `AddListene
 The difference is where it lives. When your simulated code subscribes, the subscription is part of the match: it is the
 same on every machine, rolled back and replayed with the match, kept in a snapshot and checked every tick, like any
 field. A raise calls the subscribed methods right there, inside the match, in the order they were subscribed. (A tick
-is one step of the match, set by `tickRate` in your game's settings.)
+is one step of the match, at [its tick rate](../../multiplayer/settings.md).)
 
 Plain C# scripts, such as a HUD or a sound player, can subscribe to the same event. They hear each raise as before, on
 each machine, once the tick has run there, the way a View runs (see [What only this machine shows](../views.md)).
