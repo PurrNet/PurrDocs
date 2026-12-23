@@ -108,9 +108,20 @@ input manager of your own that holds it: `InputManager.Instance.Controls.Player.
 
 {% hint style="info" %}
 Subscribe in `[On<Events.Spawned>]` when the handler changes the game. A subscription in `OnEnable` is plain Unity and
-runs only on this machine, which is what you want for a sound or a menu. You don't need to unsubscribe the simulated
-one.
+runs only on this machine, which is what you want for a sound or a menu.
 {% endhint %}
+
+### Unsubscribing
+
+A subscription made in simulated code belongs to the object, so it ends when the object is destroyed. You don't need
+an `OnDestroy` for it. While the object or its script is turned off, its handlers don't run.
+
+To stop listening earlier, use `-=` in simulated code with the same method: `fire.action.performed -= OnFire;`. As in any
+C#, a lambda can't be unsubscribed, so use a method for anything you want to turn off.
+
+A subscription in `OnEnable` is Unity's, so unsubscribe it in `OnDisable` as usual. Every machine has a copy of every
+player's object, and each copy hears this machine's keys. On a player's object, start the handler with
+`if (!isOwner) return;`, or your jump sound plays once per player.
 
 Mark at least one simulated method of the class `[With<Owner>]`, as above, so its callbacks only run on objects a
 player owns.
