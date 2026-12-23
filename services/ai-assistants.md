@@ -97,9 +97,9 @@ Every token can read the docs, plan a setup and see the project: which services 
 | **Relay** | read rooms, players, traffic, limits and daily usage. It cannot change anything |
 | **Lobbies and matchmaking** | read your lobbies (never their join codes). With matchmaking on, read queues and recent matches, and create, change, archive or restore a queue under the same rules as the dashboard |
 
-The [Backend](backend/ai-assistants.md) has a tick of its own, with its own page. A service's tools work only while the project has that service on. The relay, lobbies and sign-in are there from the start, and the assistant can switch the Backend on. Matchmaking, Telemetry and Diagnostics are in early access: ask on our [Discord](https://discord.gg/NP9tP9Qx9R) and say which project.
+The [Backend](backend/ai-assistants.md) has two ticks of its own, configuration and cloud code deploys, with their own page. A service's tools work only while the project has that service on. The relay, lobbies and sign-in are there from the start, and the assistant can switch the Backend on. Matchmaking, Telemetry and Diagnostics are in early access: ask on our [Discord](https://discord.gg/NP9tP9Qx9R) and say which project.
 
-**Some things stay on the dashboard**, whatever you tick: deleting a project, revoking keys, members, billing, and anything secret. An assistant never sees a secret or admin key.
+**Some things stay on the dashboard**, whatever you tick: deleting a project, revoking keys, members, billing, and anything secret. No tool shows an assistant a secret or admin key. One tick comes close: with **Cloud code deploys** it writes code that runs with your cloud code [secrets](backend/cloud-code/hosted.md#secrets), so give that one only to an assistant you would trust with them.
 
 - **A token reaches only what you ticked for it.** **Access** next to a token changes what it reaches, at once.
 - **A token acts as you.** A project's token works on that project only. An account token works on every project you own, now and later, and never on projects shared with you.

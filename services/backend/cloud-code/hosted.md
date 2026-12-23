@@ -80,6 +80,8 @@ The first deploy to a scope takes a few minutes while PurrNet prepares it (also 
 
 A deploy names the version it replaces. If someone else deployed or rolled back in the meantime, yours is refused (`deploy_replaced`) and the window shows what is live now. Deploying the same source as the live version changes nothing.
 
+An AI assistant can deploy too, without the editor, if you give its token that: [Cloud code deploys](../ai-assistants.md#cloud-code-deploys).
+
 ## Versions and rolling back
 
 **Versions** lists the scope's kept versions, newest first: its number, when it was deployed, its functions, and which one is live. The scope keeps 5. Press **Roll back** on one to make it live again; it is called once with its own key first, and stays out if it does not answer (`rollback_check_failed`, the live version stays).
