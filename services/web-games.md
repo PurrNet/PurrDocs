@@ -94,6 +94,11 @@ A game published without a project is for testing, not for a real release. It is
 
 To keep it, open the keep link you got when you published it and pick one of your projects. The link to play stays the same. Keep that second link to yourself: whoever has it controls the game.
 
+No account yet? Open the keep link anyway. That browser remembers the game, and once you have signed up your [dashboard](https://purrnet.dev/dashboard) offers to add it to a project.
+
+- **The script** puts your last 5 temporary games in the keep link it prints, whatever folder you published them from. It remembers them in `.purrnet/web-games.json` in your user folder.
+- **Unity** (PurrServices 1.6.0-beta.8 or newer) lists the ones you published from that Unity project in **Tools → PurrNet → Publish Web Game** after you sign in there. Press **Keep in** next to a game.
+
 ## Limits
 
 | | |
