@@ -111,6 +111,80 @@ Pass `host` and the external `host` port to your players — they connect their 
 That's it — no PurrNet addon, no SDK in your build, no DevOps. Push a Docker image, call an API.
 {% endhint %}
 
+## Starting servers from lobbies and matchmaking
+
+With [Game Hosts](../services/backend/game-hosts.md), PurrNet starts a Gameye server for each lobby or match and sends every player its address. You need no backend of your own. This uses [PurrLobby](../tools/purrlobby/README.md) 2.0.0-beta.3 or newer, and **My own servers**, which is early access: ask on Discord to have it turned on.
+
+**1. The server image.** Build for **Linux Server**, and set the port your server listens on in your Dockerfile. PurrLobby reads the public address and port from Gameye by itself.
+
+```docker
+ENV PURR_LISTEN_PORT=7777
+EXPOSE 7777/udp
+```
+
+**2. The application.** Register the image as in step 3 above, with UDP port `7777`.
+
+**3. The function.** Add this [cloud function](../services/backend/cloud-code/README.md) and change the application and location to yours:
+
+```csharp
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using PurrNet.Functions;
+
+public class GameHostCall
+{
+    public string action;
+    public string gameId;
+    public string serverKey;
+    public string reportUrl;
+    public int maxMinutes;
+}
+
+public static class GameyeHost
+{
+    const string Api = "https://api.sandbox-gameye.gameye.net"; // a trial account's address
+    const string Application = "my-game";
+    const string Location = "us-east-1";
+
+    [PurrFunction("gameHost", callers = FunctionCallers.Servers, timeoutMs = 10000)]
+    public static async Task<object> GameHost(FunctionContext ctx, GameHostCall call)
+    {
+        if (call.action == "stop")
+        {
+            await Send(ctx, HttpMethod.Delete, $"/session/{call.gameId}", null, 404, 409); // 404, 409: already stopped
+            return new { };
+        }
+
+        await Send(ctx, HttpMethod.Post, "/session", new
+        {
+            id = call.gameId, // the game's own id, so the same game never gets two servers
+            location = Location,
+            image = Application,
+            ttl = $"{call.maxMinutes}m",
+            env = new { PURR_SERVER_KEY = call.serverKey, PURR_REPORT_URL = call.reportUrl }
+        }, 409); // 409: this game's server was already started
+        return new { serverId = call.gameId };
+    }
+
+    static async Task Send(FunctionContext ctx, HttpMethod method, string path, object body, params int[] alsoFine)
+    {
+        using var request = new HttpRequestMessage(method, Api + path);
+        request.Headers.Add("Authorization", "Bearer " + ctx.secrets["GameyeToken"]);
+        if (body != null)
+            request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
+
+        using var answer = await ctx.http.SendAsync(request, ctx.cancellationToken);
+        if (answer.IsSuccessStatusCode || System.Array.IndexOf(alsoFine, (int)answer.StatusCode) >= 0) return;
+        ctx.Log($"Gameye answered {(int)answer.StatusCode}: {await answer.Content.ReadAsStringAsync()}");
+        throw new FunctionError("gameye_refused");
+    }
+}
+```
+
+**4. The dashboard.** On **Backend → Cloud code**, add `api.sandbox-gameye.gameye.net` to **Allowed hosts** and your token to **Secrets** as `GameyeToken`. Then enter `gameHost` in **Lobbies → Where games run** and press **Save and test**, which starts a real server and stops it again.
+
 ## Notes
 
 * **Any PurrNet transport works.** UDP for action games, WebSockets for browser clients, Steam, or Composite. Your server binds the transport's listen port inside the container; Gameye maps an external port to it.

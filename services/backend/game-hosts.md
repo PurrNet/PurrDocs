@@ -101,7 +101,7 @@ Put the function's name in **Where games run**, then press **Save and test**. Th
 
 **Calling your provider from a function PurrNet hosts:** add the provider's API host on **Backend → Cloud code**, **Allowed hosts** tab, and give the function `callers = FunctionCallers.Servers` ([Calling other services](cloud-code/hosted.md#calling-other-services)). A function on your own endpoint needs nothing.
 
-**A finished function to copy:** [Edgegap](../../game-server-hosting/edgegap.md#starting-servers-from-lobbies-and-matchmaking).
+**Finished functions to copy:** [Edgegap](../../game-server-hosting/edgegap.md#starting-servers-from-lobbies-and-matchmaking) and [Gameye](../../game-server-hosting/gameye.md#starting-servers-from-lobbies-and-matchmaking).
 
 ### The server build
 
@@ -114,8 +114,8 @@ Don't use a normal Linux build as the server. It crashes at startup on a machine
 | Variable | |
 | --- | --- |
 | `PURR_SERVER_KEY`, `PURR_REPORT_URL` | `serverKey` and `reportUrl` from the start call |
-| `PURR_SERVER_ADDRESS`, `PURR_SERVER_PORT` | where players reach the server. Leave them out on Edgegap: PurrLobby reads them from Edgegap's own variables. |
-| `PURR_LISTEN_PORT` | the port inside the container. Always set it on Edgegap; elsewhere only if it differs from `PURR_SERVER_PORT`. |
+| `PURR_SERVER_ADDRESS`, `PURR_SERVER_PORT` | where players reach the server. Leave them out on Edgegap and Gameye: PurrLobby reads them from the provider's own variables. |
+| `PURR_LISTEN_PORT` | the port inside the container. Always set it on Edgegap and Gameye; elsewhere only if it differs from `PURR_SERVER_PORT`. |
 
 The server loads the game scene, listens, and tells PurrNet that players can join. It lets in only the players of its lobby or match: anyone else who finds its address is refused. A player the lobby's host kicks is taken out of the game straight away. The server quits once everyone has left, and so does a server nobody stopped once its time is up. A match's server reports who won with `DedicatedGameServer.current.ReportResultAsync(winningTeam)`.
 
