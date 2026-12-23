@@ -19,7 +19,7 @@ Unlike some hosts, Gameye needs **no PurrNet addon or plugin**. Your server runs
 * **Docker** ([Desktop or CLI](https://www.docker.com/products/docker-desktop/)) — to build and push your server image. Make sure it's running when you build.
 * **Unity Linux Dedicated Server Build Support** — add it via Unity Hub (`Installs → Add Modules`).
 * A **Gameye API token** — from your [Developer Trial](https://trial.gameye.com/).
-* An **OCI-compatible container registry** (Docker Hub, GitLab Registry, AWS ECR, GCP Artifact Registry — any works).
+* A **container registry**: Docker Hub or GitHub Container Registry. For any other one, [ask Gameye first](https://gameye.com/docs/faqs/container-registries/).
 
 ## 1. Build a Linux dedicated server
 
@@ -47,46 +47,63 @@ RUN chmod +x /app/MyGameServer.x86_64
 
 # Expose the port your PurrNet UDP transport is configured to listen on.
 EXPOSE 5000/udp
-ENTRYPOINT ["/app/MyGameServer.x86_64", "-batchmode", "-nographics"]
+ENTRYPOINT ["/app/MyGameServer.x86_64", "-batchmode", "-nographics", "-logFile", "-"]
 ```
 
-Build and push it to your registry:
+`-logFile -` sends Unity's log to the container's output, which is where Gameye reads it.
+
+Build and push it to your registry, with a new tag for every build:
 
 ```bash
-docker build -t your-registry/purrnet-server:1.0.0 .
-docker push   your-registry/purrnet-server:1.0.0
+docker build --platform linux/amd64 -t your-account/purrnet-server:1.0.0 .
+docker push your-account/purrnet-server:1.0.0
 ```
 
 ## 3. Register the image with Gameye
 
-During onboarding, give Gameye your registry credentials and image name. Gameye pre-pulls your image onto infrastructure in every region you deploy to, so by the time your matchmaker calls the API there's no image transfer happening — just a container start.
+In Gameye's Admin Panel, [create an application](https://gameye.com/docs/admin-panel/applications/) for your image:
+
+* **Repository URL** is your image without the tag, such as `your-account/purrnet-server`.
+* **Port bindings** is the port your transport listens on. For the image above, that's UDP `5000`.
+* **Regions** are the places your servers may start.
+
+Gameye copies your image to those regions ahead of time, so starting a match is only a container start.
 
 ## 4. Start sessions from your backend
 
-When a match is ready, call the Gameye Session API with your image and a target region:
+When a match is ready, call the Gameye Session API with your application's name and a region:
 
 ```bash
-curl -X POST https://api.gameye.io/session \
+curl -X POST https://api.sandbox-gameye.gameye.net/session \
   -H "Authorization: Bearer YOUR_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "location": "eu-west",
+    "location": "eu-west-1",
     "image": "your-purrnet-server",
-    "args": ["-batchmode", "-nographics"],
     "labels": { "matchId": "abc123" },
-    "ttl": 3600
+    "ttl": "1h"
   }'
 ```
+
+* **Address:** accounts made at trial.gameye.com use `api.sandbox-gameye.gameye.net` for everything, live matches included. Accounts with an enterprise contract use `api.production-gameye.gameye.net`. A token only works on the address it was made for.
+* **`location`:** `GET /available-location/your-purrnet-server` lists the regions that can start your server right now.
+* **`ttl`:** the longest a server may run, as text in minutes or hours, such as `"30m"` or `"1h"`. Gameye stops the server when it's reached. Without it, a server that never quits keeps running and keeps costing money.
+
+{% hint style="warning" %}
+Call Gameye from your backend only. Anyone can pull an API token out of a game build.
+{% endhint %}
 
 The response comes back in about 0.5 seconds with the connection details:
 
 ```json
 {
-  "id": "session-abc123",
-  "host": "185.x.x.x",
-  "ports": [ { "type": "udp", "container": 5000, "host": 34521 } ]
+  "id": "c5c7c507-f5de-443e-b772-af4b444cfc21",
+  "host": "203.0.113.42",
+  "ports": [ { "type": "udp", "container": 5000, "host": 25159 } ]
 }
 ```
+
+Keep the `id`: `DELETE /session/{id}` stops the server early.
 
 Pass `host` and the external `host` port to your players — they connect their PurrNet client directly to the server. Gameye is not in the network path during gameplay, so there's no relay hop or added latency.
 
@@ -99,6 +116,6 @@ That's it — no PurrNet addon, no SDK in your build, no DevOps. Push a Docker i
 * **Any PurrNet transport works.** UDP for action games, WebSockets for browser clients, Steam, or Composite. Your server binds the transport's listen port inside the container; Gameye maps an external port to it.
 * **Shut down cleanly when a match ends.** When your server process exits with code `0`, Gameye reclaims the compute and stops billing for that session. A common pattern is to quit once the last player disconnects.
 * **Any matchmaker.** Gameye's Session API is plain HTTP, so trigger it from any backend — Unity Matchmaker, Nakama, or a custom service.
-* **Pricing.** Gameye is `$0.07/vCPU/hr` with no egress (bandwidth) fees. PurrNet is free and MIT-licensed, so the server software adds no licensing cost.
+* **Pricing.** Gameye starts at `$0.07/vCPU/hr` on demand, with no egress (bandwidth) fees. See [their prices](https://gameye.com/pricing/). PurrNet is free and MIT-licensed, so the server software adds no licensing cost.
 
 For more detail, see the [Gameye + PurrNet integration guide](https://gameye.com/purrnet-integration/) and the [Gameye documentation](https://gameye.com/docs/).
