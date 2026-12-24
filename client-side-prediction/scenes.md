@@ -45,6 +45,58 @@ A single gameplay scene loaded in `Single` mode can use the default physics scen
 A `PredictionManager` that uses Unity physics switches `Physics.simulationMode` (and `Physics2D.simulationMode` for 2D) to `Script` when it wakes up. That setting is global, so physics in scenes without a `PredictionManager` stops stepping on its own while one is loaded.
 {% endhint %}
 
+## Physics queries
+
+The static queries on `Physics` and `Physics2D` (`Raycast`, `OverlapSphere`, `SphereCast`, `OverlapCircle` and the rest) only search Unity's default physics scene. In a scene loaded with `LocalPhysicsMode`, the colliders live in that scene's own physics scene, so the static queries can't see them. A raycast misses them and an overlap leaves them out. If the default physics scene has colliders at the same spot, the query returns those instead.
+
+Run queries on your own scene's physics scene instead. `gameObject.scene.GetPhysicsScene()` (3D) and `GetPhysicsScene2D()` (2D) return the same physics scene the manager steps. If the scene has no local physics scene for that dimension, the lookup returns Unity's default physics scene, so you can use them everywhere.
+
+```csharp
+// 3D
+[SerializeField] LayerMask _groundMask; // the ground layers, not the player's
+readonly Collider[] _hits = new Collider[16];
+
+protected override void Simulate(PlayerInput input, ref PlayerState state, float delta)
+{
+    var physics = gameObject.scene.GetPhysicsScene();
+
+    bool grounded = physics.Raycast(transform.position, Vector3.down, out var groundHit, 1.1f, _groundMask);
+
+    int count = physics.OverlapSphere(transform.position, 2f, _hits, ~0, QueryTriggerInteraction.Ignore);
+    for (int i = 0; i < count; i++)
+    {
+        if (_hits[i].transform.IsChildOf(transform))
+            continue; // the player's own collider
+        // _hits[i]
+    }
+}
+```
+
+```csharp
+// 2D
+[SerializeField] LayerMask _groundMask; // the ground layers, not the player's
+readonly Collider2D[] _hits = new Collider2D[16];
+
+protected override void Simulate(PlayerInput input, ref PlayerState state, float delta)
+{
+    var physics = gameObject.scene.GetPhysicsScene2D();
+
+    bool grounded = physics.Raycast(transform.position, Vector2.down, 1.1f, _groundMask).collider != null;
+
+    int count = physics.OverlapCircle(transform.position, 2f, _hits);
+    for (int i = 0; i < count; i++)
+    {
+        if (_hits[i].transform.IsChildOf(transform))
+            continue; // the player's own collider
+        // _hits[i]
+    }
+}
+```
+
+A query that starts inside the player can find the player's own collider. In 2D, a raycast from inside a collider hits it at distance 0 while `Queries Start In Colliders` is on (the default), so a ground check without a mask says the player is grounded in midair. Give the ground its own layers and pass them as the mask. Overlaps return the player's own collider in 3D and 2D, so skip it in the loop or leave the player's layer out of the mask.
+
+The array overloads shown here write into a reusable buffer and return the number of hits stored. Keep the buffer in a field and reuse it. Size it for the most hits you expect, since anything past its length is dropped without a warning.
+
 ## Predicted objects stay in their scene
 
 A predicted identity belongs to the world that registered it. There is no way to move it to another scene's `PredictionManager`, so do not call `SceneManager.MoveGameObjectToScene` on it.
