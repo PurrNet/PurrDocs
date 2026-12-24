@@ -20,7 +20,7 @@ Match->Open();               // lets others in: show them Match->GetRoom()
 Match->Join(TEXT("CODE"));   // on a friend's machine
 ```
 
-* **`Open()`** lets other machines join this match, in a room on PurrNet's relay. Once the relay answers, **`GetRoom()`** gives the room's code, which you show to others. `Open` returns `false` where it can't open the match, for example where no match runs on this machine: the Arena takes that to mean another player runs it.
+* **`Open()`** opens a room on PurrNet's relay and starts a new match in it, which goes on when any player leaves ([Consensus](../multiplayer/consensus.md)). With **Hosting Mode** on **Player Hosted**, it lets others join the match you're in. Once the relay answers, **`GetRoom()`** gives the room's code, which you show to others. `Open` returns `false` where it can't open the match, for example where no match runs on this machine: the Arena takes that to mean another player runs it.
 * **`Join(Code)`** leaves this match for the one in the room with that code.
 * **`Leave()`** leaves the match this machine is in.
 * **`Close()`** lets no more machines join. Those in the match stay.

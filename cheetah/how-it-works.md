@@ -50,7 +50,7 @@ Something has to decide the official order of inputs and ticks. That is the serv
 
 * In most games one player's machine is the *host*: it runs the server and plays at the same time.
 * A *dedicated server* runs the match with no player in it.
-* In Unity, a [Consensus](multiplayer/consensus.md) room has no player server at all. Every player is a client, and the relay runs the clock and closes each tick with the same set of inputs for everyone.
+* A [Consensus](multiplayer/consensus.md) room, the default on the relay, has no player server at all. Every player is a client, and the relay runs the clock and closes each tick with the same set of inputs for everyone.
 
 [Where a match is played](multiplayer/where-a-match-is-played.md) covers each of these.
 

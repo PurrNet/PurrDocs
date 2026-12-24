@@ -12,9 +12,14 @@ What you choose is where the match is played: how players find each other, and w
 
 ## Choosing how players connect
 
-**Relay rooms** are the default, and the right start for most games. The host opens a room on PurrNet's relay, and
+**Relay rooms** are the default, and the right start for most games. A player opens a room on PurrNet's relay, and
 players anywhere join with its code. Nobody forwards a port. Link a free PurrNet project before you release. See
 [Rooms on PurrNet's relay](where-a-match-is-played/relay-rooms.md).
+
+A relay room is a **Consensus** room unless you choose otherwise: every player is a client, and the relay settles each
+tick's inputs. The player who made the room can leave and everyone else keeps playing. See
+[Playing together with Consensus](consensus.md). With **Hosting Mode** on **Player Hosted**, the player who opens the
+room runs the match instead.
 
 **Your own network** suits players in one place, or two copies of the game on one machine. The host listens on a port,
 and others connect to its address with no relay in between. Over the internet, the host has to forward the port. See
@@ -30,10 +35,6 @@ The ways above are Cheetah's own, for a **standalone** game. **Lion's NetworkMan
 [PurrNet Lion](../README.md#cheetah-and-lion), PurrNet's Unity networking library. Keep your lobby, transport and
 `StartHost()`/`StartClient()` buttons, and Cheetah carries the match on the manager's connection. See
 [With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md).
-
-**Consensus** rooms run on PurrTransport, where every player is a client and the relay settles each tick's inputs. The
-player who made the room can leave and everyone else keeps playing. See
-[Playing together with Consensus](consensus.md).
 {% endtab %}
 {% endtabs %}
 
@@ -46,6 +47,8 @@ Start with these:
 
 * [Where a match is played](where-a-match-is-played.md): host, join and leave with `Session`, follow the connection,
   kick and ban players, and the ways to connect above.
+* [Playing together with Consensus](consensus.md): rooms that no player hosts, what they take, and what to do when one
+  won't open.
 * [A game's settings](settings.md): the tick rate, the player limit, how clients keep up, host migration, and who may
   join.
 
@@ -57,13 +60,6 @@ Then, as your game needs them:
   and what to do about each one.
 * [Hiding state from players](hiding-state.md): keep cards, intel or the enemy's base off the machines that shouldn't
   have them, so they can't be cheated out.
-
-{% tabs %}
-{% tab title="Unity" %}
-* [Playing together with Consensus](consensus.md): a two-player race through the relay with no player server, and how
-  to use Consensus in your own game.
-{% endtab %}
-{% endtabs %}
 
 For working on the game with your team:
 
