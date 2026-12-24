@@ -13,6 +13,8 @@ By the end you will have written a simulated script, spawned an object for each 
 {% tabs %}
 {% tab title="Unity" %}
 Unity 6000.0 or newer, and [git](https://git-scm.com/downloads), which Unity uses to install packages.
+
+{% embed url="https://youtu.be/omXKnPN6Cb8" when="available" %}
 {% endtab %}
 {% tab title="Godot" %}
 Godot 4.4 or newer. This walkthrough uses GDScript. To write the game in C#, pick **Godot C#** in the engine picker at the top of the page.
