@@ -205,7 +205,7 @@ Without them, `Session.Open()` gives each game a room code of its own.
 
 How `Session.Open()` lets others join (**Hosting Mode**), the relay's **Region** and the linked PurrNet project are
 set once for the project, in **Project Settings > PurrNet Cheetah**. You don't need a linked project to test: start
-flags and Player Hosted rooms work without one. Consensus rooms need one, and a build made without it says so.
+flags and Player Hosted rooms work without one. Consensus rooms work without one in the editor. A build needs one, and says so if it was made without it.
 With Lion's `NetworkManager` in the scene, its own start flags apply and the runner's aren't used.
 
 ### Seeing what the match is doing

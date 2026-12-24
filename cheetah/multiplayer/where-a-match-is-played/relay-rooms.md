@@ -15,11 +15,11 @@ The relay is PurrRelay, the same one Lion's PurrTransport uses in Unity.
 
 {% tabs %}
 {% tab title="Unity / Godot C#" %}
-Call `Session.Open()` with the default transport. The match this machine plays becomes a room on PurrNet's relay.
+Call `Session.Open()` with the default transport. It opens a room on PurrNet's relay and starts a new match in it.
 {% endtab %}
 
 {% tab title="Godot / Three.js" %}
-Call `Session.open()` with the default transport. The match this machine plays becomes a room on PurrNet's relay.
+Call `Session.open()` with the default transport. It opens a room on PurrNet's relay and starts a new match in it.
 {% endtab %}
 {% endtabs %}
 
@@ -46,8 +46,8 @@ A temporary link has test rooms with no project linked. It is deleted after 7 da
 
 ## Link your project before you release
 
-Until you link your game to a PurrNet project, its rooms go on PurrNet's shared test relay. That is fine while you
-develop, but it is not for a released game. Linking a free project fixes that:
+Until you link your game to a PurrNet project, its rooms are for testing: a released game can't open or join Consensus
+rooms, and Player Hosted ones go on PurrNet's shared test relay. Linking a free project fixes that:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -88,7 +88,7 @@ A room can also be joined without the relay, by players who can reach the host d
 
 {% tabs %}
 {% tab title="Unity" %}
-`Session.Open()` also listens on port 7777, except on the web. A machine on the same network joins it directly with
+With **Hosting Mode** on **Player Hosted**, `Session.Open()` also listens on port 7777, except on the web. A machine on the same network joins it directly with
 `Session.Connect("192.168.1.20")`, using the host's address, and a second game on the host's own machine joins with
 `Session.Connect("127.0.0.1")`. No relay sits between them.
 {% endtab %}
@@ -107,9 +107,9 @@ Browsers always meet through a relay. For tests on your own machine, you can run
 
 ## Good to know
 
-* Players in a relay room can take the match over when the host leaves, if you turn on host migration. See
+* Players in a Player Hosted room can take the match over when the host leaves, if you turn on host migration. See
   [When the host leaves](when-the-host-leaves.md).
 * Everyone in a room needs a build with the same settings and simulated code:
   [When a join is refused](../refused-joins.md) lists what can differ.
-* In Unity, a [Consensus](../consensus.md) room is another kind of relay room, where the relay itself runs the clock
-  and no player is the host.
+* Rooms are [Consensus](../consensus.md) rooms by default: the relay itself runs the clock, no player is the host, and
+  opening one starts a new match. Set **Hosting Mode** to **Player Hosted** to open the match you're already playing.
