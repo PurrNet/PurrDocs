@@ -29,7 +29,7 @@ The rest of this page is for later. Read it when you need it.
 
 ## Install from OpenUPM instead
 
-With [OpenUPM](https://openupm.com/packages/dev.purrnet.cheetah/), you don't need git. New versions of Cheetah also show in the Package Manager window, with an **Update** button.
+With [OpenUPM](https://openupm.com/), you don't need git. New versions of Cheetah also show in the Package Manager window, with an **Update** button.
 
 1. Open **Edit > Project Settings > Package Manager**.
 2. Under **Scoped Registries**, press **+** and fill in:
