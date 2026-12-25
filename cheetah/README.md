@@ -8,6 +8,8 @@ PurrNet Cheetah runs your game's code as a deterministic match. Every machine in
 
 You write it in your engine's own language, the way you already write gameplay code: C# in Unity, GDScript or C# in Godot, TypeScript with Three.js, and C++ or Blueprints in Unreal. You mark which classes are part of the match. Cheetah builds them into the match and runs them on every machine. Everything else stays your ordinary code.
 
+{% embed url="https://youtu.be/K68FaBjMdlc" when="available" %}
+
 ## Why Cheetah exists
 
 Networked gameplay is usually written twice: once as the game, and again as the networking around it (what to send, who is in charge of it, what to do when it arrives late). Prediction makes that harder still, because every piece of gameplay then has to be saved, rewound and replayed correctly.

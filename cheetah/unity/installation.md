@@ -10,6 +10,8 @@ description: Install PurrNet Cheetah in a Unity project, standalone or with Purr
 
 Cheetah for Unity is a package you add from git through the Package Manager. It works on its own, or together with PurrNet Lion, PurrNet's Unity networking library.
 
+{% embed url="https://youtu.be/omXKnPN6Cb8" when="available" %}
+
 ## What you need
 
 * Unity 6000.0 or newer.

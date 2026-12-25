@@ -12,11 +12,7 @@ When a lobby's host presses start, or matchmaking forms a match, those players n
 | **My own servers** | A dedicated server that your cloud function starts for each game | a cloud function, your server build |
 | **Always-on servers** | On a dedicated server you keep running, which waits for its next game | your server build, a key |
 
-You choose per [scope](README.md#scopes) on the dashboard: **Lobbies** page, **Where games run**.
-
-{% hint style="info" %}
-**My own servers** and **Always-on servers** are early access. PurrNet turns them on for a project on request, so ask on Discord. Until then, every game runs on the relay whatever the setting says.
-{% endhint %}
+You choose per [scope](README.md#scopes) on the dashboard: **Lobbies** page, **Where games run**. Only the project's owner sees that setting.
 
 ## Starting a lobby's game
 
@@ -173,7 +169,7 @@ PurrNet counts a server's hours from start to stop. Your provider's bill can dif
 Keep your game servers running wherever you like: a rented machine, your own hardware, a PC under your desk. Each one connects to PurrNet and waits. When a game starts, PurrNet hands it to a server that is waiting, and players join at once. There is no cloud function, and nothing is started or stopped for a game.
 
 1. On the dashboard's **Lobbies** page, under **Where games run**, choose **Always-on servers** and press **Make a key**. It is shown once.
-2. Build your game as a [Dedicated Server build](#the-server-build), with PurrLobby 2.0 or newer.
+2. Build your game as a [Dedicated Server build](#the-server-build), with [PurrLobby](../../tools/purrlobby/README.md) 2.0.0-beta.4 or newer.
 3. Start it with that key and the port players reach, and open that UDP port in the machine's firewall. With Docker, for example:
 
 ```bash
