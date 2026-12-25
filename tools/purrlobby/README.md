@@ -2,9 +2,9 @@
 icon: users
 ---
 
-# PurrLobby (Lobbies & matchmaking)
+# PurrLobby for PurrNet Lion
 
-**PurrLobby** is a drop-in lobby and matchmaking front-end for PurrNet. It gives you the multiplayer menu flow most games need: create a lobby, share a code, browse open lobbies, chat, ready up, matchmake, and move everyone into a game scene together.
+**PurrLobby** is a drop-in lobby and matchmaking front-end for [PurrNet Lion](../../cheetah/README.md#cheetah-and-lion). It gives you the multiplayer menu flow most games need: create a lobby, share a code, browse open lobbies, chat, ready up, matchmake, and move everyone into a game scene together.
 
 The UI is already built. You choose a backend, assign your game scene, and customize the prefabs as needed.
 
@@ -18,7 +18,7 @@ PurrLobby replaces the older [Lobby System](../../addons/lobby-system.md) addon.
 
 * Unity **2022.3** or newer.
 
-* [PurrNet](https://github.com/PurrNet/PurrNet) and [PurrUI](https://github.com/PurrNet/PurrUI).
+* [PurrNet Lion](https://github.com/PurrNet/PurrNet) (the **PurrNet** package) and [PurrUI](https://github.com/PurrNet/PurrUI).
 
 * PurrServices when using the PurrNet Services lobby provider.
 

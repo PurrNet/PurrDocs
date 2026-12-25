@@ -18,7 +18,7 @@ Roughly in priority order, top first.
 
 These are available today. Linked items go to their documentation.
 
-* [Host migration](https://purrnet.dev/docs/systems-and-modules/host-migration)
+* [Host migration for PurrNet Lion](https://purrnet.dev/docs/systems-and-modules/host-migration)
 * PurrVoice (WWise support)
 * PurrLobby V2
 * Platform orchestration
