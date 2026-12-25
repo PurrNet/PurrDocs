@@ -93,7 +93,7 @@ networkManager.StartClient();
 
 ## Starting servers from lobbies and matchmaking
 
-With [Game Hosts](../services/backend/game-hosts.md), PurrNet starts an Edgegap server for each lobby or match and sends every player its address. You need no backend of your own. This uses [PurrLobby](../tools/purrlobby/README.md) 2.0.0-beta.3 or newer, and **My own servers**, which is early access: ask on Discord to have it turned on.
+With [Game Hosts](../services/backend/game-hosts.md), PurrNet starts an Edgegap server for each lobby or match and sends every player its address. You need no backend of your own. This uses [PurrLobby](../tools/purrlobby/README.md) 2.0.0-beta.3 or newer, and the **My own servers** Game Host.
 
 **1. The server image.** Build for **Linux Server**, and set the port your server listens on in your Dockerfile. PurrLobby reads the public address and port from Edgegap by itself.
 
