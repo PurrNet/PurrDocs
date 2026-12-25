@@ -4,10 +4,6 @@ description: Install the PurrNet Cheetah plugin in an Unreal Engine 5.8 project,
 
 # Installation
 
-{% hint style="info" %}
-**Early access:** while Cheetah is in early access, its GitHub repositories are private, so the git and GitHub download links on this page won't work for you yet. Sign in and download it from [purrnet.dev/early-access](https://purrnet.dev/early-access) instead: it has every version, with the same install steps.
-{% endhint %}
-
 Cheetah for Unreal is a plugin you put in your project's `Plugins` folder. Unreal compiles it from source the first time you open the project, and the first Play downloads `purr`, the program that builds your match.
 
 ## What you need
@@ -18,7 +14,7 @@ Cheetah for Unreal is a plugin you put in your project's `Plugins` folder. Unrea
 ## Add the plugin
 
 1. Close the editor. Next to your `.uproject`, create a `Plugins` folder if there isn't one.
-2. Download the [Cheetah plugin ZIP](https://github.com/PurrNet/Cheetah/releases/latest/download/purr-unreal-plugin.zip) and extract it into `Plugins`. Check that you now have `Plugins/Purr/Purr.uplugin`.
+2. Download the [Cheetah plugin ZIP](https://github.com/PurrNet/Cheetah-Unreal/archive/refs/heads/main.zip), extract it into `Plugins` and rename the `Cheetah-Unreal-main` folder to `Purr`. Check that you now have `Plugins/Purr/Purr.uplugin`.
 3. Open the project and accept the prompt to rebuild the modules.
 4. Under **Edit > Plugins**, check that **PurrNet Cheetah** is enabled. Restart the editor if it asks you to.
 
