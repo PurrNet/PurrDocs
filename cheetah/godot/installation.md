@@ -8,6 +8,12 @@ Cheetah for Godot is an addon: a folder, `addons/purr`, in your project.
 
 This page is for GDScript. For C#, see [Installation for Godot C#](../godot-csharp/installation.md).
 
+## Install with a coding agent
+
+The steps below are clicks in the Godot editor, which an agent can't do. The same install as file edits and commands is at `https://purrnet.dev/api/mcp?engine=godot`. Read that page before installing.
+
+It needs no account. The address is also an [MCP server](../../services/ai-assistants.md), for searching the docs.
+
 ## Install Cheetah
 
 You need Godot 4.4 or newer.

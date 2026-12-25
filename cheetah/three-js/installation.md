@@ -6,6 +6,12 @@ description: Start a Cheetah web game with npm create purr, or add Cheetah to a 
 
 Cheetah for the web is a set of npm packages and a Vite plugin. The quickest start is a new project with everything set up.
 
+## Install with a coding agent
+
+The current setup steps, as commands and file edits, are at `https://purrnet.dev/api/mcp?engine=three-js`. Read that page before installing.
+
+It needs no account. The address is also an [MCP server](../../services/ai-assistants.md), for searching the docs.
+
 ## Install Cheetah in a new project
 
 1. Install [Node.js](https://nodejs.org) 24.

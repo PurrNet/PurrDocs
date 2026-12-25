@@ -8,6 +8,12 @@ Cheetah for Unity is a package. You add it to your project from the Package Mana
 
 {% embed url="https://youtu.be/omXKnPN6Cb8" when="available" %}
 
+## Install with a coding agent
+
+The steps below are clicks in the Unity editor, which an agent can't do. The same install as file edits and commands is at `https://purrnet.dev/api/mcp?engine=unity`. Read that page before installing.
+
+It needs no account. The address is also an [MCP server](../../services/ai-assistants.md), for searching the docs.
+
 ## Install Cheetah
 
 You need Unity 6000.0 or newer.
