@@ -1,16 +1,16 @@
 ---
-description: The ideas behind Cheetah - the match, ticks, determinism, prediction, rollback and verified ticks - and why simulated code has rules.
+description: The few ideas behind Cheetah in plain words - the match, ticks, prediction and rollback - and why simulated code has rules.
 ---
 
 # How Cheetah works
 
-You can make a game with Cheetah without knowing how it works inside. But a few ideas explain almost everything you will meet in these docs: why some code runs every tick and some every frame, why a field can be "the match's" or "this machine's", why a sound can play twice, and why the editor refuses certain lines. This page goes through them, without the details. Each section links to the page that has those.
+You can make a game without reading this page. But a few ideas explain almost everything else in these docs, and each takes a minute.
 
-## The match
+## The match is your shared game
 
-A *match* is one running game: its objects, their fields, the players in it and the time it has run. Every machine that plays the game runs its own copy of the same match.
+A **match** is one running game: its objects, their fields and its players. Every machine that plays runs its own copy of the same match.
 
-The match is made of your *simulated* classes. A class becomes simulated when it extends Cheetah's base class instead of your engine's usual one. Its fields are the match's state, and its simulated methods are the code that changes that state.
+You choose what is in it. A class is **simulated**, which means part of the match, when it extends Cheetah's base class instead of your engine's:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -30,71 +30,69 @@ A C++ class that derives from `ASimulatedActor` instead of `AActor`, or a Bluepr
 {% endtab %}
 {% endtabs %}
 
-Everything else in your project is *this machine's* code: the camera, the HUD, menus, sounds, particles. It runs on each machine alone, as ordinary code does.
+Everything else is **local**: it runs only on its own machine, as ordinary code does. The camera, the HUD, menus, sounds and particles are local.
 
-## Ticks
+## The match moves in ticks
 
-The match moves in fixed steps called *ticks*. A game might tick 30 or 60 times a second. On each tick, every simulated method marked to run every tick runs once, for every object of its class, in an order that is the same on every machine. The match's delta time is always one tick's length, never the length of the frame you happen to be rendering.
+A **tick** is one fixed step of the match's time. A game often has 30 or 60 ticks a second. On each tick, your simulated code runs once for every object, in the same order on every machine.
 
-Frames are separate. Your engine still draws as many frames as it can, and this machine's code runs every frame as usual. A frame shows the match between its last two ticks, blended, so objects glide smoothly even at a low tick rate.
+Frames are separate. Your engine draws as many as it can, and each frame shows the match blended between its last two ticks. Movement looks smooth even with few ticks a second.
 
-How fast the match ticks is one of [a game's settings](multiplayer/settings.md).
+You can change the tick rate in the [match settings](multiplayer/settings.md).
 
 ## Same inputs, same result
 
-Cheetah's matches are *deterministic*: run the same match from the same start with the same inputs, and you get exactly the same result, on any machine.
+If two machines start from the same match and get the same inputs, they get exactly the same result. This is called *determinism*, and it's why you never write code to sync a field.
 
-That is what lets Cheetah send so little. Machines don't send each other the state of every object. Each player's machine reads that player's input (keys, buttons, sticks) once a tick and sends it. Every machine feeds the same inputs into the same code, and so arrives at the same world. You never write code to sync a field: if it is the match's, it is already the same everywhere.
+1. Each player's machine reads that player's keys, buttons and sticks once a tick, and sends them.
+2. Every machine puts the same inputs into the same code.
+3. Every machine arrives at the same world.
 
-Something has to decide the official order of inputs and ticks. That is the server:
+Something has to decide the official order of the inputs. That is the **server**, and there are three kinds:
 
-* In most games one player's machine is the *host*: it runs the server and plays at the same time.
-* A *dedicated server* runs the match with no player in it.
-* A [Consensus](multiplayer/consensus.md) room, the default on the relay, has no player server at all. Every player is a client, and the relay runs the clock and closes each tick with the same set of inputs for everyone.
+| Server | Who runs it |
+|---|---|
+| **A host** | One player's machine runs the server and plays at the same time |
+| **A dedicated server** | A machine with no player on it |
+| **A [Consensus](multiplayer/consensus.md) room** | No player at all. PurrNet's relay runs the clock and gives everyone the same inputs for each tick. This is the default on the relay |
 
-[Where a match is played](multiplayer/where-a-match-is-played.md) covers each of these.
+[Ways to connect players](multiplayer/README.md) helps you choose.
 
 ## Prediction: your moves show at once
 
-If your machine waited for the server to confirm each tick before showing it, every press would lag by a round trip. So it doesn't wait. Your machine runs the match a little ahead with your own input straight away. For the other players, whose inputs haven't arrived yet, it guesses (usually that they keep doing what they were doing).
+If your machine waited for the server before showing each move, every key press would feel late. So it doesn't wait. It runs the match a little ahead with your own input.
 
-This is *prediction*, and Cheetah does it for the whole match. You don't write predicted versions of your code: the simulated code you wrote is what gets predicted.
+It doesn't have the other players' inputs yet, so it guesses them. Usually the guess is that they keep doing what they were doing.
 
-## Rollback: when a guess was wrong
+This is **prediction**. Cheetah does it for the whole match, with the code you already wrote.
 
-A moment later the server's confirmed tick arrives, with everyone's real inputs. If the guesses were right, nothing changes. If one was wrong (another player turned when your machine guessed they'd go straight), your machine *rolls back*: it goes back to the last confirmed world, and runs the ticks since then again with the real inputs. This all happens between two frames, so you see the corrected result, not the rewind.
+## Rollback: fixing a wrong guess
 
-Cheetah smooths the correction on the position and rotation of simulated objects and physics bodies, so a corrected object slides to its new place rather than jumping.
+A moment later, the real inputs arrive. If the guess was right, nothing changes. If it was wrong, your machine **rolls back**:
 
-Rollback has consequences for your code, and they are the reason for most of the rules in these docs:
+1. It returns to the last tick the server confirmed.
+2. It runs the ticks since then again, with the real inputs.
 
-* A tick can run more than once on a machine. Simulated code doesn't mind, because the match is put back before it runs again.
-* Code that only shows things (a sound, a particle) must not be inside the match, or it would play again on every rerun. It goes in a *view*, which Cheetah calls once the tick has run on that machine.
-* Something shown from a predicted tick can be taken back. A hit sound may play for a hit the server never confirms.
+This happens between two frames, so nobody sees the rewind. Cheetah also smooths the correction, so an object slides to its new place and doesn't jump.
 
-## Verified ticks
+Rollback has two effects on the code you write:
 
-A tick the server has confirmed is *verified*. Rollback can't undo it: it is how the match really went.
+* **A tick can run more than once.** That is safe for simulated code, because the match is put back first.
+* **Sounds and particles don't belong in simulated code.** They would play again each time a tick is rerun. Put them in a *view*, which [Showing the match on screen](simulated-code/views.md) explains.
 
-For most effects, showing them as soon as this machine predicts the tick feels best: the hit sound plays the instant you hit. For something that must only happen once and for real (a death screen, a "you win" banner, an achievement), you can ask for it only once the tick is verified. It shows a little later, but it never has to be taken back. [What only this machine shows](simulated-code/views.md) and [Events](simulated-code/events.md) show both ways.
+## Verified ticks: what really happened
 
-## Checking that every machine agrees
+A tick the server has confirmed is **verified**. Nothing can undo it.
 
-Every tick, the machines check that their worlds match the server's. If a machine's confirmed tick doesn't match, the server sends it the whole world again and it carries on from there, and the game counts it as a resync.
+This matters when you show something. A hit sound should play at once, even if the hit is sometimes taken back a moment later. A "You win" banner should wait until the tick is verified, because taking it back would look wrong. You can choose for each effect: see [Showing the match on screen](simulated-code/views.md) and [Events](simulated-code/events.md).
 
-A resync means some simulated code gave a different result on two machines: something read a value the match doesn't hold. You shouldn't see any. If you do, the desync check runs each tick again on one machine and tells you the tick and the fields that came out differently ([Testing your game](testing/README.md)).
+## Who can change what
 
-A game can also keep parts of the match from some players, so they can't be cheated out of the game's memory. Then a client holds only what it may see, and the server sends it what changed there ([Hiding state from players](multiplayer/hiding-state.md)).
+* **Simulated code** changes the match.
+* **Local code** can read the match and show it, but can't change it.
+* **A command** is how local code asks for a change. When a player clicks a button, it sends a command, and every machine runs that command on the same tick.
 
-## The match's and this machine's
-
-Since the match is the same everywhere, each piece of your code is clearly one or the other.
-
-* **The match's fields** are sent, rolled back with the match and checked every tick. Only the match's code changes them.
-* **A local field** is this machine's own: never sent, rolled back or checked. Use it for things like an animation timer or a flash counter.
-* **A view** runs on this machine every frame and reads the match to show it: a health bar, a model's wobble, a panel shown while something is true.
-* **A view call** inside a simulated method runs something once on each machine, after the tick has run there (or once it is verified).
-* **Plain scripts** (a HUD, a camera, a menu) read the match and change nothing of it. To change the match, a button sends a **command**: the server picks the tick, runs it with the player who sent it, and every machine runs it on that tick.
+Here is how you write each one:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -150,33 +148,33 @@ Since the match is the same everywhere, each piece of your code is clearly one o
 {% endtab %}
 {% endtabs %}
 
-[Simulated scripts](simulated-code/simulated-scripts.md) has the whole list, and [Commands and ownership](simulated-code/commands.md) has who may send what.
-
-## Joining late
-
-A player who joins in the middle gets the match as it is at that moment, and plays on from there. Events that happened before they came don't run again on their machine. So anything that lasts (an open door, a score) should be shown from a field, not only from the event that changed it.
+[Simulated scripts](simulated-code/simulated-scripts.md) and [Commands](simulated-code/commands.md) have the details.
 
 ## Why simulated code has rules
 
-Determinism holds only if simulated code reads nothing but the match and its inputs. A few things in ordinary code would break that, because they differ from machine to machine:
+Simulated code must give the same result on every machine, so it can only read the match and its inputs. These differ between machines, so simulated code can't use them:
 
-* the clock, or the frame's delta time;
-* random numbers from the engine or the language (the match has [random numbers](simulated-code/random.md) every machine draws alike);
-* a static or global variable that isn't the match's, a file, or [something this machine saved](simulated-code/saved-data.md);
-* your engine's own objects that the match doesn't hold, such as an animator or a UI panel;
+* the clock, or the time since the last frame;
+* your engine's or language's random numbers (use the [match's own](simulated-code/random.md));
+* files, or [data saved on this machine](simulated-code/saved-data.md);
+* static or global variables that aren't part of the match;
+* engine objects that aren't part of the match, such as an animator or a UI panel;
 * the order in which threads finish.
 
-Plain code changing the match would break it too, since the other machines would never hear of the change.
+You don't need to memorize this. If you use something the match can't, you get an error at that line before the game starts, with what to write instead. In Unity and Godot C#, your IDE also underlines many of these as you type.
 
-You don't need to keep these in your head. Cheetah reads your simulated code when it builds the game, and a line it can't run the same everywhere is refused before Play, at its line, with what to write instead. In Unity and Godot C#, your IDE underlines many of them as you type.
+## Good to know
 
-## What you can tune
+**Joining late.** A player who joins in the middle gets the match as it is now. Events from before they joined don't run on their machine. So show anything that lasts, such as an open door or a score, from a field and not only from the event that changed it.
 
-A game's settings decide how fast the match ticks, how many can play, and how far back physics queries can look. They also decide how clients keep up: by default with rollback, as described above, and in some engines you can choose to delay input until it reaches the server in time and never guess, or to predict only near this player's objects. See [A game's settings](multiplayer/settings.md).
+**Checking for differences.** Every tick, the machines check that their worlds match the server's. If one doesn't, the server sends it the whole world again. This is called a *resync*, and you shouldn't see any. If you do, some simulated code gave two different results: [Find a desync](testing/desync-check.md) shows you the tick and the fields.
 
-## Read next
+**Hiding information.** A game can keep parts of the match from some players, so they can't read them from the game's memory. See [Hide information from players](multiplayer/hiding-state.md).
 
-* [Your first game](getting-started/your-first-game.md), to see all of this working in about ten minutes.
-* [Simulated scripts](simulated-code/simulated-scripts.md): what a simulated class may hold and do.
-* [What only this machine shows](simulated-code/views.md): views, view calls and verified effects.
-* [Input](world/input/README.md): how each player's input reaches the match, and what late input does.
+**Other ways to keep up.** Rollback is the default. In some engines you can delay input and never guess, or predict only near this machine's player. See [Match settings](multiplayer/settings.md).
+
+## Next
+
+* [Your first game](getting-started/your-first-game.md), if you haven't made it yet.
+* [Simulated scripts](simulated-code/simulated-scripts.md): what you can write in one.
+* [Player input](world/input/README.md): how each player's keys reach the match.

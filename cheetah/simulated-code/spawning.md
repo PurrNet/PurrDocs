@@ -871,7 +871,7 @@ nothing, where Unity would throw.
 {% endtab %}
 {% tab title="Godot" %}
 Every simulated node shows one of the match's entities, its `entity` (see
-[What every simulated object has](simulated-scripts.md#what-every-simulated-object-has)).
+[What every simulated object has](simulated-scripts.md#members-every-simulated-object-has)).
 {% endtab %}
 {% tab title="Godot C#" %}
 Every simulated node is also an entity of the match, an `Entity`. A node's own is its `Entity`.

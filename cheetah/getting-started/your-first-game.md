@@ -110,13 +110,16 @@ extends SimulatedIdentity
 
 @export var speed := 5.0
 
+
 func _ready() -> void:
 	Simulated.on(tick, _move)
+
 
 # Once a tick, on every machine, with the input of the player who owns this node
 func _move(delta: float) -> void:
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	advance(input, delta)
+
 
 # _move is registered above. An ordinary simulated helper needs a name without a leading underscore.
 func advance(direction: Vector2, delta: float) -> void:
@@ -310,8 +313,10 @@ extends SimulatedIdentity
 @export var player_scene: PackedScene
 var joined := 0
 
+
 func _ready() -> void:
 	Simulated.on(Simulated.player_joined, _join)
+
 
 func _join(player: int) -> void:
 	var body := player_scene.instantiate() as Mover
@@ -534,6 +539,7 @@ extends CanvasLayer
 var _line: Label
 var _code: LineEdit
 
+
 func _ready() -> void:
 	_line = Label.new()
 	_code = LineEdit.new()
@@ -546,12 +552,14 @@ func _ready() -> void:
 	_button(box, "Join", func() -> void: Session.join(_code.text.strip_edges()))
 	Session.disconnected.connect(func(_reason: Session.Reason, message: String) -> void: _line.text = message)
 
+
 func _button(box: Control, text: String, pressed: Callable) -> void:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE   # The arrow keys stay the cube's
 	button.pressed.connect(pressed)
 	box.add_child(button)
+
 
 func _process(_delta: float) -> void:
 	if Session.room != "":
