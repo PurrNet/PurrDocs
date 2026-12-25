@@ -11,11 +11,7 @@ When a lobby's host presses start, or matchmaking forms a match, those players n
 | **A player hosts** (default) | On the lobby host's machine, over the PurrNet relay | nothing |
 | **My own servers** | A dedicated server that your cloud function starts for each game | a cloud function, your server build |
 
-You choose per [scope](README.md#scopes) on the dashboard: **Lobbies** page, **Where games run**.
-
-{% hint style="info" %}
-**My own servers** is early access. PurrNet turns it on for a project on request, so ask on Discord. Until then, every game runs on the relay whatever the setting says.
-{% endhint %}
+You choose per [scope](README.md#scopes) on the dashboard: **Lobbies** page, **Where games run**. Only the project's owner sees that setting.
 
 ## Starting a lobby's game
 
