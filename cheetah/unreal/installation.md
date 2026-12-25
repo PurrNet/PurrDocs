@@ -6,6 +6,12 @@ description: Install the PurrNet Cheetah plugin in an Unreal Engine 5.8 project,
 
 Cheetah for Unreal is a plugin that goes in your project's `Plugins` folder.
 
+## Install with a coding agent
+
+The steps below are clicks in the Unreal editor, which an agent can't do. The same install as file edits and commands is at `https://purrnet.dev/api/mcp?engine=unreal`. Read that page before installing.
+
+It needs no account. The address is also an [MCP server](../../services/ai-assistants.md), for searching the docs.
+
 ## What you need
 
 * Unreal Engine 5.8.

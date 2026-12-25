@@ -6,6 +6,34 @@ icon: robot
 
 Connect an AI assistant to PurrNet and let it do the setting up: "make a PurrNet project for my game and set up online co-op", "move my game from FishNet to PurrNet", "why are players getting kicked from the relay?", "pause the ranked queue". It also reads these docs for the versions your game uses. It works with Claude Code, Claude Desktop, Cursor and any other client that speaks the Model Context Protocol (MCP).
 
+## Connect in one step
+
+You need no account and no token for the docs, a setup plan and [putting a web game online](web-games.md). Run the line for your assistant in a terminal:
+
+```bash
+# Claude Code
+claude mcp add --transport http purrnet https://purrnet.dev/api/mcp
+
+# Codex
+codex mcp add purrnet --url https://purrnet.dev/api/mcp
+```
+
+For Cursor and other clients, add this to the client's MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "purrnet": { "type": "http", "url": "https://purrnet.dev/api/mcp" }
+  }
+}
+```
+
+Then open the assistant in your game's folder and say what you want:
+
+> Set up PurrNet Cheetah in this project.
+
+## More access
+
 There are three ways to connect. Each has everything the one before it has:
 
 | Connection | Address | Needs |
@@ -14,7 +42,7 @@ There are three ways to connect. Each has everything the one before it has:
 | **One project** | shown on the project, under **Manage → Connect AI → Only this project** | a token you make there |
 | **Your whole account**: all your projects, and making new ones | `https://purrnet.dev/api/mcp` | a token you make at [purrnet.dev/dashboard/mcp](https://purrnet.dev/dashboard/mcp) |
 
-Not sure? Connect your whole account: one token covers every project you own, new ones included.
+You need a token once the assistant should make or change PurrNet projects. Connect your whole account if you're not sure: one token covers every project you own, new ones included.
 
 ## Set everything up with an assistant
 
@@ -25,6 +53,8 @@ Not sure? Connect your whole account: one token covers every project you own, ne
 ```bash
 claude mcp add --transport http purrnet https://purrnet.dev/api/mcp --header "Authorization: Bearer <your token>"
 ```
+
+If you connected without a token before, remove that connection first: `claude mcp remove purrnet`.
 
 4. Open the assistant in your game's Unity project folder and tell it what you want, in your own words:
 
@@ -58,25 +88,12 @@ The docs server searches and reads every page of these docs, kept up to date as 
 
 Pages that differ between versions are read for the versions you use. With a project, these are the versions your game reported: the Unity editor sends them by itself (see below). Without one, the assistant asks for the versions or passes them itself, and otherwise reads the newest stable release. Every answer says which versions it was read for.
 
-To add the docs alone to Claude Code:
-
-```bash
-claude mcp add --transport http purrnet-docs https://purrnet.dev/api/mcp
-```
-
-For other clients:
-
-```json
-{
-  "mcpServers": {
-    "purrnet-docs": { "type": "http", "url": "https://purrnet.dev/api/mcp" }
-  }
-}
-```
+These tools work without an account:
 
 | Tool | Does |
 | --- | --- |
 | `plan_game_setup` | the steps to set up a game, from what it should have |
+| `plan_cheetah_setup` | the steps to set up PurrNet Cheetah in Unity, Godot, Unreal or a web game |
 | `plan_migration` | the steps to move a game from another networking library to PurrNet |
 | `search_docs` | finds pages, by product if you like |
 | `read_docs_page` | a page as Markdown, for the given versions or the project's |
