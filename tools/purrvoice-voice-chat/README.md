@@ -4,7 +4,7 @@ icon: microphone-lines
 
 # PurrVoice for PurrNet Lion
 
-PurrVoice is an open-source voice chat package for [PurrNet Lion](../../cheetah/README.md#cheetah-and-lion) under the MIT license. It’s free in development and production.
+PurrVoice is a voice chat package for [PurrNet Lion](../../cheetah/README.md#cheetah-and-lion) under the MIT license. It’s free in development and production.
 
 {% embed url="https://youtu.be/UgyLE4M4MXc" %}
 

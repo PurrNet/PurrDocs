@@ -53,5 +53,5 @@ The player that was picked turns their current world into the authoritative one 
 Host Migration does **not** replicate your game state for you. The new host continues with whatever its own client already had. Anything that never reached that client, like private scenes, owner-only objects or objects hidden by [visibility](../network-manager/network-visibility/), can't be rebuilt. If your game relies on that kind of state, see [State continuity](events-and-state.md#state-continuity).
 
 {% hint style="info" %}
-Host Migration is in preview, so expect things to change between versions.
+Host Migration 1.0 is stable. Version 1.1 is in preview, so expect things to change there.
 {% endhint %}
