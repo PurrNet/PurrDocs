@@ -1,38 +1,18 @@
 ---
-description: Host a match, join someone else's, leave it, and decide who stays, with a few Session calls from your menu.
+description: Open a room, let other players join with its code, and leave it, with a few calls from your menu.
 ---
 
-# Where a match is played
+# Host, join and leave
 
-When you press Play, a match starts on this machine, and this machine is its host. Nobody else is in it yet. To play
-with other people, you open that match so others can join it, or you join a match someone else opened.
-
-`Session` does both. Its calls are plain method calls you make from a menu's buttons: open, join, leave, play alone
-again. Where the match's traffic actually travels depends on how players connect, and each way has its own page:
-
-* [Rooms on PurrNet's relay](where-a-match-is-played/relay-rooms.md): the default. Players anywhere join with a room
-  code, and nobody forwards a port.
-* [Your own network, no relay](where-a-match-is-played/your-own-network.md): players on one network, or a host whose
-  port is forwarded, connect by address.
-* [Dedicated servers](where-a-match-is-played/dedicated-servers.md): the match runs on a server you control, with no
-  player as its host.
-* [With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md): for Unity projects that use
-  [PurrNet Lion](../README.md#cheetah-and-lion), its lobby and transports.
-* [When the host leaves](where-a-match-is-played/when-the-host-leaves.md): what happens to the match, and how another
-  player can take it over.
+One player opens a room. The game shows a room code. Other players type that code and join the same match. You do all of this with `Session`, from your menu's buttons.
 
 {% tabs %}
 {% tab title="Unity" %}
-This page is about a **standalone** game: a scene with no Lion `NetworkManager` and no transport in it. Cheetah then
-handles the connection itself, and `Session` is how you host and join. If your scene has Lion's `NetworkManager`,
-Cheetah uses its connection instead, and your menu keeps calling `StartHost()` and `StartClient()`: see
-[With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md).
+This page is for a **standalone** game, with no Lion `NetworkManager` and no transport in the scene. If your scene has a `NetworkManager`, your menu keeps calling `StartHost()` and `StartClient()` instead. See [With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md).
 {% endtab %}
 {% endtabs %}
 
-## Host, join and leave
-
-Here is a whole lobby menu. Each method is meant for one button.
+Here is a whole menu. Each method is for one button:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -137,38 +117,42 @@ requestAnimationFrame(show);
 {% endtab %}
 {% endtabs %}
 
-The room is what other players type to join you. It stays empty until the match is actually open, so show it every
-frame, as the example does, rather than reading it on the line after the call.
+To try it, run the same build of the game twice:
+
+1. In the first game, press the host button. The label shows the room code.
+2. In the second game, type that code and press the join button. Both players are now in one match.
+
+Good to know about these calls:
+
+* **The room is empty until the match is open.** Read it every frame, as the example does, not on the line after the call.
+* **Rooms are on PurrNet's relay by default.** Players can be anywhere, and nobody forwards a port. [Ways to connect players](README.md) lists the other choices.
+* **You start in a match of your own.** When you press Play, nobody else is in it yet. The "alone" button starts one like that again.
 
 {% tabs %}
 {% tab title="Unity" %}
-In plain C#, the room is `PurrRunner.current.room`. A `[View]` method or an `[On<T>, Local]` handler reads it as
-`Session.room`.
+In plain C#, the room is `PurrRunner.current.room`. In a `[View]` method or an `[On<T>, Local]` handler, it is `Session.room`.
 
 ### A ready-made menu
 
-The package's **Host and Join** sample is a menu of these calls: a Host button, a box for the code or address, a Join
-button and a Leave button. It uses Unity UI, so in a minimal Unity 6 project install **Unity UI** (`com.unity.ugui`
-2.0.0) by package name first.
+The package's **Host and Join** sample is a menu with a Host button, a box for the code or address, a Join button and a Leave button. It uses Unity UI. In a minimal Unity 6 project, install **Unity UI** (`com.unity.ugui` 2.0.0) by package name first.
 
 1. In the Package Manager, select **PurrNet Cheetah**, open **Samples** and import **Host and Join**.
-2. Put its menu in your scene: open the sample's `HostAndJoin` scene, select its `Menu` object and copy it (Ctrl+C),
-   open your own scene again, paste it (Ctrl+V) and save. The menu has to be in your scene, since a built player
-   starts with that scene alone.
-3. On your `PurrRunner`, set **Start Server Flags** and **Start Client Flags** to **None**, so the menu decides and the game starts
-   alone.
-4. Make a build, press Play in the editor and press **Host**. The menu shows the code others join with: a room on
-   PurrNet's relay.
-5. Start the built player, on this computer or another, type that code and press **Join**.
+2. Open the sample's `HostAndJoin` scene, select its `Menu` object and copy it (Ctrl+C).
+3. Open your own scene, paste the menu (Ctrl+V) and save. A built player starts with your scene alone, so the menu has to be in it.
+4. On your `PurrRunner`, set **Start Server Flags** and **Start Client Flags** to **None**. The game then starts alone and the menu decides.
+5. Make a build, press Play in the editor and press **Host**. The menu shows the room code.
+6. Start the built player, on this computer or another. Type the code and press **Join**.
 
-Until you link a PurrNet project (**Project Settings > PurrNet Cheetah**), rooms are on PurrNet's shared test relay,
-which is not for a released game.
+Until you link a PurrNet project (**Project Settings > PurrNet Cheetah**), rooms are on PurrNet's shared test relay. It is not for a released game.
 
 ### Start flags, for testing
 
-A `PurrRunner` can host or join by itself as the game starts, so two players are in one match with no menu. Add a
-runner with **GameObject > PurrNet Cheetah > Runner**. Its two flag fields work as Lion's `NetworkManager`'s
-start flags, by the same names:
+A `PurrRunner` can host or join when the game starts, so you can test two players with no menu. Add one with **GameObject > PurrNet Cheetah > Runner**. A new runner already works: the editor hosts, and clones and built players join it.
+
+Two fields decide this:
+
+* **Start Server Flags** says where the game hosts and plays. It starts with **Editor** and **Server Build**.
+* **Start Client Flags** says where the game joins. It starts with **Editor**, **Clone** and **Client Build**. If both fields name the same place, the game hosts there.
 
 | Flag | Where it applies |
 | --- | --- |
@@ -177,70 +161,40 @@ start flags, by the same names:
 | **Client Build** | A built player with a window |
 | **Server Build** | A server build, or a built player run with `-batchmode` |
 
-* **Start Server Flags** says where the game hosts the match by itself, and plays in it. It starts with **Editor**
-  and **Server Build**.
-* **Start Client Flags** says where it joins that match by itself. It starts with **Editor**, **Clone** and **Client
-  Build**. A game both flags name hosts.
+They work like the start flags of Lion's `NetworkManager`. `Session.Open`, `Session.Join` and `Session.Connect` work whatever the flags say.
 
-So the editor hosts, and clones and built players join it. A runner Cheetah makes by itself, for a scene without
-one, has neither flag and starts alone. To add one to the scene, select that runner while you play and press **Add
-Runner to Scene**: it's there when you stop. `Session.Open`, `Session.Join` and `Session.Connect` work
-whatever the flags say.
+{% hint style="warning" %}
+Before you release, set both fields to **None** or remove the runner. Every player's build has the same Room Name, so with the flags on they would all go to one room. Without them, `Session.Open()` gives each game its own code.
+{% endhint %}
 
-They meet in the room of the next field, **Room Name**. A new runner has one filled in, and it's the same in every copy
-of the project and every build of it. So a build finds your editor, whether it runs on this computer or someone else's:
+[Start flags in detail](#start-flags-in-detail) explains how the games find each other.
 
-* **Player Hosted**: a game that joins looks on this computer first and connects directly, with no relay. If nobody
-  hosts here, it joins the room of that name on PurrNet's relay. One player can host the name at a time. If someone else
-  has it, the Console says so, and you still host for this computer.
-* **Consensus**: nobody hosts. Whoever starts first opens the room and everyone else joins it, in any order. If the room
-  is running another build of the game, yours meets in a room of its own, and the Console says to rebuild.
+### See what the match is doing
 
-Teammates testing at the same time share the name too. To stay apart, give your runner another one. With no name, games
-only meet on this computer.
-
-The flags are for testing. Before you release, set them to None or leave the runner out, and let your menu or lobby
-decide who hosts: every player's build has the same Room Name, so with the flags on they would all go to one room.
-Without them, `Session.Open()` gives each game a room code of its own.
-
-How `Session.Open()` lets others join (**Hosting Mode**), the relay's **Region** and the linked PurrNet project are
-set once for the project, in **Project Settings > PurrNet Cheetah**. You don't need a linked project to test: start
-flags and Player Hosted rooms work without one. Consensus rooms work without one in the editor. A build needs one, and says so if it was made without it.
-With Lion's `NetworkManager` in the scene, its own start flags apply and the runner's aren't used.
-
-### Seeing what the match is doing
-
-* **The runner's Inspector** says how this editor starts when you press Play: as a **HOST**, a **CLIENT**, in
-  **CONSENSUS** or **ALONE**.
-  In Play it shows whether you host, joined or play alone, the room's code, and buttons to host, join and leave.
+* **The runner's Inspector** says how this editor starts when you press Play: as a **HOST**, a **CLIENT**, in **CONSENSUS** or **ALONE**. In Play, it shows the room's code and buttons to host, join and leave.
 * **The editor's main toolbar** shows the same, with **S** to host and **C** to join.
 * **Any object of the match** shows its **Owner** under its name when you select it in Play.
-* **Cheetah Statistics** (**Add Component > PurrNet Cheetah**) shows ping, upload and download, ticks simulated again and
-  desyncs on the screen, in builds too.
+* **Cheetah Statistics** (**Add Component > PurrNet Cheetah**) shows ping, upload and download, ticks simulated again and desyncs on the screen. It works in builds too.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
-A guest can read the code it joined in `Session.room` (C# `Session.Room`) once it is connected, so the same label works
-on both sides. A solo match can have an empty code, and a join request that succeeded can still be waiting for the
-host.
+A guest can read the code it joined in `Session.room` (C# `Session.Room`) once it is connected, so the same label works on both sides. A solo match can have an empty code.
+
+A join call that succeeded can still be waiting for the host. See [Following the connection](#following-the-connection).
 {% endtab %}
 
 {% tab title="Three.js" %}
-A page joins by room code. If you start a join yourself, call `await Simulation.load(game)` before
-`Session.join(code)`.
+A page joins by room code. If you start a join yourself, call `await Simulation.load(game)` before `Session.join(code)`.
 {% endtab %}
 {% endtabs %}
 
 ## Following the connection
 
-A menu usually needs to know more than the room: whether this machine is connecting, playing as a guest or hosting,
-and why it went offline. How you read that depends on your engine.
+A menu often needs to show whether this machine is connecting or playing, and why it went offline.
 
 {% tabs %}
 {% tab title="Unity" %}
-In plain C# or a [Play Mode test](../testing/README.md), read `PurrRunner.current.status`, once per sample. `running`
-tells you the game has started, and `state` tells you about the connection. To see whether the server has confirmed
-more ticks, yield a frame and take a fresh sample.
+In plain C# or a [Play Mode test](../testing/README.md), read `PurrRunner.current.status`:
 
 ```csharp
 var runner = PurrRunner.current;
@@ -250,83 +204,64 @@ label.text = $"Player {status.player}  {status.pingMs} ms  " +
              $"Verified {status.verifiedTick}  Predicted {status.predictedTick}";
 ```
 
-These are the fields of `PurrEmbedStatus`, in `PurrNet.Cheetah.Unity`:
+`running` tells you the game has started. `state` tells you about the connection. Read `status` once for each sample. To see whether the server has confirmed more ticks, wait a frame and read it again. [Status fields](#status-fields) lists what it holds.
 
-| Field | What it measures |
-|---|---|
-| `player` | This machine's player number in the match, zero if none is assigned yet |
-| `server`, `open` | Nonzero when this machine runs the server, and when the match accepts joins. Solo play has `server != 0` and `open == 0` |
-| `verifiedTick`, `predictedTick` | Ticks confirmed by the server, and ticks run locally including prediction |
-| `delayTicks`, `pingMs` | Local input delay in ticks, and the network round trip in milliseconds |
-| `sentBytes`, `receivedBytes` | Bytes sent and received by the session |
-| `againTicks` | Predicted ticks run again after a correction or a wrong guess |
-| `repairs` | Corrections applied to the part of the world this player can see |
-| `worldResends` | Replacement worlds after the first one, not counting those in `resyncs` |
-| `resyncs` | Recoveries after a confirmed tick disagreed with the server, in a match where every machine holds the whole world |
-
-In a [match with hidden state](hiding-state.md#predicting-without-a-secret), `resyncs` stays zero. If a peer seems to
-stall, compare successive samples of `verifiedTick` and `worldResends`. A rise in `repairs` on its own can be normal.
-
-For a refused join, read `(PurrDisconnect)status.reason` and `runner.message`.
+After a refused join, read `(PurrDisconnect)status.reason` and `runner.message`.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
-To hide the menu while a guest is playing, read `Purr.status` every frame. In C#, that is
-`GetNode<Node>("/root/Purr").Get("status").AsGodotDictionary()`.
+Read `Purr.status` every frame. In C#, that is `GetNode<Node>("/root/Purr").Get("status").AsGodotDictionary()`.
 
-* The `state` entry is 0 when offline, 1 while connecting and 2 while playing.
-* A guest has `state` 2 and `server` false. A solo player also has `state` 2, but with `server` true.
-* On a host, `open` tells you whether it accepts new players.
+| Who | `state` | `server` |
+|---|---|---|
+| Offline | 0 | |
+| Connecting | 1 | |
+| A guest who is playing | 2 | false |
+| A solo player | 2 | true |
 
-**Sharing an invite.** The host can be open before the room label is ready. If guests need a code or an address,
-wait until both `open` is true and `Session.room` (C# `Session.Room`) is not empty before you show it. Hide the invite
-when the host closes the room. The address can stay visible until the last guest leaves.
+On a host, `open` tells you whether it accepts new players.
 
-**Leaving.** If a player's last action matters, wait for its verified result before leaving. A press that is already
-shown on this machine can still be on its way when you disconnect, so allow for a timeout or a lost connection.
+**Show an invite.** Wait until `open` is true and `Session.room` (C# `Session.Room`) is not empty, because the host can be open before the room is ready. Hide the invite when the host closes the room. The address can stay visible until the last guest leaves.
 
-`Session.leave()` (C# `Session.Leave()`) starts a fresh solo match, with you as host and the tick back at 0, so you
-don't need to call start yourself. The old room clears at once. The new solo host can briefly show `state` 1 while its
-local player connects, so wait for `state` 2 and a nonzero `player` before using that player.
+**Go back to solo.** `Session.leave()` (C# `Session.Leave()`) starts a new solo match for you, with you as host and the tick back at 0. Don't call start as well. The old room clears at once. Wait for `state` 2 and a nonzero `player` before you use the new player, because the new match can briefly show `state` 1.
 
-Handle `Session.disconnected` (C# `Session.Disconnected`) to catch the reason and message when you leave or a join
-fails. By a later frame, the status may already describe another match.
+**Handle a refused join.** You are then offline (`state` 0), and your old solo match is gone.
 
-**After a refused join, you are offline** (`state` 0), and the solo match you had before is gone. Keep the menu
-outside the match, so it can still show the message and let the player try again. To play solo again, call
-`Session.start()` (C# `Session.Start()`) from the disconnect handler after a refusal such as Full or Closed. Skip that
-call when the reason is Left, because leaving already starts a match. Wait for `state` 2 before you look for the new
-match's objects.
+* Keep the menu outside the match, so it can still show the message and let the player try again.
+* Handle `Session.disconnected` (C# `Session.Disconnected`) to get the reason and the message. By a later frame, the status may already describe another match.
+* To play solo again after a refusal such as Full or Closed, call `Session.start()` (C# `Session.Start()`) from that handler. Skip the call when the reason is Left, because leaving already starts a match.
+* Wait for `state` 2 before you look for the new match's objects.
+
+**Leave after an important action.** An action can show on this machine while it is still on its way to the host. If a player's last action matters, wait for its verified result before you leave. Allow for a timeout or a lost connection.
 {% endtab %}
 
 {% tab title="Three.js" %}
-A page playing solo goes from `"connecting"` to `"connected"`, with `sim.status.server === true`. A guest is
-`"connected"` with `server === false`. During [host migration](where-a-match-is-played/when-the-host-leaves.md), the
-new host can briefly be `"connecting"` again.
+Read `sim.status.state` to know whether the page is connected.
 
-Use `sim.status.state` to decide whether the page is connected. `sim.status.reason` is `"left"` by default, even while
-connected, so only read it once the page has gone offline.
+| Who | `sim.status.state` | `sim.status.server` |
+|---|---|---|
+| Connecting | `"connecting"` | |
+| Playing solo | `"connected"` | `true` |
+| A guest who is playing | `"connected"` | `false` |
 
-After `Session.leave()` or a refused join, the page goes offline, and both `sim.status.room` and `Session.room` clear.
-Stop drawing the match when that happens: the last entities you displayed can still be there for a frame or more.
-Keep calling `sim.frame()`, and use `Session.onDisconnected` to show the reason. Call `Session.start()` to play solo
-again.
+During [host migration](where-a-match-is-played/when-the-host-leaves.md), the new host can briefly be `"connecting"` again.
 
-To test this cleanup, wait (with a deadline) for the callback and for the old player to disappear from
-`sim.entities(...)`. To check that the match itself processed the departure, watch for the player's removal on another
-connected page before you close the first browser.
+**When the page goes offline.** This happens after `Session.leave()` or a refused join. `sim.status.room` and `Session.room` both clear.
 
-A dedicated server can keep the same room open after the last player leaves. Clear private grants and anything a
-player carried when they leave, before their seat is used again.
+* Stop drawing the match. The last entities you displayed can still be there for a frame or more.
+* Keep calling `sim.frame()`, and show the reason from `Session.onDisconnected`.
+* Read `sim.status.reason` only once the page is offline. It is `"left"` by default, even while connected.
+* Call `Session.start()` to play solo again.
+
+**To test this cleanup,** wait, with a deadline, for the callback and for the old player to disappear from `sim.entities(...)`. To check that the match itself processed the departure, watch for the player's removal on another connected page before you close the first browser.
 {% endtab %}
 {% endtabs %}
 
-When a machine leaves a match, is removed from it or can't join it, it hears why. The reasons, and a menu that shows
-them, are in [Show why a join failed](who-may-join.md#show-why-a-join-failed).
+To show players why they were disconnected, see [Show why a join failed](who-may-join.md#show-why-a-join-failed).
 
-## Kicking, banning and closing the match
+## Remove players and close the match
 
-The host also decides who stays. These calls are made on the host:
+These calls are made on the host. In a [Consensus](consensus.md) room, no player is the host.
 
 {% tabs %}
 {% tab title="Unity / Godot C#" %}
@@ -363,9 +298,7 @@ The host also decides who stays. These calls are made on the host:
 {% endtab %}
 {% endtabs %}
 
-## How many can play
-
-The most players a match can hold is one of the game's settings:
+## Set how many can play
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -373,15 +306,13 @@ Write `[assembly: Settings(maxPlayers = 8)]` once, in any script. Without it, th
 {% endtab %}
 
 {% tab title="Godot" %}
-Set **Project Settings > Cheetah > Max Players**. It is 4 unless you change it.
+Set **Project Settings > Cheetah > Max Players**. It is 16 unless you change it.
 {% endtab %}
 
 {% tab title="Godot C#" %}
-Without a `Settings` attribute, **Project Settings > Cheetah > Max Players** applies, and it defaults to 4.
+Set **Project Settings > Cheetah > Max Players**. It is 16 unless you change it.
 
-Once the game has an assembly `Settings` attribute, the attribute replaces the project settings. For example,
-`[assembly: Settings(tickRate = 30)]` gives you the attribute's default of 16 players. Set `maxPlayers` in the
-attribute to choose another limit.
+If the game has an assembly `Settings` attribute, set `maxPlayers` there instead. The attribute replaces the project settings, and its own default is 16. So `[assembly: Settings(tickRate = 30)]` gives you 16 players.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -389,39 +320,77 @@ Set `purr({ maxPlayers: 8 })` in `vite.config.ts`.
 {% endtab %}
 {% endtabs %}
 
-Every machine in a match needs a build with the same number. The game's other settings are in
-[A game's settings](settings.md).
+Every machine in a match needs a build with the same number. [Match settings](settings.md) has the others.
 
-## The same build on every machine
+## Details
 
-A match can only be joined by a build of the same scripts and scenes. After you change something, build the game
-again. A join that is refused tells you why: see [When a join is refused](refused-joins.md).
+### Everyone needs the same build
 
-## Joining late
+A match can only be joined by a build of the same scripts and scenes. After you change something, build the game again. A refused join tells you why: see [Fix a refused join](refused-joins.md).
 
-Someone who joins in the middle gets the match as it is right now. Events that happened before they arrived don't run
-again on their machine. So draw anything that lasts, like a door that is open, from a field rather than from the event
-that opened it.
+### Joining late
 
-## Players who come back, and level changes
+Someone who joins in the middle gets the match as it is right now. Events from before they arrived don't run on their machine. So draw anything that lasts, like an open door, from a field and not from the event that opened it.
 
-Keep a player's inventory and the current level in simulated state, so they are part of the match. A scene change made
-outside the match affects only that machine.
+### Level changes and returning players
+
+Keep the current level and each player's inventory in simulated state, so they are part of the match. A scene change made outside the match affects only that machine.
 
 {% tabs %}
 {% tab title="Unity" %}
-For example, `SceneManager.LoadScene` in a plain Unity menu loads a scene on this machine only. The same call in a
-simulated command changes the match's scene on every machine at the end of the tick. See
-[Restarting, the next level, and scenes side by side](../world/scene-loads.md).
+For example, `SceneManager.LoadScene` in a plain menu script loads a scene on this machine only. In a simulated command, the same call changes the scene on every machine at the end of the tick. See [Load, restart and change levels](../world/scene-loads.md).
 {% endtab %}
 {% endtabs %}
 
-A new account can be given the player number of someone who left. Clear a player's personal state when they leave, and
-verify the account before you restore saved progress. See
-[When a player number is reused](who-may-join.md#when-a-player-number-is-reused).
+A new account can be given the player number of someone who left. Clear a player's personal state when they leave, and check the account before you restore saved progress. See [When a player number is reused](who-may-join.md#when-a-player-number-is-reused).
+
+{% tabs %}
+{% tab title="Three.js" %}
+A dedicated server can keep the same room open after the last player leaves. Clear private grants and anything a player carried when they leave, before their seat is used again.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+### Start flags in detail
+
+**A scene with no runner** gets one from Cheetah, with neither flag set, so it starts alone. To add that runner to the scene, select it while you play and press **Add Runner to Scene**. It is there when you stop.
+
+**Room Name** is how the games find each other. A new runner has one filled in, and it is the same in every copy and every build of the project. So a build finds your editor, on this computer or someone else's. With no name, games only meet on this computer.
+
+What happens next depends on **Hosting Mode**:
+
+* **Player Hosted**: a game that joins looks on this computer first, and connects directly with no relay. If nobody hosts here, it joins the room of that name on PurrNet's relay. One player can host the name at a time. If someone else has it, the Console tells you, and you still host for this computer.
+* **Consensus**: nobody hosts. Whoever starts first opens the room, and everyone else joins it, in any order. If the room is running another build of the game, yours meets in a room of its own, and the Console tells you to rebuild.
+
+Teammates who test at the same time share the name too. To stay apart, give your runner another name.
+
+**Hosting Mode**, the relay's **Region** and the linked PurrNet project are set once for the project, in **Project Settings > PurrNet Cheetah**. Start flags and Player Hosted rooms work without a linked project. Consensus rooms work without one in the editor, but a build needs one, and tells you if it was made without it.
+
+With Lion's `NetworkManager` in the scene, its own start flags apply and the runner's aren't used.
+
+### Status fields
+
+These are the fields of `PurrEmbedStatus`, in `PurrNet.Cheetah.Unity`:
+
+| Field | What it measures |
+|---|---|
+| `player` | This machine's player number in the match, zero if none is assigned yet |
+| `server`, `open` | Nonzero when this machine runs the server, and when the match accepts joins. Solo play has `server != 0` and `open == 0` |
+| `verifiedTick`, `predictedTick` | Ticks confirmed by the server, and ticks run locally including prediction |
+| `delayTicks`, `pingMs` | Local input delay in ticks, and the network round trip in milliseconds |
+| `sentBytes`, `receivedBytes` | Bytes sent and received by the session |
+| `againTicks` | Predicted ticks run again after a correction or a wrong guess |
+| `repairs` | Corrections applied to the part of the world this player can see |
+| `worldResends` | Replacement worlds after the first one, not counting those in `resyncs` |
+| `resyncs` | Recoveries after a confirmed tick disagreed with the server, in a match where every machine holds the whole world |
+
+In a [match with hidden state](hiding-state.md#predicting-without-a-secret), `resyncs` stays zero. If a player's machine seems to stall, compare `verifiedTick` and `worldResends` over several samples. A rise in `repairs` on its own can be normal.
+{% endtab %}
+{% endtabs %}
 
 ## Next
 
-* [Rooms on PurrNet's relay](where-a-match-is-played/relay-rooms.md) to let anyone join with a code.
-* [A game's settings](settings.md) for the tick rate, the player limit and host migration.
-* [Who may join a match](who-may-join.md) to check accounts or a password.
+* [Relay rooms](where-a-match-is-played/relay-rooms.md): send friends a link, and link your project before you release.
+* [Match settings](settings.md): the tick rate, the player limit and host migration.
+* [Choose who can join](who-may-join.md): check accounts or a password.

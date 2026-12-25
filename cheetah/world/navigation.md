@@ -1,30 +1,12 @@
 ---
-description: Find paths, the nearest walkable point and blocked walks over a navigation mesh, with the same answer on every machine.
+description: Find paths, the nearest walkable point and blocked walks, with the same answer on every machine.
 ---
 
 # Navigation
 
-`Navigation.NavMesh` finds paths over walkable triangles that you give it. It answers three questions: the shortest
-path between two points, the nearest walkable point to a spot, and whether a straight walk along the ground is blocked.
-It runs in simulated code, and every machine gets the same path, down to the last bit, so AI that follows it moves the
-same way everywhere.
+Your AI can find its way around a level: the shortest path to a goal, the nearest walkable point, and whether a straight walk is blocked. You give `Navigation.NavMesh` the walkable triangles, and ask it from simulated code (code that is part of the match).
 
-Up is +Y, and the triangles face up. You build a navigation mesh from a mesh made in code (see
-[Procedural geometry](geometry.md)), keep it in a field, and query it each tick.
-
-{% tabs %}
-{% tab title="Unity" %}
-It isn't Unity's NavMesh: `UnityEngine.AI` stays outside simulated code.
-{% endtab %}
-{% tab title="Godot / Godot C#" %}
-It isn't Godot's `NavigationRegion3D` or `NavigationAgent3D`.
-{% endtab %}
-{% endtabs %}
-
-## Walking to a goal
-
-This walker builds a flat 20 by 20 floor of 8 by 8 cells when it spawns, then each tick finds the next corner on its way to the
-goal, checks whether the straight line is blocked, and snaps the goal onto walkable ground:
+This walker builds a flat floor when it spawns. Then each *tick*, a fixed step of the match's time, it finds the next corner on its way to a goal:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -191,60 +173,29 @@ export class Walker extends Simulated {
 {% endtab %}
 {% endtabs %}
 
-### Following the corners
+It does four things:
 
-A path is a list of corners. A few things about them explain why the walker above loops the way it does:
+1. It makes the ground from code: 20 by 20, in 8 by 8 cells. See [Procedural geometry](geometry.md) for other shapes.
+2. It builds a navigation mesh from the ground and keeps it in a field.
+3. It asks for a path, and takes the first corner it hasn't reached yet.
+4. It checks whether the straight line to the goal is blocked, and moves the goal onto walkable ground.
 
-- The first corner is the start, projected onto the mesh. On open ground a direct path usually has just two corners:
-  the start and the goal.
-- A turn can lie on a tile edge, and neighbouring corners can sit on the same spot.
-- So skip corners that are already within reach. If none are left, stay put.
-- A path starts and ends at the walkable points nearest to the two points you give.
-- On a partial path, the last corner is reachable even though the goal lies beyond it.
+Every machine gets the same path, so AI that follows it moves the same way everywhere.
 
-## What it answers
+## Follow a path
 
-{% tabs %}
-{% tab title="Unity / Godot C#" %}
-| Call | Gives |
-|---|---|
-| `Navigation.NavMesh.FromMesh(mesh)` | A navigation mesh built from a `Geometry.Mesh`, ready to query |
-| `nav.FindPath(from, to, corners)` | The path's corners in `corners`, and a `Navigation.PathStatus`: `Complete`; `Partial`, as near as it gets; or `Invalid` |
-| `nav.Nearest(point, out onSurface)` | The index of the nearest walkable triangle (`-1` if there is none), and the nearest walkable point |
-| `nav.Raycast(from, to, out hit)` | `true` when the walk leaves the walkable surface, and `hit`, where it leaves |
-| `nav.TriangleCount()` | How many triangles it has |
-| `nav.Build()` | Builds it again after you change its lists (`true` when the triangles are valid) |
-{% endtab %}
-{% tab title="Godot" %}
-| Call | Gives |
-|---|---|
-| `Navigation.NavMesh.from_mesh(mesh)` | A navigation mesh built from a `Geometry.MeshData`, ready to query |
-| `nav.find_path(from, to, corners)` | The path's corners in `corners`, and a `Navigation.PathStatus`: `COMPLETE`; `PARTIAL`, as near as it gets; or `INVALID` |
-| `nav.nearest(point)` | `found`, `triangle` (`-1` if there is none), and `point`, the nearest walkable point |
-| `nav.raycast(from, to)` | `hit`, true when the walk leaves the walkable surface, and `point`, where it stops |
-| `nav.triangle_count()` | How many triangles it has |
-| `nav.build()` | Builds it again after you change its lists (`true` when the triangles are valid) |
-{% endtab %}
-{% tab title="Three.js" %}
-| Call | Gives |
-|---|---|
-| `Navigation.NavMesh.fromMesh(mesh)` | A navigation mesh built from a `Geometry.Mesh`, ready to query |
-| `nav.findPath(from, to)` | `status` (`PathStatus.Complete`; `Partial`, as near as it gets; or `Invalid`) and `corners` |
-| `nav.nearest(point)` | `found`, `triangle` (`-1` if there is none), and `point`, the nearest walkable point |
-| `nav.raycast(from, to)` | `hit`, true when the walk leaves the walkable surface, and `point`, where it stops |
-| `nav.triangleCount()` | How many triangles it has |
-| `nav.build()` | Builds it again after you change its lists (`true` when the triangles are valid) |
-{% endtab %}
-{% endtabs %}
+A path is a list of corners.
 
-## A grid with blocked cells
+* The first corner is the start, moved onto the mesh. On open ground, a direct path usually has two corners: the start and the goal.
+* Neighbouring corners can sit on the same spot. So skip the corners already within reach. If none are left, stay put.
+* A path starts and ends at the walkable points nearest to the two points you give.
+* If the goal can't be reached, you get a partial path. Its last corner is reachable, and the goal lies beyond it.
 
-For a floor of open cells and walls, as in a maze or a tile game, put a tile in each open cell and leave the blocked
-ones out. A navigation mesh needs no welding: it joins triangles wherever their corners meet, so paths cross from tile
-to tile and go around the gaps.
+## Make a grid with blocked cells
 
-This maze has a wall along x = 2 with a gap at the far end. A path from one side of the wall to the other is complete,
-going around the wall through the gap:
+For a maze or a tile game, put a tile in each open cell and leave the blocked ones out. Paths cross from tile to tile and go around the gaps.
+
+This maze has a wall along x = 2 with a gap at the far end. The path from one side to the other goes through the gap:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -378,14 +329,19 @@ export class MazeNav extends Simulated {
 {% endtab %}
 {% endtabs %}
 
-## Areas and costs
+You don't need to weld the tiles (merge their shared points). A navigation mesh joins triangles wherever their corners meet.
 
-Not all ground is equal. Each triangle has an area, `0` to `31`, and each area has a cost of at least `1`. A path
-prefers cheap ground: a road at cost `1` beside mud at cost `4`. Set the navigation mesh's `areas` (one per triangle)
-and `costs` (one per area), then build it again.
+## Make some ground slower
 
-Every call in [What it answers](#what-it-answers) also takes a **mask** of the areas it may use, `1 << area` for each
-one:
+Each triangle has an *area*, a number from `0` to `31`. Each area has a cost of at least `1`. A path prefers cheap ground, such as a road at cost `1` beside mud at cost `4`.
+
+1. Set the navigation mesh's `areas`, one per triangle.
+2. Set its `costs`, one per area.
+3. Build it again.
+
+## Keep a path out of some areas
+
+Every query also takes a **mask** of the areas it may use, `1 << area` for each one:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -422,14 +378,58 @@ The mask comes last.
 {% endtab %}
 {% endtabs %}
 
-How the mask affects the result:
+* **If the goal is in an area the mask leaves out**, it is moved to the nearest allowed triangle. The path is `Complete` up to that border.
+* **If the goal is on allowed ground that can't be reached**, the path is `Partial`. For example, two rooms of area `0` with a locked doorway of another area between them.
 
-- **A goal inside an area the mask leaves out** is moved to the nearest allowed triangle, and the path is `Complete` up
-  to that border.
-- **A goal on allowed ground that can't be reached** gives a `Partial` path. For example: two rooms of area `0` with a
-  locked doorway of another area between them.
+## All the calls
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+| Call | Gives |
+|---|---|
+| `Navigation.NavMesh.FromMesh(mesh)` | A navigation mesh built from a `Geometry.Mesh`, ready to query |
+| `nav.FindPath(from, to, corners)` | The path's corners in `corners`, and a `Navigation.PathStatus`: `Complete`; `Partial`, as near as it gets; or `Invalid` |
+| `nav.Nearest(point, out onSurface)` | The index of the nearest walkable triangle (`-1` if there is none), and the nearest walkable point |
+| `nav.Raycast(from, to, out hit)` | `true` when the walk leaves the walkable surface, and `hit`, where it leaves |
+| `nav.TriangleCount()` | How many triangles it has |
+| `nav.Build()` | Builds it again after you change its lists (`true` when the triangles are valid) |
+{% endtab %}
+{% tab title="Godot" %}
+| Call | Gives |
+|---|---|
+| `Navigation.NavMesh.from_mesh(mesh)` | A navigation mesh built from a `Geometry.MeshData`, ready to query |
+| `nav.find_path(from, to, corners)` | The path's corners in `corners`, and a `Navigation.PathStatus`: `COMPLETE`; `PARTIAL`, as near as it gets; or `INVALID` |
+| `nav.nearest(point)` | `found`, `triangle` (`-1` if there is none), and `point`, the nearest walkable point |
+| `nav.raycast(from, to)` | `hit`, true when the walk leaves the walkable surface, and `point`, where it stops |
+| `nav.triangle_count()` | How many triangles it has |
+| `nav.build()` | Builds it again after you change its lists (`true` when the triangles are valid) |
+{% endtab %}
+{% tab title="Three.js" %}
+| Call | Gives |
+|---|---|
+| `Navigation.NavMesh.fromMesh(mesh)` | A navigation mesh built from a `Geometry.Mesh`, ready to query |
+| `nav.findPath(from, to)` | `status` (`PathStatus.Complete`; `Partial`, as near as it gets; or `Invalid`) and `corners` |
+| `nav.nearest(point)` | `found`, `triangle` (`-1` if there is none), and `point`, the nearest walkable point |
+| `nav.raycast(from, to)` | `hit`, true when the walk leaves the walkable surface, and `point`, where it stops |
+| `nav.triangleCount()` | How many triangles it has |
+| `nav.build()` | Builds it again after you change its lists (`true` when the triangles are valid) |
+{% endtab %}
+{% endtabs %}
+
+## Details
+
+* Up is +Y, and the triangles must face up.
+
+{% tabs %}
+{% tab title="Unity" %}
+* This isn't Unity's NavMesh. You can't use `UnityEngine.AI` in simulated code.
+{% endtab %}
+{% tab title="Godot / Godot C#" %}
+* This isn't Godot's `NavigationRegion3D` or `NavigationAgent3D`.
+{% endtab %}
+{% endtabs %}
 
 ## Next
 
-- [Procedural geometry](geometry.md): build the ground the navigation mesh is made from.
-- [Behavior trees](behavior-trees.md): decide where the AI should walk.
+* [Procedural geometry](geometry.md): build the ground the navigation mesh is made from.
+* [Behavior trees](behavior-trees.md): decide where the AI should walk.

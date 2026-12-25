@@ -1,23 +1,18 @@
 ---
-description: Check a shot against the 3D world as the shooter saw it, by keeping a short history of the bodies that can be shot.
+description: Check a shot against the 3D world as the shooter saw it, so a player who aimed well hits.
 ---
 
-# Hitting what a player saw
+# Lag compensation: hit what a player saw
 
-Because of the network's delay, a player always aims at where the others were a moment ago. If the shot were checked
-against where they are now, a player who aimed perfectly would still miss. To be fair to the shooter, check the shot
-against that earlier moment.
+Check a shot against the world as the shooter saw it. A player who aims well then hits, even with network delay.
 
-Cheetah does this by keeping a short history of the bodies that can be shot, and casting the shot in the world as the
-shooter's owner saw it. Bodies with no history, such as walls and the floor, stay solid where they are, so a shot can't
-pass through them.
+Because of that delay, players always see the others where they were a moment ago. If you check the shot against where they are now, a perfect shot can miss. So Cheetah keeps a short history of the bodies that can be shot, and you check the shot against that earlier moment.
 
-It takes three steps:
+## Rewind a shot
 
-1. Set how far back the history goes, in seconds.
-2. Mark the bodies that can be shot as rewound.
-3. In the shooter's simulated code, ask for the world at its owner's view time and cast the shot there. You get
-   nothing back if that moment is further back than the history keeps.
+1. Set how many seconds of history to keep.
+2. Turn on **rewind** for each body that can be shot.
+3. In the shooter's simulated code, ask for the world as its owner saw it, and cast the shot there. The *owner* is the player whose input moves the object.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -38,14 +33,9 @@ public class Shooter : SimulatedIdentity
 }
 ```
 
-- `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second of history.
-- Tick **Rewind** on each `PurrRigidbody` or `PurrCharacterController` that can be shot, or set `rb.rewind = true` in
-  simulated code.
-- `PurrPhysics.Rewind(out var world)` uses the owning player's view time. `PurrPhysics.Rewind(time, out var world)`
-  uses one your input carries (a `ViewTime` parameter of the method).
-- The rewound `world` asks `Raycast`, `RaycastAll`, `Linecast`, `SphereCast`, `BoxCast`, `CapsuleCast` and their `All`
-  forms, `OverlapSphere`, `OverlapBox`, `OverlapCapsule`, `CheckSphere`, `CheckBox` and `CheckCapsule`, just as
-  `Physics` does.
+* **History:** `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second.
+* **Bodies:** tick **Rewind** on each `PurrRigidbody` or `PurrCharacterController` that can be shot. You can also set `rb.rewind = true` in simulated code.
+* **Shot:** `PurrPhysics.Rewind(out var world)` gives the world at the owner's view time. It returns false if that moment is too long ago.
 {% endtab %}
 {% tab title="Godot" %}
 {% code title="marksman.gd" %}
@@ -70,11 +60,9 @@ func _fire(_delta: float) -> void:
 ```
 {% endcode %}
 
-- Set **Project Settings > Cheetah > Max Rewind** to the number of seconds to keep (0, the default, keeps none).
-- Tick **Rewind** in the Inspector of each `SimulatedRigidBody3D`, `SimulatedAnimatableBody3D` or
-  `SimulatedCharacterBody3D` that can be shot, or set `rewind = true` in its code.
-- `Simulated.rewind_3d()` is `null` where the view time is too long ago. The space it gives casts `intersect_ray`,
-  `intersect_shape` and `cast_motion` just as the world's does.
+* **History:** set **Project Settings > Cheetah > Max Rewind** to the number of seconds to keep. The default, 0, keeps none.
+* **Bodies:** tick **Rewind** in the Inspector of each `SimulatedRigidBody3D`, `SimulatedAnimatableBody3D` or `SimulatedCharacterBody3D` that can be shot. You can also set `rewind = true` in its code.
+* **Shot:** `Simulated.rewind_3d()` gives the world at the owner's view time. It is `null` if that moment is too long ago.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Marksman.cs" %}
@@ -96,10 +84,9 @@ public partial class Marksman : SimulatedRigidBody3D
 ```
 {% endcode %}
 
-- `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second of history.
-- Tick **Rewind** in the Inspector of each body that can be shot, or set `Rewind = true` in its code.
-- `Simulated.Rewind3D()` gives a space that casts `IntersectRay`, `IntersectShape` and `CastMotion` at the owner's
-  view time. Where that is too long ago, they meet nothing.
+* **History:** `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second.
+* **Bodies:** tick **Rewind** in the Inspector of each body that can be shot. You can also set `Rewind = true` in its code.
+* **Shot:** `Simulated.Rewind3D()` gives the world at the owner's view time. If that moment is too long ago, the casts hit nothing.
 {% endtab %}
 {% tab title="Three.js" %}
 ```ts
@@ -116,13 +103,38 @@ export class Marksman extends Simulated {
 }
 ```
 
-- `purr({ maxRewind: 0.5 })` in your Vite config keeps half a second of history.
-- Give each body that can be shot `rewind: true`.
-- Pass `rewind: true` to `raycast`, `raycastAll`, `cast`, `castAll` or `overlap`.
+* **History:** `purr({ maxRewind: 0.5 })` in your Vite config keeps half a second.
+* **Bodies:** give each body that can be shot `rewind: true`.
+* **Shot:** pass `rewind: true` to the query. It looks at the world at the owner's view time.
+{% endtab %}
+{% endtabs %}
+
+## Details
+
+* **Walls still block shots.** Bodies with no history, such as walls and the floor, stay solid where they are now.
+* **The history has a limit.** If the shooter's view is further back than the history keeps, you get nothing back.
+
+{% tabs %}
+{% tab title="Unity" %}
+* **Use a view time from the input.** `PurrPhysics.Rewind(time, out var world)` uses a time your input carries: a `ViewTime` parameter of the method.
+* **The rewound `world` has the same queries as `Physics`:**
+  * `Raycast`, `RaycastAll` and `Linecast`
+  * `SphereCast`, `BoxCast`, `CapsuleCast` and their `All` forms
+  * `OverlapSphere`, `OverlapBox` and `OverlapCapsule`
+  * `CheckSphere`, `CheckBox` and `CheckCapsule`
+{% endtab %}
+{% tab title="Godot" %}
+* **The rewound space has the same queries as the world's:** `intersect_ray`, `intersect_shape` and `cast_motion`.
+{% endtab %}
+{% tab title="Godot C#" %}
+* **The rewound space has the same queries as the world's:** `IntersectRay`, `IntersectShape` and `CastMotion`.
+{% endtab %}
+{% tab title="Three.js" %}
+* **These queries take `rewind: true`:** `raycast`, `raycastAll`, `cast`, `castAll` and `overlap`.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [A game's settings](../../multiplayer/settings.md) for the other match-wide settings.
-- [Queries and raycasts](queries.md) for everything a query can ask.
+* [Raycasts and queries](queries.md): everything a query can ask.
+* [A game's settings](../../multiplayer/settings.md): the other settings for the whole match.

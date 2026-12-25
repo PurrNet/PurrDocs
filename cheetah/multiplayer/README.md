@@ -1,69 +1,38 @@
 ---
-description: How players end up in one match, which way of connecting suits your game, and what this section covers.
+description: Choose how players find each other and which machine, if any, runs the match for everyone.
 ---
 
-# Playing together
+# Ways to connect players
 
-When you press Play, a match runs on this machine, and this machine is its host. Playing together means getting
-other machines into that same match. Each of them then runs the match too, with prediction and rollback, and the world
-is checked every tick.
+When you press Play, a match starts on your machine, with only you in it. To play together, other machines join that match. This page helps you choose how.
 
-What you choose is where the match is played: how players find each other, and which machine (if any) is the host.
+## Choose a way
 
-## Choosing how players connect
-
-**Relay rooms** are the default, and the right start for most games. A player opens a room on PurrNet's relay, and
-players anywhere join with its code. Nobody forwards a port. Link a free PurrNet project before you release. See
-[Rooms on PurrNet's relay](where-a-match-is-played/relay-rooms.md).
-
-A relay room is a **Consensus** room unless you choose otherwise: every player is a client, and the relay settles each
-tick's inputs. The player who made the room can leave and everyone else keeps playing. See
-[Playing together with Consensus](consensus.md). With **Hosting Mode** on **Player Hosted**, the player who opens the
-room runs the match instead.
-
-**Your own network** suits players in one place, or two copies of the game on one machine. The host listens on a port,
-and others connect to its address with no relay in between. Over the internet, the host has to forward the port. See
-[Your own network, no relay](where-a-match-is-played/your-own-network.md).
-
-**Dedicated servers** run the match on a machine you control, with no engine and no player as the host. Choose them
-when no player should hold the whole match, such as a game that hides state from players, or when the match must not
-depend on any player staying. See [Dedicated servers](where-a-match-is-played/dedicated-servers.md).
+| Way | Choose it when | Who runs the match |
+|---|---|---|
+| [Relay room](where-a-match-is-played/relay-rooms.md) | Players are anywhere, and join with a room code. **Start here**: it suits most games | By default nobody hosts ([Consensus](consensus.md)). You can also let the player who opens the room host it |
+| [Your own network](where-a-match-is-played/your-own-network.md) | Players are in one place, or you run two copies of the game on one machine | The player who hosts |
+| [Dedicated server](where-a-match-is-played/dedicated-servers.md) | No player should hold the whole match, or the match must not depend on any player staying | A machine you control |
 
 {% tabs %}
 {% tab title="Unity" %}
-The ways above are Cheetah's own, for a **standalone** game. **Lion's NetworkManager** is for projects that use
-[PurrNet Lion](../README.md#cheetah-and-lion), PurrNet's Unity networking library. Keep your lobby, transport and
-`StartHost()`/`StartClient()` buttons, and Cheetah carries the match on the manager's connection. See
-[With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md).
+**Does your project use [PurrNet Lion](../README.md#cheetah-and-lion)?** Lion is PurrNet's Unity networking library. Keep your lobby, your transport and your `StartHost()` and `StartClient()` buttons. Cheetah carries the match on the manager's connection. See [With Lion's NetworkManager](where-a-match-is-played/with-networkmanager.md).
 {% endtab %}
 {% endtabs %}
 
-When a player-hosted match loses its host, it ends, unless host migration hands it to another player. See
-[When the host leaves](where-a-match-is-played/when-the-host-leaves.md).
+## Relay rooms: Consensus or a player as host
 
-## In this section
+A *relay* is a server that passes the match's traffic between players, so nobody has to forward a port. A relay room works in one of two ways. You choose with the **Hosting Mode** setting:
 
-Start with these:
+* **Consensus** (the default): every player is a client, and the relay settles each tick's inputs. The player who made the room can leave, and everyone else keeps playing.
+* **Player Hosted**: the player who opens the room runs the match on their machine. When they leave, the match ends, unless [host migration](where-a-match-is-played/when-the-host-leaves.md) hands it to another player.
 
-* [Where a match is played](where-a-match-is-played.md): host, join and leave with `Session`, follow the connection,
-  kick and ban players, and the ways to connect above.
-* [Playing together with Consensus](consensus.md): rooms that no player hosts, what they take, and what to do when one
-  won't open.
-* [A game's settings](settings.md): the tick rate, the player limit, how clients keep up, host migration, and who may
-  join.
+Some features need a host or a dedicated server, such as hiding state from players. [What a room can hold](consensus.md#what-a-room-can-hold) lists them.
 
-Then, as your game needs them:
+Before you release, [link a free PurrNet project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release).
 
-* [Who may join a match](who-may-join.md): an authenticator that checks a Steam account, a login or a room password,
-  and why a join failed.
-* [When a join is refused](refused-joins.md): the sentence a joiner reads when their build differs from the host's,
-  and what to do about each one.
-* [Hiding state from players](hiding-state.md): keep cards, intel or the enemy's base off the machines that shouldn't
-  have them, so they can't be cheated out.
+## Next
 
-For working on the game with your team:
-
-* [Trying simulation edits together](shared-play.md): the host saves a code change, and it goes into the running match
-  on every machine.
-* [Sharing simulation libraries](shared-libraries.md): one piece of simulation used by several games, or several
-  engines.
+* [Host, join and leave](where-a-match-is-played.md): the calls your menu makes.
+* [Match settings](settings.md): the tick rate and the number of players.
+* [Choose who can join](who-may-join.md): check a Steam account, a login or a password.

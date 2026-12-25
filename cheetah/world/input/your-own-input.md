@@ -1,37 +1,35 @@
 ---
-description: Define an input type of your own, fill it from the devices once a tick or from your own script every frame, and control how guesses treat each field.
+description: Send your own values as input, read from the devices or worked out by your own script.
 ---
 
 # Your own input type
 
-Sometimes reading keys one by one isn't enough. You may want to read a stick and a button together, send where the mouse
-points, or send a value your own code works out: mouse look with your own smoothing, an on-screen joystick, an aim
-assist. For that, you give the game an input type of your own. The player's machine fills it, the match sends it, and
-your simulated methods receive the owner's copy every tick.
+Send your own values as player input: a stick and a button together, smoothed mouse look, an on-screen joystick or an aim assist.
 
-There are two ways to fill it, and you can combine them:
+You define an *input type* with the fields you want. The player's machine fills it. Your simulated methods receive the copy of the player who owns the object, once every *tick* (a fixed step of the match's time).
 
-- **From the devices, once a tick**, in a sample method on the input itself.
-- **From your own script, every frame**, by handing the match the latest values.
+There are two ways to fill it:
 
-## Filling it from the devices
+| Fill it | When |
+|---|---|
+| [From the devices](#fill-it-from-the-devices), once a tick | You read keys, buttons, sticks or the mouse directly |
+| [From your own script](#fill-it-from-your-own-script), every frame | Your own code works the value out: smoothing, a touch joystick, an aim assist |
+
+You can also [use both](#use-both-at-once).
 
 {% tabs %}
-{% tab title="Unity / Godot C# / Three.js" %}
-The player's machine fills your input from its `Devices` once a tick. The match sends it, and hands it to a tick method
-of each object that player owns.
-
-Each button has three readings:
-
-- `pressed`: held at any time since the last tick;
-- `down`: going down this tick;
-- `up`: going up this tick.
+{% tab title="Unreal" %}
+{% hint style="info" %}
+For Unreal, see [Input in Unreal](../../unreal/input.md), which shows input of your own with `Session::SetInput`.
+{% endhint %}
 {% endtab %}
 {% endtabs %}
 
+## Fill it from the devices
+
 {% tabs %}
 {% tab title="Unity" %}
-An input is a struct that implements `IInput`, with a `Sample` method:
+Write a struct that implements `IInput`, with a `Sample` method. Then take it as a parameter in a `[Simulate]` method:
 
 {% code title="Kicker.cs" %}
 ```csharp
@@ -62,11 +60,23 @@ public class Kicker : SimulatedIdentity
 ```
 {% endcode %}
 
-`Devices` has the `keyboard` (each key by its position: `w`, `space`, `leftShift`, `upArrow`, `digit1`...), the `mouse`
-(`left`, `right`, `middle`, `position`, `delta`, `scroll`), the first `gamepad`, the `touchscreen` and the `pointer`.
+`Sample` runs on the player's machine, once a tick. The match sends the fields for you.
+
+`Devices` has:
+
+* the `keyboard`, with each key by its position: `w`, `space`, `leftShift`, `upArrow`, `digit1`...
+* the `mouse`: `left`, `right`, `middle`, `position`, `delta`, `scroll`
+* the first `gamepad`
+* the `touchscreen`
+* the `pointer`
+{% endtab %}
+{% tab title="Godot" %}
+{% hint style="info" %}
+In GDScript, an input has no sample method. Fill it from a plain script, as the next section shows. Your simulated code can also read the Input Map directly: see [Keys, buttons and actions](keys-and-buttons.md).
+{% endhint %}
 {% endtab %}
 {% tab title="Godot C#" %}
-An input is a struct that implements `IInput`, with a `Sample` method:
+Write a struct that implements `IInput`, with a `Sample` method. Then take it as a parameter in a `[Simulate]` method:
 
 {% code title="Kicker.cs" %}
 ```csharp
@@ -97,13 +107,17 @@ public partial class Kicker : SimulatedIdentity
 ```
 {% endcode %}
 
-`Devices` has the `keyboard` (each key by its position: `w`, `space`, `upArrow`, `digit1`...) and the `mouse` (`left`,
-`right`, `middle`, `position`, `delta`). `Sample` may read the Input Map too, the way a tick method does
-(`Input.GetVector("left", "right", "up", "down")`). A `Sample` that reads only Godot's `Input` takes no parameter:
-`public void Sample()`.
+`Sample` runs on the player's machine, once a tick. The match sends the fields for you.
+
+`Devices` has:
+
+* the `keyboard`, with each key by its position: `w`, `space`, `upArrow`, `digit1`...
+* the `mouse`: `left`, `right`, `middle`, `position`, `delta`
+
+`Sample` can read the Input Map too: `Input.GetVector("left", "right", "up", "down")`. If it reads only Godot's `Input`, it takes no parameter: `public void Sample()`.
 {% endtab %}
 {% tab title="Three.js" %}
-An input is a class that extends `Input`, with a `sample` method:
+Write a class that extends `Input`, with a `sample` method:
 
 {% code title="aim.ts" %}
 ```ts
@@ -128,39 +142,37 @@ export class Aim extends Input {
 ```
 {% endcode %}
 
+`sample` runs on the player's machine, once a tick. The match sends the fields for you. A `@simulate` method that takes an `Aim` as a parameter receives the owner's.
+
 | You read | What it is |
 |---|---|
 | `devices.keyboard.w`, `space`, `leftShift`, `upArrow`, `digit1`, `f1`, `numpad0` and the rest | A key, by its position on the keyboard |
-| `devices.mouse.left`, `right`, `middle`, `back`, `forward`; `position`, `delta`, `scroll` | The mouse's buttons; its position on the game's element in pixels from the bottom left, how far it moved, and the wheel |
+| `devices.mouse.left`, `right`, `middle`, `back`, `forward` | The mouse's buttons |
+| `devices.mouse.position` | Its position on the game's element, in pixels from the bottom left |
+| `devices.mouse.delta`, `scroll` | How far it moved, and the wheel |
 | `devices.gamepad.leftStick`, `rightStick`, `leftTrigger`, `rightTrigger`, `buttonSouth` and the rest, `dpad.up`, `connected` | The first gamepad, by the standard mapping |
 | `devices.pointer.position`, `delta`, `press`, `touch` | The mouse or the first finger, and whether it is a touch |
-
-With the `canvas` option of `Simulation.load`, the mouse, touches and the screen's size are measured on that element,
-and keys typed into the page's own fields (`input`, `textarea`, `select`) stay with the page.
-
-In `sample`, two taps of Space or two left clicks on consecutive ticks each give a `down`, even when `pressed` stays
-true across both ticks. Holding the button gives one `down`, even when the keyboard auto-repeats. Several presses
-before the same sample share one boolean, so use a [command](../../simulated-code/commands.md) per action if each one
-must count.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
-{% tab title="Godot" %}
-{% hint style="info" %}
-In GDScript, an input has no sample method of its own. Fill it from a plain script, as the next section shows. Your
-simulated code can also read the Input Map directly: see [Keys, buttons and actions](keys-and-buttons.md).
-{% endhint %}
+{% tab title="Unity / Godot C# / Three.js" %}
+Each button has three readings:
+
+* `pressed`: held at any time since the last tick
+* `down`: going down this tick
+* `up`: going up this tick
 {% endtab %}
 {% endtabs %}
 
-## Filling it from your own script
+## Fill it from your own script
 
-When a value is worked out by your own code (mouse look with your own smoothing, an on-screen joystick, an aim assist),
-that code sets the input itself, every frame. First, say what the input holds:
+Here your own code sets the input every frame.
 
 {% tabs %}
 {% tab title="Unity" %}
+**1. Say what the input holds, and fill it from a MonoBehaviour.** Both live in the same file here:
+
 {% code title="PlayerControls.cs" %}
 ```csharp
 using PurrNet.Cheetah.Unity;                            // PurrRunner
@@ -190,11 +202,11 @@ public class PlayerControls : MonoBehaviour             // plain Unity, every fr
 ```
 {% endcode %}
 
-The struct and the plain MonoBehaviour that fills it live in the same file here. `[Absolute]` and `[DontExtrapolate]` are
-explained [below](#how-a-guest-guesses-other-players-input).
+* `SetInput` hands over the latest values, each frame.
+* `[Absolute]` and `[DontExtrapolate]` say how other machines guess the field. They are explained [below](#how-a-guest-guesses-other-players-input).
 {% endtab %}
 {% tab title="Godot" %}
-Say what the input holds in a script of its own:
+**1. Say what the input holds**, in a script of its own:
 
 {% code title="aim.gd" %}
 ```gdscript
@@ -212,7 +224,9 @@ func _init() -> void:
 ```
 {% endcode %}
 
-A plain script fills one and hands it over each frame:
+`Simulated.absolute` and `Simulated.dont_extrapolate` say how other machines guess the field. They are explained [below](#how-a-guest-guesses-other-players-input).
+
+**2. Fill it from a plain script**, each frame:
 
 {% code title="controls.gd" %}
 ```gdscript
@@ -232,10 +246,10 @@ func _process(_delta: float) -> void:
 	Purr.set_input(aim)
 ```
 {% endcode %}
-
-`Simulated.absolute` and `Simulated.dont_extrapolate` are explained [below](#how-a-guest-guesses-other-players-input).
 {% endtab %}
 {% tab title="Godot C#" %}
+**1. Say what the input holds, and fill it from a plain node.** Both live in the same file here:
+
 {% code title="PlayerControls.cs" %}
 ```csharp
 public struct PlayerInput : IInput
@@ -267,11 +281,11 @@ public partial class PlayerControls : Node              // plain Godot, every fr
 ```
 {% endcode %}
 
-The struct and the plain node that fills it live in the same file here. `[Absolute]` and `[DontExtrapolate]` are explained
-[below](#how-a-guest-guesses-other-players-input).
+* `SetInput` hands over the latest values, each frame.
+* `[Absolute]` and `[DontExtrapolate]` say how other machines guess the field. They are explained [below](#how-a-guest-guesses-other-players-input).
 {% endtab %}
 {% tab title="Three.js" %}
-Declare the input and the simulated class that uses it:
+**1. Declare the input, and the simulated class that uses it:**
 
 {% code title="walker.ts" %}
 ```ts
@@ -300,7 +314,9 @@ export class Walker extends Simulated {
 ```
 {% endcode %}
 
-The page fills one and hands it over each frame:
+`@absolute` and `@dontExtrapolate` say how other machines guess the field. They are explained [below](#how-a-guest-guesses-other-players-input).
+
+**2. Fill it from the page**, each frame:
 
 {% code title="main.ts" %}
 ```ts
@@ -328,23 +344,13 @@ function frame() {
 requestAnimationFrame(frame);
 ```
 {% endcode %}
-
-Each tick, `sample(devices)` starts with the values the page last submitted through `sim.setInput(input)`. Changes made
-inside `sample` apply to that tick only. To keep something between key presses, such as a selected lane, store it on
-the page and submit it with `sim.setInput` when it changes.
-
-`@absolute` and `@dontExtrapolate` are explained [below](#how-a-guest-guesses-other-players-input).
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity / Godot / Godot C#" %}
-Simulated code takes the input as a parameter:
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
+**2. Take the input as a parameter in simulated code:**
+
 ```csharp
 public class Walker : SimulatedIdentity
 {
@@ -363,6 +369,8 @@ public class Walker : SimulatedIdentity
 ```
 {% endtab %}
 {% tab title="Godot" %}
+**3. Take the input as a parameter in simulated code:**
+
 {% code title="walker.gd" %}
 ```gdscript
 class_name Walker
@@ -384,11 +392,10 @@ func _step(delta: float, aim: Aim) -> void:             # the owner's, on every 
 		jumps += 1
 ```
 {% endcode %}
-
-A handler of the node's own signals takes the input the same way, after the signal's own parameters, and either one can
-hand it on to a helper. The input's own functions can be called too, as long as all they read is its fields.
 {% endtab %}
 {% tab title="Godot C#" %}
+**2. Take the input as a parameter in simulated code:**
+
 {% code title="Walker.cs" %}
 ```csharp
 public partial class Walker : SimulatedIdentity
@@ -410,90 +417,103 @@ public partial class Walker : SimulatedIdentity
 {% endtab %}
 {% endtabs %}
 
-### Both at once
+### Two things to know
+
+* **Set totals, not changes.** Every tick sends the last value you set. A tick can span several frames, and a frame can span several ticks. So send the yaw so far, not how far the mouse moved this frame.
+* **A game has one input type.** Its fields are numbers, bools, vectors and enums. Simulated code can still read the devices beside it.
+
+## Use both at once
 
 {% tabs %}
 {% tab title="Unity / Godot C# / Three.js" %}
-To have the input also read the devices itself, give it a sample method as [above](#filling-it-from-the-devices). It
-runs once a tick on the player's machine, after the values you set: the fields hold your values, and the sample method
-can change them.
+Give the input a sample method as [above](#fill-it-from-the-devices), and set it from your script too. The sample method runs once a tick, after the values you set. Its fields already hold your values, and it can change them.
 {% endtab %}
 {% tab title="Godot" %}
-In GDScript, the plain script that calls `Purr.set_input` is where you read devices, and your simulated code can read
-the Input Map beside the input.
-{% endtab %}
-{% endtabs %}
-
-## Rules for setting input
-
-- **The last value you set is what every tick sends**, until you set another. So set totals (the yaw so far), not how
-  far the mouse moved this frame: a tick can span several frames, and a frame can span several ticks.
-- **During a match, a bool stays true until it is sampled locally.** A sample belongs to a tick, so if your player
-  object spawns later, it can't read that earlier sample. To accept a tap during loading, keep it in your local
-  controls until your own player object is ready, then submit it once. Clear the pending tap if you leave. To test
-  startup, log the value on the object's first tick as well as in the frame where you pressed the button.
-- **A game has one input type**, made of numbers, bools, vectors and enums. Simulated code can still read the devices
-  beside it.
-
-{% tabs %}
-{% tab title="Unity / Godot / Godot C#" %}
-- **The first local sample uses the values still held when the match starts.** A press released in the menu before the
-  match starts doesn't carry over. A tap during connection can reach a tick before the first frame that shows your
-  player.
+Read the devices in the plain script that calls `Purr.set_input`. Your simulated code can also read the Input Map beside the input.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
-{% tab title="Unity" %}
-- `SetInput` with any other struct sets nothing, and the Console says which struct the game's input is.
-{% endtab %}
-{% tab title="Godot" %}
-- A field can be a node of the match too (`var target: Player`), and a field whose name starts with `_` stays on this
-  machine.
-- `Purr.set_input` with an input the running game doesn't have returns `false`, and the Output panel says which one it
-  has.
-{% endtab %}
-{% tab title="Godot C#" %}
-- `SetInput` with an input the running game doesn't have sets nothing, and the Output panel says which one it has.
-{% endtab %}
 {% tab title="Three.js" %}
-- The fields are copied, so you can keep one object and change it, as `main.ts` does above.
-- If a press and its release both happen while frames have stopped, changing the object alone loses the press. Call
-  `sim.setInput(input)` when the press happens. A later call with `false` still leaves that press in the next local
-  sample. For keyboard or mouse input, `sample` can also read the button's `down` directly.
-- A local sample can still reach the host late. Use a [command](../../simulated-code/commands.md) for an action that
-  must count.
-- `setInput` with anything else throws, and says which class the game's input is.
+What `sample` changes lasts for that tick only. To keep something between key presses, such as a selected lane, store it on the page and submit it with `sim.setInput` when it changes.
 {% endtab %}
 {% endtabs %}
 
 ## How a guest guesses other players' input
 
-A guest doesn't wait for other players' input before it moves their objects. It predicts that input from their last
-samples, so their objects keep moving smoothly. Each field of your input tells the guess what to do:
+A *guest* is a player who joined the match. Their machine doesn't wait for other players' input. It guesses it from the last values it received, so other players keep moving smoothly.
 
-- **An ordinary field** is kept for 0.15 seconds, then goes back to its default, as if the player let go. That way a
-  held button doesn't stay held for ever in the guess.
-- **An absolute field** is kept however long the guess goes on. Use it for a field that says where or which: where the
-  player faces, a point in the world, the weapon they chose.
-- **A field marked not to extrapolate** goes back to its default at once. Use it for a one-tick action such as a jump, so
-  other players don't see it held down.
+You choose how each field is guessed:
 
 {% tabs %}
-{% tab title="Unity" %}
-Mark fields with `[Absolute]` and `[DontExtrapolate]`.
+{% tab title="Unity / Godot C#" %}
+| Field | The guess | Use it for |
+|---|---|---|
+| Ordinary | Keeps the value for 0.15 seconds, then goes back to the default, as if the player let go | Movement, most buttons |
+| `[Absolute]` | Keeps the value until a new one arrives | Where or which: the direction a player faces, a point in the world, the chosen weapon |
+| `[DontExtrapolate]` | Goes back to the default at once | A one-tick action, such as a jump |
 {% endtab %}
 {% tab title="Godot" %}
-Mark fields with `Simulated.absolute(field)` and `Simulated.dont_extrapolate(field)` in the input's `_init`.
-{% endtab %}
-{% tab title="Godot C#" %}
-Mark fields with `[Absolute]` and `[DontExtrapolate]`.
+| Field | The guess | Use it for |
+|---|---|---|
+| Ordinary | Keeps the value for 0.15 seconds, then goes back to the default, as if the player let go | Movement, most buttons |
+| `Simulated.absolute(field)` | Keeps the value until a new one arrives | Where or which: the direction a player faces, a point in the world, the chosen weapon |
+| `Simulated.dont_extrapolate(field)` | Goes back to the default at once | A one-tick action, such as a jump |
+
+Write the marks in the input's `_init`.
 {% endtab %}
 {% tab title="Three.js" %}
-Mark fields with `@absolute` and `@dontExtrapolate`.
+| Field | The guess | Use it for |
+|---|---|---|
+| Ordinary | Keeps the value for 0.15 seconds, then goes back to the default, as if the player let go | Movement, most buttons |
+| `@absolute` | Keeps the value until a new one arrives | Where or which: the direction a player faces, a point in the world, the chosen weapon |
+| `@dontExtrapolate` | Goes back to the default at once | A one-tick action, such as a jump |
 {% endtab %}
 {% endtabs %}
 
-These rules only apply while a guest predicts another player's input. They never expire input on the server. Choosing
-the right marking for a held button matters more than it looks: [Taps, holds and late input](presses-and-holds.md)
-shows what goes wrong with the wrong one.
+This only applies while a guest guesses another player's input. Input never times out on the server.
+
+For a held button, the wrong choice can show things that didn't happen. See [Taps, holds and late input](presses-and-holds.md).
+
+## Details
+
+* **During a match, a bool that you set to true stays true until the next tick reads it.** So a short tap between two ticks isn't lost.
+* **A tap during loading isn't kept for you.** Each input belongs to one tick, so a player object that spawns later can't read it. To accept such a tap, keep it in your local controls and submit it once your player object is ready. Clear it if the player leaves.
+* **To test startup**, log the value on the object's first tick, and in the frame where you pressed the button.
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C#" %}
+* **The first tick uses the values still held when the match starts.** A press released in the menu before that doesn't carry over. A tap while connecting can reach a tick before the first frame that shows your player.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+* **`SetInput` with any other struct sets nothing.** The Console names the struct that the game uses.
+{% endtab %}
+{% tab title="Godot" %}
+* **A field can also be a node of the match**: `var target: Player`.
+* **A field whose name starts with `_`** stays on this machine.
+* **`Purr.set_input` with an input the running game doesn't have** returns `false`. The Output panel names the one it has.
+* **A handler of the node's own signals can take the input too**, after the signal's own parameters. Any handler can pass the input on to a helper.
+* **You can call the input's own functions** in simulated code, if they read only its fields.
+{% endtab %}
+{% tab title="Godot C#" %}
+* **`SetInput` with an input the running game doesn't have sets nothing.** The Output panel names the one it has.
+{% endtab %}
+{% tab title="Three.js" %}
+* **The fields are copied.** You can keep one object and change it, as `main.ts` does above.
+* **Submit a press when it happens.** If a press and its release both happen while frames have stopped, changing the object alone loses the press. Call `sim.setInput(input)` in the key handler. A later call with `false` still leaves that press for the next tick. For the keyboard or the mouse, `sample` can also read the button's `down`.
+* **Input can still reach the host late.** Use a [command](../../simulated-code/commands.md) for an action that must count.
+* **`setInput` with anything else throws.** The error names the class the game uses.
+* **With the `canvas` option of `Simulation.load`**, the mouse, touches and the screen's size are measured on that element. Keys typed into the page's own fields (`input`, `textarea`, `select`) stay with the page.
+* **Quick taps in `sample`**: two taps of Space or two left clicks on consecutive ticks each give a `down`, even when `pressed` stays true across both ticks. Holding the button gives one `down`, even when the keyboard auto-repeats.
+* **Several presses within one tick count as one.** Use a [command](../../simulated-code/commands.md) per action if each one must count.
+{% endtab %}
+{% endtabs %}
+
+## Next
+
+* [Taps, holds and late input](presses-and-holds.md): count presses and holds reliably.
+* [Keys, buttons and actions](keys-and-buttons.md): read devices without an input type.
+* [Commands](../../simulated-code/commands.md): send a single request to the match.

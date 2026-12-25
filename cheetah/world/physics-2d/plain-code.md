@@ -1,12 +1,14 @@
 ---
-description: What a HUD, a view or your engine's own 2D physics sees of the match's 2D bodies, and why plain code can read them but not change them.
+description: Read a 2D body's speed or place from a HUD, a camera or another plain script.
 ---
 
 # Physics outside simulated code
 
-As in [3D](../physics/plain-code.md), code that isn't simulated (a HUD, a camera, a view) can read the match's 2D
-bodies but can't change them: a change made there would happen on one machine only, and the match has to be the same
-on all of them. Change bodies in simulated code instead.
+A HUD or a camera can show what the match's 2D bodies do. It is *plain code*: code that isn't part of the match and runs
+only on this machine.
+
+Plain code can read a body but can't change it. A change there would happen on one machine only, and the match must be the
+same on all of them. Change bodies in [simulated code](moving-bodies.md) instead.
 
 {% tabs %}
 {% tab title="Unreal" %}
@@ -16,75 +18,89 @@ on all of them. Change bodies in simulated code instead.
 {% endtab %}
 {% endtabs %}
 
+## Read a body from a HUD
+
 {% tabs %}
 {% tab title="Unity" %}
-## Reading bodies and joints from a plain script
+In a plain script or a `[View]` method, read the live values from the component:
 
-A plain script (a HUD, a camera) or a `[View]` method reads these live values directly from the component:
-
-- a `PurrRigidbody2D`'s `position`, `rotation`, `linearVelocity` (`velocity`), `angularVelocity`, `bodyType`,
-  `simulated`, dampings, `gravityScale`, and `IsSleeping()`/`IsAwake()`;
-- a 2D joint's `reactionForce`, `reactionTorque`, `jointAngle`, `jointSpeed`, `jointTranslation` and
+- **`PurrRigidbody2D`:** `position`, `rotation`, `linearVelocity` (`velocity`), `angularVelocity`, `bodyType`,
+  `simulated`, the dampings, `gravityScale`, `IsSleeping()` and `IsAwake()`.
+- **A 2D joint:** `reactionForce`, `reactionTorque`, `jointAngle`, `jointSpeed`, `jointTranslation` and
   `jointLinearSpeed`.
 
-Anything a plain script sets or pushes while the game runs is left undone and reported once in the Console, with the
-`[Simulate]` method to write instead.
+If a plain script sets a value or pushes a body while the game runs, nothing changes. The Console reports it once, and
+shows the `[Simulate]` method to write instead.
 
-A plain script's `OnCollisionEnter2D` (or another of the six messages) on a simulated object runs only when a Unity
-`Rigidbody2D` touches the collider, never for the match's touches. Use the marked messages on [Collisions and
-triggers](touches.md).
+## Hear a touch in a plain script
+
+A plain script's `OnCollisionEnter2D` never runs for the match's touches. On a simulated object, it runs only when a Unity
+`Rigidbody2D` touches the collider. The same goes for the other five messages. Use the marked messages in [Collisions and
+triggers](touches.md) instead.
 
 ## Unity's own 2D physics
 
-The package does nothing to Unity's own 2D physics. A simulated object has no `Rigidbody2D`, so Unity's 2D physics
-has no body to move. It steps as your project has it (`Physics2D.simulationMode` is never set, and nothing calls
-`Physics2D.Simulate`), and a Unity `Rigidbody2D` falls and sends its messages as in any Unity project.
+Unity's own 2D physics keeps running as your project has it. A Unity `Rigidbody2D` falls and sends its messages as in any
+Unity project. It never moves a simulated object, because that object has no `Rigidbody2D`.
 
-What the two share is Unity's 2D colliders. The runner's **Physics Mirror** sets what Unity's own physics sees of them,
-as in [3D](../physics/plain-code.md#unitys-own-physics):
+The two share only the 2D colliders. The runner's **Physics Mirror** setting decides what Unity's physics sees of them, as
+in [3D](../physics/plain-code.md#unitys-own-physics):
 
-| Physics Mirror | What Unity's 2D physics sees |
-|---|---|
-| **Off** (the default) | The colliders of an object with a `PurrRigidbody2D`, on it or above it, are turned off when the object first shows, and cost Unity's physics nothing. A collider with no body (scenery) stays on, in both the match and Unity: a Unity `Rigidbody2D` lands on the level with nothing set up, and passes through what the match moves |
-| **When Asked** | Every collider stays on, and Unity is told where the moved ones are when a plain `Physics2D.Raycast` (or another query) or Unity's own step asks, so a frame that asks nothing pays nothing |
-| **Every Frame** | Unity is told in each frame that moved a collider, at a cost in each such frame |
+| Physics Mirror | What Unity's 2D physics sees | Cost |
+|---|---|---|
+| **Off** (the default) | Scenery only. The colliders of an object with a `PurrRigidbody2D`, on it or above it, are turned off when the object first shows | None |
+| **When Asked** | Every collider. Unity learns where the moved ones are when its own step or a plain query, such as `Physics2D.Raycast`, asks | Only in a frame that asks |
+| **Every Frame** | Every collider. Unity learns where the moved ones are every frame | In each frame that moved a collider |
 
-### Good to know
+With **Off**, a Unity `Rigidbody2D` lands on the level with nothing to set up, and passes through what the match moves.
 
-- An object with `UnityOnlyPhysics` or a Unity `Rigidbody2D`, on it or above it, has none of its colliders touched.
-- Under Off, colliders turned off stay off when the game ends, and scenery your simulated code turns off stays on for
-  Unity.
-- With the mirror on, a collider your simulated code turns off is turned off for Unity too, so a plain query misses it.
-- With the mirror on, a simulated body's colliders are static colliders to Unity, so a Unity `Rigidbody2D` resting on
-  one isn't woken or carried along as it moves.
-- With the mirror on, a plain `Physics2D.Raycast` meets the collider of a body that isn't `simulated`, where the
-  match's queries don't.
+## Details
+
+- The package never sets `Physics2D.simulationMode` or calls `Physics2D.Simulate`.
+- Physics Mirror leaves alone the colliders of an object with `UnityOnlyPhysics` or a Unity `Rigidbody2D`, on it or above
+  it.
+
+**With the mirror off:**
+
+- The colliders that were turned off stay off when the game ends.
+- Scenery that your simulated code turns off stays on for Unity.
+
+**With the mirror on:**
+
+- A collider that your simulated code turns off is off for Unity too, so a plain query misses it.
+- Unity sees a simulated body's colliders as static. A Unity `Rigidbody2D` resting on one isn't woken or carried along
+  when it moves.
+- A plain `Physics2D.Raycast` meets the collider of a body that isn't `simulated`. The match's queries don't.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-## Reading physics from a HUD
+Save the value in a simulated field, and read that field from the HUD:
 
-In plain code, including a view, a node's floor query and rigid body velocity belong to Godot, not the match, so a
-character can report false while standing on a platform and a moving ball can report zero speed. Save the value in a
-simulated field in the simulated tick (for example `grounded = is_on_floor()` right after `move_and_slide()`), and read
-that field from the HUD. The full pattern is on the [3D page](../physics/plain-code.md#reading-physics-from-a-hud).
+1. In the simulated tick (a fixed step of the match's time), write `grounded = is_on_floor()` right after
+   `move_and_slide()`.
+2. In the HUD, read `grounded`.
 
-In both 2D and 3D, the build flags plain reads of character contacts, character velocity and rigid body velocities
-where it can identify the simulated body (PGD0115 in GDScript, PGC0010 in C#). Give HUD parameters the simulated
-script's type. A dynamic lookup such as `get_node("Player").is_on_floor()` can still return Godot's local result
-without a diagnostic.
+The [3D page](../physics/plain-code.md#reading-physics-from-a-hud) has the full pattern.
 
-## Godot's own physics
+Don't call `is_on_floor()` or read a rigid body's velocity in plain code, or in a view. Those answers come from Godot, not
+from the match. A character can report false while it stands on a platform, and a moving ball can report zero speed.
 
-Godot's own physics never moves a simulated body. The runner freezes each `RigidBody2D` it shows and sets each node's
-place from its body.
+## Details
+
+- The build flags these reads where it can identify the simulated body (PGD0115 in GDScript, PGC0010 in C#). It covers
+  character contacts, character velocity and rigid body velocities, in 2D and 3D.
+- Give HUD parameters the simulated script's type, so the build can check them. It can't check a lookup such as
+  `get_node("Player").is_on_floor()`, which can still return Godot's local answer with no error.
+- Godot's own physics never moves a simulated body. The runner freezes each `RigidBody2D` it shows, and sets each node's
+  place from its body.
 {% endtab %}
 {% tab title="Three.js" %}
-`@purrnet/three` shows each 2D body at `(x, y, 0)`, turned about z, and moves its model from the body every frame. For
-everything else that runs on this machine only, see [What only this machine shows](../../simulated-code/views.md).
+`@purrnet/three` already moves each model from its 2D body every frame. It shows the body at `(x, y, 0)`, turned about z.
+
+For everything else that runs on this machine only, see [Showing the match on screen](../../simulated-code/views.md).
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [What only this machine shows](../../simulated-code/views.md) for views and local code in general.
-- [Where it differs from your engine](differences.md).
+- [Showing the match on screen](../../simulated-code/views.md) for what only this machine shows.
+- [Differences from your engine](differences.md).

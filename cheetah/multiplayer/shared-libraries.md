@@ -1,15 +1,12 @@
 ---
-description: Write a piece of simulation once as a library, and use it from several games or engines.
+description: Write simulation rules once as a library, and use them in several games or engines.
 ---
 
-# Sharing simulation libraries
+# Share simulation code between games
 
-Sometimes several games share the same rules: a combat formula, an economy, a scoring system. A simulation library
-holds those rules once, and every game that adds it gets them, even games made in different engines.
+Put rules that several games share, such as a combat formula or a scoring system, in one *simulation library*. Every game that adds the library can use them, even games made in different engines.
 
-You add the library once, then use its types and functions in your simulated code. The game compiles the library
-together with your code, so you don't write any binding scripts, and you keep writing the whole game in your usual
-language. Libraries are `.purr` files.
+You call the library from your simulated code, in your usual language. The game compiles it together with your code, so you write no binding scripts. Libraries are `.purr` files.
 
 {% tabs %}
 {% tab title="Unreal" %}
@@ -21,48 +18,62 @@ Not available in Unreal yet. Shared simulation libraries haven't been started fo
 
 ## Add a library
 
+This example shares a folder named `combat`, which sits beside your game projects.
+
+1. In the `combat` folder, make a file named `purr.packages` that starts with `package Combat`. The library's `.purr` files are in the same folder.
+2. In each game, open its own `purr.packages` and add the path to the `combat` folder on a line of its own. Paths start at the folder that contains the file:
+
 {% tabs %}
 {% tab title="Unity" %}
-Put loose `.purr` files anywhere under `Assets`. For a library in its own folder, list the folder in
-`Assets/purr.packages`. Unity also finds named packages under `Assets` by itself.
+In `Assets/purr.packages`, write `../../combat`.
 {% endtab %}
 
-{% tab title="Godot / Godot C#" %}
-Put loose `.purr` files under `res://`, outside hidden folders, `addons`, `bin` and `obj`. List separate packages in
-`res://purr.packages`. A folder with its own `purr.packages` is a separate package.
+{% tab title="Godot" %}
+In `res://purr.packages`, write `../combat`.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+In `res://purr.packages`, write `../combat`.
 {% endtab %}
 
 {% tab title="Three.js" %}
-Put loose `.purr` files under the Vite project root, outside hidden folders, `node_modules`, `dist`, `build` and the
-configured output. List separate packages in `purr.packages` at the project root. A folder with its own
-`purr.packages` is a separate package.
+In `purr.packages` at the project root, write `../combat`.
 {% endtab %}
 {% endtabs %}
 
-For example, keep a `combat` folder beside your game projects. Its own `purr.packages` starts with `package Combat`.
-In each game's manifest, add the path to that folder on a line by itself. Paths start at the folder that contains the
-manifest:
-
-{% tabs %}
-{% tab title="Unity" %}
-From `Assets/purr.packages`, use `../../combat`.
-{% endtab %}
-
-{% tab title="Godot / Godot C# / Three.js" %}
-From the project root, use `../combat`.
-{% endtab %}
-{% endtabs %}
-
-A library can list dependencies of its own. You only need to list the libraries your game uses directly.
+You only list the libraries your game uses directly. A library can list dependencies of its own.
 
 {% hint style="warning" %}
 Only include packages you trust. Packages can include native code.
 {% endhint %}
 
+### Keep the files inside one game
+
+You can also put loose `.purr` files in the game's own project:
+
+{% tabs %}
+{% tab title="Unity" %}
+Put them anywhere under `Assets`. Unity also finds named packages under `Assets` without a list.
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+Put them under `res://`, outside hidden folders, `addons`, `bin` and `obj`. A folder with its own `purr.packages` is a separate package, so list it in `res://purr.packages`.
+{% endtab %}
+
+{% tab title="Three.js" %}
+Put them under the Vite project root, outside hidden folders, `node_modules`, `dist`, `build` and the configured output. A folder with its own `purr.packages` is a separate package, so list it in the root's `purr.packages`.
+{% endtab %}
+{% endtabs %}
+
 ## Use the shared rules
 
-Suppose `Combat` provides a `Stats` value with `health` and `armor` fields, a `CreateStats` function and a
-`CalculateDamage` function. A simulated method can create a fighter's stats and apply a hit like this:
+Suppose `Combat` provides three things:
+
+* a `Stats` value with `health` and `armor` fields
+* a `CreateStats` function
+* a `CalculateDamage` function
+
+A simulated method creates a fighter's stats and applies a hit like this:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -112,47 +123,50 @@ stats: Combat.Stats = new Combat.Stats();
 {% endtab %}
 {% endtabs %}
 
-Call these helpers from simulated code. Views can read the results.
-
-## Writing a library that travels between engines
-
-* Use named namespaces, structs with plain fields, enums, and free functions that take values.
-* Give functions names that stay unique even after their casing changes, since each engine spells names its own way
-  (`CalculateDamage`, `calculate_damage`, `calculateDamage`).
-* Keep the library independent of any one game, so its declarations can be generated before the game compiles.
+Call these functions from simulated code. Views can read the results.
 
 ## Get completions and errors
 
-Your code editor learns the library's names from declarations generated from it.
+Your code editor learns the library's names from declarations that are generated from it.
 
 {% tabs %}
 {% tab title="Unity" %}
-Let Unity generate the declarations before you add calls to the library. Keep **Build while editing** enabled for
-saves made outside Unity.
-
-If a clean checkout already has calls to the library but lacks the generated package, run
-`purr unity Assets -o Library/Purr --assets Assets --once --dev` from the project folder before opening Unity.
+Let Unity generate the declarations before you add calls to the library. Keep **Build while editing** enabled for saves made outside Unity.
 {% endtab %}
 
-{% tab title="Godot / Godot C#" %}
-Open the project with the Cheetah plugin enabled and the compiler available, and keep the editor open while you edit
-libraries. On a build machine, import the project first with `godot --headless --import`.
+{% tab title="Godot" %}
+Open the project with the Cheetah plugin enabled and the compiler available. Keep the editor open while you edit libraries.
+
+On a build machine, import the project first with `godot --headless --import`.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+Open the project with the Cheetah plugin enabled and the compiler available. Keep the editor open while you edit libraries.
+
+On a build machine, import the project first with `godot --headless --import`. Complete that import before the first `dotnet build`, so the project has `PurrShared.g.cs`.
 {% endtab %}
 
 {% tab title="Three.js" %}
-Run Vite or the dedicated server builder before you run `tsc` on its own. Keep the Vite dev server running while you
-edit: it updates `src/purr.generated.d.ts` for your editor.
+Keep the Vite dev server running while you edit. It updates `src/purr.generated.d.ts` for your editor. Run Vite or the dedicated server builder before you run `tsc` on its own.
 {% endtab %}
 {% endtabs %}
+
+Save the library to refresh the names your editor offers.
+
+## If names are missing or old
+
+* **A new name doesn't show.** Allow time for compiling and indexing. If a completion list is already open, typing another character can refresh it.
+* **The library has an error.** Fix that first. Your editor may keep showing the last valid declarations until the library compiles again.
+* **You renamed a function.** The old calls stay in place, so you can see which lines need updating.
 
 {% tabs %}
-{% tab title="Godot C#" %}
-Complete that import before the first `dotnet build`, so the project has `PurrShared.g.cs`.
+{% tab title="Unity" %}
+* **A clean checkout has calls to the library but no generated package.** Before opening Unity, run `purr unity Assets -o Library/Purr --assets Assets --once --dev` from the project folder.
 {% endtab %}
 {% endtabs %}
 
-Save the library to refresh the names your editor offers. Allow time for compiling and indexing. If a completion list
-is already open, typing another character can refresh it.
+## Write a library that works in every engine
 
-Renaming a function leaves the old calls in place, so you can see which lines need updating. If the library has an
-error, fix that first: your editor may keep showing the last valid declarations until the library compiles again.
+* Use named namespaces, structs with plain fields, enums, and free functions that take values.
+* Give functions names that stay unique when their casing changes. Each engine spells names its own way: `CalculateDamage`, `calculate_damage`, `calculateDamage`.
+* Keep the library independent of any one game, so its declarations can be generated before the game compiles.

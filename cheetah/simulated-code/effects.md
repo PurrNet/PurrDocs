@@ -1,28 +1,16 @@
 ---
-description: Make explosions, muzzle flashes and sounds on each machine once the tick has run, without putting them in the match.
+description: Show explosions, muzzle flashes, sparks and their sounds when something happens in the match.
 ---
 
-# Effects
+# Effects and sounds
 
-An explosion, a muzzle flash, a hit's sparks: each of these is something only this machine shows. So you make it in a
-View, right where its cause is (see [What only this machine shows](views.md)). Each machine makes the effect once,
-after the tick has run there, at the place where the match has your object.
+Show an explosion, a muzzle flash or a hit's sparks when something happens in the match.
 
-The match doesn't keep an effect. It is not an entity, and it isn't rolled back, sent or checked. That is what makes
-effects cheap, and also why the match's code can't ask anything of one later.
+An effect is *local*: each machine makes its own copy, only for its own player. So you make it from a View, right where its cause is. ([Showing the match on screen](views.md) explains Views.)
 
-{% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-Not available in Unreal yet: the View lambda, which C++ can't run, and a Blueprint's own view call. Start an effect
-from a `VIEW_CALL()` method or a local handler instead (see [What only this machine shows](views.md)).
-{% endhint %}
-{% endtab %}
-{% endtabs %}
+## Show a muzzle flash
 
-## A cannon's muzzle flash
-
-This cannon fires every 30 ticks, and each machine shows a flash when it does:
+This cannon fires every 30 *ticks* (fixed steps of the match's time). Each machine shows a flash when it does:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -49,6 +37,11 @@ public partial class Cannon : SimulatedIdentity
     }
 }
 ```
+
+* `Fire` runs in the match. It decides when the cannon fires.
+* `View(() => ...)` runs once on each machine, after the tick has run there.
+* Inside it, you use Unity's own `Instantiate` and `Destroy`.
+* The class is `partial` because it uses `View(...)`.
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -77,6 +70,11 @@ func _fire(_delta: float) -> void:
 	)
 ```
 {% endcode %}
+
+* `_fire` runs in the match. It decides when the cannon fires.
+* `Simulated.view(...)` runs once on each machine, after the tick has run there.
+* `_muzzle_flash` starts with `_`, so the field is local.
+* The flash is added to the current scene, not to the cannon. It stays where it was made and plays to its end.
 {% endtab %}
 
 {% tab title="Godot C#" %}
@@ -103,6 +101,10 @@ public partial class Cannon : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+* `Fire` runs in the match. It decides when the cannon fires.
+* `View(() => ...)` runs once on each machine, after the tick has run there.
+* The class is `partial` because it uses `View(...)`.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -121,12 +123,13 @@ export class Cannon extends Simulated {
     }
 }
 ```
+
+* `fire` runs in the match. It decides when the cannon fires.
+* `View(() => ...)` runs once on each machine, after the tick has run there.
+* `muzzleFlash` is your page's own function.
 {% endtab %}
 
 {% tab title="Unreal" %}
-The flash is a `VIEW_CALL()` method: the tick sends the call with the place it hands it, and each machine runs the
-method once, after the tick has run there.
-
 {% code title="Cannon.h" %}
 ```cpp
 UCLASS()
@@ -160,62 +163,57 @@ void ACannon::ShowFlash(FVector At, FRotator Facing)      // any Unreal C++
 ```
 {% endcode %}
 
-What the call hands the method is worked out in the match, at the call. Simulated code can't spawn an emitter itself:
-`MuzzleFlash` and `UGameplayStatics` are this machine's.
+* `Fire` runs in the match. It decides when the cannon fires.
+* `ShowFlash` is marked `VIEW_CALL()`. It runs once on each machine, after the tick has run there.
+* The place and the rotation are worked out in the match, at the call.
+* Simulated code can't spawn an emitter itself: `MuzzleFlash` and `UGameplayStatics` are local.
 {% endtab %}
 {% endtabs %}
 
-What a View reads of the match is taken as it is at the View's line. The object's place is where the match has it at
-that moment, and a loop's counter is that pass's value. A View inside a loop runs once for each time the loop passes it.
+## How effects behave
+
+* **The effect appears where the match has the object.** Values from the match are copied at the line where you start the effect.
+* **In a loop, you get one effect per pass**, each with that pass's values.
+* **The match doesn't know about the effect.** It isn't an entity, and it is never rolled back, sent or checked. That makes effects cheap. It also means that simulated code can't ask anything about one later.
+* **Your local scripts can make any effect they like.** A HUD, a camera or a plain script isn't part of the match, so it needs no View.
 
 {% tabs %}
 {% tab title="Unity" %}
-The class is `partial`, as any simulated class with a View is: the lambda becomes a method of a part of the class that
-is made for you.
-
-The `muzzleFlash` field stays Unity's, and the build checks what the Inspector put in it (see
-[Written in the match](#written-in-the-match) below).
-
-A View in a method that runs later through `Invoke("Explode", fuse)` runs when that method does, as in any other
-method. A View written just before `Destroy(gameObject)` still runs: what it reads (`transform.position`, the prefab
-field) is copied at its line, so a barrel that destroys itself as it explodes still shows the explosion where it
-stood.
+* **You can destroy the object right after.** A View written before `Destroy(gameObject)` still runs. A barrel that destroys itself still shows its explosion where it stood.
+* **`Invoke` works.** In a method that runs later through `Invoke("Explode", fuse)`, the View runs when that method does.
+* **An effect with Unity's own `Rigidbody` uses Unity's physics.** It lands on the level's colliders, as in any Unity project. See "What Unity sees of the simulation's objects" in [Physics](../world/physics/README.md).
 {% endtab %}
 
-{% tab title="Godot" %}
-The scene is kept in a field whose name starts with `_`, because it is this machine's. The effect is made under the
-current scene, so it stays where it was made and plays out on its own.
-{% endtab %}
-
-{% tab title="Godot C#" %}
-The class is `partial`, as any simulated class with a View is: the lambda becomes a method of a part of the class that
-is made for you.
+{% tab title="Unreal" %}
+{% hint style="info" %}
+Unreal has no View lambda, because C++ can't run one from simulated code. A Blueprint's own view call isn't available yet either. Start an effect from a `VIEW_CALL()` method or a [local handler](views.md#hear-an-event-on-this-machine).
+{% endhint %}
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
-## Written in the match
+## If you forget the View
 
-If you leave an `Instantiate` that is only for showing in a simulated method, outside a View, it is an error that says
-to wrap it, together with its test that the field is set. Your IDE's fix and **Make Simulated** wrap it for you.
+An `Instantiate` that is only for showing, written in a simulated method without a View, gives an error. Your IDE's fix and **Make Simulated** wrap it for you, together with the test that the field is set.
 
-A line is taken for such an effect when all of these hold:
+Cheetah takes a line for an effect when all of these are true:
 
-* **What you hand it is a field of the class** (or of a class it derives from) that you set in the Inspector, typed
-  `GameObject` or one of Unity's components (`ParticleSystem`, `AudioSource`, `Light`, a plain `MonoBehaviour` of
-  yours): `public GameObject hitEffect;`, `public ParticleSystem muzzleFlash;`.
-* **What it makes is asked only Unity's things.** Either nothing at all
-  (`Instantiate(hitEffect, transform.position, Quaternion.identity);`), or Unity's things on the lines after, in a
-  local: `fx.transform.localScale = ...`, `fx.transform.SetParent(...)`, `Destroy(fx, 2f)`,
-  `fx.GetComponent<ParticleSystem>().Play()`, `Instantiate(shotSound, transform).Play()`. Those lines go along with it.
-* **No other line of your simulated code names the field**, except a test that it is set:
-  `if (hitEffect != null) Instantiate(hitEffect, ...);`.
+* **You instantiate a field of the class** (or of a base class) that you set in the Inspector. Its type is `GameObject` or a Unity component: `ParticleSystem`, `AudioSource`, `Light`, or a plain `MonoBehaviour` of yours.
+* **You use only Unity's things on the result**, or nothing at all.
+* **No other simulated line uses the field**, except to test that it is set: `if (hitEffect != null) Instantiate(hitEffect, ...);`.
+
+For example, `Instantiate(hitEffect, transform.position, Quaternion.identity);` uses nothing of the result. These lines on the result are fine too, and move into the View with it:
+
+* `fx.transform.localScale = ...`
+* `fx.transform.SetParent(...)`
+* `Destroy(fx, 2f)`
+* `fx.GetComponent<ParticleSystem>().Play()`
+* `Instantiate(shotSound, transform).Play()`
 
 ## When the Inspector decides
 
-A `GameObject` field whose `Instantiate` asks nothing of what it makes could hold an enemy's prefab or a puff of
-smoke, and the code doesn't say which. In that case the Inspector decides, object by object, as it does in Unity:
+A `GameObject` field can hold an enemy's prefab or a puff of smoke. If the code does nothing special with the result, it doesn't say which. Then the prefab in the Inspector decides, object by object:
 
 ```csharp
 public partial class Gun : SimulatedIdentity
@@ -234,71 +232,55 @@ public partial class Gun : SimulatedIdentity
 }
 ```
 
-* Where `shot` holds a prefab of the match's (a simulated class at its root, or the match's objects under it), the line
-  makes an entity of the match, and `Destroy(made, 1f)` destroys it a second of the match's time later.
-* Where it holds a prefab with none of those (particles, a sound, a light), the line is an effect: made once on each
-  machine, as a View is, and Unity's own `Destroy` takes it away.
-* Where it holds nothing, `shot == null` is true, as in Unity. It is false for an effect too: the build writes a mark in
-  the field for one, so the match knows it is set without keeping Unity's object.
+| `shot` holds | What the line does |
+|---|---|
+| A simulated prefab: a simulated class at its root, or simulated objects under it | Spawns an entity in the match. `Destroy(made, 1f)` destroys it after one second of the match's time. |
+| A prefab with nothing simulated: particles, a sound, a light | Makes an effect, once on each machine. Unity's own `Destroy` removes it. |
+| Nothing | `shot == null` is true, as in Unity. |
 
-Two Guns of one class may hold different kinds, and each does what Unity would do. The IDE points this out at the line
-(PCS0924). Until it is decided how such a line should be written, it stays where you wrote it. These are the things
-both kinds can answer, so the Inspector can still decide:
+Two Guns of one class can hold different kinds. The IDE points this out at the line (PCS0924). Until it is decided how such a line should be written, it stays where you wrote it, without a View.
 
-* nothing (`Instantiate(shot);`, `Instantiate(shot, p, r);`), or made under the object's own Transform
-  (`Instantiate(shot, transform)`);
-* `Destroy` of it, now or after a time, on the lines right after it (`Destroy(made, 1f);`) or around it
-  (`Destroy(Instantiate(shot, p, r), 1f);`);
-* a test that the field is set, anywhere (`if (shot == null) return;`).
+The Inspector can decide only when the code does things that work for both kinds:
 
-It costs the match one comparison where the line runs, and keeps the field's prefab in the entity, as a spawner does.
+* `Instantiate(shot);`, `Instantiate(shot, p, r);`, or under the object's own Transform: `Instantiate(shot, transform)`.
+* `Destroy` of the result, now or after a time. Write it on the lines right after (`Destroy(made, 1f);`) or around it (`Destroy(Instantiate(shot, p, r), 1f);`).
+* A test that the field is set, anywhere: `if (shot == null) return;`. This works for an effect too: the build marks the field as set, without keeping Unity's object in the match.
 
-## When it can only be one
+It costs the match one comparison where the line runs. The entity also keeps the field's prefab, as a spawner does.
 
-Some lines can only be a spawn, and some can only be an effect:
+## When the code decides
 
-* **A spawn**: a field typed by your simulated class (`public Bullet shot;`); what is made kept in a field, handed on,
-  or asked something of the match's (`lastShot = Instantiate(shot, ...);`, `Instantiate(shot).GetComponent<Bullet>()`);
-  made under another object's Transform (`Instantiate(crate, hold)`); the field named by another line (`other = shot;`);
-  or a class that isn't `partial` (an effect needs the part the package writes).
-* **An effect**: a field typed by one of Unity's components (`public ParticleSystem shot;`), or what is made asked
-  Unity's things (`made.transform.localScale = ...`, `made.GetComponent<ParticleSystem>().Play()`).
+Some lines can only be a spawn in the match:
 
-The build checks what you set in the Inspector against what the code makes:
+* The field's type is a simulated class: `public Bullet shot;`.
+* You keep the result in a field or pass it on: `lastShot = Instantiate(shot, ...);`.
+* You use something simulated on the result: `Instantiate(shot).GetComponent<Bullet>()`.
+* You make it under another object's Transform: `Instantiate(crate, hold)`.
+* Another line uses the field: `other = shot;`.
+* The class isn't `partial`. An effect needs the generated part.
 
-* An effect's field set to a prefab with a simulated class (or to one of the scene's simulated objects) is an error
-  that says which object, which field, and the line to write: `public Enemy enemyPrefab;`, with the class the prefab's
-  root has.
-* A spawn's field set to a prefab with no simulated class gives an error that says how to make it an effect.
-* A field the Inspector decides, set to one of the scene's simulated objects, gives an error that says to set it to a
-  prefab.
+Some lines can only be an effect:
 
-## Refused, with what to write
+* The field's type is a Unity component: `public ParticleSystem shot;`.
+* You use Unity's things on the result: `made.transform.localScale = ...`, `made.GetComponent<ParticleSystem>().Play()`.
 
-* `if (hitEffect == null) return;` before an effect on its own. The match doesn't keep the field, so it can't ask
-  whether it is set. Test it where the effect is made, in the View:
-  `View(() => { if (hitEffect != null) Instantiate(hitEffect, ...); });`.
-* One of Unity's components made where it can't be an effect (its field named by another line, or what it makes asked
-  something of the match's). The message names the line that kept it from being one.
-* An element of a list or an array (`Instantiate(hitEffects[i], ...)`), a local, or another object's field. Keep the
-  prefab in a field of the class.
-{% endtab %}
-{% endtabs %}
+## If you get an error
 
-## Good to know
+The build compares the prefab in the Inspector with what the code makes:
 
-* This machine's own scripts (a HUD, a camera, a plain script) make whatever they like, as always: they aren't part of
-  the match.
+* **An effect's field holds a simulated prefab, or a simulated object of the scene.** The error names the object and the field. It gives the line to write, with the class on the prefab's root: `public Enemy enemyPrefab;`.
+* **A spawn's field holds a prefab with no simulated class.** The error says how to make it an effect.
+* **A field that the Inspector decides holds a simulated object of the scene.** Set it to a prefab.
 
-{% tabs %}
-{% tab title="Unity" %}
-* An effect whose objects have a `Rigidbody` of Unity's own moves under Unity's physics, as in any Unity project, and
-  lands on the level's colliders. The package leaves Unity's physics as your project has it (see "What Unity sees of
-  the simulation's objects" in [Physics](../world/physics/README.md)).
+These lines give an error too:
+
+* **`if (hitEffect == null) return;` before an effect.** The match doesn't keep the field, so it can't test it. Test it in the View: `View(() => { if (hitEffect != null) Instantiate(hitEffect, ...); });`.
+* **A Unity component made where it can't be an effect.** Another line uses the field, or you use something simulated on the result. The message names that line.
+* **An element of a list or an array** (`Instantiate(hitEffects[i], ...)`), a local variable or another object's field. Keep the prefab in a field of the class.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-* [What only this machine shows](views.md): Views, local handlers, view methods and view calls.
-* [Events](events.md): hearing the match's events on this machine.
+* [Showing the match on screen](views.md): animations, UI and the other ways to show things.
+* [Events](events.md): hear the match's events on this machine.

@@ -1,70 +1,85 @@
 ---
-description: The S on a component's header and the dot in the Hierarchy show what the simulation takes of an object, and the Inspector shows the match's values in Play.
+description: See in the Unity editor which components are part of the match, and read and change the match's values in Play.
 ---
 
-# The simulation in the editor
+# Inspect the match in the editor
 
-Not every component on a simulated object is part of the match. A Mesh Renderer only shows the object, a Unity `Rigidbody` stays in Unity's physics, and a collider with no mesh can't be used. The Unity editor tells you, for each object, which components the simulation takes and which it leaves out, so you don't have to guess.
+The Unity editor shows which objects and components are part of the match. In Play, you can also read and change the match's values in the Inspector.
 
-## The S on a component's header
+## See which components take part
 
-Select one GameObject and look beside each component's menu in the Inspector. The **S** stays visible when you collapse a component.
+Select one GameObject. In the Inspector, look for an **S** beside each component's menu. It stays visible when you collapse the component.
 
 | Component header | Meaning |
 |---|---|
-| Blue **S** | The simulation uses this component. |
-| Gray **S** | The simulation leaves something out. Hover over the Hierarchy dot in Edit mode for details. |
-| No mark | Unity handles the component, or the simulation has no hint for it. |
+| Blue **S** | The component is part of the match. |
+| Gray **S** | Something was left out. In Edit mode, hover over the object's dot in the Hierarchy for details. |
+| No mark | Unity handles the component, or Cheetah has no hint for it. |
 
-For example, a crate with a `PurrRigidbody` has blue marks on its Transform, Box Collider and Purr Rigidbody. Its Mesh Filter and Mesh Renderer have no marks. A Mesh Collider with no mesh gets a gray mark.
+For example, take a crate with a `PurrRigidbody`:
 
-## The dot in the Hierarchy
+* Its Transform, Box Collider and Purr Rigidbody have blue marks.
+* Its Mesh Filter and Mesh Renderer have none, because they only show the crate.
+* A Mesh Collider with no mesh gets a gray mark, because it can't be used.
 
-In Edit mode, the Hierarchy shows a dot beside each object that becomes an entity of the match. Blue means the object takes part, and amber means something was left out. Hover over it for details.
+The marks are the same in Edit mode and in Play.
 
-## Which components take part
+## See which objects take part
 
-* The simulation uses scripts derived from `SimulatedIdentity`, generated simulation components, and the Transform when the match places the object. A static floor can have a simulated Box Collider and an unmarked Transform.
-* A Unity `Rigidbody` keeps its colliders in Unity's physics, including those on its children. The same applies to physics under `UnityOnlyPhysics`.
-* The marks are the same in Edit mode and in Play.
+In Edit mode, the Hierarchy shows a dot beside each object that is in the match. Hover over it for details.
 
-## Values in Play
+* **Blue**: the object takes part.
+* **Amber**: something was left out.
 
-In Play, the Inspector shows the match's current values in your simulated scripts' fields, and in a `PurrRigidbody` or `PurrRigidbody2D`, whether or not your own code reads them. Change one there and the match goes on with it. A body's **Info** shows its speeds and whether it sleeps.
+## Read and change values in Play
+
+Press Play and select an object. The Inspector shows the match's current values in your simulated scripts, and in a `PurrRigidbody` or `PurrRigidbody2D`. You see them whether or not your own code reads them.
+
+Change a value there and the match goes on with it. A body's **Info** shows its speeds and whether it sleeps.
 
 A component is gray where a change wouldn't reach the match:
 
-* Your scripts and bodies, while another machine runs the match or a recording is showing.
-* Colliders, joints and animators, always. They show what the game was built with: change them outside Play.
+* **Your scripts and bodies**, while another machine runs the match or a recording is showing.
+* **Colliders, joints and animators**, always. They show what the game was built with, so change them outside Play.
 
-## Where the hints come from
+## Turn the marks off
 
-While the compiler downloads, the Inspector uses the component types it already knows, and refreshes the marks when the compiler is ready.
+In **Project Settings > PurrNet Cheetah**, turn off **Hint in the Inspector** or **Mark in the Hierarchy**. Both are on by default.
 
-The last build supplies the details, such as which body a collider belongs to and why a component was skipped. Unity reads those from `Library/Purr/objects.json`.
+These settings are only for this machine, in `UserSettings`. Nobody else on the project is affected.
 
-Some objects are answered by their components alone:
+## Details
 
-* An object you added or changed since the last build (a new object, or another component the build reads), until the next build. What only the build can say is left unsaid until then.
-* An object that shares its name with a sibling, or sits under one that does, always.
+### What gets a mark
 
-## Turning the hints off
+* Scripts that derive from `SimulatedIdentity` and generated simulation components are part of the match.
+* The Transform is part of it when the match places the object. A static floor can have a simulated Box Collider and an unmarked Transform.
+* A Unity `Rigidbody` stays in Unity's physics, with its colliders and those on its children. So does physics under `UnityOnlyPhysics`.
 
-In **Project Settings > PurrNet Cheetah**, turn off **Hint in the Inspector** or **Mark in the Hierarchy**. Each is on by default.
+### When the marks update
 
-They are this machine's own settings, kept in `UserSettings`, so turning one off changes nothing for anyone else on the project.
+* While the compiler downloads, the Inspector uses the component types it already knows. It refreshes the marks when the compiler is ready.
+* The details come from the last build, in `Library/Purr/objects.json`. They say which body a collider belongs to, and why a component was skipped.
+* An object you added or changed since the last build is marked from its components alone. The rest of its details come with the next build.
+* An object that shares its name with a sibling, or is under one that does, is always marked from its components alone.
 
-## From the command line
+### Ask from the command line
 
-`purr unity --kinds` reads names of Unity components, one per line, and prints as JSON what the build does with each: simulated and what it becomes, left to Unity, or not taken, with why and what to do.
-
-Ask for the package's bodies and joints by their class names (`PurrRigidbody`, `PurrHingeJoint`). Unity's own `Rigidbody` and joints are answered as Unity's, with what the match's equivalent is. The command reads no project and writes nothing:
+`purr unity --kinds` tells you what the build does with a Unity component. It reads component names, one per line, and prints JSON. It reads no project and writes nothing:
 
 ```
 echo WheelCollider | purr unity --kinds
 ```
 
-## Read next
+The answer is one of these, with why and what to do:
+
+* simulated, and what it becomes;
+* left to Unity;
+* not taken.
+
+For Cheetah's bodies and joints, use their class names (`PurrRigidbody`, `PurrHingeJoint`). For Unity's own `Rigidbody` and joints, the answer is that they are Unity's, and what to use in the match instead.
+
+## Next
 
 * [Physics](../world/physics/README.md): `PurrRigidbody`, colliders and joints in the match.
-* [Turning objects off](turning-objects-off.md): `SetActive` and `enabled` in simulated code.
+* [Record, replay and go back in time](../testing/time-travel.md): look at earlier ticks.

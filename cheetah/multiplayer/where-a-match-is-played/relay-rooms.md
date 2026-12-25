@@ -2,14 +2,11 @@
 description: Open a room on PurrNet's relay so players anywhere can join with a code, and link your project before you release.
 ---
 
-# Rooms on PurrNet's relay
+# Relay rooms
 
-A relay is a server that sits between the players and passes the match's traffic along. Because every player connects
-out to the relay, nobody has to forward a port or know anyone's address: the host opens a room, and the others join it
-with the room's code. This is what `Session` does unless you choose otherwise, so it is the easiest way to play with
-friends over the internet.
+With a relay room, players anywhere can join your match with a code. Nobody forwards a port or needs anyone's address.
 
-The relay is PurrRelay, the same one Lion's PurrTransport uses in Unity.
+A *relay* is a server that sits between the players and passes the match's traffic along.
 
 ## Open a room
 
@@ -23,31 +20,34 @@ Call `Session.open()` with the default transport. It opens a room on PurrNet's r
 {% endtab %}
 {% endtabs %}
 
-A player anywhere can now join with the room code, which you show as in
-[Host, join and leave](../where-a-match-is-played.md#host-join-and-leave).
+Then show the room's code, and other players join with it. [Host, join and leave](../where-a-match-is-played.md) has a whole menu.
 
 ## Send friends a link
 
-The quickest way to play with others is a web build on a temporary link. You need no account, and nobody installs
-anything:
+The quickest way to play with others is a web build on a temporary link. You need no account, and nobody installs anything.
 
-1. Export your game for the web. In Unity, build for **Web** in **File > Build Profiles**. In Godot, export with the
-   **Web** preset as `index.html` (Godot C# can't export for the web). With Three.js, run `npm run build`.
-2. Publish the folder: `node publish-game.mjs "<build folder>"`, with the script from
-   [Web games](../../../services/web-games.md#from-the-command-line). Your AI assistant can do both steps for you.
-3. Host a room in the page, then send the link with `?join=` and the room's code at its end:
-   `https://<your game>.purrgames.dev/?join=K7QF2M`. Whoever opens it is in your room as the game starts, with no code
-   to write for it.
+1. Export your game for the web:
+   * Unity: build for **Web** in **File > Build Profiles**.
+   * Godot: export with the **Web** preset as `index.html`. Godot C# can't export for the web.
+   * Three.js: run `npm run build`.
+2. Publish the folder with `node publish-game.mjs "<build folder>"`. The script is in [Web games](../../../services/web-games.md#from-the-command-line). Your AI assistant can do both steps for you.
+3. Host a room in the page.
+4. Send the link with `?join=` and the room's code at its end: `https://<your game>.purrgames.dev/?join=K7QF2M`.
 
-If your game asks for something first, such as a name, use another word in the link, such as `?invite=K7QF2M`. Read it
-from the page's address and call `Session.Join(code)` once the player is ready.
+Whoever opens the link is in your room as the game starts. You write no code for it.
+
+If your game asks for something first, such as a name, use another word in the link, such as `?invite=K7QF2M`. Read it from the page's address and call `Session.Join(code)` once the player is ready.
 
 A temporary link has test rooms with no project linked. It is deleted after 7 days without a play.
 
 ## Link your project before you release
 
-Until you link your game to a PurrNet project, its rooms are for testing: a released game can't open or join Consensus
-rooms, and Player Hosted ones go on PurrNet's shared test relay. Linking a free project fixes that:
+Until you link your game to a PurrNet project, its rooms are only for testing:
+
+* A released game can't open or join Consensus rooms.
+* Player Hosted rooms go on PurrNet's shared test relay.
+
+Linking a project is free:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -78,38 +78,40 @@ transport your game already has.
 {% endtab %}
 {% endtabs %}
 
-For what a linked project gives you on the relay (production use and relay traffic on your dashboard), see
-[PurrRelay with PurrTransport](https://purrnet.dev/docs/systems-and-modules/transports/purr-transport) in the PurrNet
-docs.
+A linked project gives you production use, and shows your relay traffic on your dashboard. See [PurrRelay with PurrTransport](https://purrnet.dev/docs/systems-and-modules/transports/purr-transport) in the PurrNet docs.
 
-## Joining directly on the same network
+## Join directly on the same network
 
-A room can also be joined without the relay, by players who can reach the host directly.
+Players who can reach the host directly can join without the relay.
 
 {% tabs %}
 {% tab title="Unity" %}
-With **Hosting Mode** on **Player Hosted**, `Session.Open()` also listens on port 7777, except on the web. A machine on the same network joins it directly with
-`Session.Connect("192.168.1.20")`, using the host's address, and a second game on the host's own machine joins with
-`Session.Connect("127.0.0.1")`. No relay sits between them.
+Set **Hosting Mode** to **Player Hosted**. `Session.Open()` then also listens on port 7777, except on the web.
+
+* From another machine on the same network, call `Session.Connect("192.168.1.20")` with the host's address.
+* From a second game on the host's own machine, call `Session.Connect("127.0.0.1")`.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
-When you give `Session.open` (C# `Session.Open`) a port, the room also listens on that UDP port. A machine on the
-same network joins it directly at the host's address, and a second game on the host's own machine joins at
-`"127.0.0.1"`. No relay sits between them.
+Give `Session.open` (C# `Session.Open`) a port. The room then also listens on that UDP port.
+
+* Another machine on the same network joins at the host's address.
+* A second game on the host's own machine joins at `"127.0.0.1"`.
 {% endtab %}
 
 {% tab title="Three.js" %}
-Browsers always meet through a relay. For tests on your own machine, you can run a relay locally: see
-[Your own network, no relay](your-own-network.md).
+Browsers always meet through a relay. For tests on your own machine, you can run a relay locally: see [Your own network](your-own-network.md).
 {% endtab %}
 {% endtabs %}
 
-## Good to know
+## Details
 
-* Players in a Player Hosted room can take the match over when the host leaves, if you turn on host migration. See
-  [When the host leaves](when-the-host-leaves.md).
-* Everyone in a room needs a build with the same settings and simulated code:
-  [When a join is refused](../refused-joins.md) lists what can differ.
-* Rooms are [Consensus](../consensus.md) rooms by default: the relay itself runs the clock, no player is the host, and
-  opening one starts a new match. Set **Hosting Mode** to **Player Hosted** to open the match you're already playing.
+* **Rooms are [Consensus](../consensus.md) rooms by default.** The relay runs the clock, no player is the host, and opening a room starts a new match. To open the match you're already playing, set **Hosting Mode** to **Player Hosted**.
+* **When the host leaves a Player Hosted room,** another player can take the match over if you turn on [host migration](when-the-host-leaves.md).
+* **Everyone needs the same build.** The settings and the simulated code must match. [Fix a refused join](../refused-joins.md) lists what can differ.
+* The relay is PurrRelay. Lion's PurrTransport uses the same one in Unity.
+
+## Next
+
+* [Host, join and leave](../where-a-match-is-played.md): the menu that uses these calls.
+* [Consensus rooms: no host](../consensus.md): what these rooms can hold, and what to do when one won't open.

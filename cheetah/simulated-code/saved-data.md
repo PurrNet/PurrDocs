@@ -1,42 +1,28 @@
 ---
-description: Keep what this machine saved, such as a best score or a volume, in local fields the match never reads, and save the match itself to disk.
+description: Save a best score or a setting on one player's device, and save the match itself to continue it later.
 ---
 
-# What this machine saved
+# Save data on a player's device
 
-Some values belong to one machine only: a best score, a volume setting, the last name the player typed. Each player's machine has its own copy, saved on its own disk. The match, on the other hand, has to be the same on every machine, so it can't read a value that differs from one machine to the next.
-
-Keep such a value in a local field. A local field belongs to this machine: the match doesn't keep it, send it or check it. You read and write it in this machine's code, which can read the match's values too.
+Some values belong to one player's device: a best score, a volume setting, the last name they typed. Keep such a value in a *local* field, one that exists only on this machine. Save it to disk as you usually do in your engine.
 
 {% tabs %}
-{% tab title="Unity" %}
-A local field is a field marked `[Local]`. `PlayerPrefs` holds what this machine saved.
-{% endtab %}
-
-{% tab title="Godot" %}
-A local field is a field whose name starts with `_`. A `ConfigFile` in `user://` holds what this machine saved.
-{% endtab %}
-
-{% tab title="Godot C#" %}
-A local field is a field marked `[Local]`. A `ConfigFile` in `user://` holds what this machine saved.
-{% endtab %}
-
-{% tab title="Three.js" %}
-A local field is a field marked `@local`. `localStorage` holds what this page saved.
-{% endtab %}
-
-{% tab title="Unreal" %}
-A local field is a member with no `UPROPERTY`, such as the Arena sample hero's `int32 HitsSeen = 0;`. What this machine saved is Unreal's own: a save game or a config file, read and written in this machine's code.
-
-{% hint style="info" %}
-Not available in Unreal yet: saving the match itself to disk and loading it back, which the other engines have at the end of this page.
-{% endhint %}
+{% tab title="Unity / Godot / Godot C#" %}
+To save the match itself, for a **Continue** button, see the end of this page.
 {% endtab %}
 {% endtabs %}
 
-## Keeping a best score
+## Save a best score
 
-This game manager keeps the match's score, and a best score that is this machine's own. It loads the best score when the object appears, and saves it whenever the score beats it:
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+The score is part of the match, the same on every machine. The best score is local. This script loads the best score when the object appears, and saves it whenever the score beats it:
+{% endtab %}
+
+{% tab title="Unreal" %}
+A local field is a member with no `UPROPERTY`, such as `int32 HitsSeen = 0;` in the Arena sample's hero. Save it with Unreal's own save game or a config file, in local code (code that runs only on this machine).
+{% endtab %}
+{% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -146,19 +132,63 @@ export class GameManager extends Simulated {
 {% endtab %}
 {% endtabs %}
 
-## Who may read a local field
+{% tabs %}
+{% tab title="Unity" %}
+What's new here:
 
-- **This machine's code** reads the match's values (the score) and writes this machine's fields. A line that only shows, such as a label reading "Best: " and the best score, may read the field too.
-- **The match's own code never reads or writes it.** Comparing the score with the best score in simulated code would make each machine decide differently, so it's refused at that line, and the message says where to write it instead. Put the test in this machine's code, as above. Or, to compare at the moment the match sends an event, use a local event handler: it hears the event on this machine, and the event carries what it needs.
-- **When every machine needs the value**, such as a choice the player saved that changes the game, send it as a [command](commands.md) from this machine's code. The server takes it into the match, and every machine has it from then on.
+- `[Local]` makes a field local.
+- `OnEnable` and `Update` with no mark are plain C#. They run on each machine, so they can use `PlayerPrefs`.
+- `OnEnable` runs when Unity shows the object. That includes a machine that joins the match later, so every player sees their own best score.
+{% endtab %}
+
+{% tab title="Godot" %}
+What's new here:
+
+- A name that starts with `_` makes a field local.
+- `_process`, and the part of `_ready` after the `Simulated.*` lines, run on each machine. They can read and write a `ConfigFile` in `user://`.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+What's new here:
+
+- `[Local]` makes a field local.
+- `_Ready` and `_Process` with no mark are plain C#. They run on each machine, so they can use a `ConfigFile` in `user://`.
+{% endtab %}
+
+{% tab title="Three.js" %}
+What's new here:
+
+- `@local` makes a field local.
+- A `@view` method runs on each player's page, so it can use `localStorage`.
+{% endtab %}
+{% endtabs %}
+
+## Where you can use a local field
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+Local code reads the match's values (the score) and writes local fields. The match's own methods (`[Simulate]`, `[On<T>]`, `[Command]`) can't read or write a local field. Each machine has a different value, so each would decide differently.
+{% endtab %}
+
+{% tab title="Godot" %}
+Local code reads the match's values (the score) and writes local fields. Simulated code (code that is part of the match) can't read or write a local field. Each machine has a different value, so each would decide differently.
+{% endtab %}
+
+{% tab title="Three.js" %}
+Local code reads the match's values (the score) and writes local fields. Simulated code (code that is part of the match) can't read or write a local field. Each page has a different value, so each would decide differently.
+{% endtab %}
+
+{% tab title="Unreal" %}
+Local code reads the match's `UPROPERTY` fields and writes the members without one. The match's own methods (`SIMULATE`, `ON`, `COMMAND`) can't read or write a member without `UPROPERTY`. Each machine has a different value, so each would decide differently.
+{% endtab %}
+{% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
-In Unity:
+Local code is:
 
-- `OnEnable` with no mark runs on each machine as Unity shows the object, including on a machine that joins the match later, so every player's screen has its own best score. `Update` with no mark is plain C# too.
-- A line that only shows, such as `scoreText.text = "Best: " + highScore;`, may read the field.
-- The simulation's own methods (`[Simulate]`, `[On<T>]`, `[Command]`) never read or write it: `if (Score > highScore)` in one of them is refused at that line. To compare as the match sends an event, use a method marked `[On<T>, Local]`:
+- A method with no mark, such as `OnEnable` or `Update`.
+- A method marked `[On<T>, Local]`. Use it to compare when the match sends an event:
 
   ```csharp
   [On<GameOver>, Local]
@@ -168,29 +198,46 @@ In Unity:
   }
   ```
 
-- A line of a simulated method that only sets this machine's fields can be wrapped where it stands: `View(() => shown = Score);` runs on each machine once the tick has run there.
-- Setting a field from `PlayerPrefs` on a line the simulation runs is refused, and the message names the lines to write: `[Local] int highScore;` and `void OnEnable() { highScore = PlayerPrefs.GetInt("HighScore", 0); }`.
+- A `View(...)` lambda. In a simulated method, use it for a line that only sets local fields: `View(() => shown = Score);`. It runs on each machine once the tick has run there.
+
+A line that only shows, such as `scoreText.text = "Best: " + highScore;`, may also read the field.
 {% endtab %}
 
 {% tab title="Godot" %}
-In GDScript, the body of `_ready` after the `Simulated.*` bindings, `_process`, and a function connected with `Simulated.local` all run on this machine, and the match never reads them. Simulated code that names a `_` field is refused (`PGD0074`): move the line to `_process`, or drop the `_`.
+Local code is:
+
+- `_process`.
+- The part of `_ready` after the `Simulated.*` lines.
+- A function connected with `Simulated.local`. Use it to compare when the match sends an event.
+
+A line that only shows, such as a "Best:" label, may also read the field.
 {% endtab %}
 
 {% tab title="Godot C#" %}
-In Godot C#, `_Ready` and `_Process` with no mark are plain C#, run on each machine. The simulation's own methods (`[Simulate]`, `[On<T>]`, `[Command]`) never read or write a `[Local]` field: such a line is refused, and the message says where to write it. To compare as the match sends an event, use a method marked `[On<T>, Local]`.
+Local code is:
 
-A line of a simulated method that only sets this machine's fields can be wrapped where it stands: `View(() => shown = Score);` runs on each machine once the tick has run there.
+- `_Ready` and `_Process` with no mark.
+- A method marked `[On<T>, Local]`. Use it to compare when the match sends an event.
+- A `View(...)` lambda. In a simulated method, use it for a line that only sets local fields: `View(() => shown = Score);`. It runs on each machine once the tick has run there.
+
+A line that only shows, such as a "Best:" label, may also read the field.
 {% endtab %}
 
 {% tab title="Three.js" %}
-A `@view` method and an `@on(T) @local` method are the page's. Simulated code that reads or writes a `@local` field is refused (`PTS0002`): use it in a `@view` method.
+Local code is:
+
+- A `@view` method.
+- An `@on(T) @local` method. Use it to compare when the match sends an event.
+
+A line that only shows, such as a "Best:" label, may also read the field.
 {% endtab %}
 
 {% tab title="Unreal" %}
-In Unreal:
+Local code is:
 
-- `Tick`, `BeginPlay` and a method marked `ON(Event, Local) UFUNCTION()` are this machine's. They read the match's `UPROPERTY` fields and write the members without one.
-- The match's own methods (`SIMULATE`, `ON`, `COMMAND`) never read or write a member without `UPROPERTY`: such a line is refused (`PUE0006`), and the message says to put `UPROPERTY()` before it if it should be the match's. To compare as the match sends an event, use a local handler, as the Arena sample's hero counts the hits it has seen:
+- `Tick` and `BeginPlay`.
+- A `VIEW_CALL()` method that simulated code calls. Use it for a line that only shows. There is no `View(...)` lambda in C++.
+- A method marked `ON(Event, Local) UFUNCTION()`. Use it when the match sends an event. The Arena sample's hero counts the hits it has seen:
 
   ```cpp
   ON(Damaged, Local) UFUNCTION() void ShowHit(const FDamaged& D);
@@ -201,20 +248,22 @@ In Unreal:
   	HitsSeen++;
   }
   ```
-
-- There is no `View(...)` lambda in C++. A line that only shows goes in a local handler, or in a `VIEW_CALL()` method that simulated code calls.
 {% endtab %}
 {% endtabs %}
 
-See [What only this machine shows](views.md) for more about this machine's code.
+See [Showing the match on screen](views.md).
+
+## Use a saved value in the match
+
+Sometimes a saved choice changes the game, so every machine needs it. Send it as a [command](commands.md) from local code. The server takes it into the match, and every machine has it from then on.
 
 {% tabs %}
 {% tab title="Unity" %}
 ## Saving the match to disk
 
-Local fields are for this machine's own values. To save the match itself, for a **Continue** button for example, save a checkpoint on the host (in solo play too). A checkpoint contains the server's world, the tick, and the saving machine's player. Local fields and preferences stay on each machine.
+To let players continue a match later, save a *checkpoint*. It holds the server's world, the tick and the saving machine's player. Local fields and preferences are not in it.
 
-Use plain Unity code with a reference to `PurrNet.Cheetah.Runtime` and a running `PurrNet.Cheetah.Unity.PurrRunner`:
+Only the host can save, in solo play too. Use plain Unity code with a reference to `PurrNet.Cheetah.Runtime` and a running `PurrNet.Cheetah.Unity.PurrRunner`:
 
 ```csharp
 // In a menu method taking a PurrRunner runner and a bool load.
@@ -238,52 +287,115 @@ catch (System.IO.IOException error) { Debug.LogError(error.Message); }
 catch (System.UnauthorizedAccessException error) { Debug.LogError(error.Message); }
 ```
 
-On the next launch, start locally, wait for `runner.running`, then load once from the menu. Loading replaces the local match and clears its time travel history.
+To load on the next launch:
 
-- Only the host can save, so keep the file on the machine that will resume play.
+1. Start the match locally.
+2. Wait for `runner.running`.
+3. Load once from the menu.
+
+Loading replaces the local match and clears its time travel history.
+
+- Keep the file on the machine that will resume play.
 - A launch set up to join another machine can't load a checkpoint.
-- The tick in the load message tells you when you saved. The new session counts from zero: if you save at tick 85 with three rescues left, the restored world starts with three rescues left, and `runner.status.verifiedTick` counts ticks since loading.
+- Always check the return value, even when the status message has text.
+- The tick in the load message tells you when you saved. The new session counts from zero. If you save at tick 85 with three rescues left, the restored world starts with three rescues left. `runner.status.verifiedTick` counts ticks since loading.
 
-### Waiting for the restored scene
+### Wait for the restored scene
 
-A successful `LoadCheckpoint` doesn't mean Unity has displayed the restored objects yet. You may still see the old objects, then an empty scene, then the restored objects with the same instance IDs. Wait for the restored state before you send a command to a restored object: a command sent as soon as `LoadCheckpoint` returns can miss it.
+`LoadCheckpoint` can succeed before Unity shows the restored objects. You may still see the old objects, then an empty scene, then the restored objects with the same instance IDs.
 
-In a test, change a visible value after saving and check for that change before loading. For example, save with the gate closed, open it, and wait until it looks open. After loading, look the gate up again each frame until it exists and reads closed, and give the wait a deadline. Checking only that a gate exists can pass on the old scene.
+Wait for the restored state before you send a command to a restored object. A command sent as soon as `LoadCheckpoint` returns can miss it.
 
-### When other players are connected
+In a test, change something visible after saving, and check for that change before loading:
 
-Saving lets other players keep playing. Loading ends the old session. For a standalone direct connection with host migration off, guests can receive `Session.Disconnected` with `ServerLeft` and an empty message, and that reason alone can't tell them whether the host loaded a checkpoint. Offer a way to rejoin.
+1. Save with the gate closed.
+2. Open the gate, and wait until it looks open.
+3. Load.
+4. Look the gate up again each frame until it exists and reads closed. Give the wait a deadline.
 
-The save includes the guests' simulated objects. A rescuer following a route can keep moving after the load, even with no guest connected. The restored world starts a new session, so don't depend on a `PlayerLeft` event from the previous session to clear those orders. Pause or cancel outstanding orders in your game logic if they need a connected player.
+Don't check only that a gate exists: that can pass on the old scene.
 
-To bring everyone back:
+### Load when other players are connected
 
-1. On the host, after `LoadCheckpoint` succeeds, call `Session.Open(port)` again if you opened the match from code. Wait until `runner.status.open` is nonzero.
+Saving lets the other players keep playing. Loading ends the old session, so they have to join again:
+
+1. On the host, load the checkpoint. If you opened the match from code, call `Session.Open(port)` again after it succeeds. Wait until `runner.status.open` is nonzero.
 2. On each guest, call `Session.Connect(address, port)` again. The host sends the restored world.
-3. Check ownership after joining. The checkpoint only restores the saving player's slot. A guest can get the same `PlayerID` again by join order, so use a stable account ID if you need to give a returning player their saved character.
+3. Check ownership after they join. The checkpoint restores only the saving player's slot.
 
-### Good to know
+A guest can get the same `PlayerID` again by join order. To give a returning player their saved character, use a stable account ID.
 
-- Both saving and loading need a build with the game's data layout.
-- Check the return value, even when the status message has text.
-- After a code change, fields are matched by name, and some may reset. Keep a backup before you overwrite a save, and try a fresh launch with the player build you plan to ship.
+**Offer guests a way to rejoin.** With a standalone direct connection and host migration off, a guest can receive `Session.Disconnected` with `ServerLeft` and an empty message. That alone can't tell them whether the host loaded a checkpoint.
+
+**The save includes the guests' objects.** A rescuer who follows a route can keep moving after the load, even with no guest connected. The new session may not send `PlayerLeft` for players of the old one. If an order needs a connected player, pause or cancel it in your game logic.
+
+### Load after an update
+
+- Saving and loading both need a build with the game's data layout.
+- After a code change, fields are matched by name, and some may reset.
+- Keep a backup before you overwrite a save.
+- Try a fresh launch with the player build you plan to ship.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
-## Saving the match
+## Save the match
 
-A [checkpoint](../testing/checkpoints.md) restores the match, and Godot can replace the nodes that display it.
+A [checkpoint](../testing/checkpoints.md) saves the match and restores it. Loading one can replace the nodes that show the match. After a successful load:
+
+1. Drop the node references you kept.
+2. Wait until the runner has shown the restored world.
+3. Look up each node again by a stable game ID.
+4. Reconnect any signals you connected by hand.
+
+For example, an undo button can keep a gear's grid cell, and find the gear at that cell after the load. Keep the button on a plain UI node that survives the load.
 
 - The scene root itself can be a `SimulatedIdentity` or `SimulatedIdentity2D`. A plain parent is optional.
-- Repeated loads restore the saved hierarchy, including nested children spawned before the save.
-- After a successful load, discard cached node references, wait until the runner has shown the restored world, then look up each node again by a stable game ID. Reconnect any signals you wired by hand.
+- You can load more than once. Each load restores the saved hierarchy, including nested children spawned before the save.
+{% endtab %}
 
-For example, an undo button can keep a gear's grid cell, and find the gear at that cell after the restore. Keep the button on a plain UI node that survives the load.
+{% tab title="Unreal" %}
+{% hint style="info" %}
+Not available in Unreal yet: saving the match itself to disk and loading it back.
+{% endhint %}
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+## If you get an error
+
+Using a local field in a simulated method gives an error at that line, such as `if (Score > highScore)` in a `[Simulate]` method. Move the line to local code, as above.
+
+Setting a field from `PlayerPrefs` in simulated code gives an error too. The message names the lines to write: `[Local] int highScore;` and `void OnEnable() { highScore = PlayerPrefs.GetInt("HighScore", 0); }`.
+{% endtab %}
+
+{% tab title="Godot" %}
+## If you get an error
+
+Simulated code that names a `_` field gives an error (`PGD0074`). Move the line to `_process`, or drop the `_` if the field should be part of the match.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+## If you get an error
+
+Using a `[Local]` field in a simulated method gives an error at that line. The message says where to write it instead.
+{% endtab %}
+
+{% tab title="Three.js" %}
+## If you get an error
+
+Simulated code that uses a `@local` field gives an error (`PTS0002`). Use the field in a `@view` method.
+{% endtab %}
+
+{% tab title="Unreal" %}
+## If you get an error
+
+A `SIMULATE`, `ON` or `COMMAND` method that uses a member without `UPROPERTY` gives an error (`PUE0006`). If the member should be part of the match, put `UPROPERTY()` before it. Otherwise move the line to local code.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [What only this machine shows](views.md): views and local fields.
-- [Commands and ownership](commands.md): sending a saved choice into the match.
-- [Saving and restoring the match](../testing/checkpoints.md): checkpoints in tests.
+- [Showing the match on screen](views.md): views and local fields.
+- [Commands: changing the match from UI](commands.md): send a saved choice into the match.
+- [Save and restore the match](../testing/checkpoints.md): checkpoints in tests.

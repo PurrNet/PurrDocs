@@ -1,26 +1,31 @@
 ---
-description: Hold 3D bodies together with hinges, welds, sliders, ball joints, springs and ropes, drive them, and hear when a joint breaks.
+description: Hold 3D bodies together with hinges, welds, sliders, springs and ropes, move them with motors, and react when a joint breaks.
 ---
 
 # Joints
 
-A joint holds two bodies to each other, or one body to the world: a weld, a hinge, a slider, a ball joint, a spring, a
-rope. Doors, chains, cranes and bridges are all built from joints.
+A joint holds two bodies together, or one body to the world. Use joints to build doors, chains, cranes and bridges.
 
-A few things are true of every joint:
+| Joint | What it does | Example |
+|---|---|---|
+| **Hinge** | Turns about one axis | A door |
+| **Weld** (fixed joint) | Holds two bodies rigidly | A glued plank |
+| **Slider** | Moves along one axis | A drawer |
+| **Ball joint** | Swings in any direction | A hanging hook |
 
-- Its anchors are where the scene has them when the game starts, and its angles count from there.
-- It says whether the two bodies it joins can touch each other.
-- It can **break** past a force or a torque. The step it breaks in still holds, the next holds nothing, and the joined
-  body hears about it on every machine, in the tick it breaks.
+Some joints can also have a spring or a motor.
 
-## A door that snaps off its hinge
+## Make a door that breaks off
 
-Each example below hears its joint break and remembers how hard it was pulled.
+This joint breaks when it is pulled too hard. The script remembers that it broke, and how strong the pull was.
 
 {% tabs %}
 {% tab title="Unity" %}
-Put a `PurrHingeJoint` with a **Break Force** on the door, and this script beside it:
+1. On the door, choose **Add Component > PurrNet Cheetah > Purr Hinge Joint**. It adds a `PurrRigidbody` too.
+2. Set its **Anchor** and **Axis** to where the hinge is and what it turns about.
+3. Set **Connected Body** to another object's `PurrRigidbody`, or leave it empty to join the door to the world.
+4. Set its **Break Force**, in newtons.
+5. Add this script to the door:
 
 ```csharp
 public class Chain : SimulatedIdentity
@@ -36,10 +41,14 @@ public class Chain : SimulatedIdentity
     }
 }
 ```
+
+`[On<Events.JointBroke>]` runs the method when the joint breaks, on every machine. `j.force` is the pull that broke it.
 {% endtab %}
 {% tab title="Godot" %}
-Add a `PurrJoint3D` child with a **Break Force** to the joint (see [Joints during play](#joints-during-play)), and put
-this script on the body in **Node B**:
+1. Add a `HingeJoint3D` to your scene. Its place and rotation are the hinge.
+2. Set **Node B** to the door's body. Set **Node A** to the other body, or leave it empty to join the door to the world.
+3. Add a `PurrJoint3D` child to the joint, and set its **Break Force**, in newtons.
+4. Put this script on the body in **Node B**:
 
 {% code title="chain.gd" %}
 ```gdscript
@@ -59,10 +68,14 @@ func _on_joint_broke(_other: Node3D, force: Vector3, _torque: Vector3) -> void:
 	held = force.length()
 ```
 {% endcode %}
+
+`Simulated.on(joint_broke, ...)` runs the function when the joint breaks, on every machine. `force` is the pull that broke it.
 {% endtab %}
 {% tab title="Godot C#" %}
-Add a `PurrJoint3D` child with a **Break Force** to the joint (see [Joints during play](#joints-during-play)), and put
-this script on the body in **Node B**:
+1. Add a `HingeJoint3D` to your scene. Its place and rotation are the hinge.
+2. Set **Node B** to the door's body. Set **Node A** to the other body, or leave it empty to join the door to the world.
+3. Add a `PurrJoint3D` child to the joint, and set its **Break Force**, in newtons.
+4. Put this script on the body in **Node B**:
 
 {% code title="Chain.cs" %}
 ```csharp
@@ -80,9 +93,11 @@ public partial class Chain : SimulatedRigidBody3D
 }
 ```
 {% endcode %}
+
+`[On<Events.JointBroke>]` runs the method when the joint breaks, on every machine. `e.Force` is the pull that broke it.
 {% endtab %}
 {% tab title="Three.js" %}
-The hall spawns a static post and a door, and hinges the door to the post with limits and a break force:
+`Hall` spawns a post and a door, and hinges the door to the post:
 
 ```ts
 import { defineEntity, Events, on, Physics3D, Simulated, Vec3, type f32 } from "@purrnet/cheetah";
@@ -120,140 +135,40 @@ export class Hall extends Simulated {
     }
 }
 ```
+
+* `Physics3D.hingeJoint(post, door, { ... })` makes the joint.
+* `anchorB` is where the hinge is on the door, in the door's own space.
+* `lowerAngle` and `upperAngle` limit how far it turns, in radians.
+* `breakForce` is how hard a pull it takes. The default, 0, never breaks.
+* `@on(Physics3D.JointBroke)` runs the method when the joint breaks, on every machine.
 {% endtab %}
 {% endtabs %}
 
+The bodies start where your scene has them, and a joint's angle is 0 there. When a joint breaks, it still holds for that physics step. From the next step, it holds nothing.
+
 {% tabs %}
 {% tab title="Unity" %}
-## The package's joints
+## Choose a joint
 
-The package's `PurrFixedJoint`, `PurrHingeJoint`, `PurrSpringJoint`, `PurrCharacterJoint` and `PurrConfigurableJoint`
-(**Add Component > PurrNet Cheetah > Purr Hinge Joint** and the others) have the fields of Unity's joints of the same
-names in the Inspector. Adding one adds a `PurrRigidbody` too.
+Add these from **Add Component > PurrNet Cheetah**. Each has the fields of Unity's joint of the same name.
 
-A joint on an object with a `PurrRigidbody` joins that body to its **Connected Body** (another object's
-`PurrRigidbody`), or to the world where it has none, with a match joint that does what Unity's does. Its anchors are
-where Unity has them when the game starts: with **Auto Configure Connected Anchor**, where the object's **Anchor** is;
-without it, at the **Connected Anchor**. Its angles count from there, as Unity's do.
-
-Unity's own joints hold Unity's own bodies and aren't read. The right-click conversion
-([Bodies and colliders](bodies-and-colliders.md#converting-objects-made-with-unitys-own-physics)) turns a rig of them
-into the package's.
-
-| The joint | In the match |
+| Component | What it does |
 |---|---|
-| `PurrFixedJoint` | A weld: the two bodies keep their places relative to each other |
-| `PurrHingeJoint` | A hinge about its **Axis** at its **Anchor**, with its **Limits**, its **Motor** (**Target Velocity** and **Force**) and its **Spring** (**Spring**, **Damper**, **Target Position**, and **Use Acceleration** for a spring of acceleration), turning the same way round as Unity's |
-| `PurrSpringJoint` | A spring between the two anchors, of its **Spring** and **Damper**, that pulls where they're further apart than **Max Distance** and its **Tolerance**, as Unity's does |
-| `PurrCharacterJoint` | A ball joint that twists about its **Axis** between its **Low** and **High Twist Limit**, and swings as far as its **Swing 1 Limit** in any direction |
-| `PurrConfigurableJoint`, by its motions | All six Locked: a weld. X, Y and Z Locked: a hinge where two angular motions are Locked, about the third's axis (Angular X between its Low and High Limits, Angular Y or Z as far as its Limit either way), and otherwise a ball joint (a cone as far as Angular Y and Z go, its twist limited unless Angular X is Free). One linear motion Free or Limited and the other five Locked: a slider along that axis, a **Linear Limit** either way. X, Y and Z Limited with the angular ones Free: a rope as long as the Linear Limit. All six Free: the two are only kept from touching |
-| **Enable Collision** | The two bodies touch each other, as in Unity; off, they pass through each other |
-| A joint in a prefab, and an instance's change of its Connected Body | The same, with each instance joined to its own bodies |
+| `PurrFixedJoint` | A weld. The two bodies keep their places relative to each other |
+| `PurrHingeJoint` | A hinge about its **Axis** at its **Anchor**, with **Limits**, a **Motor** (**Target Velocity**, **Force**) and a **Spring** (**Spring**, **Damper**, **Target Position**). It turns the same way round as Unity's |
+| `PurrSpringJoint` | A spring between the two anchors. It pulls when they are further apart than **Max Distance** and its **Tolerance** |
+| `PurrCharacterJoint` | A ball joint. It twists about its **Axis** between its **Low** and **High Twist Limit**, and swings up to its **Swing 1 Limit** in any direction |
+| `PurrConfigurableJoint` | A weld, a hinge, a ball joint, a slider or a rope. [Its motions](#configurable-joints) decide which |
 
-A joint whose Connected Body is kept Unity's (`UnityOnlyPhysics`) or is inactive isn't joined, and the build says so.
-So is a `PurrConfigurableJoint` of other motions, with its own bodies and the ones it joins.
+**Enable Collision** lets the two bodies touch each other. When it is off, they pass through each other.
 
-**What a joint has that the match doesn't carry is reported when the game is built, and the rest of it is joined:**
+Joints work in prefabs too. Each instance is joined to its own bodies, and an instance can change its Connected Body.
 
-- a motor's **Free Spin**;
-- the limits' **Bounciness** and their springs (the limits are hard);
-- what of a `PurrConfigurableJoint`'s drives isn't carried (below);
-- **Swap Bodies** on a joint nothing drives;
-- the mass scales;
-- a `PurrSpringJoint`'s **Min Distance** (it pulls and doesn't push);
-- a `PurrCharacterJoint` that swings further one way than the other (it swings as far as the larger, in any
-  direction);
-- a swing past 90 degrees (held to 90, the widest cone the match has);
-- limits past 178 degrees (held to 178).
+Unity's own joints hold Unity's own bodies, so the match doesn't read them. [Convert them](bodies-and-colliders.md#converting-objects-made-with-unitys-own-physics) with a right-click.
 
-A `PurrConfigurableJoint` ball joint whose Angular Y or Z Motion is Free swings freely.
+## Drive a joint from code
 
-### Configurable joint drives
-
-A `PurrConfigurableJoint`'s drives move it as Unity's do:
-
-- On a hinge, its **Angular X Drive** (about X) or **Angular YZ Drive** (about Y or Z) springs it toward **Target
-  Rotation**'s turn about that axis, and its damper turns it at **Target Angular Velocity**.
-- On a slider, its **X**, **Y** or **Z Drive** springs it toward **Target Position** and moves it at **Target
-  Velocity**.
-- On a ball joint, its **Angular YZ Drive** springs it toward **Target Rotation**.
-- In **Slerp** mode, the **Slerp Drive** does a hinge's or a ball's work.
-
-Each spring is as stiff as Unity's whatever the bodies weigh, with **Use Acceleration** too, and the targets turn the
-same way as Unity's: the object goes the other way from a target, as in Unity, and as given with **Swap Bodies**. The
-same drives and targets are read and set from simulated code:
-
-```csharp
-public class Arm : SimulatedIdentity
-{
-    public float angle;
-
-    [Simulate]
-    void Drive()
-    {
-        var joint = GetComponent<PurrConfigurableJoint>();
-        joint.angularXDrive = new JointDrive { positionSpring = 500, positionDamper = 30, maximumForce = 1000 };
-        joint.targetRotation = Quaternion.Euler(angle, 0, 0);
-    }
-}
-```
-
-What isn't carried is reported when the game is built, and the rest is driven: a weld's, a rope's or a free joint's
-drives; a ball's **Angular X Drive** apart from its **Angular YZ Drive** (the YZ one drives it every way); a spring's
-**Maximum Force** (it springs as hard as it needs to); a damper with no spring and no target velocity (it doesn't damp);
-and **Configured In World Space** (the targets stay in the joint's axes). A drive whose **Maximum Force** is 0 does
-nothing, as in Unity. In code, a drive or a target is set whole, in a statement of its own.
-
-## When a joint breaks
-
-A joint breaks when its force exceeds **Break Force** (newtons) or its torque exceeds **Break Torque** (newton meters).
-The first five steps that solve a new joint let it settle before either limit applies.
-
-The joint's object hears `Events.JointBroke` (the example above):
-
-- `j.force` is the force averaged over the whole physics step, and `j.force.magnitude` its length, which is what Unity
-  hands `OnJointBreak`, whichever limit broke it.
-- `j.torque` is the torque, `j.joint` the joint that broke, and `j.other` the object it joined this one to.
-
-Unity's own `OnJointBreak(float breakForce)` marked `[On<Events.JointBroke>]` runs the same, and the build says so
-(PCS0584). Its quick fix rewrites it as `OnJointBroke`, with `float breakForce = j.force.magnitude;` as its first line
-where it reads the force. A method that only shows the break (a sound) is
-`[On<Events.JointBroke>, Local] void OnJointBreak(float breakForce)`. Unity's own physics never breaks a simulated
-joint, so an unmarked `OnJointBreak` never runs: the build warns about it (PCS0909), and the quick fix writes the
-marked form.
-
-### Tuning break limits
-
-{% hint style="warning" %}
-**Choose the tick rate before tuning joints.** A weld holding 1 kg still under normal gravity carries 9.81 N. If it
-stops that mass moving down at 1 m/s in one step, the extra force is 1 N·s divided by the step duration. At 50 Hz the
-total is 59.81 N. At 60 Hz it's 69.81 N, enough to snap a settled weld rated at 65 N. Changing the rate can also change
-when bodies make contact and how a chain of joints shares a load.
-{% endhint %}
-
-For a bridge, leave both limits infinite and track each plank's peak in `[Simulate]` with
-`peak = Mathf.Max(peak, joint.currentForce.magnitude);`, using a `float` field that starts at zero. Reset it before each
-crossing. If safe loads peak at 24,000 N and overloads reach 40,000 N, try `joint.breakForce = 32000f;`. Check
-`joint.currentTorque.magnitude` separately. Repeat with the same inputs on the same ticks whenever you change the rate,
-then vary the truck's arrival tick to catch other impacts.
-
-With a finite limit, the joint is gone before the next `[Simulate]` can read `currentForce` for the step that broke it.
-Include `j.force.magnitude` from `Events.JointBroke` in your peak.
-
-## Joints in simulated code
-
-In a `[Simulate]` method, `GetComponent<PurrHingeJoint>()` is the object's first hinge, whether the scene's or one your
-code added, and `GetComponent<PurrJoint>()` its first joint of any kind. It is `null` where the object has none, and
-once the joint has broken or been destroyed.
-
-{% hint style="info" %}
-Plain C# and PlayMode tests calling Unity's `GetComponent` on the GameObject can still find the scene component after
-the match destroys the joint. Adding a joint in simulated code creates no Unity component, so Unity's lookup misses it
-even while it holds. To display or test whether the joint is still attached, store the result of the simulated lookup
-in a simulated field and read that field.
-{% endhint %}
-
-Read and change the joint in simulation like this:
+Get the joint with `GetComponent`, then read and change it in a `[Simulate]` method. This one turns a hinge's motor around when it passes 25 degrees:
 
 ```csharp
 public class Swing : SimulatedIdentity
@@ -274,11 +189,27 @@ public class Swing : SimulatedIdentity
 }
 ```
 
-### Adding and removing joints
+`GetComponent<PurrHingeJoint>()` is the object's first hinge. `GetComponent<PurrJoint>()` is its first joint of any kind. Both give `null` when the object has none, so check for that after a joint can break.
 
-`gameObject.AddComponent<PurrFixedJoint>()`, `<PurrHingeJoint>()`, `<PurrSpringJoint>()` and `<PurrCharacterJoint>()`
-add a joint with Unity's defaults, and the lines right after it that set it are what it is made with. This sticky
-object welds itself to the first body it hits:
+To set a spring, use Unity's numbers. This one pulls a hinge toward 45 degrees:
+
+```csharp
+public class Spinner : SimulatedIdentity
+{
+    [On<Events.Spawned>]
+    void OnSpawned()
+    {
+        var hinge = gameObject.AddComponent<PurrHingeJoint>();
+        hinge.axis = Vector3.up;
+        hinge.useSpring = true;
+        hinge.spring = new JointSpring { spring = 20, damper = 3, targetPosition = 45 };
+    }
+}
+```
+
+## Add and remove joints
+
+Call `AddComponent`, then set the joint in the lines right after it. This object sticks to the first body it hits:
 
 ```csharp
 public class Sticky : SimulatedIdentity
@@ -296,146 +227,285 @@ public class Sticky : SimulatedIdentity
 }
 ```
 
-The joint is made at the end of the tick, as a spawned object is, so the tick never sees it half made. From the next
-tick, `GetComponent<PurrFixedJoint>()` finds it. A line further down that sets it in the same tick is refused, with
-where to move it. `Destroy(joint)` removes it at the end of the tick.
+* You can add a `PurrFixedJoint`, `PurrHingeJoint`, `PurrSpringJoint` or `PurrCharacterJoint`. Each starts with Unity's defaults.
+* The joint is made at the end of the *tick*, a fixed step of the match's time. From the next tick, `GetComponent<PurrFixedJoint>()` finds it.
+* Set it only in the lines right after `AddComponent`. A line further down in the same tick gives an error that says where to move it.
+* `Destroy(joint)` removes it at the end of the tick.
 
-A joint kept in a field (`PurrHingeJoint door;`, private or `[NonSerialized]`) belongs to the match like any field: a
-snapshot, a rollback and a player who joins all have it.
+You can keep a joint in a field, such as `PurrHingeJoint door;`. Make it private or `[NonSerialized]`. The field is part of the match, so a rollback and a player who joins later have it too.
 
-### Members
+## When a joint breaks
 
-| Member | In the match |
+A joint breaks when its force is more than **Break Force** (newtons), or its torque is more than **Break Torque** (newton meters). The joint's object then hears `Events.JointBroke`:
+
+| Member | What it is |
 |---|---|
-| `connectedBody` | The body it holds its object to, `null` for the world. When set, the joint holds the two from where they are now, and its angle counts from there. A destroyed body, or the object's own, joins it to the world |
-| `anchor`, `connectedAnchor`, `autoConfigureConnectedAnchor`, `axis` | As Unity's: when set, the joint's frames move, from where the bodies are now |
-| `breakForce`, `breakTorque`, `currentForce`, `currentTorque` | As Unity's, measured over the physics step ([When a joint breaks](#when-a-joint-breaks)). A game whose code reads or sets them has every joint measured |
-| `enableCollision` | As Unity's |
-| A `PurrHingeJoint`'s `angle`, `velocity`, `useLimits`, `limits`, `useMotor`, `motor` | In degrees and degrees per second, as Unity's |
-| A `PurrHingeJoint`'s `useSpring`, `spring`, `useAcceleration` | As Unity's: a stiffness in newton meters per radian (radians per second squared per radian with `useAcceleration`), a damper, and a target in degrees ([Springs](#springs)) |
-| A `PurrSpringJoint`'s `spring`, `damper`, `minDistance`, `maxDistance`, `tolerance` | As Unity's: it pulls where the anchors are further apart than Max Distance and its Tolerance ([Springs](#springs)) |
-| A `PurrCharacterJoint`'s `swingAxis`, `lowTwistLimit`, `highTwistLimit`, `swing1Limit`, `swing2Limit` | As Unity's, except that the swing is one cone ([differences](differences.md)) |
-| `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit` and the other values | Made, read and set as in Unity |
+| `j.force` | The force, averaged over the whole physics step. `j.force.magnitude` is what Unity gives `OnJointBreak`, whichever limit broke it |
+| `j.torque` | The torque |
+| `j.joint` | The joint that broke |
+| `j.other` | The object at the other end |
 
-### Springs
+**To play a sound when it breaks,** write `[On<Events.JointBroke>, Local] void OnJointBreak(float breakForce)`. It runs only on this machine.
 
-A spring is set as in Unity, in Unity's numbers, and reads back as set:
+**To show whether a joint still holds,** save the result of the simulated `GetComponent` in a simulated field, and read that field. Don't use Unity's `GetComponent` in plain C# or a PlayMode test. It can still find the component after the match destroyed the joint, and it never finds a joint that simulated code added.
+
+### Choose a break force
+
+{% hint style="warning" %}
+**Choose the tick rate before you tune joints.** A hard stop pulls more at a higher rate. Take a weld that holds 1 kg:
+
+* Holding it still takes 9.81 N.
+* Stopping it from falling at 1 m/s in one step takes 59.81 N at 50 Hz, and 69.81 N at 60 Hz.
+
+A settled weld rated at 65 N holds at 50 Hz and snaps at 60 Hz. The rate can also change when bodies make contact, and how a chain of joints shares a load.
+{% endhint %}
+
+Measure the pull first, then set the limit. For a bridge:
+
+1. Leave both limits infinite.
+2. In `[Simulate]`, track each plank's peak in a `float` field that starts at zero: `peak = Mathf.Max(peak, joint.currentForce.magnitude);`. Reset it before each crossing.
+3. Drive safe loads and overloads across. Choose a limit between the two peaks. If safe loads peak at 24,000 N and overloads reach 40,000 N, try `joint.breakForce = 32000f;`.
+4. Check `joint.currentTorque.magnitude` separately.
+5. Repeat with the same inputs on the same ticks whenever you change the rate. Then vary the tick the truck arrives on, to catch other impacts.
+
+Once a limit is set, include `j.force.magnitude` from `Events.JointBroke` in your peak. The joint is gone before the next `[Simulate]` can read `currentForce` for the step that broke it.
+
+## Configurable joints
+
+A `PurrConfigurableJoint`'s motions decide what it is:
+
+| Motions | In the match |
+|---|---|
+| All six Locked | A weld |
+| X, Y and Z Locked, two angular motions Locked | A hinge about the third angular axis. Angular X turns between its Low and High Limits. Angular Y or Z turns as far as its Limit either way |
+| X, Y and Z Locked, other angular motions | A ball joint. It swings in a cone as far as Angular Y and Z go, and freely if either is Free. Its twist is limited unless Angular X is Free |
+| One of X, Y, Z Free or Limited, the other five Locked | A slider along that axis. **Linear Limit** applies either way |
+| X, Y and Z Limited, the angular ones Free | A rope as long as the Linear Limit |
+| All six Free | Nothing holds the two bodies. They only don't touch each other |
+
+### Drive a configurable joint
+
+A drive moves the joint toward a target. You can set drives and targets in the Inspector or from simulated code:
 
 ```csharp
-public class Spinner : SimulatedIdentity
+public class Arm : SimulatedIdentity
 {
-    [On<Events.Spawned>]
-    void OnSpawned()
+    public float angle;
+
+    [Simulate]
+    void Drive()
     {
-        var hinge = gameObject.AddComponent<PurrHingeJoint>();
-        hinge.axis = Vector3.up;
-        hinge.useSpring = true;
-        hinge.spring = new JointSpring { spring = 20, damper = 3, targetPosition = 45 };
+        var joint = GetComponent<PurrConfigurableJoint>();
+        joint.angularXDrive = new JointDrive { positionSpring = 500, positionDamper = 30, maximumForce = 1000 };
+        joint.targetRotation = Quaternion.Euler(angle, 0, 0);
     }
 }
 ```
 
-Behind the scenes, the match's springs are a frequency over what they move. So before each physics step, a spring
-your code reaches is worked out again from the bodies' masses as the match has them then: a hinge's from how they turn
-about its axis, a `PurrSpringJoint`'s from their masses. It springs as stiffly as Unity's whatever the bodies weigh,
-and a body whose `mass` your code changes is sprung by its new mass.
+| Joint | Drive | Moves it toward |
+|---|---|---|
+| Hinge about X | **Angular X Drive** | **Target Rotation**'s turn about that axis, at **Target Angular Velocity** |
+| Hinge about Y or Z | **Angular YZ Drive** | The same |
+| Slider | **X**, **Y** or **Z Drive** | **Target Position**, at **Target Velocity** |
+| Ball joint | **Angular YZ Drive** | **Target Rotation** |
+| Hinge or ball joint in **Slerp** mode | **Slerp Drive** | The same as above |
 
-A hinge's `useAcceleration` (**Use Acceleration** in the Inspector) makes its spring one of acceleration, as in Unity:
-it springs the same whatever the bodies weigh, and its motor is untouched, as Unity's is. A game whose code reads or
-sets a spring, or adds a `PurrSpringJoint`, has every hinge and `PurrSpringJoint` carry Unity's numbers for its spring.
+* Each spring is as stiff as Unity's, whatever the bodies weigh. This is also true with **Use Acceleration**.
+* Targets turn the same way as Unity's: the object goes the other way from a target. With **Swap Bodies**, it goes as given.
+* A drive whose **Maximum Force** is 0 does nothing, as in Unity.
+* In code, set a drive or a target whole, in a statement of its own.
 
-### Not reachable from code yet
+## Details
 
-A `PurrConfigurableJoint`'s drives and their targets can be reached from code (above), but its other members and
-`AddComponent<PurrConfigurableJoint>()` can't yet: its motions are baked when the game is built. Set them in the
-Inspector, or on a prefab that's spawned. A joint in a field the Inspector shows isn't taken yet either: keep it
-private and assign it in code (`door = GetComponent<PurrHingeJoint>();`). The build reports each, with what to write.
+### Joint members in code
+
+| Member | In the match |
+|---|---|
+| `connectedBody` | The body at the other end, or `null` for the world. When you set it, the joint holds the two from where they are now, and its angle counts from there. A destroyed body, or the object's own, joins it to the world |
+| `anchor`, `connectedAnchor`, `autoConfigureConnectedAnchor`, `axis` | As in Unity. When you set one, the joint's frames move, from where the bodies are now |
+| `breakForce`, `breakTorque`, `currentForce`, `currentTorque` | As in Unity, measured over the physics step. If your code reads or sets any of them, every joint in the game is measured |
+| `enableCollision` | As in Unity |
+| `PurrHingeJoint`: `angle`, `velocity`, `useLimits`, `limits`, `useMotor`, `motor` | As in Unity, in degrees and degrees per second |
+| `PurrHingeJoint`: `useSpring`, `spring`, `useAcceleration` | As in Unity. The spring has a stiffness in newton meters per radian, a damper, and a target in degrees. With `useAcceleration`, the stiffness is in radians per second squared per radian |
+| `PurrSpringJoint`: `spring`, `damper`, `minDistance`, `maxDistance`, `tolerance` | As in Unity. It pulls when the anchors are further apart than Max Distance and its Tolerance |
+| `PurrCharacterJoint`: `swingAxis`, `lowTwistLimit`, `highTwistLimit`, `swing1Limit`, `swing2Limit` | As in Unity, except that the swing is one cone ([differences](differences.md)) |
+| `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit` and the other values | Made, read and set as in Unity |
+
+### Anchors
+
+With **Auto Configure Connected Anchor**, the other end is where the object's **Anchor** is when the game starts. Without it, the other end is at the **Connected Anchor**. Angles count from there, as in Unity.
+
+### New joints settle first
+
+A new joint can't break in its first five physics steps. This lets it settle before either limit applies.
+
+### Springs
+
+* A spring reads back as you set it, and is as stiff as Unity's whatever the bodies weigh.
+* The match stores a spring as a frequency. So before each physics step, it works out the springs your code reaches again from the bodies' masses. For a hinge it uses how the bodies turn about its axis, and for a `PurrSpringJoint` their masses. If your code changes a body's `mass`, the spring follows.
+* With `useAcceleration` (**Use Acceleration** in the Inspector), a hinge's spring acts the same whatever the bodies weigh. Its motor doesn't change.
+* If your code reads or sets a spring, or adds a `PurrSpringJoint`, every hinge and `PurrSpringJoint` in the game stores Unity's numbers for its spring.
+
+### Not supported yet
+
+**The build reports these and joins the rest of the joint:**
+
+* a motor's **Free Spin**
+* the limits' **Bounciness** and their springs (the limits are hard)
+* **Swap Bodies** on a joint nothing drives
+* the mass scales
+* a `PurrSpringJoint`'s **Min Distance** (it pulls and never pushes)
+* a `PurrCharacterJoint` that swings further one way than the other (it uses the larger, in any direction)
+* a swing past 90 degrees (held to 90) and limits past 178 degrees (held to 178)
+
+**The build reports these drive settings and drives the rest:**
+
+* the drives of a weld, a rope or a free joint
+* a ball joint's **Angular X Drive**, where it differs from its **Angular YZ Drive** (the YZ one drives it every way)
+* a spring's **Maximum Force** (it pulls as hard as it needs to)
+* a damper with no spring and no target velocity (it doesn't damp)
+* **Configured In World Space** (the targets stay in the joint's axes)
+
+**These aren't joined, and the build tells you:**
+
+* a joint whose Connected Body is inactive, or kept Unity's by `UnityOnlyPhysics`
+* a `PurrConfigurableJoint` with other motions than the table above
+
+**These can't be done from code. The build tells you what to write:**
+
+* `AddComponent<PurrConfigurableJoint>()`, and its members other than drives and targets. Set them in the Inspector, or on a prefab you spawn.
+* A joint in a field the Inspector shows. Keep the field private and set it in code: `door = GetComponent<PurrHingeJoint>();`.
+
+## If you get an error
+
+| Code | Cause | Fix |
+|---|---|---|
+| PCS0584 | `OnJointBreak(float breakForce)` is marked `[On<Events.JointBroke>]`. It works | The quick fix rewrites it as `OnJointBroke`. Where it reads the force, it adds `float breakForce = j.force.magnitude;` |
+| PCS0909 (warning) | `OnJointBreak` has no mark, so it never runs. Unity's own physics never breaks a simulated joint | The quick fix writes the marked form |
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-## Godot's joints
+## Choose a joint
 
-Add Godot's joints to your scene as usual. **Node A** and **Node B** are the two bodies (leave one empty to join the
-other to the world), and the joint's place and turn are its anchor, so its angle is 0 where the scene has the bodies.
-Turn **Exclude Nodes From Collision** off to let the two touch each other.
+Add Godot's joints to your scene as usual. **Node A** and **Node B** are the two bodies. Leave one empty to join the other to the world.
 
-| Joint | In the match |
+| Joint | What it does in the match |
 |---|---|
 | `PinJoint3D` | A ball joint |
-| `HingeJoint3D` | A hinge about the joint's z, as Godot's, with **Use Limit** (Lower and Upper) and its **Motor** |
-| `SliderJoint3D` | A slider along the joint's x, within its linear limits; its angular limits (0 and 0) hold its turn |
-| `ConeTwistJoint3D` | A ball joint swinging as far as its **Swing Span**, and twisting within its **Twist Span** where that's under 180 degrees |
-| `Generic6DOFJoint3D` | Lock every axis for a weld, free one angular axis for a hinge or one linear axis for a slider, or free all three angular axes without limits, springs or motors for a ball joint. An axis is locked when its limit is on and Lower is at least Upper. A hinge or slider uses the free axis's limit, spring (Stiffness, Damping, Equilibrium Point) and motor |
+| `HingeJoint3D` | A hinge about the joint's z axis, with **Use Limit** (Lower and Upper) and its **Motor** |
+| `SliderJoint3D` | A slider along the joint's x axis, within its linear limits. Its angular limits (0 and 0) stop it turning |
+| `ConeTwistJoint3D` | A ball joint that swings as far as its **Swing Span**. It twists within its **Twist Span**, where that is under 180 degrees |
+| `Generic6DOFJoint3D` | A weld, a hinge, a slider or a ball joint ([see below](#set-up-a-generic6dofjoint3d)) |
 
-## A swinging crane
+To let the two bodies touch each other, turn off **Exclude Nodes From Collision**.
 
-Under an unrotated `SimulatedIdentity` root, place a static **Mast**, a rigid **Boom** extending from the mast, and a
-rigid **Hook** hanging from the boom's tip. Give each a collision shape. Add two joints as siblings of the bodies, with
-these Inspector values:
+To weld two bodies, add a `PurrJoint3D` child to the joint and tick **Fixed**.
+
+## Make a swinging crane
+
+Under an unrotated `SimulatedIdentity` root, add three bodies, each with a collision shape:
+
+* **Mast:** a static body.
+* **Boom:** a rigid body that extends from the mast.
+* **Hook:** a rigid body that hangs from the boom's tip.
+
+Then add two joints as siblings of the bodies:
 
 | Joint | Node A | Node B | Position and settings |
 |---|---|---|---|
-| `HingeJoint3D` | Mast | Boom | At the pivot on top of the mast. Set **Rotation** to (−90°, 0°, 0°) so local +Z points along world +Y. Enable **Use Limit**, and set **Lower** to −75° and **Upper** to 75° |
-| `PinJoint3D` | Boom | Hook | At the attachment point on the tip. The hook can swing freely about that point |
+| `HingeJoint3D` | Mast | Boom | At the pivot on top of the mast. Set **Rotation** to (−90°, 0°, 0°), so its z axis points up. Turn on **Use Limit**, with **Lower** −75° and **Upper** 75° |
+| `PinJoint3D` | Boom | Hook | At the attachment point on the boom's tip. The hook swings freely about it |
 
-The boom's starting direction is zero. In a saved `.tscn` the limits are in radians, so the same hinge has
-`angular_limit/enable = true`, `angular_limit/lower = -1.309` and `angular_limit/upper = 1.309`.
+The boom's angle is 0 where it starts. To turn the boom, choose one:
 
-For a steady drive, enable the hinge's **Motor**. The match uses **Target Velocity** as the target angular speed in
-radians per second and **Max Impulse** as its torque cap.
-
-For player control, leave the motor off and set the boom's angular velocity in its simulated tick, before physics. Use
-`angular_velocity = Vector3.UP * speed` in GDScript or `AngularVelocity = Vector3.Up * speed;` in C#. A negative speed
-reverses the turn. The hinge limits still apply.
+* **At a steady speed:** turn on the hinge's **Motor**. **Target Velocity** is the speed in radians per second. **Max Impulse** is the most torque it can use.
+* **From a player's input:** leave the motor off, and set the boom's angular velocity in its simulated tick. Use `angular_velocity = Vector3.UP * speed` in GDScript or `AngularVelocity = Vector3.Up * speed;` in C#. A negative speed turns it the other way. The hinge's limits still apply.
 
 ## Joints during play
 
-The build reads joints and their settings from the scene. To spawn a crane during play, instantiate a packed scene
-containing its bodies and joints. Free the scene root to remove the assembly. Simulated code can't add or remove a
-single joint between existing bodies, retarget it or change its motor.
+The build reads joints and their settings from the scene. During play:
 
-For a joint that breaks, or that welds two bodies, add a `PurrJoint3D` child to the joint and set its **Break Force**
-(newtons), **Break Torque** (newton meters) or **Fixed** (the joint made fully rigid). The body in **Node B** hears the
-break:
+* **To add a crane,** instantiate a packed scene that has its bodies and joints.
+* **To remove it,** free the scene's root.
 
-- in GDScript, with `Simulated.on(joint_broke, fn)` (`fn(other, force, torque)`, on a `SimulatedRigidBody3D` or
-  `SimulatedAnimatableBody3D`);
-- in C#, with `[On<Events.JointBroke>]` (`e.Joint`, `e.Other`, `e.Force`, `e.Torque`).
+Simulated code can't add or remove a single joint between existing bodies. It also can't change which bodies a joint holds, or its motor.
 
-The other body is **Node A**. If both bodies need to react, have B notify A from that handler. For a breakable joint
-anchored to the world, leave A empty and put the body that needs the event in B.
+## When a joint breaks
 
-## What is refused
+On the joint's `PurrJoint3D` child, set **Break Force** (newtons), **Break Torque** (newton meters), or both. The body in **Node B** hears the break:
 
-Both builders refuse a `Generic6DOFJoint3D` with an unsupported combination of free axes, or a spring without a moving
-body (PGD0075): lock the extra axes, or connect the spring to a rigid body. For PGD0076, check that each nonempty
-Node A or Node B points to a physics body in the same scene.
+* **In GDScript:** `Simulated.on(joint_broke, fn)`, with `fn(other, force, torque)`. The body is a `SimulatedRigidBody3D` or a `SimulatedAnimatableBody3D`.
+* **In C#:** `[On<Events.JointBroke>]`, with `e.Joint`, `e.Other`, `e.Force` and `e.Torque`.
+
+`other` is the body in **Node A**. If both bodies need to react, have B tell A from this handler. If one end is the world, leave A empty and put the body that needs the event in B.
+
+## Details
+
+### Set up a `Generic6DOFJoint3D`
+
+An axis is locked when its limit is on and Lower is at least Upper. Which axes you leave free decides what the joint is:
+
+* **A weld:** lock every axis.
+* **A hinge:** free one angular axis.
+* **A slider:** free one linear axis.
+* **A ball joint:** free all three angular axes, with no limits, springs or motors.
+
+A hinge or a slider uses the free axis's limit, motor and spring (Stiffness, Damping, Equilibrium Point).
+
+### Limits in a scene file
+
+In a saved `.tscn`, limits are in radians. The crane's hinge has `angular_limit/enable = true`, `angular_limit/lower = -1.309` and `angular_limit/upper = 1.309`.
 {% endtab %}
 {% tab title="Three.js" %}
-## Joints in code
+## Choose a joint
 
-`Physics3D.distanceJoint`, `hingeJoint`, `sliderJoint`, `ballJoint`, `fixedJoint` and `wheelJoint` join two entities
-(or an entity's body and a static one) in simulated code, and `Physics3D.ignoreCollision(a, b)` keeps two bodies from
-touching.
+Make joints in simulated code. Each one joins two entities, or an entity and a static one:
 
-Each takes:
+* `Physics3D.hingeJoint`
+* `Physics3D.fixedJoint`
+* `Physics3D.sliderJoint`
+* `Physics3D.ballJoint`
+* `Physics3D.distanceJoint`
+* `Physics3D.wheelJoint`
 
-- `anchorA` and `anchorB`, in each body's own space;
-- `rotationA`, `rotationB` and `collideConnected`;
-- `breakForce` and `breakTorque` (0, the default, never breaks);
-- its own limits, springs (`hertz`, `dampingRatio`) and motor (`enableMotor`, `motorSpeed`, `maxMotorTorque` or
-  `maxMotorForce`).
+`Physics3D.ignoreCollision(a, b)` keeps two bodies from touching.
 
-Angles are in radians.
+## Set up a joint
+
+Each joint takes these options. Angles are in radians.
+
+* `anchorA` and `anchorB`: where it holds each body, in that body's own space
+* `rotationA` and `rotationB`: how it is turned on each body
+* `collideConnected`: whether the two bodies can touch each other
+* `breakForce` and `breakTorque`: when it breaks. The default, 0, never breaks
+* its own limits
+* its spring: `hertz` and `dampingRatio`
+* its motor: `enableMotor`, `motorSpeed`, and `maxMotorTorque` or `maxMotorForce`
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Godot" %}
-GDScript also reports PGD0075 for an unsupported joint class, or for a slider whose angular limits let it turn.
+## If you get an error
+
+| Error | Cause | Fix |
+|---|---|---|
+| PGD0075 | A `Generic6DOFJoint3D` has a combination of free axes that isn't supported | Lock the extra axes |
+| PGD0075 | A spring holds no moving body | Connect the spring to a rigid body |
+| PGD0075 | The joint's class isn't supported, or a slider's angular limits let it turn | Use a joint from the table above. Set the slider's angular limits to 0 and 0 |
+| PGD0076 | Node A or Node B doesn't point to a physics body in the same scene | Fix the path, or leave it empty for the world |
+{% endtab %}
+{% tab title="Godot C#" %}
+## If you get an error
+
+| Error | Cause | Fix |
+|---|---|---|
+| PGD0075 | A `Generic6DOFJoint3D` has a combination of free axes that isn't supported | Lock the extra axes |
+| PGD0075 | A spring holds no moving body | Connect the spring to a rigid body |
+| PGD0076 | Node A or Node B doesn't point to a physics body in the same scene | Fix the path, or leave it empty for the world |
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [Where it differs from your engine](differences.md) for the details of how joints settle, spring and break.
-- [Characters](character.md) for walking characters that ride and push.
+* [Characters](character.md): characters that ride platforms and push crates.
+* [Differences from your engine](differences.md): how joints settle, spring and break.

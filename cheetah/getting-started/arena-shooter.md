@@ -1,46 +1,41 @@
 ---
-description: Build a small arena shooter with Cheetah, step by step: players who move and shoot, hits, a score, a HUD and particle effects.
+description: Build a small arena shooter with Cheetah, step by step - players who move and shoot, hits, a score, a HUD and particle effects.
 ---
 
-# A whole small game: an arena shooter
+# Make a small arena shooter
 
-[Your first game](your-first-game.md) moved a cube around. This tutorial builds something you could actually play
-with friends: a small arena shooter. Each player moves with WASD and shoots with Space. A player who takes three hits
-comes back at their spawn point, and the player who landed the last hit scores a point. A HUD shows everyone's score
-and your own health, and a burst of particles plays wherever a shot lands.
+You will build a small game to play with friends. Each player moves with WASD and shoots with Space. Three hits send a player back to their corner and give the shooter a point.
 
-The whole game is four scripts and a scene. You'll add them one at a time, and each step points out which rule of
-simulated code it shows. By the end you'll have used most of what a typical Cheetah game needs: simulated fields,
-per-player input, spawning, physics, events, views and plain UI code that reads the match.
+You add it in five steps:
 
-Before you start, have Cheetah installed in a project (see your engine's installation page) and work through
-[Your first game](your-first-game.md), which shows how to play a match with other people.
+1. The player: moves, shoots and loses health.
+2. The shot: flies, hits and shows an effect.
+3. The spawner: gives each person a player.
+4. The HUD: shows the scores and your health.
+5. The scene: puts the pieces together.
 
-{% hint style="info" %}
-Two words you'll see a lot here. **The match** is the game state that every machine runs in exactly the same way,
-tick by tick. A **simulated** class or field is part of the match. Everything else (UI, sounds, particles) belongs to
-this machine alone and only shows the match.
-{% endhint %}
+## Before you start
+
+Install Cheetah and make [your first game](your-first-game.md). It shows how to play a match with other people.
+
+You will see two words often. *Simulated* code and fields are part of the match, the same on every machine. *Local* code, such as UI, sounds and particles, runs only on this machine and only shows the match.
 
 {% tabs %}
 {% tab title="Unity" %}
-Put the four scripts in one folder, for example `Assets/Game`. If you later want to
-[test the game](../testing/README.md), the tests need the game's scripts in an assembly of their own, and that folder is
-where it goes.
+Put the four scripts in one folder, for example `Assets/Game`. If you want to [test the game](../testing/README.md) later, you make that folder an assembly of its own.
 {% endtab %}
 {% tab title="Unreal" %}
-In Unreal, this game comes ready to open as the **Arena** sample, written in C++. Its game is a little different from
-the one on this page: heroes also shoot crates that are pushed about and targets that slide back and forth, and the
-effects are a flash of colour rather than particles. Each step below shows the sample's file that does what the step
-does, and says where it differs. There is no Blueprint version of the sample.
+In Unreal, this game is ready to open: the **Arena** sample, written in C++. Here you open it, then read how each part works.
 
-1. Download the [Arena sample](https://github.com/PurrNet/Cheetah/releases/latest/download/purr-unreal-arena.zip) and
-   extract it into a new folder. The project includes Cheetah.
-2. Open `PurrArena.uproject` and agree to rebuild the modules when Unreal asks.
-3. Press **Play**.
+1. Download the [Arena sample](https://github.com/PurrNet/Cheetah/releases/latest/download/purr-unreal-arena.zip) and extract it into a new folder. The project includes Cheetah.
+2. Open `PurrArena.uproject` and accept the prompt to rebuild the modules.
+3. Press **Play**. WASD or the arrow keys move your hero, and Space or the left mouse button shoots.
 
-You need Unreal Engine 5.8 and, on Windows, Visual Studio with **Game development with C++**. The sample's files are in
-`Source/PurrArena`:
+You need Unreal Engine 5.8 and, on Windows, Visual Studio with **Game development with C++**.
+
+The sample differs a little from the game described above. Heroes can also shoot crates, which are pushed about, and targets that slide back and forth. Hits show a flash of colour, not particles. There is no Blueprint version.
+
+Its files are in `Source/PurrArena`:
 
 | File | What it shows |
 |---|---|
@@ -51,20 +46,17 @@ You need Unreal Engine 5.8 and, on Windows, Visual Studio with **Game developmen
 | `Arena` | A hero for each player who joins, and a command from a button |
 | `ArenaHud` | Opening, joining and leaving a match |
 
-`ArenaLook` is the sample's own helper for shapes and colours. Nothing in it is the match's.
+`ArenaLook` is the sample's own helper for shapes and colours. Nothing in it is part of the match.
 {% endtab %}
 {% endtabs %}
 
-## Step 1: the player
+## Step 1: add the player
 
-The player is the biggest script. It holds everything about one player that the match needs to know: their health,
-their score, which way they face and where they respawn. It reads the owner's keys once a tick to move and shoot, and
-it sends the player back to their spawn point when their health runs out.
+This is the biggest script. Once a *tick*, a fixed step of the match's time, it reads its owner's keys to move and shoot. The *owner* is the person whose input moves this player. When its health runs out, it goes back to where it started.
 
 {% tabs %}
 {% tab title="Unity" %}
-Save this as `Player.cs`. Unity shows an error about `Projectile` until you add the shot in the next step; that's
-expected.
+Save this as `Player.cs`:
 
 {% code title="Player.cs" %}
 ```csharp
@@ -127,9 +119,19 @@ public class Player : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Control`** reads the keys of the player who owns this object, on every machine.
+* **`Input.GetKeyDown`** is true for one tick per press. Holding Space fires one shot.
+* **`Instantiate`** makes the shot in the match. Set its values on the lines right after it, as `Control` does with `direction` and `shooter`.
+* **`TakeHit`** is plain C# that the shot calls. It changes the match, because the shot calls it from a simulated method.
+* **`entity.Snap()`** shows the player at its corner at once. Without it, the player would glide across the arena.
+
+**What you should see:** Unity shows an error about `Projectile`. That's expected. You add it in the next step.
 {% endtab %}
 {% tab title="Godot" %}
-Save this as `player.gd`. Godot complains about `Shot` until you add the shot in the next step; that's expected.
+Save this as `player.gd`:
 
 {% code title="player.gd" %}
 ```gdscript
@@ -186,10 +188,19 @@ func _respawn(_delta: float) -> void:
 	Simulated.snap(self)    # shown there at once, not gliding across the arena
 ```
 {% endcode %}
+
+What's new here:
+
+* **`_control`** reads the keys of the player who owns this node, on every machine.
+* **`Input.is_action_just_pressed`** is true for one tick per press. Holding Space fires one shot. You add the actions (`move_left`, `fire` and so on) to the project's Input Map in step 5.
+* **`instantiate()` and `add_sibling`** make the shot in the match. Set its values on the lines in between, as `_control` does with its position, direction and shooter.
+* **`take_hit`** is an ordinary function that the shot calls, with `(body as Player).take_hit()`. It runs inside the tick and changes the match.
+* **`Simulated.snap(self)`** shows the player at its corner at once. Without it, the player would glide across the arena.
+
+**What you should see:** Godot complains about `Shot`. That's expected. You add it in the next step.
 {% endtab %}
 {% tab title="Godot C#" %}
-Save this as `Player.cs`. The build reports an error about `Shot` until you add the shot in the next step; that's
-expected.
+Save this as `Player.cs`:
 
 {% code title="Player.cs" %}
 ```csharp
@@ -251,9 +262,19 @@ public partial class Player : SimulatedRigidBody3D
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Control`** reads the keys of the player who owns this node, on every machine.
+* **`Input.IsActionJustPressed`** is true for one tick per press. Holding Space fires one shot. You add the actions (`move_left`, `fire` and so on) to the project's Input Map in step 5.
+* **`Instantiate<T>()` and `AddSibling`** make the shot in the match. Set its values on the lines in between.
+* **`TakeHit`** is plain C# that the shot calls. It changes the match, because the shot calls it from a simulated method.
+* **`Entity.Snap()`** shows the player at its corner at once. Without it, the player would glide across the arena.
+
+**What you should see:** the build reports an error about `Shot`. That's expected. You add it in the next step.
 {% endtab %}
 {% tab title="Three.js" %}
-Save this as `player.ts`. It imports the shot, which you add in the next step.
+Save this as `player.ts`:
 
 {% code title="player.ts" %}
 ```ts
@@ -322,6 +343,16 @@ export const Player = defineEntity({
 });
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Controls`** says what a player presses. A `@simulate` method that takes it as a parameter gets the input of the player who owns the entity.
+* **`k.space.down`** is true for one tick per press. Holding Space fires one shot.
+* **`Shot.spawn`** makes the shot in the match. You give its values in `state`.
+* **`takeHit`** is plain TypeScript that the shot calls. It changes the match, because the shot calls it from a simulated method. A call that changes another entity goes on its own line.
+* **`this.snap()`** shows the player at its corner at once. Without it, the player would glide across the arena.
+
+**What you should see:** nothing yet. This file imports `shot.js`, which you add in the next step.
 {% endtab %}
 {% tab title="Unreal" %}
 The sample's player is `AHero`. Its header, `Hero.h`:
@@ -474,90 +505,30 @@ void AHero::Tick(float DeltaSeconds)
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`SIMULATE(WithOwner)`** runs `Step` for each hero a player owns, with that player's keys. `Input::IsKeyDown` reads them.
+* **Firing is held, not tapped.** Holding Space or the left mouse button fires a bullet every 8 ticks. `Reload` counts down once a tick.
+* **The Purr Body** makes the hero a body in the match's physics. `Step` sets its speed with `SetPhysicsLinearVelocity`. See [Physics in Unreal](../unreal/physics.md).
+* **`Match::Spawn`** makes the bullet in the match. Set its values on the lines right after it, as `Step` does with `Shooter`.
+* **Hits are events.** A bullet sends the hero an `FDamaged` event, and `Hurt` takes it. When its health runs out, the hero sends `FScored` to the shooter and goes back to `Home`.
+* **Fields without `UPROPERTY` are local.** `Flash` and `HitsSeen` have none. They only show a hit on this machine.
+* **`Tick` is local.** It reads `Hp`, `Score` and `Number` to colour the hero and write its label. It changes nothing in the match.
+
+**What you should see:** in the sample, WASD moves your hero, and holding Space fires bullets the way it faces.
 {% endtab %}
 {% endtabs %}
 
-### What this step shows
+The health, the score and the direction are the same on every machine. When Cheetah corrects a wrong guess, they go back with the match. You write no code to send them.
 
-Every field on the player belongs to the match: its health, its score, the direction it faces. That means they have
-the same value on every machine, and when Cheetah rolls the match back to correct a prediction, these fields roll
-back with it. You don't write any code to send them anywhere.
+## Step 2: add the shot
 
-Between ticks, an object is drawn gliding from where it was to where the match now has it, so movement looks smooth
-even though the match only changes once a tick. That's usually what you want, but not for a respawn: you don't want
-the player to slide across the arena back to their spawn point. A jump like a respawn or a teleport is shown at once
-by snapping the object, which is what the last line of the respawn method does.
+The shot flies in a straight line. If it hits a player, they lose health, and a knockout scores a point for the shooter. The hit is shown with an effect, and the shot is removed. A shot that hits nothing goes away after about two seconds.
 
 {% tabs %}
 {% tab title="Unity" %}
-- **`entity.Snap()`** must be called in the `[Simulate]` or `[On<T>]` method itself, not in a method that method calls.
-- **`Control` reads the keys of the player who owns this object**, on every machine. Each machine steers its own
-  player, and the server runs everyone's.
-- **`Input.GetKeyDown`** is true for one tick per press, however long the key is held. Holding Space fires one shot.
-- **A simulated object is made with `Instantiate`**, and you set its values on the lines right after it, as
-  `Control` does with the shot's `direction` and `shooter`.
-- **A method like `TakeHit`** is plain C# that a simulated method calls. It changes the match just as its caller
-  does, because it runs inside the tick.
-{% endtab %}
-{% tab title="Godot" %}
-- **Input is the keys of the player who owns the node** (you give ownership with `give_ownership`, in step 3). Each
-  machine steers its own player, and the server runs everyone's. A node nobody owns reads the server's player.
-- **`Input.is_action_just_pressed`** is true for one tick per press, however long the key is held. Holding Space fires
-  one shot. The actions (`move_left`, `fire` and so on) come from the project's Input Map, which you set up in step 5.
-- **A simulated node is made with `instantiate()` and `add_sibling`**, and you set its values on the lines in
-  between, as `_control` does with the shot's position, direction and shooter.
-- **A function like `take_hit`** is called on another simulated node as you would in any GDScript, typed with its
-  class (`(body as Player).take_hit()`). It runs inside the tick and changes that node there.
-{% endtab %}
-{% tab title="Godot C#" %}
-- **`Entity.Snap()`** snaps the node, as described above.
-- **`Control` reads the keys of the player who owns this node**, on every machine. Each machine steers its own
-  player, and the server runs everyone's.
-- **`Input.IsActionJustPressed`** is true for one tick per press, however long the key is held. Holding Space fires
-  one shot. The actions come from the project's Input Map, which you set up in step 5.
-- **A simulated node is made with `Instantiate<T>()` and `AddSibling`**, and you set its values on the lines in
-  between.
-- **A method like `TakeHit`** is plain C# that a simulated method calls. It changes the match just as its caller
-  does, because it runs inside the tick.
-{% endtab %}
-{% tab title="Three.js" %}
-- **An `Input` class** (`Controls` here) says what a player presses. A `@simulate` method that takes it as a parameter
-  gets the input of the player who owns the entity. Each machine steers its own player, and the server runs
-  everyone's. An entity nobody owns reads the server's input.
-- **`k.space.down`** is true for one tick per press, however long the key is held. Holding Space fires one shot.
-- **A simulated entity is made with `spawn`**, and its state's values are given in `state`.
-- **`this.snap()`** snaps the entity, as described above.
-- **A method like `takeHit`** is plain TypeScript that a simulated method calls. It changes the match just as its
-  caller does. A call that changes another entity goes on its own line.
-{% endtab %}
-{% tab title="Unreal" %}
-- **A field with `UPROPERTY` is the match's**: `Hp`, `Score`, `Home` and the rest. `Flash` and `HitsSeen` have none,
-  so they are this machine's alone, used only to show a hit.
-- **`SIMULATE(WithOwner)`** runs `Step` only for a hero a player owns, with that player's keys:
-  `Input::IsKeyDown` reads them. Each machine steers its own hero, and the server runs everyone's.
-- **Firing is held, not tapped.** Holding Space or the left mouse button fires a bullet every 8 ticks: `Reload` counts
-  down once a tick.
-- **The hero moves by its body.** Its **Purr Body** component makes it a body of the match's physics, and `Step` sets
-  its speed with `SetPhysicsLinearVelocity`. See [Physics](../unreal/physics.md).
-- **A simulated Actor is made with `Match::Spawn`**, and you set its values on the lines right after it, as `Step`
-  does with the bullet's `Shooter`.
-- **Hits are events.** Instead of a `TakeHit` method, a bullet sends the hero an `FDamaged` event, and the hero's
-  `ON(Damaged)` method takes it. When its health runs out, it sends `FScored` to the shooter and goes back to `Home`
-  with `SetActorLocation`. The sample has no snap call.
-- **`Tick` is this machine's.** It reads the match's fields (`Hp`, `Score`, `Number`) to colour the hero and write its
-  label, and changes nothing in the match.
-{% endtab %}
-{% endtabs %}
-
-## Step 2: the shot
-
-The shot flies in a straight line. When it touches a player other than the one who fired it, that player takes a hit,
-and if the hit knocked them out, the shooter scores a point. Either way the shot plays a burst of particles where it
-landed and disappears. A shot that hits nothing is removed after two seconds.
-
-{% tabs %}
-{% tab title="Unity" %}
-Save this as `Projectile.cs`.
+Save this as `Projectile.cs`:
 
 {% code title="Projectile.cs" %}
 ```csharp
@@ -593,9 +564,17 @@ public partial class Projectile : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Physics.SphereCast`** looks ahead by the distance the shot will move this tick, so it can't pass through someone between two ticks. It sees the players' capsules where the match has them.
+* **`View(() => ...)`** is a *view call*: local code, started from simulated code. Here it makes the particles. The class is `partial` because it uses `View`.
+* **`Destroy(gameObject)`** removes the shot from the match, on every machine.
+
+**What you should see:** the error about `Projectile` is gone.
 {% endtab %}
 {% tab title="Godot" %}
-Save this as `shot.gd`.
+Save this as `shot.gd`:
 
 {% code title="shot.gd" %}
 ```gdscript
@@ -637,9 +616,17 @@ func _burst(at: Vector3) -> void:
 	add_sibling(burst)
 ```
 {% endcode %}
+
+What's new here:
+
+* **`body_entered`** runs `_touched` when the shot touches something, such as a player's capsule. The match's physics decides that.
+* **`Simulated.view(func(): ...)`** is a *view call*: local code, started from simulated code. Here it makes the particles.
+* **`queue_free()`** removes the shot from the match, on every machine.
+
+**What you should see:** the error about `Shot` is gone.
 {% endtab %}
 {% tab title="Godot C#" %}
-Save this as `Shot.cs`.
+Save this as `Shot.cs`:
 
 {% code title="Shot.cs" %}
 ```csharp
@@ -680,9 +667,17 @@ public partial class Shot : SimulatedArea3D
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Events.Touched`** runs `Hit` when the shot touches something, such as a player's capsule. The match's physics decides that.
+* **`View(() => ...)`** is a *view call*: local code, started from simulated code. Here it makes the particles. The class is `partial` because it uses `View`.
+* **`QueueFree()`** removes the shot from the match, on every machine.
+
+**What you should see:** the error about `Shot` is gone.
 {% endtab %}
 {% tab title="Three.js" %}
-Save this as `shot.ts`.
+Save this as `shot.ts`:
 
 {% code title="shot.ts" %}
 ```ts
@@ -722,8 +717,7 @@ export const Shot = defineEntity({
 ```
 {% endcode %}
 
-The shot calls `burst` from `effects.ts`, the code that draws particles on the page. Start with an empty one and fill
-it in with whatever effect you like:
+It calls `burst` from `effects.ts`, the code that draws particles on the page. Start with an empty one, and fill it in later with any effect you like:
 
 {% code title="effects.ts" %}
 ```ts
@@ -732,9 +726,17 @@ import type { Vec3 } from "@purrnet/cheetah";
 export function burst(_at: Vec3): void {}
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Physics3D.Touched`** runs `hit` when the shot touches something, such as a player's capsule. The match's physics decides that.
+* **`View(() => ...)`** is a *view call*: local code, started from simulated code. Here it draws the particles.
+* **`this.destroy()`** removes the shot from the match, on every machine.
+
+**What you should see:** nothing yet. The page draws the players and shots from step 5 on.
 {% endtab %}
 {% tab title="Unreal" %}
-The sample's shot is `ABullet`, and the events it sends are declared in `ArenaEvents.h`:
+The sample's shot is `ABullet`. The events it sends are in `ArenaEvents.h`:
 
 {% code title="ArenaEvents.h" %}
 ```cpp
@@ -855,81 +857,33 @@ void ABullet::BeginPlay()
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`ON(Touched)`** runs `Hit` when the bullet touches something. `Touch.Other` is the other Actor. The match's physics decides that. A crate is pushed with its body's `AddImpulse`.
+* **`Destroy()`** removes the bullet from the match, on every machine. `Fly` calls it after 60 ticks if the bullet hits nothing.
+* **`ON(Damaged, Local)`** shows the hit. `ShowHit` in `Hero` and `Target` runs on this machine when the event comes and sets `Flash`. `Tick` colours the mesh while it lasts.
+* **`BeginPlay` is local**, like `Tick`. It only colours the bullet.
+
+**What you should see:** in the sample, a hero or target flashes when a bullet hits it, and a crate is pushed.
 {% endtab %}
 {% endtabs %}
 
-### What this step shows
-
-The particles are the interesting part. They are not part of the match: nothing in the game depends on them, and they
-would only make the match bigger and slower if every machine had to keep them in step. So the shot wraps them in a
-**view call**, the part of simulated code that only this machine shows. Each machine makes the particles once, after
-the tick has run there. Anything the view call reads from the match (`point` here) is copied at that line, so the
-particles appear where the shot was when it hit.
-
-Removing the shot takes it out of the match on every machine.
+The effect is not part of the match, because nothing in the game depends on it. Each machine shows it for itself, once. See [Effects and sounds](../simulated-code/effects.md).
 
 {% tabs %}
-{% tab title="Unity" %}
-- **`View(() => ...)`** is the view call, and the class is `partial` because it uses `View`.
-- **`Destroy(gameObject)`** removes the shot from the match.
-- **Physics queries** like `Physics.SphereCast` see the match's colliders where the match has them: the players'
-  capsules here. Because the shot casts ahead by the distance it will move each tick, it can't pass through someone
-  between two ticks. See [Physics](../world/physics/README.md) for rigidbodies, `OnTriggerEnter` and the rest.
-{% endtab %}
-{% tab title="Godot" %}
-- **`Simulated.view(func(): ...)`** is the view call.
-- **`queue_free()`** removes the shot from the match.
-- **The match's physics** decides what the shot touches (`body_entered`): the players' capsules here, where the match
-  has them. See [Physics](../world/physics/README.md).
-{% endtab %}
-{% tab title="Godot C#" %}
-- **`View(() => ...)`** is the view call, and the class is `partial` because it uses `View`.
-- **`QueueFree()`** removes the shot from the match.
-- **The match's physics** decides what the shot touches (`Events.Touched`): the players' capsules here, where the
-  match has them. See [Physics](../world/physics/README.md).
-{% endtab %}
-{% tab title="Three.js" %}
-- **`View(() => ...)`** is the view call.
-- **`this.destroy()`** removes the shot from the match.
-- **The match's physics** decides what the shot touches (`Physics3D.Touched`): the players' capsules here, where the
-  match has them. See [Physics](../world/physics/README.md).
-{% endtab %}
-{% tab title="Unreal" %}
-- **There's no view call here.** C++ has no `View(...)` lambda, so the sample shows a hit from the event instead:
-  `ON(Damaged, Local) UFUNCTION() void ShowHit(...)` in `Hero` and `Target` runs on this machine when the event comes,
-  sets `Flash`, and `Tick` colours the mesh while it lasts. A method marked `VIEW_CALL()` is the other way to start
-  an effect from simulated code ([What only this machine shows](../simulated-code/views.md)).
-- **`Destroy()`** removes the bullet from the match. `Fly` destroys it after 60 ticks if it hits nothing.
-- **The match's physics** decides what the bullet touches: its sphere overlaps, and `ON(Touched)` hears it, with the
-  other Actor in `Touch.Other`. A crate it touches is pushed with the crate body's `AddImpulse`.
-- **`BeginPlay` is this machine's**, like `Tick`: it only colours the bullet.
-
-`Target` shows one more thing: a method that waits in the match's time. After three hits it goes down, and comes back
-three seconds later:
-
-```cpp
-FMatchTask ATarget::RiseLater()
-{
-	co_await Match::Wait(3);
-	Rise();
-}
-```
-
-It keeps the task in a `UPROPERTY() FMatchTask Rising`, so `Reset` can stop it with `Rising.Cancel()`. See
-[Waiting in the match's time](../simulated-code/waiting-and-timers.md).
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+The view call runs after the tick has run on this machine. What it reads from the match, such as `point`, is copied at that line. So the particles appear where the shot was when it hit.
 {% endtab %}
 {% endtabs %}
 
-For more on what only this machine shows, see [Effects](../simulated-code/effects.md).
+## Step 3: give each person a player
 
-## Step 3: a player for each person
-
-Nobody has a player yet. The spawner makes one for each person who joins, at one of the arena's four corners, and
-removes it again when they leave.
+The spawner makes a player for each person who joins, at one of the arena's four corners. It removes the player again when they leave.
 
 {% tabs %}
 {% tab title="Unity" %}
-Save this as `Spawner.cs`.
+Save this as `Spawner.cs`:
 
 {% code title="Spawner.cs" %}
 ```csharp
@@ -961,9 +915,15 @@ public class Spawner : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Events.PlayerLeft`** runs `Leave` when someone leaves the match.
+* **`GiveOwnership(player)`** makes the new object theirs, so `Control` from step 1 runs with their keys.
+* **`FindAll<Player>()`** finds every player in the match, in the same order on every machine.
 {% endtab %}
 {% tab title="Godot" %}
-Save this as `spawner.gd`.
+Save this as `spawner.gd`:
 
 {% code title="spawner.gd" %}
 ```gdscript
@@ -1000,9 +960,15 @@ func spawn_point(i: int) -> Vector3:
 	return Vector3(x, 1.0, z)
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Simulated.player_left`** runs `_leave` when someone leaves the match.
+* **`give_ownership(player)`** makes the new node theirs, so `_control` from step 1 runs with their keys.
+* **`Simulated.find_all(Player)`** finds every player in the match, in the same order on every machine.
 {% endtab %}
 {% tab title="Godot C#" %}
-Save this as `Spawner.cs`.
+Save this as `Spawner.cs`:
 
 {% code title="Spawner.cs" %}
 ```csharp
@@ -1042,9 +1008,15 @@ public partial class Spawner : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Events.PlayerLeft`** runs `Leave` when someone leaves the match.
+* **`GiveOwnership(player)`** makes the new node theirs, so `Control` from step 1 runs with their keys.
+* **`FindAll<Player>()`** finds every player in the match, in the same order on every machine.
 {% endtab %}
 {% tab title="Three.js" %}
-Save this as `spawner.ts`.
+Save this as `spawner.ts`:
 
 {% code title="spawner.ts" %}
 ```ts
@@ -1067,9 +1039,15 @@ export class Spawner extends Simulated {
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`Events.PlayerLeft`** runs `leave` when someone leaves the match.
+* **`owner: e.player`** makes the new entity theirs, so `control` from step 1 runs with their input.
+* **`Player.findAll()`** finds every player in the match, in the same order on every machine.
 {% endtab %}
 {% tab title="Unreal" %}
-The sample's spawner is `AArena`. It also has the command the HUD's **Restart** button sends. `Arena.h`:
+The sample's spawner is `AArena`. `Arena.h`:
 
 {% code title="Arena.h" %}
 ```cpp
@@ -1138,46 +1116,27 @@ FVector AArena::Corner(int32 Index) const
 }
 ```
 {% endcode %}
+
+What's new here:
+
+* **`ON(PlayerLeft)`** runs `Leave` when someone leaves the match.
+* **`GiveOwnership(Player)`** makes the new hero theirs, so `Step` from step 1 runs with their keys. `OwnerId` says whose a hero is.
+* **`Match::FindAll<AHero>()`** finds every hero in the match, in the same order on every machine.
+* **`Restart` is a command**: a request that any player may send, here from the HUD's **Restart** button. It sends `FRestarted` to every Actor that hears it.
 {% endtab %}
 {% endtabs %}
 
-### What this step shows
+The join handler runs on every machine, so each one makes the same player at the same corner. The host is a player too, and joins as Play starts.
 
-**A player joining is an event of the match.** Its handler runs on every machine when someone joins, so every machine
-makes the same player at the same corner. The host counts as a player too: its join happens as Play starts, which is
-why you get a player without doing anything.
+**What you should see:** once the scene is set up, a player for you in the first corner.
 
-Giving the new player ownership makes it theirs, so the player's tick from step 1 runs with their input. Finding all
-the players returns every player in the match, in the same order on every machine, which is what lets the leave
-handler remove the right one everywhere.
+## Step 4: add the HUD
+
+The HUD is ordinary UI code, not simulated. It runs every frame on this machine and reads the match.
 
 {% tabs %}
 {% tab title="Unity" %}
-Ownership is given with `GiveOwnership(player)`, and `FindAll<Player>()` finds every player.
-{% endtab %}
-{% tab title="Godot" %}
-Ownership is given with `give_ownership(player)`, and `Simulated.find_all(Player)` finds every player.
-{% endtab %}
-{% tab title="Godot C#" %}
-Ownership is given with `GiveOwnership(player)`, and `FindAll<Player>()` finds every player.
-{% endtab %}
-{% tab title="Three.js" %}
-Ownership is given with `owner: player` in `spawn`, and `Player.findAll()` finds every player.
-{% endtab %}
-{% tab title="Unreal" %}
-Ownership is given with `GiveOwnership(Player)`, and `Match::FindAll<AHero>()` finds every hero. `OwnerId` says whose
-a hero is. `Restart` is a `COMMAND(WithSender)`: any player may send it, and it tells every Actor with `Match::Send`.
-{% endtab %}
-{% endtabs %}
-
-## Step 4: the HUD
-
-The HUD is not simulated at all. It's ordinary UI code that runs every frame on this machine, reads the match's
-players and writes their scores into a label, plus your own health into another.
-
-{% tabs %}
-{% tab title="Unity" %}
-Save this as `Hud.cs`.
+It writes everyone's score in one label and your own health in another. Save this as `Hud.cs`:
 
 {% code title="Hud.cs" %}
 ```csharp
@@ -1202,9 +1161,11 @@ public class Hud : MonoBehaviour
 }
 ```
 {% endcode %}
+
+`isOwner` is true only for the player this machine moves. That's how the HUD finds your health.
 {% endtab %}
 {% tab title="Godot" %}
-Save this as `hud.gd`.
+It writes everyone's score in one label and your own health in another. Save this as `hud.gd`:
 
 {% code title="hud.gd" %}
 ```gdscript
@@ -1223,9 +1184,11 @@ func _process(_delta: float) -> void:
 	scores.text = text
 ```
 {% endcode %}
+
+`is_owner` is true only for the player this machine moves. That's how the HUD finds your health.
 {% endtab %}
 {% tab title="Godot C#" %}
-Save this as `Hud.cs`.
+It writes everyone's score in one label and your own health in another. Save this as `Hud.cs`:
 
 {% code title="Hud.cs" %}
 ```csharp
@@ -1251,9 +1214,11 @@ public partial class Hud : CanvasLayer
 }
 ```
 {% endcode %}
+
+`IsOwner` is true only for the player this machine moves. That's how the HUD finds your health.
 {% endtab %}
 {% tab title="Three.js" %}
-Save this as `hud.ts`. The page calls it once a frame, in step 5.
+It writes everyone's score in one element and your own health in another. Save this as `hud.ts`. The page calls it once a frame, in step 5:
 
 {% code title="hud.ts" %}
 ```ts
@@ -1271,12 +1236,13 @@ export function showHud(sim: Simulation, scores: HTMLElement, health: HTMLElemen
 }
 ```
 {% endcode %}
+
+`isOwner` is true only for the player this machine moves. That's how the HUD finds your health.
 {% endtab %}
 {% tab title="Unreal" %}
-The sample shows each hero's score over its head, from `AHero::Tick` in step 1, so its HUD is a panel for playing
-together: **Open to others**, **Copy the room code**, a box for a friend's code, **Join**, **Leave** and **Restart**.
-`AArenaHud` is an ordinary `AHUD`, nothing simulated. Its buttons call the game instance's `UPurrMatch` subsystem, and
-**Restart** sends the arena's command. From `ArenaHud.cpp`:
+The sample shows each hero's score over its head, from `AHero::Tick` in step 1. The label starts with "you" where `IsOwner()` is true: the hero this machine moves.
+
+Its HUD, `AArenaHud`, is a panel for playing together: **Open to others**, **Copy the room code**, a box for a friend's code, **Join**, **Leave** and **Restart**. It is an ordinary `AHUD`. The first buttons call the game instance's `UPurrMatch` subsystem. From `ArenaHud.cpp`:
 
 ```cpp
 UPurrMatch* AArenaHud::Match() const
@@ -1313,71 +1279,70 @@ void AArenaHud::Restart()
 }
 ```
 
-Calling `Restart` on the arena directly would change nothing in the match. `SendCommand` asks the match to run it, on
-every machine. [Hosting and joining](../unreal/playing-together.md) has the rest of `UPurrMatch`.
+**Restart** changes the match, so it goes through `SendCommand`. That asks the match to run `Restart` on every machine. Calling `Restart` on the arena directly would change nothing in the match.
+
+[Host and join in Unreal](../unreal/playing-together.md) has the rest of `UPurrMatch`.
 {% endtab %}
 {% endtabs %}
 
-### What this step shows
-
-Plain code (code that isn't simulated) can read the match's objects freely. It sees them as this frame shows them, and
-it changes nothing in the match. That's the right place for UI, sound and anything else that only presents the game.
-
-To show "your" health, the HUD asks each player whether this machine owns it: that's true only for the player this
-machine steers.
+Local code can read the match freely, but it can't change it.
 
 {% tabs %}
-{% tab title="Unity / Three.js" %}
-The check is `isOwner`.
-{% endtab %}
-{% tab title="Godot" %}
-The check is `is_owner`.
-{% endtab %}
-{% tab title="Godot C#" %}
-The check is `IsOwner`.
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+**What you should see:** nothing yet. You connect the HUD to its two texts in the next step.
 {% endtab %}
 {% tab title="Unreal" %}
-The check is `IsOwner()`. The hero's label starts with "you" where it's true.
+**What you should see:** in the sample, a score over each hero, and the panel with its buttons.
 {% endtab %}
 {% endtabs %}
 
-## Step 5: the scene
-
-All that's left is to put the pieces together.
+## Step 5: put the scene together
 
 {% tabs %}
 {% tab title="Unity" %}
-1. **The shot.** Create a sphere, scale it to 0.4 and remove its collider (the shot casts for hits itself, so it
-   doesn't need one). Add `Projectile` to it. Set **Hit Effect** to a prefab of a short `ParticleSystem` that isn't
-   looping and has **Stop Action** set to Destroy. Make the sphere a prefab and delete it from the scene.
-2. **The player.** Create a capsule and add `Player`. Set its **Projectile Prefab** to the shot prefab. Make it a
-   prefab and delete it from the scene.
-3. **The arena.** Add a plane for the floor, scaled to 2. Create an empty GameObject, add `Spawner` and set its
-   **Player Prefab** to the player prefab.
-4. **The HUD.** Create a Canvas with two `Text`s, add `Hud` to it, and set its **Scores** and **Health** to the two
-   texts.
+1. **The shot.**
+   * Create a sphere, scale it to 0.4 and remove its collider. The shot looks for hits itself, so it doesn't need one.
+   * Add `Projectile`.
+   * Set **Hit Effect** to a prefab of a short `ParticleSystem` that isn't looping and has **Stop Action** set to Destroy.
+   * Make the sphere a prefab and delete it from the scene.
+2. **The player.**
+   * Create a capsule and add `Player`.
+   * Set its **Projectile Prefab** to the shot prefab.
+   * Make it a prefab and delete it from the scene.
+3. **The arena.**
+   * Add a plane for the floor, scaled to 2.
+   * Create an empty GameObject and add `Spawner`.
+   * Set its **Player Prefab** to the player prefab.
+4. **The HUD.**
+   * Create a Canvas with two `Text`s and add `Hud` to it.
+   * Set its **Scores** and **Health** to the two texts.
 5. Save the scene.
-
-If you'd rather build this from code, an editor script can make all of it (`PrefabUtility.SaveAsPrefabAsset`,
-`EditorSceneManager.SaveScene`), just as Unity's editor API makes anything else. Cheetah needs nothing more from a
-scene than its simulated scripts.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-1. **The actions.** In **Project Settings > Input Map**, add `move_left`, `move_right`, `move_forward` and `move_back`
-   (bound to A, D, W and S) and `fire` (bound to Space).
-2. **The shot.** Create an `Area3D` with the shot's script, a `CollisionShape3D` (a sphere of radius 0.2) and a small
-   `MeshInstance3D`. Set **Hit Effect** to a scene holding a short `GPUParticles3D` with **One Shot** and **Emitting**
-   on. Save it as `shot.tscn`.
-3. **The player.** Create a `RigidBody3D` with the player's script and **Lock Rotation** on, a `CollisionShape3D`
-   (a capsule) and a `MeshInstance3D` (a capsule). Set **Shot Scene** to `shot.tscn`. Save it as `player.tscn`.
-4. **The arena.** Make the main scene a `Node3D` with a floor (a `StaticBody3D` with a box shape and a mesh), a camera,
-   a light, and a `Node3D` with the spawner's script. Set the spawner's **Player Scene** to `player.tscn`.
-5. **The HUD.** Add a `CanvasLayer` with two `Label`s and the HUD's script, and set its **Scores** and **Health** to
-   the two labels.
+1. **The actions.** In **Project Settings > Input Map**, add:
+   * `move_left`, `move_right`, `move_forward` and `move_back`, bound to A, D, W and S,
+   * `fire`, bound to Space.
+2. **The shot.**
+   * Create an `Area3D` with the shot's script.
+   * Add a `CollisionShape3D` (a sphere of radius 0.2) and a small `MeshInstance3D`.
+   * Set **Hit Effect** to a scene holding a short `GPUParticles3D` with **One Shot** and **Emitting** on.
+   * Save it as `shot.tscn`.
+3. **The player.**
+   * Create a `RigidBody3D` with the player's script and **Lock Rotation** on.
+   * Add a `CollisionShape3D` (a capsule) and a `MeshInstance3D` (a capsule).
+   * Set **Shot Scene** to `shot.tscn`.
+   * Save it as `player.tscn`.
+4. **The arena.**
+   * Make the main scene a `Node3D` with a camera and a light.
+   * Add a floor: a `StaticBody3D` with a box shape and a mesh.
+   * Add a `Node3D` with the spawner's script, and set its **Player Scene** to `player.tscn`.
+5. **The HUD.**
+   * Add a `CanvasLayer` with two `Label`s and the HUD's script.
+   * Set its **Scores** and **Health** to the two labels.
 {% endtab %}
 {% tab title="Three.js" %}
-The page loads the game and draws it with Three.js. It also gives each kind of entity a model: a capsule for a player
-and a small sphere for a shot. Save this as `main.ts`:
+1. Add two elements to the page for the HUD to write into, with the ids `scores` and `health`.
+2. Save this as `main.ts`. It loads the game, draws it with Three.js, and gives each kind of entity a model:
 
 {% code title="main.ts" %}
 ```ts
@@ -1415,18 +1380,14 @@ renderer.setAnimationLoop(() => {
 ```
 {% endcode %}
 
-`game/game.js` is written by the build, as in [Your first game](your-first-game.md). The page needs two elements for
-the HUD to write into, with the ids `scores` and `health`.
+`game/game.js` is written by the build, as in [Your first game](your-first-game.md).
 
-The floor here is only drawn: the match has no floor of its own. Players walk on a plane at the height they were made
-at.
+The floor here is only drawn. The match has no floor of its own: players walk on a plane at the height they were made at.
 {% endtab %}
 {% tab title="Unreal" %}
-The sample's level, `Arena`, is already made: the floor and walls, a camera, an `Arena`, six crates and three targets.
-It is the project's startup and default map.
+The sample's level, `Arena`, is already made. It has the floor and walls, a camera, an `Arena`, six crates and three targets. It is the project's startup and default map.
 
-The game mode is `AArenaMode`, declared in `ArenaHud.h`. It has no pawn, since the arena gives each player a hero, and
-uses `AArenaHud` as the HUD. The project's `Config/DefaultEngine.ini` makes it the game's mode:
+The game mode is `AArenaMode`, declared in `ArenaHud.h`. It uses `AArenaHud` as the HUD. It has no pawn, since the arena gives each player a hero. The project's `Config/DefaultEngine.ini` makes it the game's mode:
 
 ```ini
 [/Script/EngineSettings.GameMapsSettings]
@@ -1434,9 +1395,6 @@ GameDefaultMap=/Game/Arena.Arena
 EditorStartupMap=/Game/Arena.Arena
 GlobalDefaultGameMode=/Script/PurrArena.ArenaMode
 ```
-
-To use Cheetah in a project of your own, copy `Plugins/Purr` into its `Plugins` folder, add `"Purr"` to
-`PublicDependencyModuleNames` in your module's `Build.cs` and rebuild ([Installation](../unreal/installation.md)).
 {% endtab %}
 {% endtabs %}
 
@@ -1445,42 +1403,81 @@ To use Cheetah in a project of your own, copy `Plugins/Purr` into its `Plugins` 
 {% tabs %}
 {% tab title="Unity / Godot / Godot C#" %}
 Press Play.
+
+**What you should see:** you are a capsule in a corner of the arena. WASD moves it, and Space shoots in the direction you last moved. The HUD lists your score and shows your health.
 {% endtab %}
 {% tab title="Three.js" %}
 Run `npm run dev` and open the page.
+
+**What you should see:** you are a capsule in a corner of the arena. WASD moves it, and Space shoots in the direction you last moved. The HUD lists your score and shows your health.
 {% endtab %}
 {% tab title="Unreal" %}
-Press **Play**. WASD or the arrow keys move your hero, and Space or the left mouse button shoots the way it faces.
+Press **Play**.
+
+**What you should see:** your hero in a corner of the arena. WASD or the arrow keys move it, and Space or the left mouse button shoots the way it faces.
 {% endtab %}
 {% endtabs %}
 
-You are a capsule in a corner of the arena. WASD moves it and Space shoots in the direction you last moved. The HUD
-lists your score and shows your health.
+Now bring in a second player, so there is somebody to shoot.
 
-On your own there's nobody to shoot, so bring in a second player.
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+They join as in [Your first game](your-first-game.md#6-add-a-second-player). Each new player appears in the next corner. Hit someone three times: they reappear at their corner, and your score goes up by one.
+{% endtab %}
+{% tab title="Unreal" %}
+1. Press **Open to others**, then **Copy the room code**, and send the code to a friend.
+2. They paste it in their own copy of the sample and press **Join**.
+
+Each new player appears in the next corner. Three hits send a hero back to its corner and score a point for the shooter. Bringing down a target scores too. **Restart** starts everything over.
+{% endtab %}
+{% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
-Others join as in [Your first game](your-first-game.md#6-add-a-second-player): a built player joins the editor by the runner's start flags, or use the [Host and Join menu](../multiplayer/where-a-match-is-played.md#a-ready-made-menu). Each new player appears in the
-next corner. Hit someone three times and they reappear at their corner, and your score goes up by one.
-{% endtab %}
-{% tab title="Godot / Godot C# / Three.js" %}
-Others join as [Your first game](your-first-game.md) shows. Each new player appears in the next corner. Hit someone
-three times and they reappear at their corner, and your score goes up by one.
-{% endtab %}
-{% tab title="Unreal" %}
-Press **Open to others** and send the room code to a friend (**Copy the room code** puts it on the clipboard). They
-paste it in their own copy of the sample and press **Join**. Each new player appears in the next corner. Three hits
-send a hero back to its corner and score a point for the shooter, and so does bringing down a target. **Restart**
-starts everything over.
+For a menu with Host and Join buttons, use the [ready-made one](../multiplayer/where-a-match-is-played.md#a-ready-made-menu).
 {% endtab %}
 {% endtabs %}
 
-## What's next
+## Details
 
-- [Testing your game](../testing/README.md) plays this arena in automated tests: it starts the match, presses keys
-  and checks what happened.
-- [Simulated scripts](../simulated-code/simulated-scripts.md) explains the rules the scripts above follow.
-- [Spawning, owners and finding objects](../simulated-code/spawning.md) goes further with step 3.
-- [What only this machine shows](../simulated-code/views.md) and [Effects](../simulated-code/effects.md) cover view
-  code like the particles and the HUD.
+{% tabs %}
+{% tab title="Unity" %}
+* **Where to snap.** Call `entity.Snap()` in the `[Simulate]` or `[On<T>]` method itself, not in a method that method calls.
+* **Build the scene from code.** An editor script can make all of step 5 (`PrefabUtility.SaveAsPrefabAsset`, `EditorSceneManager.SaveScene`). Cheetah needs nothing more from a scene than its simulated scripts.
+{% endtab %}
+{% tab title="Godot" %}
+**Whose keys.** Each machine moves its own player, and the server runs everyone's. A node nobody owns reads the server's player.
+{% endtab %}
+{% tab title="Godot C#" %}
+**Whose keys.** Each machine moves its own player, and the server runs everyone's.
+{% endtab %}
+{% tab title="Three.js" %}
+**Whose keys.** Each machine moves its own player, and the server runs everyone's. An entity nobody owns reads the server's input.
+{% endtab %}
+{% tab title="Unreal" %}
+**Wait in the match's time.** After three hits, a `Target` goes down. It comes back three seconds later:
+
+```cpp
+FMatchTask ATarget::RiseLater()
+{
+	co_await Match::Wait(3);
+	Rise();
+}
+```
+
+It keeps the task in a `UPROPERTY() FMatchTask Rising`, so `Reset` can stop it with `Rising.Cancel()`. See [Timers and waiting](../simulated-code/waiting-and-timers.md).
+
+**Start an effect from simulated code.** C++ has no `View(...)` lambda. Use a local event handler, as `ShowHit` does, or a method marked `VIEW_CALL()`. See [Showing the match on screen](../simulated-code/views.md).
+
+**No snap.** The sample sends a hero home with `SetActorLocation` and has no snap call.
+
+**Use Cheetah in your own project.** Copy `Plugins/Purr` into its `Plugins` folder, add `"Purr"` to `PublicDependencyModuleNames` in your module's `Build.cs`, and rebuild. See [Installation](../unreal/installation.md).
+{% endtab %}
+{% endtabs %}
+
+## Next
+
+* [Test your game](../testing/README.md): play this arena in automated tests, which press keys and check what happened.
+* [Simulated scripts](../simulated-code/simulated-scripts.md): the rules the scripts above follow.
+* [Spawning, owners and finding objects](../simulated-code/spawning.md): more on step 3.
+* [Showing the match on screen](../simulated-code/views.md): more on local code like the particles and the HUD.

@@ -1,22 +1,19 @@
 ---
-description: Move a project to a new version of Cheetah, or from PurrNet Simulation, and fix a generated folder that no longer compiles.
+description: Move a project to a new version of Cheetah, or from PurrNet Simulation to Cheetah.
 ---
 
-# Upgrading
+# Upgrade Cheetah
 
-Cheetah comes in two parts that go together: the package (or addon, or npm packages) you install in your project, and `purr`, the program that builds your game. Each version of the package fits one version of `purr`. A released package downloads its own `purr` the first time it's needed, and the build waits for it.
+To upgrade, you move the package (or addon) in your project to the new version. The matching `purr`, the program that builds your game, is then downloaded for you.
 
-Each version of `purr` is kept in its own folder under your local application data (`PurrNet/Cheetah/purr/`). Projects on different versions don't get in each other's way, and a Unity, a Godot and a web project on the same version share one download.
-
-So upgrading is mostly a matter of moving the package to the new version: the right `purr` follows by itself.
-
-## Moving to a new version
+## Move to a new version
 
 {% tabs %}
 {% tab title="Unity" %}
-Update the package version in the Package Manager (or its tag in `Packages/manifest.json`). The editor fetches the new version's `purr`, builds the game with it, and writes `Packages/dev.purrnet.cheetah.generated` again, as the new package needs it.
+1. Update the package's version in the Package Manager, or its tag in `Packages/manifest.json`.
+2. Wait while the editor downloads the new `purr`, builds the game, and writes `Packages/dev.purrnet.cheetah.generated` again.
 
-If the editor was open while you upgraded, it does the same by itself. Where the generated folder no longer compiles (it names a type the new package doesn't have, for example `CS0234: The type or namespace name 'PurrMeshAttribute' does not exist`), the editor has `purr` write the folder again, Unity compiles it, and your scripts load. You don't need to do anything.
+You can do this with the editor open. You may see an error in the generated folder for a moment, when it names a type the new package doesn't have. An example is `CS0234: The type or namespace name 'PurrMeshAttribute' does not exist`. The editor writes the folder again and Unity compiles it. You don't need to do anything.
 
 {% hint style="warning" %}
 If you set `PURR_COMMAND` or a custom path in **Project Settings > PurrNet Cheetah**, update it to the matching version, or clear it so the package uses its own.
@@ -26,7 +23,7 @@ If you set `PURR_COMMAND` or a custom path in **Project Settings > PurrNet Cheet
 1. Close Godot.
 2. Delete `addons/purr`.
 3. Copy the new version's `addons/purr` in its place.
-4. Open the project. The addon fetches the new version's `purr`.
+4. Open the project. The addon downloads the new `purr`.
 
 Don't copy the new addon over the old one. Files the new version no longer has would stay behind, and a C# project then doesn't compile.
 
@@ -42,7 +39,7 @@ npm install @purrnet/cheetah@latest @purrnet/three@latest
 npm install -D @purrnet/vite@latest
 ```
 
-The next build fetches the new version's `purr` and writes `src/game` again.
+The next build downloads the new `purr` and writes `src/game` again.
 
 {% hint style="warning" %}
 If you set `PURR_COMMAND` or `purr({ purr })`, update it to the matching version, or take it out so the plugin uses its own.
@@ -50,32 +47,36 @@ If you set `PURR_COMMAND` or `purr({ purr })`, update it to the matching version
 {% endtab %}
 {% endtabs %}
 
-## From PurrNet Simulation (0.15 and older)
+## Move from PurrNet Simulation (0.15 and older)
 
-Cheetah used to be called PurrNet Simulation. Coming from it, a few names change once, by hand.
+Cheetah used to be called PurrNet Simulation. If your project still uses that name, you change a few names by hand, once.
 
 {% tabs %}
 {% tab title="Unity" %}
-The package was called `dev.purrnet.simulation`, and its C# namespace `PurrNet.Simulation`. Your scenes and prefabs keep working as they are. Close Unity, and in the project's folder:
+Your scenes and prefabs keep working as they are. The package `dev.purrnet.simulation` is now `dev.purrnet.cheetah`, and the C# namespace `PurrNet.Simulation` is now `PurrNet.Cheetah`.
 
-1. In `Packages/manifest.json`, replace the `dev.purrnet.simulation` line with `"dev.purrnet.cheetah": "https://github.com/PurrNet/Cheetah-Unity.git"`.
-2. Delete the folder `Packages/dev.purrnet.simulation.generated`. Left there, it stops the project from compiling (`CS0234: The type or namespace name 'Simulation' does not exist in the namespace 'PurrNet'`).
-3. In your scripts, replace `PurrNet.Simulation` with `PurrNet.Cheetah`. An assembly definition that names `PurrNet.Simulation.Runtime`, or another of the package's assemblies, needs the same.
-4. Rename `ProjectSettings/PurrSimulationProject.asset` to `PurrCheetahProject.asset`, and `UserSettings/PurrSimulation.asset` to `PurrCheetah.asset`, where they exist. Replace `PurrNet.Simulation` with `PurrNet.Cheetah` inside them too.
-
-Then open the project. The editor fetches the new `purr` and writes the new generated folder.
+1. Close Unity, and open the project's folder.
+2. In `Packages/manifest.json`, replace the `dev.purrnet.simulation` line with `"dev.purrnet.cheetah": "https://github.com/PurrNet/Cheetah-Unity.git"`.
+3. Delete the folder `Packages/dev.purrnet.simulation.generated`. If you leave it, the project doesn't compile (`CS0234: The type or namespace name 'Simulation' does not exist in the namespace 'PurrNet'`).
+4. In your scripts, replace `PurrNet.Simulation` with `PurrNet.Cheetah`.
+5. Do the same in assembly definitions that name `PurrNet.Simulation.Runtime` or another of the package's assemblies.
+6. Rename these files, if they exist, and replace `PurrNet.Simulation` with `PurrNet.Cheetah` inside them:
+   * `ProjectSettings/PurrSimulationProject.asset` to `PurrCheetahProject.asset`
+   * `UserSettings/PurrSimulation.asset` to `PurrCheetah.asset`
+7. Open the project. The editor downloads the new `purr` and writes the new generated folder.
 {% endtab %}
 {% tab title="Godot" %}
-Upgrade the addon as above, then rename the `[purr]` section of `project.godot` to `[cheetah]`.
+1. Upgrade the addon as shown above.
+2. In `project.godot`, rename the `[purr]` section to `[cheetah]`.
 {% endtab %}
 {% tab title="Godot C#" %}
-Upgrade the addon as above, then:
-
-1. Rename the `[purr]` section of `project.godot` to `[cheetah]`.
-2. Replace `PurrNet.Simulation` with `PurrNet.Cheetah` in your C# scripts and in the `.csproj`.
+1. Upgrade the addon as shown above.
+2. In `project.godot`, rename the `[purr]` section to `[cheetah]`.
+3. In your C# scripts and in the `.csproj`, replace `PurrNet.Simulation` with `PurrNet.Cheetah`.
 {% endtab %}
 {% tab title="Three.js" %}
-Replace `@purrnet/simulation` with `@purrnet/cheetah` in `package.json` and in your imports, then run `npm install`.
+1. In `package.json` and in your imports, replace `@purrnet/simulation` with `@purrnet/cheetah`.
+2. Run `npm install`.
 {% endtab %}
 {% endtabs %}
 
@@ -83,54 +84,70 @@ Replace `@purrnet/simulation` with `@purrnet/cheetah` in `package.json` and in y
 {% tab title="Unity" %}
 ## When the generated folder doesn't compile
 
-The editor writes the C# of your game's types into `Packages/dev.purrnet.cheetah.generated` ([What purr writes](../unity/installation.md#what-purr-writes)). After an upgrade, that folder can stop compiling until `purr` writes it again. Usually the editor does that by itself, as described above. This section is for when it can't.
+The editor writes C# for your game's types into `Packages/dev.purrnet.cheetah.generated` ([What purr writes](../unity/installation.md#what-purr-writes)). After an upgrade, that folder can stop compiling until `purr` writes it again. The editor usually fixes this for you. Use this section when it doesn't.
 
-Unity loads none of your project's scripts while one doesn't compile, and that includes the package's own editor code. When the editor can't mend the folder by itself, the Console says why, as an error, once:
+### The Console says why
+
+While one script doesn't compile, Unity loads none of your project's scripts. When the editor can't fix the folder, the Console shows one error that says why:
 
 | It says | What to do |
 |---|---|
-| `... doesn't compile with dev.purrnet.cheetah 0.1.0 (...), and purr (<its path>, built by <its version>) wrote it again as it was ... this purr and the package don't fit` | The `purr` the editor uses is not the one built with this package. Name the right one in **Project Settings > PurrNet Cheetah** (or `PURR_COMMAND`): the folder is written again as soon as it is there. |
+| `... doesn't compile with dev.purrnet.cheetah 0.1.0 (...), and purr (<its path>, built by <its version>) wrote it again as it was ... this purr and the package don't fit` | The editor uses a `purr` that doesn't match this package. Give the path of the right one in **Project Settings > PurrNet Cheetah** (or `PURR_COMMAND`). The folder is written again as soon as it is there. |
 | `... doesn't compile (...) ... turn on Build while editing ... or run purr unity ...` | Turn on **Build while editing** in **Project Settings > PurrNet Cheetah**, or run the command it gives in your project's folder. |
-| `... doesn't compile (...) ... which purr writes again as soon as it is found. The purr command isn't found ...` | Name `purr` as the sentence says. |
-| `<a file> doesn't compile, and it is in Packages/dev.purrnet.cheetah.generated ... but purr didn't write it` | A file of yours is in `purr`'s folder: move it into `Assets`, or delete it. |
+| `... doesn't compile (...) ... which purr writes again as soon as it is found. The purr command isn't found ...` | Give the path of `purr`, as the message says. |
+| `<a file> doesn't compile, and it is in Packages/dev.purrnet.cheetah.generated ... but purr didn't write it` | One of your files is in the generated folder. Move it into `Assets`, or delete it. |
 
-### Opening a project whose folder doesn't compile
+### You opened a project that doesn't compile
 
-Here nothing of the package can run before Unity has compiled it, so nothing is said in the Console. Unity's own error names a file in the folder, and that file's first lines say what to run. Run it in the project's folder, with the `purr` built from the package's sources:
+Cheetah's editor code can't run before Unity has compiled it, so you only see Unity's own error, which names a file in the generated folder. Fix it in one of two ways:
+
+* **Write the folder again.** Run this in the project's folder, with the `purr` built from the package's sources:
 
 ```
 purr unity Assets -o Library/Purr --assets Assets --once --dev
 ```
 
-Or delete `Packages/dev.purrnet.cheetah.generated`, where none of your own scripts names your game's types: the project then compiles without it, and the editor writes it again.
+* **Delete `Packages/dev.purrnet.cheetah.generated`.** This works if none of your own scripts names your game's types. The project then compiles without the folder, and the editor writes it again.
 
-Unity offers Safe Mode when a project doesn't compile. Safe Mode runs no code of your project or its packages, so it can't write the folder either: leave it, or run the command first.
+The first lines of the file Unity names say the same.
+
+If Unity offers Safe Mode, leave it, or run the command first. Safe Mode runs no code of your project or its packages, so it can't write the folder.
 
 ### On a build server
 
-Where Unity runs in batch mode, add `-ignoreCompilerErrors` to the game's build. Unity then loads the package's editor code, which compiles, the build writes the folder again, and the next launch compiles it.
+In batch mode, add `-ignoreCompilerErrors` to the game's build:
 
 ```
 Unity -batchmode -nographics -quit -projectPath <project> -ignoreCompilerErrors -executeMethod PurrNet.Cheetah.Editor.PurrBuild.Batch
 ```
 
-Without it, Unity stops at the first compile with `Scripts have compiler errors.` and runs nothing of the package.
+Unity then loads Cheetah's editor code, and the build writes the folder again. The next launch compiles it. Without the option, Unity stops at the first compile with `Scripts have compiler errors.` and runs nothing of the package.
 {% endtab %}
 {% endtabs %}
 
-## Read next
+## How versions fit together
+
+Each version of the package, addon or npm packages has one matching `purr`. A released package downloads it the first time it's needed, and the build waits for it.
+
+Each version of `purr` is kept in its own folder under your local application data (`PurrNet/Cheetah/purr/`). Projects on different versions don't get in each other's way. A Unity, a Godot and a web project on the same version share one download.
+
+## Next
 
 {% tabs %}
 {% tab title="Unity" %}
-[Installation for Unity](../unity/installation.md): pinning a version, using a `purr` of your own, and what `purr` writes.
+* [Stay on one version](../unity/installation.md#stay-on-one-version)
+* [Use a purr of your own](../unity/installation.md#use-a-purr-of-your-own)
 {% endtab %}
 {% tab title="Godot" %}
-[Installation for Godot](../godot/installation.md): pinning a version, using a `purr` of your own, and what `purr` writes.
+* [Stay on one version](../godot/installation.md#stay-on-one-version)
+* [Use a purr of your own](../godot/installation.md#use-a-purr-of-your-own)
 {% endtab %}
 {% tab title="Godot C#" %}
-[Installation for Godot C#](../godot-csharp/installation.md): pinning a version, using a `purr` of your own, and what `purr` writes.
+* [Stay on one version](../godot-csharp/installation.md#stay-on-one-version)
+* [Use a purr of your own](../godot-csharp/installation.md#use-a-purr-of-your-own)
 {% endtab %}
 {% tab title="Three.js" %}
-[Installation for Three.js](../three-js/installation.md): using a `purr` of your own, and what the build writes.
+* [Use a purr of your own](../three-js/installation.md#use-a-purr-of-your-own)
+* [What the build writes](../three-js/installation.md#what-the-build-writes)
 {% endtab %}
 {% endtabs %}

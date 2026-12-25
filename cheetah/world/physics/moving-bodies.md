@@ -1,20 +1,19 @@
 ---
-description: Push 3D bodies with forces, impulses and torques, set their speed, send them to a place, and reach other objects' bodies from simulated code.
+description: Push 3D bodies, set their speed, or send them to a place from simulated code.
 ---
 
-# Pushing and moving bodies
+# Push and move bodies
 
-Simulated code moves a body by pushing it (an impulse, a force or a torque) or by setting its speed. Because the push
-happens in simulated code, it happens the same way on every machine, and a rollback replays it.
+Push a 3D body, set its speed, or send it to a place. Do it in *simulated* code, the code that runs as part of the match. The body then moves the same way on every machine.
 
-Always go through the body's own members, never the object's transform: the physics writes the transform from the
-body after each step, so a position you write there is overwritten.
+Always use the body's own members, not the object's transform. The physics writes the transform after each step, so a position you write there is lost.
+
+## Push a body
+
+An *impulse* is one sudden push. A *force* pushes for as long as you keep giving it. A *torque* turns the body.
 
 {% tabs %}
 {% tab title="Unity" %}
-In a `[Simulate]` method, `GetComponent<PurrRigidbody>()` is the object's own body. The method can also take the body
-as a parameter, which means the same thing:
-
 ```csharp
 public class Hopper : SimulatedIdentity
 {
@@ -29,85 +28,74 @@ public class Hopper : SimulatedIdentity
 }
 ```
 
-A class whose code reaches its `PurrRigidbody` needs one on its object. The build stops with an error naming any object
-that has none, and adding the script in the Inspector adds a `PurrRigidbody` for you. A plain script (a HUD, a camera)
-reads the match's body through the same component but can't change it ([Physics outside simulated
-code](plain-code.md)).
-{% endtab %}
-{% tab title="Godot / Godot C#" %}
-A rigid body's own code pushes it with Godot's members, such as `apply_central_impulse` (`ApplyCentralImpulse` in C#),
-and reads and sets `linear_velocity` and `angular_velocity` (`LinearVelocity`, `AngularVelocity`). The crate on the
-[physics overview](README.md#a-crate-that-jumps) is an example. Another node's rigid body is pushed the same way, as
-the coin on [Collisions and triggers](touches.md) does.
+* `[Simulate]` runs the method once every *tick*, a fixed step of the match's time.
+* The `PurrRigidbody rb` parameter is the object's own body. `GetComponent<PurrRigidbody>()` means the same thing.
+* `AddForce` works in every `ForceMode`. So do `AddTorque`, `AddRelativeForce` and `AddRelativeTorque`.
 
-An animatable body has no velocity or impulse members: set its position and rotation each tick, and it pushes what is
-in its way. See [moving platforms](character.md#moving-platforms-and-pushing-crates).
+When you add a script like this in the Inspector, it adds a `PurrRigidbody` for you. If an object has the script but no `PurrRigidbody`, the build gives an error that names the object.
+{% endtab %}
+{% tab title="Godot" %}
+Call Godot's own methods from the body's simulated script, such as `apply_central_impulse`. The [crate on the physics overview](README.md#push-it-from-code) is an example.
+
+You can push another node's rigid body the same way. The coin on [Collisions and triggers](touches.md) does this.
+{% endtab %}
+{% tab title="Godot C#" %}
+Call Godot's own methods from the body's simulated script, such as `ApplyCentralImpulse`. The [crate on the physics overview](README.md#push-it-from-code) is an example.
+
+You can push another node's rigid body the same way. The coin on [Collisions and triggers](touches.md) does this.
 {% endtab %}
 {% tab title="Three.js" %}
-A state class's method takes the entity's other parts as parameters, such as `jump(body: Physics3D.Body)` in the
-crate on the [physics overview](README.md#a-crate-that-jumps). Set the body's `impulse`, `angularImpulse`, `force` or
-`torque` for a push in this tick's step, or its `velocity` and `angularVelocity` directly.
+Take the body as a parameter of a state class's method, such as `jump(body: Physics3D.Body)` in the [crate on the physics overview](README.md#make-a-crate-that-falls-and-lands). Then set one of these for a push in this tick's step. A *tick* is a fixed step of the match's time.
 
-A `static` method with parts as parameters runs for every entity that has them all:
-
-```ts
-import { after, Physics3D, simulate, Simulated, Stages, type f32 } from "@purrnet/cheetah";
-
-export class Lowest extends Simulated {
-    static y: f32 = 100;
-
-    @simulate @after(Stages.Physics) static track(body: Physics3D.Body) {
-        if (body.position.y < Lowest.y) Lowest.y = body.position.y;
-    }
-}
-```
+* `impulse` or `force` to push it
+* `angularImpulse` or `torque` to turn it
 {% endtab %}
 {% endtabs %}
 
+## Set a body's speed
+
 {% tabs %}
+{% tab title="Unity" %}
+Set `rb.linearVelocity` to move the body and `rb.angularVelocity` to turn it. You can also read both. `rb.velocity` works too.
+{% endtab %}
+{% tab title="Godot" %}
+On a rigid body, set `linear_velocity` to move it and `angular_velocity` to turn it. You can also read both.
+{% endtab %}
 {% tab title="Godot C#" %}
-To move a platform that has no script, assign the deck itself to `[Export] public AnimatableBody3D Deck;` in the
-Inspector. In a simulated method, read `var p = Deck.GlobalPosition;` and write
-`Deck.GlobalPosition = new Vector3(p.X + 2f * Match.DeltaTime, p.Y, p.Z);` to move it at 2 meters per second. Moving
-a parent node alone leaves the baked physics body at its world position.
+On a rigid body, set `LinearVelocity` to move it and `AngularVelocity` to turn it. You can also read both.
+{% endtab %}
+{% tab title="Three.js" %}
+Set the body's `velocity` to move it and `angularVelocity` to turn it. You can also read both.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
-## What a `PurrRigidbody` takes in simulated code
+## Make a moving platform
 
-**Taken:**
+Give the platform a `PurrRigidbody` with **Is Kinematic**, and send it to its next place each tick with `MovePosition`:
 
-- `linearVelocity` (and `velocity`), `angularVelocity`, `position`, `rotation`, `linearDamping` (`drag`),
-  `angularDamping` (`angularDrag`), `isKinematic`, `useGravity`, and `collisionDetectionMode` (set).
-- `AddForce`, `AddTorque`, `AddRelativeForce` and `AddRelativeTorque` in every `ForceMode`; `Sleep`, `WakeUp` and
-  `IsSleeping`.
-- `mass`, read and set. It is kept between 1e-7 and 1e9, as Unity keeps it, and a NaN leaves it as it was.
-- `automaticCenterOfMass`, `centerOfMass` (set: the body then turns about it; read: where the colliders center its
-  weight, or where you set it), `worldCenterOfMass` and `ResetCenterOfMass`.
-- `MovePosition`, `MoveRotation` and `Move` of the object's own body ([A body sent to a place](#a-body-sent-to-a-place)).
-- `AddExplosionForce`, `AddForceAtPosition`, `GetPointVelocity`, `GetRelativePointVelocity` and `ClosestPointOnBounds`
-  ([A blast](#a-blast)).
-- `constraints` and `freezeRotation`, read and set, with `|=`, `&=` and `^=` too. For example,
-  `rb.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotation;` holds the body along
-  those world axes from that tick's step.
+```csharp
+public class Platform : SimulatedIdentity
+{
+    PurrRigidbody rb;
+    void Awake() => rb = GetComponent<PurrRigidbody>();
 
-**Refused (PCS0533), each with what to write instead:**
+    [Simulate]
+    void FixedUpdate() => rb.MovePosition(rb.position + Vector3.right * 2.5f * Match.fixedDeltaTime);
+}
+```
 
-- The inertia: shape the colliders in the Inspector.
-- `constraints` and `freezeRotation` of another object's body: a method of that object's own class sets them.
-- `MovePosition`, `MoveRotation` and `Move` of another object's body: a method of that object's own class sends it.
-- `SweepTest`.
-- `interpolation`: the runner already shows every object smoothly between ticks.
-- The speed limits and solver settings.
-- `new PurrRigidbody()`: give the object one in the Inspector.
-- A `ForceMode` kept in a variable: say it where the push is (`ForceMode.Impulse`).
+What rides the platform goes along, and what is in its way is pushed. Use `rb.MoveRotation(q)` to turn it, or `rb.Move(p, q)` for both.
 
-### Keeping the body in a field
+* **A kinematic body travels there during the tick's step.** After the step it is exactly where you sent it, with no velocity.
+* **A dynamic body is put there as the step starts.** It keeps its velocity.
+* `MovePosition` and `MoveRotation` in one tick are one move. If you call either twice, the last call wins.
+* You can only send the object's own body. For another object, `target.MovePosition(p)` gives an error (PCS0533). Give that object's class a method that sends it.
 
-A field your code only ever gives `GetComponent<PurrRigidbody>()` is your object's body, wherever it is given
-(`rb = GetComponent<PurrRigidbody>();` in `Awake`, `if (rb == null) rb = ...`, `rb ??= ...`):
+## Keep the body in a field
+
+Set the field in `Awake`, then use it anywhere in the class:
 
 ```csharp
 public class Thruster : SimulatedIdentity
@@ -122,25 +110,13 @@ public class Thruster : SimulatedIdentity
 }
 ```
 
-A `public` or `[SerializeField]` field is different, because the Inspector could give it another object's body. Give
-it your own body in `Awake` or `Start`, or in an `[On<Events.EarlySpawned>]` or `[On<Events.Spawned>]` method, as a
-statement of its own (`rb = GetComponent<PurrRigidbody>();`), or keep it out of the Inspector. Otherwise the build
-refuses it where your simulated code uses it (PCS0533).
+`if (rb == null) rb = ...` and `rb ??= ...` work too. Every value you give the field must be `GetComponent<PurrRigidbody>()`.
 
-### Another object's body
+Keep the field private. The Inspector could fill a `public` or `[SerializeField]` field with another object's body, so using one gives an error (PCS0533). If you need it in the Inspector, set it to your own body with `rb = GetComponent<PurrRigidbody>();`, as a statement of its own. Do that in `Awake`, in `Start`, or in an `[On<Events.EarlySpawned>]` or `[On<Events.Spawned>]` method.
 
-Another object's `PurrRigidbody` is a reference to that object, just like a field of another simulated class's type.
-It can be a `public PurrRigidbody target;` that the Inspector fills, or one your code asks for and keeps in a field or
-a local:
+## Push another object's body
 
-| The body of | Is |
-|---|---|
-| Another object | `other.GetComponent<PurrRigidbody>()` |
-| What touched, in `OnCollisionEnter(Collision collision)` | `collision.gameObject.GetComponent<PurrRigidbody>()` |
-| What a ray met | `hit.transform.GetComponent<PurrRigidbody>()` |
-| The body a collider is on, on its own object or one above it (a trigger's `other`, an overlap's result, `hit.collider`) | `other.GetComponentInParent<PurrRigidbody>()` |
-
-Test it against `null` (scenery has no `PurrRigidbody`), read its members (`target.mass`), and push it:
+Use a `public PurrRigidbody target;` field that the Inspector fills, and check it for `null`:
 
 ```csharp
 public class Puller : SimulatedIdentity
@@ -156,97 +132,20 @@ public class Puller : SimulatedIdentity
 }
 ```
 
-A few rules for other objects' bodies:
+You can also get the body from an object you found:
 
-- If you're looking for a body in a loop, start with `PurrRigidbody ahead = default;`. Assign
-  `ahead = other.GetComponent<PurrRigidbody>();` when you find the object, then test `ahead != null` after the loop.
-  Assigning `null` to a body reference gives PCS0103. The same applies to `PurrRigidbody2D`.
-- A change to another object's body is a statement of its own (`target.useGravity = false;`), not part of a larger
-  expression.
-- Write `other.TryGetComponent(out PurrRigidbody body)` as
-  `var body = other.GetComponent<PurrRigidbody>(); if (body != null) ...`.
-- Ask `GetComponentInParent<PurrRigidbody>()` only of a collider. Asked of anything else it is refused (PCS0533): an
-  object's own body is `GetComponent<PurrRigidbody>()`.
-
-### Reading a body as the tick started
-
-A method that reads one `PurrRigidbody` and changes one through a reference has to stay on one thread, since the two
-may be the same object, and the build tells you where that costs you (PCS0902). Read the body as the tick started
-instead, with `target.Previous()`, and the method keeps its threads: no method of the tick changes what is read
-through it, so there is nothing to wait for. A body made this tick has no previous value
-(`target.Previous() == null`), and the previous value itself can't be changed (PCS0528). `PurrRigidbody2D` has
-`Previous()` too.
-
-```csharp
-public class Lifter : SimulatedIdentity
-{
-    public PurrRigidbody target;
-
-    [Simulate]
-    void Lift()
-    {
-        if (target == null || target.Previous() == null)
-            return;
-        float weight = target.Previous().mass;   // the body's values as the tick started: no wait for its writers
-        target.AddForce(Vector3.up * weight);
-    }
-}
-```
-
-### Unity's own `Rigidbody` and joints in simulated code
-
-Unity's `Rigidbody` and joints belong to Unity's own physics, which the match doesn't have, and only the right-click
-conversion ([Bodies and colliders](bodies-and-colliders.md#converting-objects-made-with-unitys-own-physics)) turns one
-into the package's. Simulated code that names one, or reaches one through a Unity member, is refused with the line to
-write instead:
-
-| You wrote | Write instead |
+| The body of | Is |
 |---|---|
-| `GetComponent<Rigidbody>()`, and `GetComponentInParent`, `GetComponentInChildren`, `TryGetComponent`, `AddComponent`, `FindObjectsOfType` of it (PCS0510) | `GetComponent<PurrRigidbody>()` |
-| A field, a local or a parameter of type `Rigidbody`, `new Rigidbody()`, `typeof(Rigidbody)` (PCS0533) | `PurrRigidbody` |
-| `HingeJoint`, `FixedJoint`, `SpringJoint`, `CharacterJoint`, `ConfigurableJoint`, used the same ways (PCS0510, PCS0533) | `PurrHingeJoint` and the others: `GetComponent<PurrHingeJoint>()` |
-| `collision.rigidbody`, `collision.body` (PCS0533) | `collision.gameObject.GetComponent<PurrRigidbody>()` |
-| `hit.rigidbody` (PCS0533) | `hit.transform.GetComponent<PurrRigidbody>()` |
-| `other.attachedRigidbody`, of any collider (PCS0533) | `other.GetComponentInParent<PurrRigidbody>()` |
-| `collision.thisRigidbody` and its velocities (PCS0533) | `GetComponent<PurrRigidbody>()`: it is this object's own |
+| Another object | `other.GetComponent<PurrRigidbody>()` |
+| What touched you, in `OnCollisionEnter(Collision collision)` | `collision.gameObject.GetComponent<PurrRigidbody>()` |
+| What a ray hit | `hit.transform.GetComponent<PurrRigidbody>()` |
+| A collider: a trigger's `other`, an overlap's result or `hit.collider` | `other.GetComponentInParent<PurrRigidbody>()`. It finds the body on the collider's object or above it |
 
-Each is reported once, where the value is declared: a `Rigidbody rb;` field is refused at the field, and the lines
-that use `rb` say nothing more.
+The result is `null` for scenery, which has no `PurrRigidbody`.
 
-A `[View]` method and a `View(() => ...)` are plain C# that runs on this machine only, where a `Rigidbody` is Unity's.
-A `public Rigidbody shown;` field that only such code names is Unity's own, and `shown.AddForce(...)` there pushes it
-as in any Unity script.
+## Push everything in a blast
 
-## A body sent to a place
-
-`rb.MovePosition(p)`, `rb.MoveRotation(q)` and `rb.Move(p, q)` in a `[Simulate]` method (or `FixedUpdate`) send the
-object's own `PurrRigidbody` where Unity would send it. This is how you write a moving platform:
-
-```csharp
-public class Platform : SimulatedIdentity
-{
-    PurrRigidbody rb;
-    void Awake() => rb = GetComponent<PurrRigidbody>();
-
-    [Simulate]
-    void FixedUpdate() => rb.MovePosition(rb.position + Vector3.right * 2.5f * Match.fixedDeltaTime);
-}
-```
-
-- **A kinematic body travels there over the tick's step**, as fast as that takes, so what rides it goes along and
-  what is in its way is pushed. After the step it is exactly where it was sent, with no velocity, as Unity leaves one.
-- **A dynamic body is put there as the step starts**, as Unity puts one, and keeps its velocity.
-- A `MovePosition` and a `MoveRotation` in one tick are one move. If you call either more than once, the last one wins.
-- The method runs before the step, as `FixedUpdate` runs before PhysX's, so the body is there after this tick.
-- The build gives each object of the class a small record of where it is sent, from the start. Sending costs no more
-  than setting a value, and a body whose class never sends it carries nothing for it.
-- **Another object's body** (`target.MovePosition(p)`, through a reference) is refused (PCS0533), because the build
-  can't tell which objects that may be. Give that object's own class a method that sends it.
-
-## A blast
-
-`rb.AddExplosionForce` pushes a body away from a blast the way Unity 6 does. Use it on what an overlap finds, or on
-any body your code holds:
+Find what is near with an overlap, then call `AddExplosionForce` on each body:
 
 ```csharp
 public class Barrel : SimulatedIdentity
@@ -269,24 +168,13 @@ public class Barrel : SimulatedIdentity
 }
 ```
 
-- **The push is Unity's.** Its strength falls off with the distance from the blast to the nearest point of the box
-  around the body's colliders. It is given at that point, so it turns the body about its center of mass, and the
-  upward modifier treats the blast as that much lower.
-- `rb.AddForceAtPosition(force, point)` pushes at a point and turns the body about its center of mass, in every
-  `ForceMode`. `rb.GetPointVelocity(point)` and `rb.GetRelativePointVelocity(point)` tell you how fast a point that
-  turns with the body is moving, and `rb.ClosestPointOnBounds(point)` gives the nearest point of the box around its
-  colliders.
-- `rb.centerOfMass` and `rb.worldCenterOfMass` read where the colliders center the body's weight (or where your code
-  set it), as Unity's do.
-- Each of these answers from the physics as the last step left it, as a query does. The method runs before the step,
-  so whatever it pushes moves in this tick's step.
-- Another object's body (one an overlap found, one that touched, one in a field) is pushed just like your own, with
-  nothing set up for it in the build.
+The push works as in Unity 6. It gets weaker with the distance from the blast to the nearest point of the box around the body's colliders. It pushes at that point, so it also turns the body. `upwards` treats the blast as that much lower.
 
-## A list of bodies
+You don't need to set anything up on the bodies you push.
 
-A simulated class can keep other objects' bodies in a `List<PurrRigidbody>` or a `PurrRigidbody[]`, fill it from a
-search of the scene or from its messages, and push what it keeps. This magnet pulls every body tagged "Metal":
+## Keep a list of bodies
+
+Use a `List<PurrRigidbody>` or a `PurrRigidbody[]` to keep other objects' bodies. This magnet pulls every body tagged "Metal":
 
 ```csharp
 using System.Collections.Generic;
@@ -319,21 +207,152 @@ public class Magnet : SimulatedIdentity
 }
 ```
 
-- `FindObjectsByType<PurrRigidbody>(FindObjectsSortMode.None)` (and the older `FindObjectsOfType`) finds every body
-  that isn't scenery, kinematic ones included, as Unity's does. Its `.Length` counts them without making a list, and
-  `FindObjectOfType<PurrRigidbody>()` finds one.
-- The search goes through every body each time, so search once when the object is spawned, as above, rather than
-  every tick.
-- A body that is destroyed is `null` in the list, as in Unity.
-- A trigger can keep track of what is inside it: `inside.Add(other.GetComponentInParent<PurrRigidbody>())` in
-  `OnTriggerEnter`, `inside.Remove(other.GetComponentInParent<PurrRigidbody>())` in `OnTriggerExit`, and a `foreach`
-  over `inside` in `FixedUpdate`.
+* **Search once, when the object is spawned.** `FindObjectsByType` goes through every body each time, so don't call it every tick.
+* **Remove destroyed bodies.** They are `null` in the list, as in Unity.
+
+To keep track of what is inside a trigger, change the list as things come and go:
+
+* In `OnTriggerEnter`: `inside.Add(other.GetComponentInParent<PurrRigidbody>())`
+* In `OnTriggerExit`: `inside.Remove(other.GetComponentInParent<PurrRigidbody>())`
+* In `FixedUpdate`: a `foreach` over `inside`
+{% endtab %}
+{% tab title="Godot" %}
+## Make a moving platform
+
+Use an animatable body and set its position and rotation each tick. It pushes what is in its way. An animatable body has no velocity or impulse members. See [moving platforms](character.md#moving-platforms-and-pushing-crates) for the script.
+{% endtab %}
+{% tab title="Godot C#" %}
+## Make a moving platform
+
+Use an animatable body and set its position and rotation each tick. It pushes what is in its way. An animatable body has no velocity or impulse members. See [moving platforms](character.md#moving-platforms-and-pushing-crates) for the script.
+
+You can also move a platform that has no script, from another object's code:
+
+1. Add `[Export] public AnimatableBody3D Deck;` and assign the platform itself in the Inspector.
+2. In a simulated method, read its place with `var p = Deck.GlobalPosition;`.
+3. Write the new place: `Deck.GlobalPosition = new Vector3(p.X + 2f * Match.DeltaTime, p.Y, p.Z);`. This moves it at 2 meters per second.
+
+Move the body itself, not a parent node. If only the parent moves, the physics body stays where it was.
+{% endtab %}
+{% tab title="Three.js" %}
+## Run code for every body
+
+A `static` method with parts as parameters runs for every entity that has all of them. This one finds the lowest body:
+
+```ts
+import { after, Physics3D, simulate, Simulated, Stages, type f32 } from "@purrnet/cheetah";
+
+export class Lowest extends Simulated {
+    static y: f32 = 100;
+
+    @simulate @after(Stages.Physics) static track(body: Physics3D.Body) {
+        if (body.position.y < Lowest.y) Lowest.y = body.position.y;
+    }
+}
+```
+
+`@after(Stages.Physics)` runs it after the physics step, so it reads what this tick's step made.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+## Details
+
+### What you can use on a `PurrRigidbody`
+
+* **Speed and place:** `linearVelocity` (and `velocity`), `angularVelocity`, `position`, `rotation`.
+* **Damping:** `linearDamping` (`drag`), `angularDamping` (`angularDrag`).
+* **Pushes:** `AddForce`, `AddTorque`, `AddRelativeForce`, `AddRelativeTorque`, `AddExplosionForce`, and `AddForceAtPosition(force, point)`, which pushes at a point and so also turns the body. Every `ForceMode` works.
+* **Points on the body:** `GetPointVelocity(point)` and `GetRelativePointVelocity(point)` give how fast a point that turns with the body is moving. `ClosestPointOnBounds(point)` gives the nearest point of the box around its colliders.
+* **Mass:** `mass`, read and set. It is kept between 1e-7 and 1e9, as in Unity. Setting NaN changes nothing.
+* **Center of mass:** `automaticCenterOfMass`, `centerOfMass`, `worldCenterOfMass` and `ResetCenterOfMass`. Set `centerOfMass` to choose the point the body turns about. Read it to get that point, or the one its colliders give.
+* **Settings:** `isKinematic`, `useGravity`, and `collisionDetectionMode` (set).
+* **Sleep:** `Sleep`, `WakeUp` and `IsSleeping`.
+* **Your own body only:** `MovePosition`, `MoveRotation`, `Move`, `constraints` and `freezeRotation`.
+
+`constraints` and `freezeRotation` can be read and set, also with `|=`, `&=` and `^=`. For example, `rb.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotation;` holds the body along those world axes from that tick's step.
+
+**When it takes effect.** A method that pushes a body runs before the physics step, as `FixedUpdate` does in Unity. What it pushes moves in this tick's step. What it reads, such as `GetPointVelocity` or a query, is as the last step left it.
+
+**Cost of `MovePosition`.** Sending a body costs no more than setting a value. The build gives each object of the class a small record for it. A body whose class never sends it carries nothing.
+
+### Rules for other objects' bodies
+
+* **Change it in a statement of its own**, such as `target.useGravity = false;`, not inside a larger expression.
+* **To look for a body in a loop,** start with `PurrRigidbody ahead = default;`. Assign `ahead = other.GetComponent<PurrRigidbody>();` when you find it, and test `ahead != null` after the loop. Assigning `null` to a body gives an error (PCS0103). The same applies to `PurrRigidbody2D`.
+* **Instead of `other.TryGetComponent(out PurrRigidbody body)`,** write `var body = other.GetComponent<PurrRigidbody>(); if (body != null) ...`.
+* **Call `GetComponentInParent<PurrRigidbody>()` only on a collider.** On anything else it gives an error (PCS0533). For an object's own body, use `GetComponent<PurrRigidbody>()`.
+
+### Finding bodies in the scene
+
+* `FindObjectsByType<PurrRigidbody>(FindObjectsSortMode.None)` finds every body that isn't scenery, kinematic ones included. The older `FindObjectsOfType` works too.
+* Its `.Length` counts the bodies without making a list.
+* `FindObjectOfType<PurrRigidbody>()` finds one.
+
+### Reading a body as the tick started
+
+Simulated methods can run on several threads. A method that reads one `PurrRigidbody` and changes another has to stay on one thread, because the two may be the same object. The build tells you where that costs you (PCS0902).
+
+To keep the threads, read the body as it was when the tick started, with `target.Previous()`:
+
+```csharp
+public class Lifter : SimulatedIdentity
+{
+    public PurrRigidbody target;
+
+    [Simulate]
+    void Lift()
+    {
+        if (target == null || target.Previous() == null)
+            return;
+        float weight = target.Previous().mass;   // the body's values as the tick started: no wait for its writers
+        target.AddForce(Vector3.up * weight);
+    }
+}
+```
+
+* No method of the tick changes what `Previous()` reads, so there is nothing to wait for.
+* A body made this tick has no previous value: `target.Previous() == null`.
+* You can't change the previous value. Trying to gives an error (PCS0528).
+* `PurrRigidbody2D` has `Previous()` too.
+
+## If you get an error
+
+### A member that isn't supported (PCS0533)
+
+| You used | Do this instead |
+|---|---|
+| The inertia | Shape the colliders in the Inspector |
+| `constraints` or `freezeRotation` of another object's body | Set them in a method of that object's own class |
+| `MovePosition`, `MoveRotation` or `Move` of another object's body | Call them in a method of that object's own class. The build can't tell which objects a reference may be |
+| `interpolation` | Remove it. The runner already shows every object smoothly between ticks |
+| `new PurrRigidbody()` | Add the component in the Inspector |
+| A `ForceMode` kept in a variable | Write it in the call: `ForceMode.Impulse` |
+| `SweepTest`, the speed limits or the solver settings | Remove it. The match doesn't support it |
+
+### Unity's own `Rigidbody` or joints in simulated code
+
+These belong to Unity's own physics, not to the match. [Convert the components](bodies-and-colliders.md#converting-objects-made-with-unitys-own-physics) with a right-click, then change the code:
+
+| You wrote | Write instead |
+|---|---|
+| `GetComponent<Rigidbody>()`, or `GetComponentInParent`, `GetComponentInChildren`, `TryGetComponent`, `AddComponent` or `FindObjectsOfType` of it (PCS0510) | `GetComponent<PurrRigidbody>()` |
+| A field, a local or a parameter of type `Rigidbody`, `new Rigidbody()` or `typeof(Rigidbody)` (PCS0533) | `PurrRigidbody` |
+| `HingeJoint`, `FixedJoint`, `SpringJoint`, `CharacterJoint` or `ConfigurableJoint`, used in any of these ways (PCS0510, PCS0533) | `PurrHingeJoint` and the others: `GetComponent<PurrHingeJoint>()` |
+| `collision.rigidbody`, `collision.body` (PCS0533) | `collision.gameObject.GetComponent<PurrRigidbody>()` |
+| `hit.rigidbody` (PCS0533) | `hit.transform.GetComponent<PurrRigidbody>()` |
+| `other.attachedRigidbody`, of any collider (PCS0533) | `other.GetComponentInParent<PurrRigidbody>()` |
+| `collision.thisRigidbody` and its velocities (PCS0533) | `GetComponent<PurrRigidbody>()`: it is this object's own |
+
+Each error shows once, where the value is declared. For a `Rigidbody rb;` field, that is the field, not the lines that use `rb`.
+
+You can still use a Unity `Rigidbody` in code that only runs on this machine: a `[View]` method or a `View(() => ...)`. A `public Rigidbody shown;` field that only such code names is Unity's own, and `shown.AddForce(...)` works there as in any Unity script. A plain script, such as a HUD, can read a `PurrRigidbody` but can't change it. See [Physics outside simulated code](plain-code.md).
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [Collisions and triggers](touches.md) to react to what your bodies hit.
-- [Joints](joints.md) to hold bodies together.
-- [Where it differs from your engine](differences.md) for how forces and kinematic bodies behave against your
-  engine's physics.
+* [Collisions and triggers](touches.md): react to what your bodies hit.
+* [Joints](joints.md): hold bodies together.
+* [Differences from your engine](differences.md): how forces and kinematic bodies compare with your engine's physics.

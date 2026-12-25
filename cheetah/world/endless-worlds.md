@@ -1,38 +1,24 @@
 ---
-description: Cut a large or endless world into chunks that load around each player, are filled by your code, and are sent only to the players near them.
+description: Cut a large or endless world into chunks that load around each player and are filled by your code.
 ---
 
 # Endless worlds
 
-An open world is far too big to keep in the match all at once, and most of it is nowhere near any player. `Chunks`
-cuts an endless world into cubes of one size and keeps only the ones near a player.
+You can make a world too big to load all at once. `Chunks` cuts it into cubes of one size and keeps only the ones near a player.
 
-It works with three ideas:
+* A **viewer** on a player's entity keeps the chunks around it loaded for that player.
+* When a chunk **loads**, your code fills it: islands, trees, enemies.
+* When nobody has been near it for a while, the chunk **unloads**, and your code empties it.
 
-- **A viewer**, on a player's entity, keeps the chunks around it loaded for that player.
-- **A chunk is made** when a viewer comes near it, and your code fills it: islands, trees, enemies.
-- **A chunk goes** once nobody has been near it for a while, and your code empties it.
+Each player is sent only the chunks near them. That keeps the network traffic down, and players can't read what is happening far away.
 
-Each player is sent only the chunks near their own viewers, with what you put in them. That keeps the network traffic
-down, and it also means players can't read what is happening far away from them.
+## Load islands around each player
 
-## A first streamer
-
-The example below makes a world of 16 metre chunks. Each player who joins gets an explorer entity that keeps the
-chunks around it loaded, and every chunk on layer zero gets an island.
-
-{% tabs %}
-{% tab title="Unity / Godot C#" %}
-Put one `WorldStreamer` in the scene. The plain `Spawn` below creates only the components you give it. An empty
-`Explorer : SimulatedIdentity` and a `PurrChunkViewer` alone have no position, and load **zero** chunks, so add the
-simulation's `Builtins.Transform`, even at the origin. With the radius below, the viewer loads 75 chunks (5 x 3 x 5),
-and `Fill` puts islands in the 25 of them on layer zero.
-{% endtab %}
-{% endtabs %}
+This world has 16 metre chunks. Each player who joins gets an explorer that keeps the chunks around it loaded. Every chunk on layer zero gets an island.
 
 {% tabs %}
 {% tab title="Unity" %}
-The explorer and the island are two small simulated classes:
+The explorer and the island are two small simulated classes (classes that are part of the match):
 
 ```csharp
 public class Island : SimulatedIdentity
@@ -45,7 +31,7 @@ public class Island : SimulatedIdentity
 public class Explorer : SimulatedIdentity { }
 ```
 
-And the streamer:
+Put one `WorldStreamer` in the scene:
 
 ```csharp
 public class WorldStreamer : SimulatedIdentity
@@ -83,7 +69,9 @@ public class WorldStreamer : SimulatedIdentity
 }
 ```
 
-For a ship with a view of its own, see [Streaming around a player prefab](#streaming-around-a-player-prefab).
+The viewer loads 75 chunks (5 x 3 x 5). `Fill` puts islands in the 25 of them on layer zero.
+
+To use prefabs for the player and the islands, see [Use prefabs](#use-prefabs).
 {% endtab %}
 {% tab title="Godot" %}
 The island is a small script that remembers its chunk:
@@ -97,8 +85,9 @@ var chunk_key := ""
 ```
 {% endcode %}
 
-Make a scene `island.tscn` whose root `Node3D` has `island.gd`, and put a `Node3D` with the streamer below in your main
-scene, with `island.tscn` as its **Island Scene**:
+1. Make a scene `island.tscn` whose root `Node3D` has `island.gd`.
+2. Put a `Node3D` with the streamer below in your main scene.
+3. Set its **Island Scene** to `island.tscn`.
 
 {% code title="world_streamer.gd" %}
 ```gdscript
@@ -138,9 +127,29 @@ func _empty(chunk: Chunks.Chunk) -> void:
 			island.queue_free()
 ```
 {% endcode %}
+
+The explorer is the viewer, for the player who owns it:
+
+{% code title="explorer.gd" %}
+```gdscript
+class_name Explorer
+extends SimulatedIdentity
+
+
+func _ready() -> void:
+	Simulated.on(early_spawned, _watch)
+
+
+func _watch() -> void:
+	# Two chunks to each side, one up and down, kept loaded around this node
+	Chunks.set_viewer(self, owner_id, Vector3i(2, 1, 2))
+```
+{% endcode %}
+
+Spawn an `Explorer` for each player and give it its owner, as [Spawning, owners and finding objects](../simulated-code/spawning.md) shows.
 {% endtab %}
 {% tab title="Godot C#" %}
-The explorer and the island are two small simulated classes:
+The explorer and the island are two small simulated classes (classes that are part of the match):
 
 {% code title="Island.cs" %}
 ```csharp
@@ -157,7 +166,7 @@ public partial class Explorer : SimulatedIdentity { }
 ```
 {% endcode %}
 
-And the streamer:
+Put one `WorldStreamer` in the scene:
 
 {% code title="WorldStreamer.cs" %}
 ```csharp
@@ -197,7 +206,9 @@ public partial class WorldStreamer : SimulatedIdentity
 ```
 {% endcode %}
 
-For a player node made from a scene, see [Streaming around a packed scene](#streaming-around-a-packed-scene).
+The viewer loads 75 chunks (5 x 3 x 5). `Fill` puts islands in the 25 of them on layer zero.
+
+To use scenes for the player and the islands, see [Use packed scenes](#use-packed-scenes).
 {% endtab %}
 {% tab title="Three.js" %}
 The island remembers its chunk:
@@ -208,6 +219,22 @@ import { Simulated } from "@purrnet/cheetah";
 
 export class Island extends Simulated {
     chunkKey = "";
+}
+```
+{% endcode %}
+
+The explorer is the viewer, for the player who owns it:
+
+{% code title="explorer.ts" %}
+```ts
+import { Chunks, Events, Int3, on, Simulated } from "@purrnet/cheetah";
+
+export class Explorer extends Simulated {
+    @on(Events.EarlySpawned)
+    watch() {
+        // Two chunks to each side, one up and down, kept loaded around this entity
+        Chunks.setViewer(this, this.owner, new Int3(2, 1, 2));
+    }
 }
 ```
 {% endcode %}
@@ -249,69 +276,15 @@ export class WorldStreamer extends Simulated {
 {% endtab %}
 {% endtabs %}
 
-{% tabs %}
-{% tab title="Godot" %}
-The player's own entity is the viewer, for its owner:
-
-{% code title="explorer.gd" %}
-```gdscript
-class_name Explorer
-extends SimulatedIdentity
-
-
-func _ready() -> void:
-	Simulated.on(early_spawned, _watch)
-
-
-func _watch() -> void:
-	# Two chunks to each side, one up and down, kept loaded around this node
-	Chunks.set_viewer(self, owner_id, Vector3i(2, 1, 2))
-```
-{% endcode %}
-
-Spawn `Explorer` as shown in [Spawning, owners and finding objects](../simulated-code/spawning.md), with its owner
-given.
-
-In the two functions a chunk calls, count with `static var`s or emit a signal, as `loaded` does above: the node's own
-fields can't be changed beside a spawn there.
-{% endtab %}
-{% tab title="Three.js" %}
-The player's own entity is the viewer, for its owner:
-
-{% code title="explorer.ts" %}
-```ts
-import { Chunks, Events, Int3, on, Simulated } from "@purrnet/cheetah";
-
-export class Explorer extends Simulated {
-    @on(Events.EarlySpawned)
-    watch() {
-        // Two chunks to each side, one up and down, kept loaded around this entity
-        Chunks.setViewer(this, this.owner, new Int3(2, 1, 2));
-    }
-}
-```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
-
-The `Fill` and `Empty` handlers are the heart of it: whatever you spawn into a chunk when it loads, you remove when it
-unloads.
+Whatever you spawn into a chunk when it loads, remove when it unloads. Putting something in a chunk only decides who it is sent to. It isn't destroyed when the chunk goes.
 
 {% tabs %}
 {% tab title="Unity" %}
-## Streaming around a player prefab
+## Use prefabs
 
-Here the player is a ship made from a prefab, and islands come from a prefab too. The prefab supplies the transform, at
-the position passed to `Instantiate`.
+Here the player is a ship made from a prefab, and the islands come from a prefab too.
 
-Keep one `WorldStreamer` in the scene. Keep its `Configure` and `Empty` methods from above, and replace `Join` and
-`Fill` with the fields and methods below. Make two prefabs, and drag their root components into the matching fields on
-the streamer:
-
-1. Put `Ship` and `PurrChunkViewer` on the first prefab's root. Set **Radius** to (2, 0, 2) for one horizontal layer.
-   Save the script below as `Ship.cs`.
-2. Put `Island` on the second prefab's root. That class needs a `public string chunkKey;` field so `Empty` can find
-   it.
+1. Save this script as `Ship.cs`:
 
 ```csharp
 using PurrNet;
@@ -329,7 +302,9 @@ public class Ship : SimulatedIdentity
 }
 ```
 
-Add the prefab references and the handlers to your streamer:
+2. Make the ship's prefab. Put `Ship` and `PurrChunkViewer` on its root. Set the viewer's **Radius** to (2, 0, 2) for one horizontal layer.
+3. Make the island's prefab, with `Island` on its root. It needs the `public string chunkKey;` field, so `Empty` can find it.
+4. In `WorldStreamer`, keep `Configure` and `Empty` from above. Replace `Join` and `Fill` with these fields and methods:
 
 ```csharp
 // Inside WorldStreamer
@@ -357,31 +332,28 @@ void Fill(Chunk chunk)
 }
 ```
 
-A radius of zero on Y selects one layer. The spawn position's Y is set separately, to put the island on the water.
+5. Drag the two prefabs' root components into the matching fields on the streamer.
 
-`GiveOwnership` chooses whose input drives the ship. `Watch` reads the player that `Join` set, and tells the viewer who
-receives the nearby chunks.
+`GiveOwnership` makes the player the ship's *owner*: their input moves it. `Watch` tells the viewer which player receives the nearby chunks.
 
-### Keeping changes when a chunk unloads
+`Fill` sets the island's Y itself, to put it on the water. The radius of zero on Y only selects one layer of chunks.
 
-To keep edits across unloads, store each island's changed fields in a simulated dictionary on the streamer, under
-`island.chunkKey`, before destroying it. In `Fill`, look up `chunk.Key` before `Instantiate`, and assign the restored
-values alongside `chunkKey` before attaching. To keep the match across launches of the game,
-[save a checkpoint](../simulated-code/saved-data.md).
+## Keep changes when a chunk unloads
 
-## Moving an animal between loaded chunks
+1. In `Empty`, before you destroy an island, store its changed fields in a simulated dictionary on the streamer, under `island.chunkKey`.
+2. In `Fill`, look up `chunk.Key` before `Instantiate`.
+3. Assign the restored values alongside `chunkKey`, before attaching.
 
-`Chunks.Attach` gives the animal a `Visibility` component, which decides who is sent it. Moving its transform leaves
-that group unchanged, so an animal walking into the next chunk would still only be sent to the players near the old
-one. You need to move it to the new chunk's group yourself.
+To keep the match across launches of the game, [save a checkpoint](../simulated-code/saved-data.md).
 
-Keep the destination group's handle on the island you already spawn in each chunk. Add `public Vector3Int at;`,
-`public int dimension;` and `public VisibilityGroup group;` to `Island`. In `Fill`, assign them from `chunk.At`,
-`chunk.Dimension` and `chunk.Group` alongside `island.chunkKey`.
+## Move an animal between chunks
 
-Give the animal its starting `chunkKey` and `dimension`, and attach it at spawn. When its proposed position crosses a
-chunk boundary, call this helper from its simulated movement code. This version keeps the animal in place until the
-destination island exists:
+`Chunks.Attach` decides who is sent the animal. If the animal walks into the next chunk, it is still only sent to the players near the old one. You move it to the new chunk's group yourself.
+
+1. Add `public Vector3Int at;`, `public int dimension;` and `public VisibilityGroup group;` to `Island`.
+2. In `Fill`, set them from `chunk.At`, `chunk.Dimension` and `chunk.Group`, alongside `island.chunkKey`.
+3. Give the animal its starting `chunkKey` and `dimension`, and attach it at spawn.
+4. When its next position crosses a chunk boundary, call this helper from its simulated movement code:
 
 ```csharp
 // Inside the animal's SimulatedIdentity
@@ -400,20 +372,18 @@ void CrossTo(Vector3 next)
 }
 ```
 
-Use world coordinates for `next` here, and keep the animal unparented. In `Empty`, destroy only the animals whose
-**current** `chunkKey` matches the unloading chunk. Otherwise, unloading the old island can remove an animal that has
-already crossed. For many islands, index the loaded groups by coordinate and dimension on load, and remove those
-entries on unload.
+5. In `Empty`, destroy only the animals whose **current** `chunkKey` matches the unloading chunk. Otherwise, unloading the old island can remove an animal that has already crossed.
+
+The animal stays in place until the destination island exists. Use world coordinates for `next`, and keep the animal unparented.
+
+For many islands, index the loaded groups by coordinate and dimension on load, and remove those entries on unload.
 {% endtab %}
 {% tab title="Godot C#" %}
-## Streaming around a packed scene
+## Use packed scenes
 
-Use this streamer instead of the first one. Here the player and the islands are made from scenes. Save each class in
-its own file. Make two scenes, with `Explorer` and `Island` on their `Node3D` roots, and assign both packed scenes on
-the streamer.
+Here the player and the islands are made from scenes. Use these classes instead of the first ones, each in its own file.
 
-The player scene supplies the transform. Set the position and the ownership before `AddSibling`, then add the viewer in
-the player's own `EarlySpawned` handler, so it can read that owner:
+1. The explorer adds its viewer in its own `EarlySpawned` handler, so it can read its *owner*, the player whose input moves it:
 
 {% code title="Explorer.cs" %}
 ```csharp
@@ -428,7 +398,7 @@ public partial class Explorer : SimulatedIdentity
 ```
 {% endcode %}
 
-Keep the chunk key on the island, so the streamer can remove it on unload:
+2. The island keeps the chunk's key, so the streamer can remove it on unload:
 
 {% code title="Island.cs" %}
 ```csharp
@@ -439,9 +409,7 @@ public partial class Island : SimulatedIdentity
 ```
 {% endcode %}
 
-Call `Chunks.Attach` after adding the island to the scene. Attaching covers that one entity only. If a nested sign has
-a simulated identity of its own, attach it to the chunk too: parenting alone can leave the sign visible to players who
-can't see the island.
+3. The streamer sets the position and the ownership before `AddSibling`. It calls `Chunks.Attach` after adding the island to the scene:
 
 {% code title="WorldStreamer.cs" %}
 ```csharp
@@ -483,21 +451,15 @@ public partial class WorldStreamer : SimulatedIdentity
 ```
 {% endcode %}
 
-This loads the player's chunk and its two neighbours along X. To check a private component on a visible island, use
-`island.TryGetComponent(out Secret secret)` in a native view on the guest. The listen host has every component. See the
-native view example in [Hiding state from players](../multiplayer/hiding-state.md).
+4. Make two scenes, with `Explorer` and `Island` on their `Node3D` roots. Assign both on the streamer.
+
+This loads the player's chunk and its two neighbours along X.
+
+Attaching covers that one entity only. If a nested sign has a simulated identity of its own, attach it to the chunk too. With parenting alone, players who can't see the island can still see the sign.
 {% endtab %}
 {% endtabs %}
 
-## What a chunk has
-
-Each chunk's grid coordinate is the floor of the world coordinate divided by the chunk size. With 16 m chunks, chunk
-(0, 0, 0) covers `[0, 16)` on each axis and has its center at (8, 8, 8). At X = -0.1 m you are in column -1, and at
-X = 16 m you are in column 1.
-
-A viewer with a Y radius of zero follows whatever layer it is on. If you only fill layer 0, a player who dips to
-Y = -0.01 m on uneven ground stops seeing it. Give the viewer a Y radius of 1 to keep layer 0 in range while crossing
-between layers -1 and 0.
+## Read a chunk
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -507,7 +469,7 @@ between layers -1 and 0.
 | `chunk.Center` | Its middle, in the world |
 | `chunk.Dimension` | Its dimension |
 | `chunk.Key` | Text that names it, to save and load it by |
-| `chunk.Group`, `chunk.Audience` | Its visibility group, and the players near it this tick (see [Hiding state from players](../multiplayer/hiding-state.md)) |
+| `chunk.Group`, `chunk.Audience` | Its visibility group, and the players near it this tick (see [Hide information from players](../multiplayer/hiding-state.md)) |
 | `chunk.Unloading` | Whether it is going |
 | `Chunks.ChunkAt(position, Chunks.Size)` | The place on the grid of the chunk a point is in |
 {% endtab %}
@@ -528,7 +490,7 @@ between layers -1 and 0.
 | `chunk.Center` | Its middle, in the world |
 | `chunk.Dimension` | Its dimension |
 | `chunk.Key` | Text that names it, to save and load it by |
-| `chunk.Group`, `chunk.Audience` | Its visibility group, and the players near it this tick (see [Hiding state from players](../multiplayer/hiding-state.md)) |
+| `chunk.Group`, `chunk.Audience` | Its visibility group, and the players near it this tick (see [Hide information from players](../multiplayer/hiding-state.md)) |
 | `chunk.Unloading` | Whether it is going |
 | `Chunks.ChunkAt(position, Chunks.Size)` | The place on the grid of the chunk a point is in |
 {% endtab %}
@@ -539,71 +501,95 @@ between layers -1 and 0.
 | `chunk.center` | Its middle, in the world |
 | `chunk.dimension` | Its dimension |
 | `chunk.key` | Text that names it, to save and load it by |
-| `chunk.group`, `chunk.audience` | Its visibility group, and the players near it this tick (see [Hiding state from players](../multiplayer/hiding-state.md)) |
+| `chunk.group`, `chunk.audience` | Its visibility group, and the players near it this tick (see [Hide information from players](../multiplayer/hiding-state.md)) |
 | `chunk.unloading` | Whether it is going |
 | `Chunks.chunkAt(position, Chunks.size)` | The place on the grid of the chunk a point is in |
 {% endtab %}
 {% endtabs %}
 
-## Rules
+A chunk's place is the world position divided by the chunk size, rounded down. With 16 m chunks, chunk (0, 0, 0) covers `[0, 16)` on each axis and has its center at (8, 8, 8). At X = -0.1 m you are in column -1, and at X = 16 m in column 1.
 
-- **A viewer needs its player.** A viewer whose player isn't set keeps nothing loaded.
-- **What you put in a chunk is yours to remove.** Putting something in a chunk decides who it is sent to; it doesn't
-  destroy it when the chunk goes. Destroy it when the chunk unloads if it should leave the match too.
-- **Dimensions are worlds apart.** A viewer only sees its own dimension's chunks. Change a viewer's dimension to move
-  its player to another one: the old chunks go after the linger time, and the new ones are made and filled.
-- **The server holds every loaded chunk**, and each player only the ones near them. That is why chunks don't work
-  together with host migration (see
-  [When the host leaves](../multiplayer/where-a-match-is-played/when-the-host-leaves.md)).
-- **Count nearby chunks locally** for a debug display. If a streamer that every player can see changes a total
-  whenever a distant player loads or unloads chunks, other players can't predict those changes, and their projection
-  repairs (see [Hiding state from players](../multiplayer/hiding-state.md)) can rise even while they stand still.
+## Change who is a viewer, and what is in a chunk
 
 {% tabs %}
 {% tab title="Unity / Godot C#" %}
-- `PurrChunkViewer` works on any entity with a position: a plain object, a body or a character controller. Its
-  `dimension` moves it between dimensions.
-- `Spawn(..., inChunk: chunk)` puts a new entity in a chunk, and `Chunks.Attach(entity, chunk)` puts one that already
-  exists there.
-- In a match that hides the world from players, commands run on the server alone, and the local and verified events
-  and `View(...)` lambdas they cause reach each player who may see them.
+* **`PurrChunkViewer`** works on any entity with a position: a plain object, a body or a character controller. Its `dimension` moves it between dimensions.
+* **`Spawn(..., inChunk: chunk)`** puts a new entity in a chunk.
+* **`Chunks.Attach(entity, chunk)`** puts one that already exists there.
 {% endtab %}
 {% tab title="Godot" %}
-- `Chunks.set_viewer(node, player, radius, dimension)` makes a node a viewer, or changes it, and
-  `Chunks.remove_viewer(node)` stops it. The dimension is `0` unless you give one, as in
-  `Chunks.set_viewer(self, owner_id, Vector3i(2, 1, 2), dimension)`, and `chunk.dimension` says a chunk's.
-- `Chunks.attach(node, chunk)` puts a node in a chunk: call it before `add_child` for a node you spawn.
+* **`Chunks.set_viewer(node, player, radius, dimension)`** makes a node a viewer, or changes it. The dimension is `0` unless you give one, as in `Chunks.set_viewer(self, owner_id, Vector3i(2, 1, 2), dimension)`.
+* **`Chunks.remove_viewer(node)`** stops it.
+* **`Chunks.attach(node, chunk)`** puts a node in a chunk. Call it before `add_child` for a node you spawn.
 {% endtab %}
 {% tab title="Three.js" %}
-- `Chunks.setViewer(entity, player, radius, dimension)` makes an entity a viewer, or changes it, and
-  `Chunks.removeViewer(entity)` stops it.
-- `spawn({ ..., inChunk: chunk })` puts a new entity in a chunk, and `Chunks.attach(entity, chunk)` puts one that
-  already exists there.
+* **`Chunks.setViewer(entity, player, radius, dimension)`** makes an entity a viewer, or changes it.
+* **`Chunks.removeViewer(entity)`** stops it.
+* **`spawn({ ..., inChunk: chunk })`** puts a new entity in a chunk.
+* **`Chunks.attach(entity, chunk)`** puts one that already exists there.
 {% endtab %}
 {% endtabs %}
 
+## Make separate worlds with dimensions
+
+A viewer only sees its own dimension's chunks. Change a viewer's dimension to move its player to another one. The old chunks go after the linger time, and the new ones are made and filled.
+
+Dimensions decide who is sent what, not what collides. Keep dimensions apart in space too, or put them on different collision layers.
+
 ## Rooms, areas and levels
 
-A match is one world: its scene, and whatever code spawns into it. What a game calls rooms or areas are parts of that
-world, and an endless world of chunks is just one way to divide it. Pick the tool that matches what you want:
+Chunks are one way to divide a match. Pick the tool that fits:
 
-| You want | In the match |
+| You want | Use |
 |---|---|
 | Rooms of a level, a house, an arena split into parts | Parts of the scene. Walls keep bodies apart, and collision layers keep one part's bodies from touching another's ([Layers](physics/layers.md)) |
 | To know who is in which room | A trigger for each room, and what touches it ([Collisions and triggers](physics/touches.md)) |
-| A room that players outside can't see into | A visibility group for what's inside ([Hiding state from players](../multiplayer/hiding-state.md)) |
+| A room that players outside can't see into | A visibility group for what's inside ([Hide information from players](../multiplayer/hiding-state.md)) |
 | A big world, with only the parts near players | Chunks, as on this page |
 | Separate worlds in one match (an instance per team) | Chunk dimensions: each team's viewers in a dimension of its own |
-| Another level | A scene loaded by simulated code ([Restarting, the next level, and scenes side by side](scene-loads.md)) |
+| Another level | A scene loaded by simulated code ([Load, restart and change levels](scene-loads.md)) |
 
-Dimensions decide who is sent what, not what collides. Keep dimensions apart in space too, or put them on different
-collision layers.
-
-A room on PurrNet's relay is something else: a whole match. One relay room is one match (see
-[Where a match is played](../multiplayer/where-a-match-is-played.md)).
+A room on PurrNet's relay is something else: one relay room is one whole match. See [Host, join and leave](../multiplayer/where-a-match-is-played.md).
 
 {% tabs %}
 {% tab title="Godot" %}
 A trigger is a `SimulatedArea3D` (or `SimulatedArea2D`), with `body_entered` and `body_exited`.
 {% endtab %}
 {% endtabs %}
+
+## Limits
+
+* **Chunks don't work together with host migration.** The server holds every loaded chunk, and each player only the ones near them. See [When the host leaves](../multiplayer/where-a-match-is-played/when-the-host-leaves.md).
+* **Count nearby chunks locally for a debug display.** Suppose a streamer that every player can see changes a total when a distant player loads chunks. Other players can't predict that change, so their projection repairs can rise even while they stand still. See [Hide information from players](../multiplayer/hiding-state.md).
+
+{% tabs %}
+{% tab title="Godot" %}
+* **Don't change the node's own fields in a chunk's two functions.** They can't be changed beside a spawn there. Count with `static var`s, as `loaded` does above, or emit a signal.
+{% endtab %}
+{% tab title="Unity / Godot C#" %}
+* **Commands run on the server alone** in a match that hides the world from players. The local and verified events and `View(...)` lambdas they cause reach each player who may see them.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Godot C#" %}
+**Checking what a player can see.** To check a private component on a visible island, use `island.TryGetComponent(out Secret secret)` in a native view on the guest. The listen host has every component. See the native view example in [Hide information from players](../multiplayer/hiding-state.md).
+{% endtab %}
+{% endtabs %}
+
+## If chunks don't load
+
+* **No player set.** A viewer whose player isn't set keeps nothing loaded.
+* **The viewer changed layer.** A viewer with a Y radius of zero follows the layer it is on. If you only fill layer 0, a player who dips to Y = -0.01 m on uneven ground stops seeing it. Give the viewer a Y radius of 1.
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+* **The viewer has no position.** The plain `Spawn` creates only the components you give it. An `Explorer` and a `PurrChunkViewer` alone load **zero** chunks. Add the simulation's `Builtins.Transform`, even at the origin, as the first example does. A prefab or a scene supplies its own.
+{% endtab %}
+{% endtabs %}
+
+## Next
+
+* [Hide information from players](../multiplayer/hiding-state.md): choose who is sent what.
+* [Procedural geometry](geometry.md): build a chunk's ground in code.
+* [Load, restart and change levels](scene-loads.md): move everyone to another level.

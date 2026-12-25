@@ -1,70 +1,19 @@
 ---
-description: Write automated tests that play your Cheetah match the way a player does, and catch code that would make machines disagree.
+description: Write an automated test that starts your match, presses keys like a player and checks what happened.
 ---
 
-# Testing your game
+# Test your game
 
-A Cheetah test plays the match the way a player would. It starts the match, presses keys, lets ticks run and then
-reads what the match did: where a player ended up, how many shots are in flight, whose score went up. The match runs
-exactly the same way in a test as it does when you press Play, so what a test reads is what a player gets.
-
-This chapter shows how to write those tests, run them without a window (on your machine or in CI), play two machines
-against each other, and use the tools Cheetah gives you for finding problems that only appear when several machines
-play together.
-
-## Why test a simulated game
-
-Every machine in a match runs the same simulated code and must reach the same result every tick. When two machines
-disagree, the server corrects them, and the player sees it as a jump: a character that snaps back, a shot that
-vanishes. These bugs are hard to catch by hand, because they depend on timing and on what each machine happened to
-predict.
-
-A test makes them repeatable. It can hold a key for exactly a second, play two machines on one computer, compare the
-world on both at the same tick, or replay a whole match and check that every tick comes out the same. Most of a game's
-rules can be checked with a single machine, and the multiplayer cases with two, all without anyone at the keyboard.
-
-## What Cheetah gives you
-
-- **A test that drives the real match.** Keys a test presses reach your simulated code as a player's input, and the
-  test reads the result from the match's objects as a HUD would. See
-  [Pressing keys and reading the match](pressing-keys.md).
-- **Headless runs.** Tests run with no window and no editor, from a command line or a CI job. See
-  [Running tests from the command line and CI](running-tests.md).
-- **Two machines in one test.** A host and a guest on one computer, joined over the local network or a relay of your
-  own. See [Testing with two machines](two-machines.md).
-- **The desync check**, which runs every tick twice and names the field that came out differently. See
-  [The desync check](desync-check.md).
-- **Checkpoints**, which save the match as bytes and load it again. See
-  [Saving and restoring the match](checkpoints.md).
-- **Recordings and time travel**: record every tick, show an earlier one, replay a recording and check that each tick
-  comes out the same. See [Recording, replaying and going back in time](time-travel.md).
-
-{% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-In Unreal, the desync check and time travel (the **Cheetah Time Travel** window, recordings and replays) are there.
-Cheetah has no test helpers of its own for Unreal yet: no checkpoints, no way to read the world's hash from a test,
-and nothing that starts a second machine for you. Unreal's own Automation tests play the match, as the next section
-shows.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
+A test plays your game like a player does. It starts the match, presses keys, waits, and checks what happened. You can run it as often as you like, with nobody at the keyboard.
 
 ## The smallest test
 
-The examples in this chapter play the [arena shooter](../getting-started/arena-shooter.md), except on the web, where
-they use the `Runner` from the starter project. If you haven't built the arena yet, the tests still show the shape
-of a test for your own game: change the scene, the class names and the keys.
-
 {% tabs %}
 {% tab title="Unity" %}
-A Unity test is a PlayMode test (Unity Test Framework). It loads your scene, starts the match, presses keys and reads
-what happened. Before it compiles, your game's scripts need an assembly of their own and the project needs the Test
-Framework: [Setting up a project for tests](setting-up.md) shows both.
+This is a PlayMode test for the [arena shooter](../getting-started/arena-shooter.md). If you haven't built the arena, change the scene, the class names and the keys to those of your game.
 
-This test class has three tests. The first holds D for a second and checks the host's player moved right. The second
-taps Space for one frame and waits for a shot. The third holds Space and checks that it fires only one shot, and that
-the shot is gone two seconds later.
+1. [Set up a test project](setting-up.md). Your scripts need an assembly of their own, and the project needs Unity's Test Framework.
+2. Save this in your tests folder:
 
 {% code title="ArenaTests.cs" %}
 ```csharp
@@ -165,13 +114,23 @@ public class ArenaTests
 ```
 {% endcode %}
 
-Open **Window > General > Test Runner**, choose **PlayMode** and run them. Each test loads the `Arena` scene, plays for
-a few seconds and passes when the match did what it expected.
+3. Open **Window > General > Test Runner**, choose **PlayMode** and run the tests.
+
+Each test loads the `Arena` scene and plays for a few seconds:
+
+* `TheHostsPlayerWalksRight` holds D for a second and checks that the host's player moved right.
+* `OneFrameOfSpaceFiresAShot` taps Space for one frame and waits for a shot.
+* `SpaceFiresAShotThatGoesAfterTwoSeconds` holds Space. It checks that only one shot is fired, and that the shot is gone after two seconds.
+
+What's new here:
+
+* `PurrRunner` plays the match on this machine. Pressing Play makes one for you, but a test makes its own.
+* `runner.editInput` calls `Press` every frame, so the test can hold keys for this machine's player.
 {% endtab %}
 {% tab title="Godot" %}
-A Godot test is a script Godot runs with `--script`, with no window and no editor. It opens the main scene, presses
-keys, waits for ticks and reads what the match did. This one checks that the arena's player walks right when D is
-held, and that a paused match stops ticking.
+This is a script Godot runs with `--script`, with no window and no editor. It plays the [arena shooter](../getting-started/arena-shooter.md). If you haven't built the arena, change the script path and the keys to those of your game.
+
+Save this as `tests/test_arena.gd`:
 
 {% code title="tests/test_arena.gd" %}
 ```gdscript
@@ -252,17 +211,18 @@ func _check(ok: bool, what: String) -> void:
 ```
 {% endcode %}
 
-Before you run it, build the game (`tests/build_game.gd`): the whole command chain is in
-[Running tests from the command line and CI](running-tests.md). The test prints `ok` or `FAIL` for each check, then
-`ARENA PASS` when everything passed, and exits with code 0, or 1 on any failure.
+Then follow [Run tests from the command line and CI](running-tests.md). It has the script that builds the game and the commands to run, in order.
+
+The test holds D for a second and checks that the player moved right. Then it pauses the match and checks that it stops ticking. A *tick* is a fixed step of the match's time.
+
+It prints `ok` or `FAIL` for each check. When everything passed, it prints `ARENA PASS` and exits with code 0. On any failure it exits with code 1.
 {% endtab %}
 {% tab title="Godot C#" %}
-A Godot test is a script Godot runs with `--script`, with no window and no editor. It opens the main scene, presses
-keys, waits for ticks and reads what the match did.
+This is a script Godot runs with `--script`, with no window and no editor. It plays the [arena shooter](../getting-started/arena-shooter.md). If you haven't built the arena, change the script name and the keys to those of your game.
 
-The test script is GDScript, because `godot --script` runs GDScript. It reads your C# nodes' fields by name with
-`get("Field")`, and the keys it presses reach your C# code as a player's, so a C# game is tested just like a GDScript
-one. This one checks that the arena's player walks right when D is held and that nobody hit it.
+The test is written in GDScript, because `godot --script` runs GDScript. Your game stays in C#. The keys the test presses reach your C# code like a player's keys, and `get("Field")` reads a C# field by its name.
+
+Save this as `tests/drive.gd`:
 
 {% code title="tests/drive.gd" %}
 ```gdscript
@@ -329,22 +289,17 @@ func _check(ok: bool, what: String) -> void:
 ```
 {% endcode %}
 
-Before you run it, build the C# assembly and the game: the whole command chain is in
-[Running tests from the command line and CI](running-tests.md). The test prints `ok` or `FAIL` for each check, then
-`ARENA PASS` when everything passed, and exits with code 0, or 1 on any failure.
+Then follow [Run tests from the command line and CI](running-tests.md). It has the commands that build the C# assembly and the game, and run the test, in order.
+
+The test holds D for a second. It checks that the player moved right and that nobody hit it.
+
+It prints `ok` or `FAIL` for each check. When everything passed, it prints `ARENA PASS` and exits with code 0. On any failure it exits with code 1.
 {% endtab %}
 {% tab title="Three.js" %}
-A web game's match runs in its page, so a test plays the game the way a player does: the built page in a real
-browser with no window, real key presses, and the match read back through the `Simulation` that `Simulation.load`
-returned, just as the page's HUD reads it. There is no separate simulator to drive from Node. The page's own loop
-calls `sim.frame()`, the match ticks by the clock, and the test waits for the state it expects.
+A web game's match runs in its page. So a test opens the built page in a real browser with no window, and presses real keys. This one uses the `Runner` of the starter project (`npm create purr`) and [Playwright](https://playwright.dev). Any tool that drives Chrome headless works the same way.
 
-The examples use the starter's `Runner` (from `npm create purr`), one per player, moved with WASD, and
-[Playwright](https://playwright.dev). Any tool that drives Chrome headless works the same way.
-
-This test opens two machines in one room. The guest holds D, and the test checks that the host sees the guest's
-runner move. It needs a few test hooks in the page first, and a build:
-[Setting up a project for tests](setting-up.md) shows both.
+1. [Set up a test project](setting-up.md). The page needs a few lines that let the test read the match, and you install Playwright.
+2. Save this as `tests/play.mjs`:
 
 {% code title="tests/play.mjs" %}
 ```js
@@ -396,15 +351,17 @@ try {
 ```
 {% endcode %}
 
-Run it with `node tests/play.mjs` after `npm run build`. It prints
-`ok: two machines, one room, the guest's move seen by the host`, or throws with what went wrong, including anything
-either page logged as an error.
+3. Run `npm run build`, then `node tests/play.mjs`.
+
+The test opens two machines in one room. The guest holds D, and the test checks that the host sees the guest's runner move. When it passes, it prints `ok: two machines, one room, the guest's move seen by the host`. Otherwise it throws with what went wrong, including any error either page logged.
+
+`window.check()` reads the match through the `Simulation` that `Simulation.load` returned, as the page's HUD does. The page's own loop keeps calling `sim.frame()`, and the match ticks by the clock. You can't run the match from Node without a browser.
 {% endtab %}
 {% tab title="Unreal" %}
-The match plays in an Automation test exactly as it does when you press Play. An Unreal test is an Automation test in an editor module of your project ([Setting up a project for tests](setting-up.md)).
-It opens the level, starts Play in the editor, presses keys through the player's `PlayerInput`, and reads the
-simulated Actors as a HUD would. This one plays the [Arena sample](../getting-started/arena-shooter.md): it waits for
-the player's hero, holds W for half a second, and checks that the hero walked away from the camera.
+This is an Unreal Automation test. It plays the [Arena sample](../getting-started/arena-shooter.md). For a game of your own, change the level, the class names and the keys.
+
+1. [Set up a test project](setting-up.md). The test goes in an editor module of your project.
+2. Save this in that module:
 
 {% code title="ArenaTest.cpp" %}
 ```cpp
@@ -479,27 +436,50 @@ bool FArenaTest::RunTest(const FString&)
 ```
 {% endcode %}
 
-Starting Play builds the match first, as pressing Play does, so the first wait allows for the build. Run the test from
-Unreal's automation window or from a command line ([Running tests from the command line and CI](running-tests.md)).
+3. Run it from Unreal's automation window, or [from a command line](running-tests.md).
+
+The test opens the level, starts Play and waits for the player's hero. It holds W for half a second and checks that the hero walked away from the camera.
+
+Starting Play builds the match first, as pressing **Play** does. So the first wait allows time for the build.
 {% endtab %}
 {% endtabs %}
 
-Every test follows the same pattern, whatever your engine:
+## Write your own
 
-1. **Start the match** in the scene or page your game plays.
-2. **Wait** until what you need exists, such as the host's own player. Give every wait a time limit, so a test that
-   goes wrong fails instead of hanging.
+Every test follows the same steps:
+
+1. **Start the match** in the scene, level or page your game plays.
+2. **Wait** until what you need exists, such as the host's player. Give every wait a time limit, so a broken test fails instead of hanging.
 3. **Press keys** for as long as a player would hold them.
-4. **Wait for ticks** (or for the state you expect), then **read** the match's objects and check them.
+4. **Wait** for some ticks, or for the result you expect.
+5. **Read** the match's objects and check them.
 
-[Pressing keys and reading the match](pressing-keys.md) explains each of these in detail.
+[Press keys and read the match](pressing-keys.md) shows each step in detail.
 
-## Where to go next
+## Which page do you need?
 
-- [Setting up a project for tests](setting-up.md)
-- [Pressing keys and reading the match](pressing-keys.md)
-- [Running tests from the command line and CI](running-tests.md)
-- [Testing with two machines](two-machines.md)
-- [The desync check](desync-check.md)
-- [Saving and restoring the match](checkpoints.md)
-- [Recording, replaying and going back in time](time-travel.md)
+| You want to | Open |
+|---|---|
+| Prepare your project, so a test can reach your classes and start the match | [Set up a test project](setting-up.md) |
+| Hold or tap keys, move the mouse, or read a position | [Press keys and read the match](pressing-keys.md) |
+| Run tests without a window, on your machine or on every change | [Run tests from the command line and CI](running-tests.md) |
+| Check that a host and a guest see the same thing | [Test with two machines](two-machines.md) |
+| Find out why a character snaps back or a shot vanishes | [Find a desync](desync-check.md) |
+| Start a test from a known state | [Save and restore the match](checkpoints.md) |
+| Look at an earlier moment, or check that a whole match replays the same | [Record, replay and go back in time](time-travel.md) |
+
+Start with one machine. It is enough for most of a game's rules. Use two for what only happens between machines, such as joining, leaving and wrong predictions.
+
+{% tabs %}
+{% tab title="Unreal" %}
+{% hint style="info" %}
+Some of these tools aren't in Unreal yet. You have the desync check, recordings, replays and the **Cheetah Time Travel** window. You can't save a checkpoint, read the world's hash from a test, or have Cheetah start a second machine for you.
+{% endhint %}
+{% endtab %}
+{% endtabs %}
+
+## Why test a multiplayer game
+
+Every machine in a match runs the same code and must get the same result every tick. When two machines disagree, the server corrects them. The player sees a jump: a character snaps back, or a shot vanishes.
+
+These bugs are hard to find by hand, because they depend on timing. A test can repeat them. It can hold a key for exactly a second, or compare two machines at the same tick.

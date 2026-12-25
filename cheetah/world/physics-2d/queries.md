@@ -1,13 +1,10 @@
 ---
-description: Ask the match's 2D physics what is where with rays, casts and overlaps, and ask what a body is touching, the same on every machine.
+description: Cast rays and shapes in 2D, check for ground, and find what is near a point, with the same answer on every machine.
 ---
 
-# Queries and raycasts
+# Raycasts and queries
 
-As in [3D](../physics/queries.md), simulated code can ask the match's 2D physics what is where: a ray, a cast of a shape
-along a path, an overlap of a shape at a place. A query answers from the world as the last physics step left it, so it
-gives the same answer on every machine. Ask in simulated code: what a plain script asks is answered by this machine's
-own physics.
+Ask the match's 2D physics what is where. Is the player on the ground? What does this shot hit? Who is near this point?
 
 {% tabs %}
 {% tab title="Unreal" %}
@@ -17,13 +14,14 @@ own physics.
 {% endtab %}
 {% endtabs %}
 
-## A ground check
+## Cast a ray
 
-This stomper casts a short ray down to see whether it is standing on something, and whether that something is a
-jumper.
+This stomper casts a short ray down, to check whether it is standing on something.
 
 {% tabs %}
 {% tab title="Unity" %}
+It also checks whether that something is a `Jumper`:
+
 ```csharp
 public class Stomper2D : SimulatedIdentity
 {
@@ -40,9 +38,11 @@ public class Stomper2D : SimulatedIdentity
     }
 }
 ```
+
+`[Simulate]` runs `Look` once every *tick*, a fixed step of the match's time. `hit` is false when the ray meets nothing.
 {% endtab %}
 {% tab title="Godot" %}
-The ray is 110 pixels long, since 100 pixels are a meter.
+It also checks whether that something is a `Jumper`. The ray is 110 pixels long.
 
 {% code title="stomper_2d.gd" %}
 ```gdscript
@@ -67,9 +67,11 @@ func _look(_delta: float) -> void:
 		stomped = true
 ```
 {% endcode %}
+
+`Simulated.on(tick, _look)` runs `_look` once every *tick*, a fixed step of the match's time.
 {% endtab %}
 {% tab title="Godot C#" %}
-The ray is 110 pixels long, since 100 pixels are a meter.
+The ray is 110 pixels long.
 
 {% code title="Stomper2D.cs" %}
 ```csharp
@@ -88,6 +90,8 @@ public partial class Stomper2D : SimulatedRigidBody2D
 }
 ```
 {% endcode %}
+
+`[Simulate]` runs `Look` once every *tick*, a fixed step of the match's time.
 {% endtab %}
 {% tab title="Three.js" %}
 ```ts
@@ -103,65 +107,36 @@ export class Stomper extends Simulated {
     }
 }
 ```
+
+- `@simulate` runs `look` once every *tick*, a fixed step of the match's time.
+- `ignore: this` keeps the ray from hitting the stomper itself.
+- `raycast` gives `null` when it meets nothing.
 {% endtab %}
 {% endtabs %}
 
-## What you can ask
+Ask in simulated code, which is part of the match. It gets the same answer on every machine. A plain script, such as a HUD,
+gets its answer from this machine's own physics, which can be different.
 
 {% tabs %}
 {% tab title="Unity" %}
-In a `[Simulate]` method, `Physics2D` asks the match's 2D physics.
+## Choose a query
 
-**Taken, in every overload with a layer mask or none:**
+In a `[Simulate]` method, use `Physics2D` as you do in Unity:
 
-- `Raycast`, `Linecast`, `CircleCast`, `BoxCast`, `CapsuleCast` and their `All` forms.
-- `OverlapPoint`, `OverlapCircle`, `OverlapBox`, `OverlapArea`, `OverlapCapsule` and their `All` forms.
-- `Physics2D.AllLayers`, `DefaultRaycastLayers`, `IgnoreRaycastLayer`; `Physics2D.gravity` and
-  `Physics2D.bounceThreshold`, read and set.
-- A `RaycastHit2D` as a `bool` (`if (hit)`), and its `point`, `normal`, `centroid`, `distance`, `fraction`,
-  `transform` (the object of the body it hit) and `collider` (the object of the collider it hit).
-- A `Collider2D` a query gives is its object: `hit.collider.transform`, `hit.collider.gameObject`,
-  `hit.collider.GetComponent<Enemy>()` and `found == null` work as in Unity.
-- An array a query gives has its `Length`, its elements and `foreach`.
-
-A query with no layer mask asks Unity's default: every layer but Ignore Raycast.
-
-Every query meets triggers, and a ray or a cast that starts inside a collider meets it there, at a `distance` of 0,
-with its `normal` against the direction it goes and a ray's `point` where it starts. That is Unity's behavior with
-**Queries Hit Triggers** and **Queries Start In Colliders** on, their defaults. If your project turned either off, the
-build tells you so where your simulated code asks.
-
-**Refused (PCS0533), each with what to write instead:**
-
-| You wrote | Write instead |
+| You want to know | Use |
 |---|---|
-| `RaycastNonAlloc` and the other `NonAlloc` forms | The form that gives an array, `var found = Physics2D.RaycastAll(...);` then `found.Length`. It is made in the tick's own memory, so it costs no garbage |
-| A `ContactFilter2D` given to `Physics2D`'s query, or a list or array of results the code keeps (Unity 6's forms) | The single form or the `All` form, with the layers as an `int` mask |
-| `minDepth` or `maxDepth` | Leave them out: the match's 2D bodies have no depth, and every query meets colliders at every depth |
-| A `CapsuleDirection2D` kept in a variable or a field | Say it in the call: `CapsuleDirection2D.Vertical` |
-| `Physics2D.queriesHitTriggers`, `queriesStartInColliders` | Nothing: they are on, as Unity's are by default. Put what a query should pass by on a layer its mask leaves out |
-| `collider.density` | Set it in the Inspector: purr bakes it into the shape. (`isTrigger`, `friction`, `bounciness`, `offset` and `sharedMaterial` are carried: see [Bodies and colliders](bodies-and-colliders.md#turning-a-collider-off-or-making-it-a-trigger)) |
-| `collider.Overlap` from a place and an angle | `collider.Overlap(filter, results)`, from where it is ([Contact filters](#contact-filters)) |
-| `collider.Cast` from a place and an angle | `Cast(direction, hits, distance, ignoreSiblingColliders)` from where it is, or with a filter ([Contact filters](#contact-filters)) |
-| `Distance` with places and angles (of a collider somewhere else) | `Distance(collider)`, of where they are |
-| `Physics2D.GetRayIntersection` and its forms | `Physics2D.OverlapPoint` of where the ray crosses z = 0 |
-| `Physics2D.Simulate`, `SyncTransforms`, `autoSyncTransforms`, the solver settings | Nothing: the match steps its 2D physics every tick itself |
+| What a straight line meets | `Raycast`, `Linecast` |
+| What a moving shape meets | `CircleCast`, `BoxCast`, `CapsuleCast` |
+| What is at a place | `OverlapPoint`, `OverlapCircle`, `OverlapBox`, `OverlapArea`, `OverlapCapsule` |
 
-An operator or a constant initializer that asks `Physics2D` is refused (PCS0521): ask in a method of your simulated
-class. A query in a property is refused too.
+Each has an `All` form that gives everything it finds, in an array. Pass a layer mask to look at some layers only.
 
-{% hint style="warning" %}
-**Plain C# asks Unity's 2D physics, not the match's.** `Physics2D.Raycast` in `Update` or a button's method is Unity's
-own. It meets the level's colliders (scenery), and a simulated body's only where the runner's **Physics Mirror** is
-When Asked ([Physics outside simulated code](plain-code.md)). Use it for what only shows, such as aiming a cursor or a
-hover outline. Anything that decides the game asks in a `[Simulate]` method.
-{% endhint %}
+A hit is a `RaycastHit2D`. Write `if (hit)` to check it, then use `hit.point`, `hit.normal`, `hit.distance` or
+`hit.collider.GetComponent<Enemy>()`.
 
-## Asking what touches
+## Check what a body touches
 
-The ground check from every platformer tutorial works in the match: `IsTouching`, `IsTouchingLayers` and `GetContacts`
-of a `PurrRigidbody2D`, a `Collider2D` and `Physics2D` answer as Unity's 2D physics does, from the world the last
-physics step left:
+`IsTouchingLayers` is the ground check of most platformer tutorials. It works here too:
 
 ```csharp
 public class Platformer : SimulatedIdentity
@@ -181,21 +156,15 @@ public class Platformer : SimulatedIdentity
 }
 ```
 
-- **A trigger counts**, from both sides: a collider in a trigger touches it, and the trigger touches the collider, by
-  the other's layer. A trigger on the Water layer makes what's in it `IsTouchingLayers` of Water.
-- **`GetContacts` with `ContactPoint2D`s** gives where solids touch (a trigger's touch has no points). Each point's
-  `collider` is the other's, `otherCollider` is yours, and its `normal` points into yours. **With `Collider2D`s**, it
-  gives each touching collider once, triggers included.
-- An array is filled up to its length, and a `List` is cleared and filled with all of them; each call returns how many
-  it wrote. Make the array or list in the method, or keep it in a field: it is yours, filled where you call.
-- A body's questions cover all its colliders; a collider's cover its own shapes. `Physics2D.IsTouching(a, b)` is
-  `a.IsTouching(b)`.
-- Nothing is kept for these: a game that never asks pays nothing.
+- `IsTouching(other)` checks one other collider. `Physics2D.IsTouching(a, b)` is the same as `a.IsTouching(b)`.
+- `GetContacts` gives the touches themselves. Pass an array or list of `ContactPoint2D` for the points, or of
+  `Collider2D` for the colliders.
+- Ask a `PurrRigidbody2D` about all its colliders, or a `Collider2D` about itself only.
+- Triggers count too.
 
-## Points and distances
+## Measure a distance
 
-`OverlapPoint`, `ClosestPoint` and `Distance` of a `PurrRigidbody2D`, a `Collider2D` and `Physics2D` answer as Unity's
-2D physics does, from the world the last physics step left:
+Use `Distance` for the gap between two colliders, and `OverlapPoint` to check whether a point is inside one:
 
 ```csharp
 public class Reacher : SimulatedIdentity
@@ -215,22 +184,12 @@ public class Reacher : SimulatedIdentity
 }
 ```
 
-- **`OverlapPoint`** has no skin: a point on the edge is in, and one 5 mm out isn't.
-- **`ClosestPoint`** gives the point of the collider (or of the body's colliders, the nearest) nearest the point, or the
-  point itself where it's inside.
-- **`Distance`** gives a `ColliderDistance2D`: `distance` between the nearest points (negative by how deep they overlap,
-  with `isOverlapped`), `pointA` on the first and `pointB` on the second, and `normal` from pointB to pointA.
-- `ClosestPoint` and `Distance` measure a box, a polygon or an edge with Unity's skin of 0.01 (its Default Contact
-  Offset), and a circle with none, as Unity's do: two boxes 2 apart are 1.98.
-- A body's questions cover all its colliders; a collider's cover its own shapes. `Physics2D.ClosestPoint(point,
-  collider)` is `collider.ClosestPoint(point)`, and `Physics2D.Distance(a, b)` is `a.Distance(b)`.
-- A `ColliderDistance2D` is what the physics found: copy it into a value of your own if you want to change it. Nothing
-  is kept for these: a game that never asks pays nothing.
+`ClosestPoint` gives the point of the collider that is nearest to a point you pass. If your point is inside, you get your
+point back.
 
-## Casts of a collider
+## Cast a body's own shape
 
-`Cast` of a `Collider2D` and a `PurrRigidbody2D`, and `Raycast` of a `Collider2D`, answer as Unity's 2D physics does,
-from the world the last physics step left:
+Use `Cast` to check what a collider or a body would meet if it moved:
 
 ```csharp
 public class Feeler : SimulatedIdentity
@@ -251,20 +210,12 @@ public class Feeler : SimulatedIdentity
 }
 ```
 
-- **`Cast`** moves the collider's shapes (for a body, all its colliders) from where they are, and gives what they meet,
-  nearest first. It meets every layer and triggers. A collider's cast passes over the other colliders of its body
-  unless `ignoreSiblingColliders` is false. A hit is 5 mm short of a face, as Unity's is; its `point` is the middle of
-  where the faces meet, and its `centroid` is the body's place moved along to it.
-- **`Raycast`** of a collider starts at the middle of its bounds and passes over that collider alone. It meets all
-  layers unless `layerMask` says otherwise.
-- An array is filled up to its length, and a list is made what was found; each call returns how many. `fraction` is the
-  distance's share of the one asked for, or with none (`Mathf.Infinity`) the distance itself, as Unity's.
-- Nothing is kept for these: a game that never asks pays nothing.
+- Hits come nearest first. The call returns how many there are.
+- `Raycast` on a collider starts from the middle of its bounds and ignores that collider.
 
-## Contact filters
+## Filter by angle, layer or trigger
 
-A `ContactFilter2D` chooses what a touch or a cast keeps, as the ground check and the kinematic controller of Unity's
-tutorials use one:
+A `ContactFilter2D` keeps only some touches or hits. A common use is a ground check that counts only what is underneath:
 
 ```csharp
 public class Mover2D : SimulatedIdentity
@@ -287,48 +238,167 @@ public class Mover2D : SimulatedIdentity
 }
 ```
 
-- **Taken:** `new ContactFilter2D()`, with its parts by name (`new ContactFilter2D { useTriggers = true }`), a field
-  the Inspector sets, and `ContactFilter2D.noFilter`; `useTriggers`, `useLayerMask`, `layerMask`, `useNormalAngle`,
-  `useOutsideNormalAngle`, `minNormalAngle`, `maxNormalAngle`, `SetLayerMask`, `ClearLayerMask`, `SetNormalAngle`,
+| Setting | What it keeps |
+|---|---|
+| `useTriggers` | Triggers too. `new ContactFilter2D()` leaves them out |
+| `useLayerMask`, `layerMask` | Only these layers |
+| `useNormalAngle`, `minNormalAngle`, `maxNormalAngle` | Only touches and hits whose normal is in this range. Degrees, counter-clockwise from right |
+| `useOutsideNormalAngle` | Only those outside the range |
+
+You can set a filter field in the Inspector.
+
+## Details
+
+### Every query
+
+- It answers from the world as the last physics step left it.
+- With no layer mask, it asks every layer but Ignore Raycast, as in Unity.
+- It meets triggers. A ray or cast that starts inside a collider meets it at a `distance` of 0. Its `normal` then points
+  against the cast, and a ray's `point` is where it starts. This is Unity's default, with **Queries Hit Triggers** and
+  **Queries Start In Colliders** on. If your project turned one off, the build tells you.
+- A game that never uses touch, distance or cast questions pays nothing for them.
+
+### What a query gives you
+
+- **A `RaycastHit2D`** also has `centroid`, `fraction` and `transform`. `transform` is the object of the body it hit, and
+  `collider` is the object of the collider it hit.
+- **A `Collider2D`** stands for its object. `hit.collider.transform`, `hit.collider.gameObject` and `found == null` work
+  as in Unity.
+- **An array** has its `Length`, its elements and `foreach`.
+- **An array you pass in** is filled up to its length. A `List` is cleared and gets everything. Each call returns how many
+  it wrote. Make the array or list in the method, or keep it in a field.
+- You can also use `Physics2D.AllLayers`, `DefaultRaycastLayers` and `IgnoreRaycastLayer`, and read and set
+  `Physics2D.gravity` and `Physics2D.bounceThreshold`.
+
+### Touches
+
+- A trigger counts from both sides, by the other's layer. A trigger on the Water layer makes what is in it
+  `IsTouchingLayers` of Water.
+- `GetContacts` with `ContactPoint2D`s gives only solid touches, since a trigger's touch has no points. `collider` is the
+  other's, `otherCollider` is yours, and `normal` points into yours.
+- `GetContacts` with `Collider2D`s gives each touching collider once, triggers included.
+
+### Distances
+
+- `Distance` gives a `ColliderDistance2D`. Its `distance` is between the nearest points, and is negative by how deep the
+  colliders overlap (`isOverlapped`). `pointA` is on the first, `pointB` on the second, and `normal` goes from `pointB`
+  to `pointA`.
+- To change a `ColliderDistance2D`, copy it into a value of your own first.
+- `ClosestPoint` and `Distance` add Unity's skin of 0.01 (its Default Contact Offset) to a box, a polygon or an edge, but
+  not to a circle. Two boxes 2 apart measure 1.98.
+- `OverlapPoint` has no skin. A point on the edge is in, and one 5 mm out isn't.
+- `Physics2D.ClosestPoint(point, collider)` is `collider.ClosestPoint(point)`, and `Physics2D.Distance(a, b)` is
+  `a.Distance(b)`.
+
+### Casts of a collider or a body
+
+- `Cast` meets every layer, and triggers. `Raycast` on a collider meets every layer unless you pass a `layerMask`.
+- A collider's `Cast` ignores the other colliders of its body, unless `ignoreSiblingColliders` is false.
+- A hit is 5 mm short of a face, as in Unity. Its `point` is the middle of where the faces meet. Its `centroid` is where
+  the body's place would be.
+- `fraction` is the part of the distance you asked for. With no distance (`Mathf.Infinity`), it is the distance itself, as
+  in Unity.
+
+### Contact filters
+
+- **Where you can pass one:**
+  - `IsTouching`, with another collider or none;
+  - `GetContacts`, of points or of colliders;
+  - `Overlap` and `Cast` of a body or a collider;
+  - `Raycast` of a collider;
+  - `Physics2D.IsTouching`, `Physics2D.GetContacts` and `Physics2D.OverlapCollider`.
+- **How to make one:** `new ContactFilter2D()`, `new ContactFilter2D { useTriggers = true }` or
+  `ContactFilter2D.noFilter`. `NoFilter()` keeps everything.
+- **Its methods:** `SetLayerMask`, `ClearLayerMask`, `SetNormalAngle` (puts the range in 0 to 360, as in Unity),
   `ClearNormalAngle`, `NoFilter`, `isFiltering` and `IsFilteringNormalAngle`.
-- **Where a filter goes:** `IsTouching` (with another collider or none), `GetContacts` (of points or of colliders),
-  `Overlap` and `Cast` of a body or a collider, `Raycast` of a collider, and `Physics2D.IsTouching`, `GetContacts` and
-  `OverlapCollider`.
-- **`Overlap`** of a collider or a body (`OverlapCollider` before Unity 6), with a filter or none, gives the colliders
-  it overlaps or touches where it is, into your array or list, and returns how many. A box's, a polygon's and an edge's
-  outline count 0.01 out (Unity's Default Contact Offset), a circle's and a capsule's none, as Unity's do. Its own
-  body's colliders are never included. A filter filters the others' triggers and layers, and checks no normal, as
-  Unity's doesn't.
-- **What a filter keeps is Unity's:** `new ContactFilter2D()` leaves triggers out, and `NoFilter()` keeps everything.
-  `useLayerMask` keeps the layers of `layerMask`. `useNormalAngle` keeps a touch with a point whose normal is in the
-  range (degrees, counter-clockwise from right), a trigger's touch whatever the range (it has no points), and a cast's
-  hits by their normals. `useOutsideNormalAngle` keeps the rest instead. `SetNormalAngle` puts the range in 0 to 360,
-  as Unity's does.
-- **Refused (PCS0533):** a filter's depth (`useDepth`, `minDepth`, `maxDepth`, `SetDepth`, `IsFilteringDepth`): leave
-  it out, since 2D bodies have no z. `IsFilteringTrigger` and `IsFilteringLayerMask`: write what each means
-  (`!filter.useTriggers && collider.isTrigger`). `filter.NoFilter()` used as a value: write it on a line of its own, or
-  `new ContactFilter2D().NoFilter()`. `Physics2D`'s queries with a filter: use the plain form with a layer mask (above).
+- **Angles and triggers:** a trigger's touch has no points, so an angle range always keeps it. A cast's hits are checked
+  by their normals.
+
+### Overlap of a collider or a body
+
+- `Overlap` (`OverlapCollider` before Unity 6) fills your array or list with the colliders it overlaps or touches where it
+  is, and returns how many. Its own body's colliders are never included.
+- With a filter, it checks triggers and layers but not normals, as in Unity.
+- The outline of a box, a polygon or an edge counts 0.01 out (Unity's Default Contact Offset). A circle's and a capsule's
+  don't.
+
+### Queries in plain scripts
+
+{% hint style="warning" %}
+**`Physics2D.Raycast` in `Update` or a button's method asks Unity's 2D physics, not the match's.** It meets the level's
+colliders. It meets a simulated body's only when the runner's **Physics Mirror** is When Asked ([Physics outside simulated
+code](plain-code.md)).
+
+Use it for what only shows, such as aiming a cursor or a hover outline. Anything that decides the game must ask in a
+`[Simulate]` method.
+{% endhint %}
+
+## If you get an error
+
+**PCS0521:** an operator or a constant initializer asks `Physics2D`. Ask in a method of your simulated class instead. A
+query in a property gives an error too.
+
+**PCS0533:** the match doesn't have this form of a query. Write one of these instead:
+
+| You write | Write instead |
+|---|---|
+| `RaycastNonAlloc` and the other `NonAlloc` forms | The form that gives an array, `var found = Physics2D.RaycastAll(...);` then `found.Length`. It is made in the tick's own memory, so it costs no garbage |
+| A `ContactFilter2D` given to `Physics2D`'s query, or a list or array of results the code keeps (Unity 6's forms) | The single form or the `All` form, with the layers as an `int` mask |
+| `minDepth` or `maxDepth` | Leave them out: the match's 2D bodies have no depth, and every query meets colliders at every depth |
+| A `CapsuleDirection2D` kept in a variable or a field | Say it in the call: `CapsuleDirection2D.Vertical` |
+| `Physics2D.queriesHitTriggers`, `queriesStartInColliders` | Nothing: they are on, as Unity's are by default. Put what a query should pass by on a layer its mask leaves out |
+| `collider.density` | Set it in the Inspector: the build puts it into the shape. (`isTrigger`, `friction`, `bounciness`, `offset` and `sharedMaterial` can be used from code: see [Bodies and colliders](bodies-and-colliders.md#turn-a-collider-off-or-make-it-a-trigger)) |
+| `collider.Overlap` from a place and an angle | `collider.Overlap(filter, results)`, from where it is ([Contact filters](#contact-filters)) |
+| `collider.Cast` from a place and an angle | `Cast(direction, hits, distance, ignoreSiblingColliders)` from where it is, or with a filter ([Contact filters](#contact-filters)) |
+| `Distance` with places and angles (of a collider somewhere else) | `Distance(collider)`, of where they are |
+| `Physics2D.GetRayIntersection` and its forms | `Physics2D.OverlapPoint` of where the ray crosses z = 0 |
+| `Physics2D.Simulate`, `SyncTransforms`, `autoSyncTransforms`, the solver settings | Nothing: the match steps its 2D physics every tick itself |
+| A filter's depth: `useDepth`, `minDepth`, `maxDepth`, `SetDepth`, `IsFilteringDepth` | Leave it out: 2D bodies have no z |
+| `IsFilteringTrigger`, `IsFilteringLayerMask` | What each means: `!filter.useTriggers && collider.isTrigger` |
+| `filter.NoFilter()` used as a value | A line of its own, or `new ContactFilter2D().NoFilter()` |
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-Rays and shape queries are 3D's ([Queries and raycasts](../physics/queries.md)) with 2D names:
+## Choose a query
 
-- `get_world_2d().direct_space_state` (in C#, `GetWorld2D().DirectSpaceState`, `IntersectRay`, `IntersectShape`);
-- `PhysicsRayQueryParameters2D`;
-- `PhysicsShapeQueryParameters2D` with a `CircleShape2D`, `RectangleShape2D` or `CapsuleShape2D` made in the function,
-  and a `transform` of `global_transform` or `Transform2D(angle, at)`;
-- `cast_motion` (`CastMotion`) with a `motion` set.
+Rays and shape queries work as [in 3D](../physics/queries.md), with 2D names:
 
-A shape made with no size has Godot's default: a circle of radius 10, a rectangle 20 by 20, a capsule of radius 10 and
-height 30.
+| You want to know | Use |
+|---|---|
+| What a straight line meets | `intersect_ray` with `PhysicsRayQueryParameters2D` |
+| What is inside a shape | `intersect_shape` with `PhysicsShapeQueryParameters2D` |
+| How far a shape can move | `cast_motion`, with a `motion` set |
+
+Call them on `get_world_2d().direct_space_state`. In C#, it is `GetWorld2D().DirectSpaceState`, with `IntersectRay`,
+`IntersectShape` and `CastMotion`.
+
+For a shape query, make a `CircleShape2D`, `RectangleShape2D` or `CapsuleShape2D` in the function. Set the query's
+`transform` to `global_transform` or `Transform2D(angle, at)`.
+
+## Details
+
+- A query answers from the world as the last physics step left it.
+- A shape made with no size has Godot's default: a circle of radius 10, a rectangle of 20 by 20, or a capsule of radius 10
+  and height 30.
 {% endtab %}
 {% tab title="Three.js" %}
-`Physics2D.raycast`, `raycastAll`, `cast`, `castAll`, `overlap` and `inside` are 3D's ([Queries and
-raycasts](../physics/queries.md)), with `Vec2`s. A cast's options add its `angle` and `skin`, and an overlap's its
-`angle`. `Physics2D.overlapPoint(at)` gives every entity whose body holds the point.
+## Choose a query
+
+These work as [in 3D](../physics/queries.md), with `Vec2`s:
+
+| You want to know | Use |
+|---|---|
+| What a straight line meets | `Physics2D.raycast`, `raycastAll` |
+| What a moving shape meets | `Physics2D.cast`, `castAll`. Options can also set an `angle` and a `skin` |
+| What a shape overlaps | `Physics2D.overlap`. Options can also set an `angle` |
+| Every entity in a trigger's shapes now | `Physics2D.inside` |
+| Every entity whose body holds a point | `Physics2D.overlapPoint(at)` |
+
+A query answers from the world as the last physics step left it.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
 - [Layers](layers.md) to choose which colliders a query meets.
-- [Hitting what a player saw](hitting-what-a-player-saw.md) to cast a shot against the world as the shooter saw it.
+- [Lag compensation](hitting-what-a-player-saw.md) to make a shot hit what the shooter saw.
+- [Collisions and triggers](touches.md) to know when a touch starts and stops.

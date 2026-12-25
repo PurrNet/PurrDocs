@@ -1,19 +1,16 @@
 ---
-description: Write AI as a behavior tree whose steps are your own methods, with each entity's place in the tree kept in the match.
+description: Write AI as a behavior tree whose steps are your own methods.
 ---
 
 # Behavior trees
 
-A behavior tree decides what an AI does each tick: try this, otherwise that, in this order. It is a tidy way to write
-guards, enemies and companions whose priorities change from moment to moment.
+A behavior tree decides what an AI does each *tick*, a fixed step of the match's time. It tries steps in order of priority: this first, otherwise that. Use it for guards, enemies and companions.
 
-You declare the tree once, as a static field of the class, and run it for each entity in a tick. The steps (the
-tree's leaves) are your own methods, with the entity's fields at hand. Each entity's place in the tree, meaning the
-step still running and its waits and cooldowns, is part of the match: it is rolled back and replayed with it, and
-checked every tick like the rest of the match.
+This guard has three priorities:
 
-Here is a guard. If it is stunned, it waits out the stun. Otherwise, if it sees a player, it chases. Otherwise it
-patrols, at most once every 10 ticks:
+1. If it is stunned, it waits out the stun.
+2. Otherwise, if it sees a player, it chases.
+3. Otherwise it patrols, at most once every 10 ticks.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -194,82 +191,30 @@ export class Guard extends Simulated {
 {% endtab %}
 {% endtabs %}
 
+* You declare the tree once, as a static field of the class.
+* You run it for each entity, once a tick.
+* The steps are your own methods. They can read and write the entity's fields, find other entities and cast rays, like any simulated code (code that is part of the match).
+
+## Write a step
+
 A step returns one of three answers:
 
-- **success**: done, and it worked;
-- **failure**: done, and it didn't;
-- **running**: not done yet, ask again next tick.
+* **success**: done, and it worked.
+* **failure**: done, and it didn't work.
+* **running**: not done yet. Ask again next tick.
 
-A step can read and write the entity's fields, find other entities and cast rays, like any simulated code.
+A *selector* tries its steps until one succeeds or is running. A *sequence* runs its steps until one fails or is running.
 
-## The nodes
-
-{% tabs %}
-{% tab title="Unity / Godot C#" %}
-| Node | What it does |
-|---|---|
-| `Selector(children...)` | Tries the children in order until one succeeds or is running |
-| `Sequence(children...)` | Runs the children in order until one fails or is running |
-| `Inverter(child)` | Turns the child's success into failure, and failure into success |
-| `Succeeder(child)` | Succeeds whatever the child answered (running stays running) |
-| `Repeat(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
-| `Cooldown(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
-| `Wait(ticks)` | Is running for `ticks` ticks, then succeeds |
-| `g => g.Method()` | A step: an instance method with no parameters that returns `BehaviorStatus` |
-| `BehaviorTree<T>.Leaf(Method)` | A step that is a static method: `static BehaviorStatus Method(T agent)` |
-
-The nodes are static methods of `BehaviorTree<T>`. `Repeat`, `Cooldown` and `Wait` take whole numbers written as
-constants.
-{% endtab %}
-{% tab title="Godot" %}
-| Node | What it does |
-|---|---|
-| `BehaviorTree.selector([children])` | Tries the children in order until one succeeds or is running |
-| `BehaviorTree.sequence([children])` | Runs the children in order until one fails or is running |
-| `BehaviorTree.inverter(child)` | Turns the child's success into failure, and failure into success |
-| `BehaviorTree.succeeder(child)` | Succeeds whatever the child answered (running stays running) |
-| `BehaviorTree.repeat(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
-| `BehaviorTree.cooldown(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
-| `BehaviorTree.wait(ticks)` | Is running for `ticks` ticks, then succeeds |
-| `func(g): return g.method()` | A step: a function of the script with no parameters that returns `BehaviorTree.Status` |
-| `BehaviorTree.leaf(fn)` | A step that is a static function taking the agent |
-
-A step answers `BehaviorTree.Status.SUCCESS`, `FAILURE` or `RUNNING` (`BehaviorStatus.SUCCESS` and so on are the same
-values). `repeat`, `cooldown` and `wait` take whole numbers written as constants.
-{% endtab %}
-{% tab title="Three.js" %}
-| Node | What it does |
-|---|---|
-| `BehaviorTree.selector<T>(...children)` | Tries the children in order until one succeeds or is running |
-| `BehaviorTree.sequence<T>(...children)` | Runs the children in order until one fails or is running |
-| `BehaviorTree.inverter<T>(child)` | Turns the child's success into failure, and failure into success |
-| `BehaviorTree.succeeder<T>(child)` | Succeeds whatever the child answered (running stays running) |
-| `BehaviorTree.repeat<T>(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
-| `BehaviorTree.cooldown<T>(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
-| `BehaviorTree.wait<T>(ticks)` | Is running for `ticks` ticks, then succeeds |
-| `g => g.method()` | A step: a method with no parameters that returns `BehaviorStatus` |
-| `BehaviorTree.leaf<T>(fn)` | A step that is a static function: `(agent: T) => BehaviorStatus` |
-
-Declare the tree as a `static readonly` field of the class. `repeat`, `cooldown` and `wait` take whole numbers written
-as constants.
-{% endtab %}
-{% endtabs %}
-
-## Running steps pick up where they left off
+## Choose between finishing and interrupting
 
 {% hint style="warning" %}
-Selectors and sequences remember a running step. When a step answers running, its selector and sequence **go straight
-back to that step on the next tick**, without asking the steps before it again.
+Selectors and sequences remember a running step. On the next tick, they **go straight back to that step**, without asking the steps before it again.
 {% endhint %}
 
-That is exactly what a wind-up, or an attack that lasts several ticks, needs: once it has started, it finishes.
+* **To finish an action once it has started**, such as a wind-up or a long attack, return running until it is done.
+* **To let a higher priority interrupt**, return success from the steps that run every tick. The tree then starts from the top on the next tick. Moving one tick along a patrol counts as a success, so a chase can interrupt it.
 
-A priority list is different. Being stunned must interrupt a chase, and a chase must interrupt a patrol, on any tick. For
-that, return success from the steps that run every tick (moving one tick along the patrol counts as a success), so the
-tree starts from the top again on the next tick.
-
-To cancel a running step at once, for example when the guard gets stunned in the middle of a wind-up, reset the
-entity's place in the tree:
+To cancel a running step at once, for example when the guard is stunned in the middle of a wind-up, reset the entity's place in the tree:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -294,7 +239,61 @@ Guard.brain.reset(this);
 {% endtab %}
 {% endtabs %}
 
+## All the nodes
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+| Node | What it does |
+|---|---|
+| `Selector(children...)` | Tries the children in order until one succeeds or is running |
+| `Sequence(children...)` | Runs the children in order until one fails or is running |
+| `Inverter(child)` | Turns the child's success into failure, and failure into success |
+| `Succeeder(child)` | Succeeds whatever the child answered (running stays running) |
+| `Repeat(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
+| `Cooldown(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
+| `Wait(ticks)` | Is running for `ticks` ticks, then succeeds |
+| `g => g.Method()` | A step: an instance method with no parameters that returns `BehaviorStatus` |
+| `BehaviorTree<T>.Leaf(Method)` | A step that is a static method: `static BehaviorStatus Method(T agent)` |
+
+The nodes are static methods of `BehaviorTree<T>`. `Repeat`, `Cooldown` and `Wait` take whole numbers written as constants.
+{% endtab %}
+{% tab title="Godot" %}
+| Node | What it does |
+|---|---|
+| `BehaviorTree.selector([children])` | Tries the children in order until one succeeds or is running |
+| `BehaviorTree.sequence([children])` | Runs the children in order until one fails or is running |
+| `BehaviorTree.inverter(child)` | Turns the child's success into failure, and failure into success |
+| `BehaviorTree.succeeder(child)` | Succeeds whatever the child answered (running stays running) |
+| `BehaviorTree.repeat(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
+| `BehaviorTree.cooldown(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
+| `BehaviorTree.wait(ticks)` | Is running for `ticks` ticks, then succeeds |
+| `func(g): return g.method()` | A step: a function of the script with no parameters that returns `BehaviorTree.Status` |
+| `BehaviorTree.leaf(fn)` | A step that is a static function taking the agent |
+
+A step answers `BehaviorTree.Status.SUCCESS`, `FAILURE` or `RUNNING`. `BehaviorStatus.SUCCESS` and so on are the same values. `repeat`, `cooldown` and `wait` take whole numbers written as constants.
+{% endtab %}
+{% tab title="Three.js" %}
+| Node | What it does |
+|---|---|
+| `BehaviorTree.selector<T>(...children)` | Tries the children in order until one succeeds or is running |
+| `BehaviorTree.sequence<T>(...children)` | Runs the children in order until one fails or is running |
+| `BehaviorTree.inverter<T>(child)` | Turns the child's success into failure, and failure into success |
+| `BehaviorTree.succeeder<T>(child)` | Succeeds whatever the child answered (running stays running) |
+| `BehaviorTree.repeat<T>(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
+| `BehaviorTree.cooldown<T>(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
+| `BehaviorTree.wait<T>(ticks)` | Is running for `ticks` ticks, then succeeds |
+| `g => g.method()` | A step: a method with no parameters that returns `BehaviorStatus` |
+| `BehaviorTree.leaf<T>(fn)` | A step that is a static function: `(agent: T) => BehaviorStatus` |
+
+Declare the tree as a `static readonly` field of the class. `repeat`, `cooldown` and `wait` take whole numbers written as constants.
+{% endtab %}
+{% endtabs %}
+
+## Details
+
+Each entity has its own place in the tree: the running step, its waits and its cooldowns. That place is part of the match. It is rolled back and replayed with it, and checked every tick.
+
 ## Next
 
-- [Navigation](navigation.md): find a path for the patrol and the chase.
-- [Random numbers](../simulated-code/random.md): random choices that every machine makes alike.
+* [Navigation](navigation.md): find a path for the patrol and the chase.
+* [Random numbers](../simulated-code/random.md): random choices that are the same on every machine.

@@ -1,14 +1,12 @@
 ---
-description: Read ScriptableObject data assets in simulated code - baked into read-only data the match holds, the same on every machine.
+description: Read the values of your ScriptableObject assets in simulated code.
 ---
 
 # ScriptableObjects
 
-`ScriptableObject` assets are a common way to keep a game's tuning in one place: a weapon's damage, a machine's speeds, a level's waves. You can keep using them with Cheetah. Reference an asset on any `SimulatedIdentity` in the Inspector, and read its fields directly inside `[Simulate]`, `[On<T>]` or `[Command]` methods.
+You can keep your game's tuning in `ScriptableObject` assets, such as a weapon's damage or a level's waves, and read them in the match.
 
-When `purr` builds the game, each referenced asset is baked into read-only data the match holds, the same on every machine.
-
-## Reading an asset in simulated code
+## Read an asset in simulated code
 
 Write the asset as usual:
 
@@ -23,7 +21,7 @@ public class MachineSpec : ScriptableObject
 }
 ```
 
-A simulated class holds one in a field, set in the Inspector, and reads it:
+Then give a simulated class a field for it, and set the field in the Inspector:
 
 ```csharp
 public class Forge : SimulatedIdentity
@@ -42,23 +40,28 @@ public class Forge : SimulatedIdentity
 }
 ```
 
-## What an asset may hold
+You can read an asset in `[Simulate]`, `[On<T>]` and `[Command]` methods. When the game is built, its values are copied into the match, the same on every machine.
 
-An asset's fields can be:
+## Values that change during a match
 
-* numbers and `bool`;
-* `string`;
-* Unity's vectors, quaternions and colors;
-* enums;
-* nested `[Serializable]` structs;
-* arrays (`float[]`, `int[]`);
-* references to other `ScriptableObject` assets.
+Assets are read-only in the match. Changing one in a simulated method gives an error.
 
-## Good to know
+Keep values that change in fields of a simulated class, like `effectiveSpeed` above.
 
-* **Assets are read-only in the match.** Simulated code reads an asset's fields. Changing a `ScriptableObject` inside a simulated method is refused. Keep values that change during a match in fields of a simulated class.
-* **Null checks**: you can check whether the asset reference itself is set (`if (spec == null) return;`). An array field of a baked asset is never null, so read `spec.tierMultipliers.Length` directly instead of checking `spec.tierMultipliers != null`.
+## What an asset can hold
 
-## Read next
+* Numbers, `bool`, `string` and enums.
+* Unity's vectors, quaternions and colors.
+* Nested `[Serializable]` structs.
+* Arrays (`float[]`, `int[]`).
+* References to other `ScriptableObject` assets.
 
-* [Simulated scripts](../simulated-code/simulated-scripts.md#the-types-a-field-may-have): the types a simulated field may have.
+## Check for null
+
+You can check whether the asset itself is set: `if (spec == null) return;`.
+
+An array in an asset is never null in the match. Read `spec.tierMultipliers.Length` directly, instead of checking `spec.tierMultipliers != null`.
+
+## Next
+
+* [Simulated scripts](../simulated-code/simulated-scripts.md#the-types-a-field-may-have): the types a simulated field can have.

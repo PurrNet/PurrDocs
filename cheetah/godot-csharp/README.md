@@ -1,40 +1,39 @@
 ---
-description: What you need to use PurrNet Cheetah with C# in Godot's .NET build, what is specific to it, and where to start.
+description: What Cheetah needs with C# in Godot's .NET build, and what is special about it there.
 ---
 
-# Cheetah for Godot C#
+# About Cheetah for Godot C#
 
-In Godot's .NET build, your game's C# runs as the match. You write Godot C# as you know it, with scenes, nodes and the Inspector as usual. A class is part of the match when it derives from `SimulatedIdentity` (or one of the simulated Godot body base classes) instead of `Node3D`.
+In Godot's .NET build, you write the match in C#, with scenes, nodes and the Inspector as usual. A class is part of the match when it derives from `SimulatedIdentity` (or one of the simulated Godot body base classes) instead of `Node3D`.
 
-This chapter is for C#. For GDScript, pick **Godot** in the engine picker and see [Cheetah for Godot](../godot/README.md).
+New here? [Install Cheetah](installation.md), then make [your first game](../getting-started/your-first-game.md).
+
+To write your game in GDScript, pick **Godot** in the engine picker and see [About Cheetah for Godot](../godot/README.md).
 
 ## What you need
 
 * Godot's .NET build.
 * The .NET SDK 8.0.400 or newer.
 
-## What's specific to Godot C#
+## Your scripts
 
-* **One line in your `.csproj`** gives your scripts the simulation's types, turns on generic attributes such as `[On<T>]`, and adds an analyzer that underlines a line simulated code can't run as you type it ([Installation](installation.md)).
-* **Attributes mark the match's code**: `[Simulate]` for every tick, `[On<T>]` for an event, `[Command]` for a button's request, `[View]` and `[Local]` for this machine.
-* **One language for the simulation.** A game's simulated code is all C# or all GDScript. Plain scripts of either language mix freely with it.
-* **`purr-cs`** reads your simulated C#. It comes with `purr`, and runs with your .NET SDK's `dotnet`.
-* **It connects players itself.** Cheetah needs no other networking library: rooms on PurrNet's relay, your own network, or a dedicated server ([Where a match is played](../multiplayer/where-a-match-is-played.md)).
-* **Settings** are one line of C#, `[assembly: Settings(...)]`, or **Project Settings > Cheetah** ([A game's settings](../multiplayer/settings.md)).
+* **Attributes mark what a method does.**
+  * `[Simulate]` runs every tick, a fixed step of the match's time.
+  * `[On<T>]` runs on an event.
+  * `[Command]` is a request from a button or menu.
+  * `[View]` and `[Local]` are for this machine only.
+* **One line in your `.csproj` sets up C#.** It gives your scripts Cheetah's types and turns on generic attributes such as `[On<T>]`. It also underlines a line simulated code can't run, as you type it ([Installation](installation.md)).
+* **Use one language for the simulated code.** It is all C# or all GDScript. Plain scripts of either language can be mixed with it.
+* **`purr-cs` reads your simulated C#.** It comes with `purr`, and runs with your .NET SDK's `dotnet`.
 
-## What you get in the editor
+## In the editor
 
-* **The Cheetah panel**, at the bottom: the `purr` download's progress, and mistakes in simulated scripts, each a double-click away from its line. At its top, you can sign in and link a PurrNet project.
-* **Project > Tools > Cheetah**: build, check, see the order your code runs in, and build a dedicated server.
-* **The debugger's Cheetah tabs**: where each tick's time goes, and time travel.
-* **Export**: your exported game brings its match along. There is nothing to set up.
+* **The Cheetah panel**, at the bottom, shows the progress of the `purr` download. It also lists mistakes in simulated scripts: double-click one to go to its line. At its top, you can sign in and link a PurrNet project.
+* **Project > Tools > Cheetah** can build, check, show the order your code runs in, and build a dedicated server.
+* **The debugger's Cheetah tabs** show where each tick's time goes, and let you go back in time.
+* **Settings** are one line of C#, `[assembly: Settings(...)]`, or **Project Settings > Cheetah** ([Match settings](../multiplayer/settings.md)).
+* **Export** needs no setup. Your exported game brings its match along.
 
-## In this chapter
+## Connecting players
 
-* [Installation](installation.md): the addon, the `.csproj` line, building without the editor, and pinning a version.
-* [LINQ](linq.md): LINQ over the match's collections.
-
-## Start
-
-1. [Install Cheetah](installation.md).
-2. Make [your first game](../getting-started/your-first-game.md).
+Cheetah needs no other networking library. Players connect through rooms on PurrNet's relay, your own network, or a dedicated server ([Host, join and leave](../multiplayer/where-a-match-is-played.md)).

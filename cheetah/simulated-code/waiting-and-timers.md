@@ -1,19 +1,17 @@
 ---
-description: Make simulated code wait seconds or ticks in the match's own time, the same on every machine.
+description: Make your gameplay code wait a number of seconds or ticks, at the same moment on every machine.
 ---
 
-# Waiting in the match's time
+# Timers and waiting
 
-Plenty of game logic needs to wait: a mine that arms itself after a moment, a reload, a door that closes three seconds after it opened. Simulated code can wait too, and the wait runs in the match's time, not this machine's. Every machine wakes up on the same tick.
+Use a wait when something should happen later: a mine that arms itself, a gun that reloads, a door that closes after three seconds. The wait is part of the match, so every machine wakes up on the same *tick* (a fixed step of the match's time).
 
-A wait is part of the match like everything else. It is rolled back and replayed with the match, and whatever your code changes after it is checked every tick like the rest of the state. A wait in seconds counts whole ticks. It holds while the match is paused and stretches with slow motion (see [The match clock, pausing and slow motion](time-scale.md)).
-
-## A mine that arms, then goes off
-
-When this mine spawns, it waits 0.4 seconds, arms itself, waits another 0.4 seconds, and destroys itself:
+## Wait a few seconds
 
 {% tabs %}
 {% tab title="Unity" %}
+This mine waits 0.4 seconds after it spawns and arms itself. Then it waits again and destroys itself:
+
 ```csharp
 public class TimedMine : SimulatedIdentity
 {
@@ -29,9 +27,16 @@ public class TimedMine : SimulatedIdentity
     }
 }
 ```
+
+What's new here:
+
+- `async PurrTask` marks a method that can wait.
+- `await Wait.Seconds(0.4f)` waits 0.4 seconds of the match. The lines after it run when the wait ends.
 {% endtab %}
 
 {% tab title="Godot" %}
+This mine waits 0.4 seconds after it spawns and arms itself. Then it waits again and frees itself:
+
 {% code title="timed_mine.gd" %}
 ```gdscript
 class_name TimedMine
@@ -55,9 +60,13 @@ func arm_and_detonate() -> void:
 	queue_free()
 ```
 {% endcode %}
+
+You wait with Godot's own `await` and `create_timer`. In simulated code (code that is part of the match), the timer counts the match's time.
 {% endtab %}
 
 {% tab title="Godot C#" %}
+This mine waits 0.4 seconds after it spawns and arms itself. Then it waits again and frees itself:
+
 {% code title="TimedMine.cs" %}
 ```csharp
 public partial class TimedMine : SimulatedIdentity
@@ -75,9 +84,16 @@ public partial class TimedMine : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+What's new here:
+
+- `async PurrTask` marks a method that can wait.
+- `await Wait.Seconds(0.4f)` waits 0.4 seconds of the match. The lines after it run when the wait ends.
 {% endtab %}
 
 {% tab title="Three.js" %}
+This mine waits 0.4 seconds after it spawns and arms itself. Then it waits again and destroys itself:
+
 ```ts
 import { Events, Match, on, Simulated } from "@purrnet/cheetah";
 
@@ -92,10 +108,15 @@ export class TimedMine extends Simulated {
     }
 }
 ```
+
+What's new here:
+
+- An `async` method can wait.
+- `await Match.wait(0.4)` waits 0.4 seconds of the match. The lines after it run when the wait ends.
 {% endtab %}
 
 {% tab title="Unreal" %}
-The Arena sample's target shows a wait: three hits bring it down, and it comes back three seconds later. `RiseLater` waits, and the target keeps its task in a `UPROPERTY` so it can stop it.
+This target from the Arena sample goes down after three hits and comes back three seconds later:
 
 {% code title="Target.h (part of it)" %}
 ```cpp
@@ -139,87 +160,80 @@ void ATarget::Reset()
 }
 ```
 {% endcode %}
+
+What's new here:
+
+- A method that waits returns an `FMatchTask`.
+- `co_await Match::Wait(3)` waits three seconds of the match. The lines after it run when the wait ends.
+- `Rising` keeps the task in a `UPROPERTY`, so `Reset` can stop it with `Rising.Cancel()`.
 {% endtab %}
 {% endtabs %}
 
-## How to wait
+## Choose how to wait
 
 {% tabs %}
 {% tab title="Unity" %}
-A method that waits is an `async PurrTask` method and waits with `await`. It can be an `[On<T>]` handler, as above, or a helper your simulated code calls.
+| You write | What it does |
+|---|---|
+| `await Wait.Seconds(seconds)` | Waits that many seconds of the match |
+| `await Wait.Ticks(ticks)` | Waits a number of ticks |
 
-- `await Wait.Seconds(seconds)` waits in the match's time.
-- `await Wait.Ticks(ticks)` waits a number of ticks.
+A method that waits can be an `[On<T>]` handler, as above, or a helper that your simulated code calls.
 
-Unity coroutines work as well, see [Coroutines](#coroutines) below.
+If you prefer Unity's coroutines, they work too. See [Coroutines](#coroutines).
 {% endtab %}
 
 {% tab title="Godot" %}
-A simulated function waits with Godot's own `await`:
+| You write | What it does |
+|---|---|
+| `await get_tree().create_timer(seconds).timeout` | Waits that many seconds of the match |
+| `await get_tree().physics_frame` | Waits one tick |
+| `await` on a function of this script that waits | Runs that function and goes on when it ends |
 
-- `await get_tree().create_timer(seconds).timeout` waits in the match's time.
-- `await get_tree().physics_frame` waits one tick.
-- `await` on a function of this script that waits runs that function and goes on when it ends.
-
-A function that waits, called without `await`, runs on by itself while the caller carries on. That is what `arm_and_detonate()` does above. Any other `await` is refused (`PGD0062`).
+You can also call a function that waits without `await`. It runs on its own while the caller carries on. `_on_spawned` above calls `arm_and_detonate()` this way.
 {% endtab %}
 
 {% tab title="Godot C#" %}
-A method that waits is an `async PurrTask` method and waits with `await`. It can be an `[On<T>]` handler, as above, or a helper your simulated code calls.
+| You write | What it does |
+|---|---|
+| `await Wait.Seconds(seconds)` | Waits that many seconds of the match |
+| `await Wait.Ticks(ticks)` | Waits a number of ticks |
+| `await Wait.NextTick()` | Waits one tick |
 
-- `await Wait.Seconds(seconds)` waits in the match's time.
-- `await Wait.Ticks(ticks)` waits a number of ticks.
-- `await Wait.NextTick()` waits one tick.
+A method that waits can be an `[On<T>]` handler, as above, or a helper that your simulated code calls.
 
-Godot's own waits also run in the match's time when you use them in simulated code:
+Godot's own waits also count the match's time in simulated code:
 
-- `await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout)` waits in the match's time.
-- `await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)` waits a tick.
+- `await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout)` waits that many seconds.
+- `await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)` waits one tick.
 {% endtab %}
 
 {% tab title="Three.js" %}
-A method that waits is an `async` method and waits with `await`. It can be an `@on(...)` handler, as above, or a method your simulated code calls.
+| You write | What it does |
+|---|---|
+| `await Match.wait(seconds)` | Waits that many seconds of the match |
+| `await Match.nextTick()` | Waits one tick |
+| `await this.method()` | Runs an `async` method of the class, goes on when it ends, and gives you what it returns |
 
-- `await Match.wait(seconds)` waits in the match's time.
-- `await Match.nextTick()` waits one tick.
-- `await this.method()` runs an `async` method of the class and goes on when it ends, with whatever it returns.
+A method that waits can be an `@on(...)` handler, as above, or a method that your simulated code calls.
 
-An `async` method called without `await` runs on by itself while the caller carries on.
-
-A few things are refused:
-
-- A `@simulate` or `@command` method can't be `async`. Have it call one that is.
-- A generator method (`*method()`).
-- An `async` method called on another entity. Send that entity an event instead, and wait in its `async @on(...)` method.
+You can also call an `async` method without `await`. It runs on its own while the caller carries on.
 {% endtab %}
 
 {% tab title="Unreal" %}
-A method that waits returns an `FMatchTask` and waits with C++20's `co_await`. It can be an `ON` method, such as `ON(Lit) FMatchTask Burn(const FLit& Lit);`, or a helper your simulated code calls.
+| You write | What it does |
+|---|---|
+| `co_await Match::Wait(Seconds);` | Waits that many seconds of the match |
+| `co_await Match::NextTick();` | Waits one tick |
+| `co_await Reload(4);` | Runs another method of the class that waits, and goes on when it ends |
+| `co_await Again;` | Waits for a task you kept |
+| `co_return;` | Ends the method early. A plain `return` gives an error |
 
-- `co_await Match::Wait(Seconds);` goes on that many seconds of the match later: whole ticks, and one tick at the soonest, so `Match::Wait(0)` waits a tick too.
-- `co_await Match::NextTick();` goes on in the next tick.
-- `co_await Reload(4);` runs another method of the class that waits, and goes on when it ends. So does `co_await Again;` for a task you kept.
-- `co_return;` ends it early. A plain `return` is refused.
+A method that waits can be an `ON` method, such as `ON(Lit) FMatchTask Burn(const FLit& Lit);`, or a helper that your simulated code calls.
 
-Calling a method that waits starts it. It runs until its first wait inside the call, and then goes on by itself. Keep what it returns in a `UPROPERTY() FMatchTask` to stop it or wait for it:
+To wait for a condition, write a loop: `while (!bReady) co_await Match::NextTick();`.
 
-- `Rising.IsRunning()` says whether it has started and has more to do.
-- `Rising.Cancel()` ends it where it waits. One that is done is left as it is.
-
-A task is the match's state, rolled back and checked like the rest. It belongs to the Actor it was called on, whoever called it, and ends when that Actor is destroyed. What it was called with is copied and kept across its waits, so a method that waits takes values, not `T&` references. An Actor it holds may be gone after a wait: test it before you use it.
-
-The build refuses these, each with what to write instead:
-
-- A `SIMULATE` or `COMMAND` method that waits. Make it `void`, and have it start one that does.
-- `Match::Wait(1);` without `co_await`.
-- An `FMatchTask` method that never waits.
-- Keeping or waiting for another Actor's task, as in `co_await Other->Fine();`. Start it on a line of its own, `Other->Fine();`: the task is that Actor's.
-- A value taken from `co_await`. Put what the method has to say in a `UPROPERTY`, and read it once it's done.
-- `Match::WaitUntil`, which doesn't exist. Write the loop: `while (!bReady) co_await Match::NextTick();`.
-
-Unreal compiles a method that waits, but only the match runs it. Called from this machine's own code, it says in the Output Log that it is for simulated code.
-
-In a Blueprint, **Delay**, **Delay Until Next Tick** and **Retriggerable Delay** wait in the match's time in any simulated graph ([Blueprints](../unreal/blueprints.md)).
+In a Blueprint, use **Delay**, **Delay Until Next Tick** or **Retriggerable Delay**. They count the match's time in any simulated graph. See [Blueprints](../unreal/blueprints.md).
 
 {% hint style="info" %}
 Not available in Unreal yet: timers and Timelines, in C++ and in Blueprints. Use a method that waits, or a Delay node, instead.
@@ -229,15 +243,25 @@ Not available in Unreal yet: timers and Timelines, in C++ and in Blueprints. Use
 
 {% tabs %}
 {% tab title="Unity / Godot C#" %}
-## Cancelling a wait
+## Cancel a wait
 
-A wait can't be taken back once it started, but you can make sure it does nothing when it wakes up. Keep an integer `job` on the object, and increment it every time you start or cancel the job. Pass the current number to the async helper as a parameter, say `int mine`. After each wait, check `if (job != mine) return;` before applying the result.
+You can't stop a wait once it has started. Instead, make it do nothing when it wakes up:
 
-The old wait still wakes up, but it can no longer finish a job that replaced it. If the job had reserved items, return them when you cancel, so another player can use them right away.
+1. Keep an integer field on the object, such as `job`.
+2. Add one to it each time you start or cancel the job.
+3. Pass the current number to the method that waits, as a parameter such as `int mine`.
+4. After each wait, write `if (job != mine) return;` before you apply the result.
 
-## Reading other objects after a wait
+The old wait still wakes up, but it can't finish a job that replaced it. If the job had reserved items, return them when you cancel. Another player can then use them right away.
+{% endtab %}
 
-After a wait, a `FindAll<T>()` loop in a helper still reads the stored rows. If you just increased your own count, the loop can still see its previous value, even when you call the helper on another object. To total everyone's counts, add your own directly and skip your row in the loop, or do the sum on the next tick.
+{% tab title="Unreal" %}
+## Stop a wait
+
+Calling a method that waits starts it. It runs until its first wait, then your code carries on. Keep what the call returns in a `UPROPERTY() FMatchTask`:
+
+- `Rising.Cancel()` ends the task where it waits. A task that is already done stays as it is.
+- `Rising.IsRunning()` tells you whether the task has started and has more to do.
 {% endtab %}
 {% endtabs %}
 
@@ -245,9 +269,9 @@ After a wait, a `FindAll<T>()` loop in a helper still reads the stored rows. If 
 {% tab title="Unity" %}
 ## Coroutines
 
-A coroutine in your simulated code is written as in any Unity script: an `IEnumerator` method, started with `StartCoroutine`, that waits with `yield return`. It runs in the match's time too. A tick is one step of the match ([its rate](../multiplayer/settings.md#the-tick-rate)).
+You write a coroutine as in any Unity script: an `IEnumerator` method that waits with `yield return`. Start it with `StartCoroutine`. In simulated code it counts the match's time.
 
-This gun reloads itself 0.3 seconds after it runs out of ammo:
+This gun reloads 0.3 seconds after it runs out of ammo:
 
 ```csharp
 using System.Collections;
@@ -275,48 +299,18 @@ public class Gun : SimulatedIdentity
 }
 ```
 
-Coroutines run when Unity would run them:
-
-- `StartCoroutine` runs the coroutine up to its first `yield` inside the call, so the line after it already sees what the coroutine did.
-- The rest runs after the tick's `[Simulate]` methods, the way Unity runs coroutines after its `Update`s.
-- A coroutine ends with its object.
-
-A method that starts a coroutine is an ordinary method, and may return a value: `void Hurt() { hp -= 1; StartCoroutine(Flash()); }`.
-
 ### What you can yield
 
 | You write | What it does |
 |---|---|
 | `yield return null`, `yield return new WaitForFixedUpdate()` | Waits one tick |
-| `yield return new WaitForSeconds(seconds)` | Waits in the match's time: whole ticks, and at least one, as Unity waits at least a frame |
+| `yield return new WaitForSeconds(seconds)` | Waits that many seconds of the match, and at least one tick |
 | `yield return new WaitUntil(() => ready)`, `new WaitWhile(() => busy)` | Tests the condition once a tick |
 | `yield return Other();` | Runs another coroutine inside this one and goes on when it ends |
-| `yield return routine;` | Waits for a coroutine started before (what `StartCoroutine` returned) |
+| `yield return routine;` | Waits for a coroutine you started before (what `StartCoroutine` returned) |
 | `yield break` | Ends the coroutine |
 
-Two waits are refused, each with what to write instead:
-
-- `WaitForSecondsRealtime` waits on this machine's clock, which no two machines agree on.
-- `WaitForEndOfFrame` has no meaning here, because the simulation draws nothing.
-
-In a game whose code sets `Match.timeScale` ([The match clock](time-scale.md)), `WaitForSeconds` waits the match's scaled time, and `WaitForSecondsRealtime` is accepted: it waits the ticks' own time, straight through a pause.
-
-### Starting one by its name
-
-As in Unity, you can start a coroutine by its name: `StartCoroutine(nameof(Flash))`, `StartCoroutine("Flash")`, and `StartCoroutine(nameof(Blink), 2f)` with one value.
-
-The value is handed over the way Unity hands it, converted to the type the coroutine takes the way a C# cast converts it. `2` or `2.0` where it takes a `float` becomes `2f`, and `2.7f` where it takes an `int` becomes `2` (toward zero, so `-2.7f` becomes `-2`).
-
-The build refuses these, with the call to write instead:
-
-- A value for a coroutine that takes none, which Unity would leave out. Start it by its name alone, or give the coroutine a parameter for the value.
-- A name worked out while the game runs, such as `StartCoroutine(hurt ? "Flash" : "Blink")`. The name has to be written in the code.
-- A name that isn't a coroutine of the class, and no value for a coroutine that takes one. Unity would fail these while the game runs. Here you find out when the game is built.
-- A value of another type, such as a `long` where it takes an `int`, or text where it takes a number. Hand it the value you mean.
-
-### Stopping one
-
-Stopping works as in Unity:
+### Stop a coroutine
 
 | What you write | What it stops |
 |---|---|
@@ -326,24 +320,21 @@ Stopping works as in Unity:
 | `other.StopCoroutine(...)`, `other.StopAllCoroutines()` | The same, on `other` |
 | `CancelInvoke()`, `CancelInvoke(nameof(Ring))` | The later calls that `Invoke` and `InvokeRepeating` asked for, and no coroutine |
 
-A stop by name doesn't find a `Flash` that was started by its call (`StartCoroutine(Flash())`), nor one running inside another coroutine (`yield return Flash();`). In Unity, that stop silently does nothing. Here, where your class only ever starts `Flash` by its call, the build refuses the stop and tells you what to write: keep what `StartCoroutine` returned and stop that, or start it by its name. Unity starts `IEnumerator Start()` by its name, so `StopCoroutine("Start")` ends it, here too.
+Three things to know, all the same as in Unity:
 
-These three behave as they do in Unity:
+- If you stop a coroutine while it waits for one inside it (`yield return Inner();`), both end.
+- If a coroutine started another with `StartCoroutine`, stopping the first doesn't stop the second.
+- If a coroutine waits for one that gets stopped, it waits forever.
 
-- A coroutine stopped while it waits for another inside it (`yield return Inner();`) ends together with that one.
-- A coroutine started with its own `StartCoroutine` keeps going when the coroutine that started it is stopped.
-- A coroutine that waits for one that gets stopped waits forever.
+### Start a coroutine by its name
 
-The build also refuses these, each with what to write:
+You can write `StartCoroutine(nameof(Flash))` or `StartCoroutine("Flash")`. To pass one value, write `StartCoroutine(nameof(Blink), 2f)`.
 
-- A start by name on another object, `other.StartCoroutine(nameof(Flash))`. Keep what `other.StartCoroutine(other.Flash())` returns, or have the other class start it in a method of its own.
-- A start or stop by name of a coroutine declared by the class above yours. Start and stop it in a method of that class, and call that method.
-- `StopAllCoroutines()` where a class above yours or below it has coroutines of its own.
-- A stop by name that isn't a statement of its own and stops nothing, such as `void Halt() => StopCoroutine(nameof(Flash));` for a `Flash` started only by its call.
+The value is converted to the type the coroutine takes, the way a C# cast does it. `2` or `2.0` becomes `2f` for a `float`. `2.7f` becomes `2` for an `int`, and `-2.7f` becomes `-2`.
 
-### On another object
+### Use another object's coroutines
 
-You can start and stop another object's coroutines:
+You can start and stop a coroutine on another object:
 
 ```csharp
 using PurrNet;
@@ -364,36 +355,165 @@ public class Striker : SimulatedIdentity
 }
 ```
 
-As in Unity, the coroutine belongs to the other object. It runs on that object's fields, keeps going when the object that started it is destroyed, and ends with the object it runs on. This works the same whether the other object is in a field, a local, a parameter, or each object `foreach (var found in FindAll<Target>())` finds.
+- The coroutine belongs to the other object. It uses that object's fields and ends when that object is destroyed.
+- It keeps going if the object that started it is destroyed.
+- The other object can be in a field, a local or a parameter. It can also come from a loop, such as `foreach (var found in FindAll<Target>())`.
+- Write the start on its own line, or keep what it returns in a field.
 
-Write the start on its own line, or keep what it returns in a field. Starting it changes the other object, and a change to another object has to be a statement of its own.
+### When a coroutine runs
 
-Refused, each with what to write instead:
+- `StartCoroutine` runs the coroutine up to its first `yield` right away. The next line already sees what the coroutine did.
+- The rest runs after the tick's `[Simulate]` methods, as Unity runs coroutines after its `Update`s.
+- A coroutine ends with its object.
+- An ordinary method can start one, and may return a value: `void Hurt() { hp -= 1; StartCoroutine(Flash()); }`.
+{% endtab %}
+{% endtabs %}
 
-- `StartCoroutine(other.Flash())`, your object's coroutine running another object's code, and `other.StartCoroutine(Flash())`, the other way round. Start it on the object whose code it is, `other.StartCoroutine(other.Flash())`. Or give your class a coroutine that takes the other object, `IEnumerator FlashOf(Target other) { ... other.hp ... }`, started with `StartCoroutine(FlashOf(other))`.
-- `yield return other.Flash();` in your coroutine, which would run the other object's coroutine inside yours. Keep it in a field and wait for that: `flashing = other.StartCoroutine(other.Flash()); yield return flashing;`.
-- `Coroutine kept = other.StartCoroutine(...)` in a local, and `hp += other.Bleed();` where `Bleed` starts a coroutine. Keep the coroutine in a field, and call the method on its own line.
+## Details
+
+- **Rollback.** A wait is part of the match. When the match goes back and replays, the wait does too.
+- **Whole ticks.** A wait in seconds lasts a whole number of ticks.
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+- **Pause and slow motion.** Waits stop while the match is paused and take longer in slow motion. See [Pause, slow motion and the match clock](time-scale.md).
+{% endtab %}
+
+{% tab title="Unreal" %}
+- **Shortest wait.** `Match::Wait` waits at least one tick, so `Match::Wait(0)` waits a tick too.
+- **Owner of the task.** A task belongs to the Actor it was called on, whoever called it. It ends when that Actor is destroyed.
+- **Parameters.** What you pass is copied and kept across the waits. A method that waits takes values, not `T&` references.
+- **Other Actors.** An Actor the method holds may be gone after a wait. Test it before you use it.
+- **Only the match runs it.** Don't call a method that waits from local code, which runs only on this machine. If you do, the Output Log says the method is for simulated code.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+### Read other objects after a wait
+
+After a wait, a `FindAll<T>()` loop in a helper still reads the stored values. If you changed your own count a moment ago, the loop can still see the old one. This is true even when you call the helper on another object.
+
+To add up everyone's counts, add your own directly and skip your own object in the loop. Or do the sum on the next tick.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+### Coroutines in slow motion
+
+If your game sets `Match.timeScale`, `WaitForSeconds` waits scaled time. `WaitForSecondsRealtime` then works too: it waits unscaled time, straight through a pause.
 
 ### What a start or a stop costs
 
-Coroutines start in order, so a `[Simulate]` method that starts one runs for one object after another, on one thread. That is fine when few objects start one in a tick. When many do, send the object an event and make the coroutine the `[On<T>]` method that hears it (`[On<FlashAsked>] IEnumerator Flash(FlashAsked asked)`). The build's hint `PCS0915` tells you where.
+Coroutines start in order, on one thread. That is fine when few objects start one in the same tick.
 
-A coroutine's first step runs inside `StartCoroutine`. So if the coroutine searches (`FindObjectsOfType<Enemy>()`, `GameObject.FindGameObjectsWithTag("Enemy")`), the method that starts it counts as reading what it searches, and has to wait for every method that changes those objects. If the coroutine's first line is a wait (`yield return null;`, `yield return new WaitForFixedUpdate();`, or `yield return new WaitForSeconds(0.5f);` with the number written there), it only searches after the wait, and the method that starts it reads nothing for it.
+When many do, hint `PCS0915` shows you where. Send the object an event, and make the coroutine the `[On<T>]` method that hears it: `[On<FlashAsked>] IEnumerator Flash(FlashAsked asked)`.
 
-Most stops cost nothing. Your own `StopAllCoroutines()`, your own stop by name of a coroutine you only start by name, and `CancelInvoke` are just a number the class keeps, and the method stays free to run on every thread.
+A coroutine's first step runs inside `StartCoroutine`. If that step searches (`FindObjectsOfType<Enemy>()`, `GameObject.FindGameObjectsWithTag("Enemy")`), the method that starts it has to wait for every method that changes those objects. To avoid that, make the coroutine's first line a wait. It can be `yield return null;`, `yield return new WaitForFixedUpdate();`, or `yield return new WaitForSeconds(0.5f);` with the number written there.
 
-These stops end the coroutines' tasks and keep the method on one thread, as starts do:
+These stops cost nothing, and the method can still run on every thread:
+
+- Your own `StopAllCoroutines()`.
+- Your own stop by name, of a coroutine you only start by name.
+- `CancelInvoke`.
+
+These stops keep the method on one thread, as starts do:
 
 - Another object's `StopCoroutine` and `StopAllCoroutines`.
-- Your own stop by name of a coroutine that you also start by its call, that waits for another, or that another waits for.
+- Your own stop by name, of a coroutine that you also start by its call, that waits for another, or that another waits for.
 
-Hint `PCS0915` points them out, along with the count to keep in the class instead where many objects stop one in a tick. A sharded game can't end another shard's tasks yet, so there those stops are refused, with that count to write.
+Hint `PCS0915` points these out too. Where many objects stop one in a tick, it gives you a count to keep in the class instead. In a sharded game these stops give an error, because one shard can't end another shard's tasks yet. The error shows the count to write.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+## If you get an error
+
+Each error names what to write instead.
+
+**What you wait for**
+
+| You write | Why | Write instead |
+|---|---|---|
+| `WaitForSecondsRealtime`, in a game that never sets `Match.timeScale` | It uses the machine's own clock, which differs between machines | `WaitForSeconds` |
+| `WaitForEndOfFrame` | The match draws nothing, so it has no end of frame | Another wait from the table above |
+
+**Starting by name**
+
+| You write | Why | Write instead |
+|---|---|---|
+| A value for a coroutine that takes none | Unity would ignore the value | Start it by its name alone, or give the coroutine a parameter |
+| `StartCoroutine(hurt ? "Flash" : "Blink")` | The name must be written in the code | One start for each name |
+| A name that isn't a coroutine of the class, or no value for a coroutine that takes one | Unity would fail while the game runs | The right name, with its value |
+| A `long` for an `int`, or text for a number | The type doesn't match | The value you mean, in the right type |
+| `other.StartCoroutine(nameof(Flash))` | You can't start by name on another object | Keep what `other.StartCoroutine(other.Flash())` returns, or start it in a method of the other class |
+| A start or stop by name of a coroutine from your base class | It must be done where the coroutine is declared | A method of the base class that starts or stops it. Call that method |
+
+**Stopping**
+
+| You write | Why | Write instead |
+|---|---|---|
+| `StopCoroutine(nameof(Flash))`, when your class only starts it with `StartCoroutine(Flash())` | A stop by name only finds coroutines started by name. In Unity it silently does nothing | Stop what `StartCoroutine` returned, or start it by its name |
+| `void Halt() => StopCoroutine(nameof(Flash));`, when `Flash` is only started by its call | The stop isn't a statement of its own, and it stops nothing | The same fix |
+| `StopAllCoroutines()`, when a base class or a class under yours has coroutines of its own | The stop doesn't cover both classes | What the error says |
+
+A stop by name also doesn't find a `Flash` that runs inside another coroutine (`yield return Flash();`). Unity starts `IEnumerator Start()` by its name, so `StopCoroutine("Start")` ends it.
+
+**Another object's coroutines**
+
+| You write | Why | Write instead |
+|---|---|---|
+| `StartCoroutine(other.Flash())` or `other.StartCoroutine(Flash())` | One object's coroutine would run another object's code | `other.StartCoroutine(other.Flash())`, or a coroutine of yours that takes the object: `IEnumerator FlashOf(Target other) { ... other.hp ... }` with `StartCoroutine(FlashOf(other))` |
+| `yield return other.Flash();` | It would run the other object's coroutine inside yours | `flashing = other.StartCoroutine(other.Flash()); yield return flashing;` |
+| `Coroutine kept = other.StartCoroutine(...)` in a local | Starting it changes the other object, so it needs a line of its own | Keep it in a field |
+| `hp += other.Bleed();`, when `Bleed` starts a coroutine | The same reason | Call the method on its own line |
 {% endtab %}
 
+{% tab title="Godot" %}
+## If you get an error
+
+Simulated code can only use the waits in the table above. Any other `await` gives an error (`PGD0062`).
+{% endtab %}
+
+{% tab title="Three.js" %}
+## If you get an error
+
+These give an error:
+
+- **An `async` method marked `@simulate` or `@command`.** Have it call another method that is `async`.
+- **A generator method** (`*method()`). Use an `async` method.
+- **An `async` method called on another entity.** Send that entity an [event](events.md), and wait in its `async @on(...)` method.
+{% endtab %}
+
+{% tab title="Unreal" %}
+## If you get an error
+
+Each error names what to write instead.
+
+| You write | Write instead |
+|---|---|
+| A `SIMULATE` or `COMMAND` method that waits | Make it `void`, and have it start a method that waits |
+| `Match::Wait(1);` without `co_await` | `co_await Match::Wait(1);` |
+| An `FMatchTask` method that never waits | An ordinary method |
+| `co_await Other->Fine();`, or keeping another Actor's task | `Other->Fine();` on a line of its own. The task belongs to that Actor |
+| A value taken from `co_await` | Put the result in a `UPROPERTY`, and read it once the task is done |
+| `Match::WaitUntil`, which doesn't exist | `while (!bReady) co_await Match::NextTick();` |
+{% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [The match clock, pausing and slow motion](time-scale.md): how pausing and slow motion affect waits.
-- [Events](events.md): starting a wait when something happens.
-- [Long work on another thread](workers.md): waiting for heavy work in this machine's code.
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+- [Pause, slow motion and the match clock](time-scale.md): how a pause affects your waits.
+{% endtab %}
+
+{% tab title="Unreal" %}
+- [Pause, slow motion and the match clock](time-scale.md): read the match's time.
+{% endtab %}
+{% endtabs %}
+
+- [Events](events.md): start a wait when something happens.
+- [Long work on another thread](workers.md): wait for heavy work outside the match.

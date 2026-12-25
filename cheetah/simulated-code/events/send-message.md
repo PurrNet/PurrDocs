@@ -1,45 +1,38 @@
 ---
-description: SendMessage, BroadcastMessage and SendMessageUpwards in simulated Unity scripts, and how they differ from Unity's.
+description: Call a method by its name on every script of an object, with SendMessage, BroadcastMessage and SendMessageUpwards in Unity.
 ---
 
 # Messages by name
 
-`SendMessage` and its relatives call a method by its name on every script of an object. This page covers how they work
-in simulated code.
+`SendMessage` calls a method by its name on every script of an object that has one. It is a Unity feature, and it works in simulated code too.
 
 {% tabs %}
 {% tab title="Godot" %}
 {% hint style="info" %}
-This page is for Unity. In Godot, call the method through a reference, or send one of the match's
-[events](../events.md).
+This page is for Unity. In Godot, call the method through a reference, or send an [event](../events.md).
 {% endhint %}
 {% endtab %}
 
 {% tab title="Godot C#" %}
 {% hint style="info" %}
-This page is for Unity. In Godot C#, call the method through a reference, or send one of the match's
-[events](../events.md).
+This page is for Unity. In Godot C#, call the method through a reference, or send an [event](../events.md).
 {% endhint %}
 {% endtab %}
 
 {% tab title="Three.js" %}
 {% hint style="info" %}
-This page is for Unity. In Three.js, call the method through a reference, or send one of the match's
-[events](../events.md).
+This page is for Unity. In Three.js, call the method through a reference, or send an [event](../events.md).
 {% endhint %}
 {% endtab %}
 
 {% tab title="Unreal" %}
 {% hint style="info" %}
-This page is for Unity. In Unreal, call the method through a pointer to the Actor, or send one of the match's
-[events](../events.md).
+This page is for Unity. In Unreal, call the method through a pointer to the Actor, or send an [event](../events.md).
 {% endhint %}
 {% endtab %}
 
 {% tab title="Unity" %}
-`SendMessage("Heal", amount)` calls the method named `Heal` on each script of the object that has one, as in Unity.
-In your simulated code, write the name directly in the line. The scripts that have such a method are then known when
-your game is compiled, and the message calls each of them that the object has, right there, inside the match.
+## Send a message to one object
 
 ```csharp
 SendMessage("Heal", 5);                                              // this object's scripts with a Heal
@@ -47,51 +40,23 @@ other.SendMessage("OnHit");                                          // another 
 SendMessage("Heal", amount, SendMessageOptions.DontRequireReceiver); // fine where no script has one
 ```
 
-For a game whose scripts `Health` and `Shield` both have a `Heal`, the first line does what these lines would do:
+Suppose your scripts `Health` and `Shield` both have a `Heal`. The first line then does the same as these:
 
 ```csharp
 if (TryGetComponent(out Health health)) health.Heal(5);
 if (TryGetComponent(out Shield shield)) shield.Heal(5);
 ```
 
-## How it behaves
+- Write the method's name directly in the line, as text in quotes. Cheetah finds the scripts that have it when it compiles your game.
+- The methods run right there, inside the match, on every machine.
+- If no script has the method, the line gives an error. Add `SendMessageOptions.DontRequireReceiver` if that is fine.
 
-- **Which methods hear it**: the method of that name on each simulated script of your game, private or public, that
-  takes the value's type, or takes nothing. (A method that takes nothing hears a message with a value, as in Unity.) A
-  method that overrides another hears it as the one it overrides, with the body of the object's own class.
-- **The order**: the scripts are called in the order of their files in your project (by path), whereas Unity calls them
-  in the order of the object's components. This only matters where two scripts on one object both hear the message and
-  change the same thing. In that case, call them yourself in the order you want.
-- **The value** is worked out once, before any script hears it, and also when none does, as in Unity.
-- **An object that is off, and a disabled script, still hear it.** Unity sends no message to an object that is off, but
-  the match turns objects on and off at the end of the tick, so a message sent right after `SetActive(true)`, which
-  Unity delivers, would otherwise be lost. To leave out an object that is off, test it:
-  `if (other.gameObject.activeInHierarchy)`.
-- **When no script hears it**: with `SendMessageOptions.DontRequireReceiver`, nothing is called, as in Unity. Without
-  it, the line is refused, just as Unity would log an error each time it is sent.
-- **What it costs**: the same as the calls written by hand. A message to the object's own scripts, like a
-  `TryGetComponent` in the middle of a method, keeps the method on one thread. A hint (PCS0901) tells you so, and how
-  to keep the work spread over threads.
+## Send it to children or parents
 
-## What is refused
+- `BroadcastMessage("Heal", 5)` sends to the object and every object under it.
+- `SendMessageUpwards("Heal", 5)` sends to the object and each one above it: its parent, its parent's parent, and so on.
 
-Each of these is refused, with what to write instead (PCS0504):
-
-- **A name worked out while the game runs** (`SendMessage(methodName)`): write the name, or the call itself.
-- **A method of that name in a plain `MonoBehaviour`**: the match can't call plain C#. Give it another name, or send
-  the message from plain C#.
-- **Two methods of that name in one script**, a `static` one, a coroutine (start it with `StartCoroutine`), or one that
-  takes more than one value, or a `ref` or `out` parameter: call the one you mean.
-- **A value of a different type than the method takes** (`SendMessage("SetSpeed", 5)` to `SetSpeed(float speed)`):
-  write it as that type, `5f`.
-- **One of Unity's own messages** (`SendMessage("Update")`): put what it does in a method with a name of its own.
-- **`other?.SendMessage(...)`**: write the test out, `if (other != null) other.SendMessage(...);`.
-
-## To what is under the object, or above it
-
-`BroadcastMessage("Heal", 5)` sends the message to the object and every object under it. `SendMessageUpwards("Heal", 5)`
-sends it to the object and each one above it: its parent, its parent's parent, and so on. The same rules hold, and
-each script that hears it is called on each of those objects that has it, as these lines would do:
+They do the same as these loops:
 
 ```csharp
 foreach (var health in GetComponentsInChildren<Health>()) health.Heal(5);   // BroadcastMessage
@@ -99,20 +64,56 @@ foreach (var shield in GetComponentsInChildren<Shield>()) shield.Heal(5);
 foreach (var health in GetComponentsInParent<Health>()) health.Heal(5);     // SendMessageUpwards
 ```
 
-- **The order**: script by script, in the order of their files, and for each script its objects in Unity's order
-  (going down: the object, then each child and what is under it, in the Hierarchy's order; going up: the object, then
-  each one above). Unity goes object by object instead, calling each object's scripts before the next object's. With
-  `Health` and `Shield` on one tree, Unity calls the root's Health, then a child's Health and Shield, and so on; the
-  match calls every Health, then every Shield. This only matters where two scripts that hear it change the same thing.
-  In that case, write the loops yourself in the order you want.
-- **An object that is off** is left out, the way `GetComponentsInChildren` and `GetComponentsInParent` leave it out
-  (and, going down, what is under it), and the way Unity leaves it out. (`SendMessage` to the object alone still
-  reaches it, as described above.)
-- **Refused** in the same cases as `SendMessage`, with the loop to write in place of the `TryGetComponent`.
+## Details
 
-## What to read next
+### Which methods hear it
+
+- The method can be private or public. It must be on a simulated script of your game.
+- It must take the value's type, or take nothing. As in Unity, a method that takes nothing also hears a message with a value.
+- If the method overrides another, the version of the object's own class runs.
+- The value is worked out once, before any script hears it. That happens even when no script does, as in Unity.
+
+### The order
+
+Unity calls the scripts in the order of the object's components. The match calls them in the order of their files in your project (by path).
+
+`BroadcastMessage` and `SendMessageUpwards` also differ. The match goes script by script, and for each script through the objects in Unity's order:
+
+- **Going down**: the object, then each child and what is under it, in the Hierarchy's order.
+- **Going up**: the object, then each one above.
+
+Unity goes object by object instead. With `Health` and `Shield` on one tree, Unity calls the root's Health, then a child's Health and Shield, and so on. The match calls every Health, then every Shield.
+
+The order matters only when two scripts that hear the message change the same thing. In that case, write the calls or the loops yourself, in the order you want.
+
+### Objects that are off
+
+- **`SendMessage` still reaches an object that is off, and a disabled script.** Unity doesn't send to an object that is off. The match turns objects on and off at the end of the tick, so a message sent right after `SetActive(true)` would otherwise be lost.
+- To leave out an object that is off, test it: `if (other.gameObject.activeInHierarchy)`.
+- **`BroadcastMessage` and `SendMessageUpwards` leave out an object that is off**, as Unity does. Going down, they also leave out what is under it.
+
+### What it costs
+
+A message costs the same as the calls written by hand. A message to the object's own scripts keeps the method on one thread, like a `TryGetComponent` in the middle of a method. A hint (PCS0901) tells you about it, and how to spread the work over threads.
+
+## If you get an error
+
+These give an error (PCS0504) that tells you what to write instead. The same cases apply to all three methods.
+
+| Cause | Fix |
+|---|---|
+| A name worked out while the game runs: `SendMessage(methodName)` | Write the name, or the call itself |
+| A plain `MonoBehaviour` has a method of that name. The match can't call plain C# | Give it another name, or send the message from plain C# |
+| Two methods of that name in one script | Call the one you mean |
+| The method is `static`, takes more than one value, or has a `ref` or `out` parameter | Call it directly |
+| The method is a coroutine | Start it with `StartCoroutine` |
+| The value has another type than the method takes: `SendMessage("SetSpeed", 5)` to `SetSpeed(float speed)` | Write it as that type: `5f` |
+| One of Unity's own messages: `SendMessage("Update")` | Put the code in a method with a name of its own |
+| `other?.SendMessage(...)` | Write the test: `if (other != null) other.SendMessage(...);` |
+
+## Next
 
 - [C# events, UnityEvents and delegates](csharp-events.md): events and listeners between simulated scripts.
-- [Events](../events.md): the match's own events.
+- [Events](../events.md): Cheetah's own events.
 {% endtab %}
 {% endtabs %}

@@ -1,63 +1,28 @@
 ---
-description: What can happen to a tap or a held button on its way to the server, and how to count presses and holds reliably.
+description: Count taps and held buttons reliably, even when a player's input reaches the server late.
 ---
 
 # Taps, holds and late input
 
-Input travels over the network, so it can arrive late. Most of the time prediction and rollback hide this completely.
-At the edges, though, a very short tap or the exact moment a button is released can behave in ways that surprise you.
-This page goes through those cases one by one, with what to write so your game counts presses and holds the way you
-mean.
+Count presses and holds the way you mean, even when a player's input reaches the server late.
 
-The short version:
+Most of the time, prediction and rollback hide the delay and you do nothing. A very short tap, or the moment a button is released, needs more care.
 
-- Count actions from match state or [verified events](../../simulated-code/events.md), not from predicted effects.
-- Detect a press as a change from up to down in the match, and enforce maximum durations in match ticks.
-- Use an absolute field for values that should keep their last state, and a command for actions that must always
-  count.
+## What to do
 
-## A short tap can disappear from the match
-
-A long frame on the guest can delay sampling even after you submit the press, and network delay can hold up the
-sample too. If the server has already run every tick of a kick with the button up, the guest may show a kick that the
-server never confirms. A late sample can't change ticks the server already ran.
-
-A predicted effect can also play more than once during a rollback. So count kicks from match state or from
-[verified events](../../simulated-code/events.md), never from effects.
-
-## A held button can stay down on the server
-
-If the release arrives late, the server can keep using the last sample it received, which says the button is held.
-The 0.15 second timeout and the rules for absolute and unpredicted fields
-([how a guest guesses](your-own-input.md#how-a-guest-guesses-other-players-input)) only apply when a guest predicts
-another player's input. They don't expire input on the server.
-
-So:
-
-- For one action per press, check in the match for a change from up to down.
-- For an action with a maximum duration, enforce that limit in match ticks, even if the player keeps holding the
-  button.
-
-## A remote hold can flicker or disappear
-
-When a guest predicts more than 0.15 seconds ahead, the latest predicted tick can show another player releasing a
-button even while the samples coming in still say it is held. If every frame stays that far ahead, the guest may never
-see the hold in its predicted view at all.
-
-Mark a field absolute when keeping the last value suits the game, such as a selected tool or an aim direction. Count
-actual releases from verified events.
-
-For example, a raft can stop predicting forward motion but keep showing the paddle stroke. Copy the same button into
-an ordinary field for movement and an absolute field for the animation, and drive movement only from the ordinary
-field. The animation then holds the last known pose until the release arrives. If the animation can wait for
-confirmation, use verified start and stop events instead of sending a second field.
+| You want | Do this |
+|---|---|
+| One action per press | In the match, check that the button went from up to down |
+| To count what really happened | Count from the match's fields or [verified events](../../simulated-code/events.md), not from effects |
+| A hold with a longest time | Stop it in the match after a number of *ticks* (fixed steps of the match's time) |
+| An action that must never be lost | Send a [command](../../simulated-code/commands.md) |
+| Other players' aim or selected tool to keep its last value | Mark the field [absolute](your-own-input.md#how-a-guest-guesses-other-players-input) |
 
 {% tabs %}
 {% tab title="Unity" %}
 ## Hold to charge, release to launch
 
-Use `[Absolute]` when you compare a held button with a value saved in the simulation and only a real release should
-launch. Other machines keep charging until they hear that the player let go.
+This launcher charges while the button is held and fires when the player lets go:
 
 {% code title="Launcher.cs" %}
 ```csharp
@@ -89,34 +54,68 @@ public class Launcher : SimulatedIdentity
 ```
 {% endcode %}
 
-Don't use `[DontExtrapolate]` here. With it, the first guess after a held sample is `false`, which looks like a release to
-this code. Each new held sample can undo the launch and move it to the next guessed tick. In one two-player test, the
-guest heard 350 predicted launches for two confirmed shots. An ordinary field can do the same after 0.15 seconds. Keep
-`[DontExtrapolate]` for a one-tick action such as a jump request.
+`[Absolute]` tells other machines to keep the button held until they hear that the player let go. Without it, they guess a release after 0.15 seconds and can show a launch that didn't happen.
 
-For a sound that should play only once the shot is confirmed, use a
-[verified event handler](../../simulated-code/events.md) (`[On<Launched>, Local, Verified]`). A predicted sound can
-still be heard after a rollback undoes the shot.
+Don't use `[DontExtrapolate]` here. It makes other machines guess `false` right after each held value, which looks like a release. Each new held value can undo the launch and move it to the next guessed tick. In one two-player test, the guest (the player who joined) heard 350 predicted launches for two confirmed shots. Keep `[DontExtrapolate]` for a one-tick action, such as a jump.
+
+**For a sound that plays only for a confirmed shot**, use a [verified event handler](../../simulated-code/events.md): `[On<Launched>, Local, Verified]`. A predicted sound can still be heard after a rollback undoes the shot.
 {% endtab %}
 {% endtabs %}
 
-## A guest's first tick can read false while the button is held
-
-The server can run the player's object before it has input for that tick. Until it has a sample, the button reads
-false. If the next tick reads true, a counter that starts with `previous = false` and a counter that waits for a false
-tick both count a press. They only differ when the very first tick reads true.
-
-To ignore a button that was already held when the player spawned, start with the action disabled in your local
-controls. Send false until your own player object is ready and you see the button up on that device, then send the
-button normally. Reset this rule on each spawn. A tap before you enable the action is ignored too.
-
-## Testing two presses
-
-When you test two presses in a row, check that the match read a released tick between them. Submitting a release and
-pressing again before the next sample can look like one continuous hold, even in solo play.
-
 ## When an action must always count
 
-Keep an action in input when it only makes sense at one instant, such as a kick at the moment of contact. For an action
-that can wait, send one reliable [command](../../simulated-code/commands.md) per press from your local controls, and
-check ownership, range and cooldown when the command runs. See [Input or a command](README.md#input-or-a-command).
+Ask whether the action only makes sense at one instant:
+
+* **Yes**, such as a kick at the moment of contact. Keep it in input.
+* **No, it can wait.** Send one [command](../../simulated-code/commands.md) per press from your local controls. Check the owner, range and cooldown when the command runs. See [Input or a command](README.md#input-or-a-command).
+
+## Why a short tap can be lost
+
+A tap can reach the server too late, because of network delay or a long frame on the player's machine. If the server has already run those ticks with the button up, the tap can't change them. The player may see a kick that the server never confirms.
+
+A predicted effect can also play more than once during a rollback. That's why you count kicks from the match's fields or verified events, never from effects.
+
+## Why a button can stay held on the server
+
+If the release arrives late, the server keeps using the last input it has. That input says the button is held. Input doesn't time out on the server.
+
+So limit a hold yourself: count ticks in the match and stop at your maximum, even if the button is still held.
+
+## Why another player's hold can flicker
+
+Your machine predicts what other players hold. For an ordinary field, it guesses a release after 0.15 seconds without news. If your machine predicts further ahead than that, you may see a button released while the player still holds it. You may even never see the hold in the predicted view.
+
+To fix it, mark the field absolute when keeping the last value suits the game. Count real releases from verified events.
+
+**To stop the movement but keep the animation**, send the same button in two fields. For example, for a player who paddles a raft:
+
+1. Use an ordinary field for the movement. The raft stops moving forward when the guess runs out.
+2. Use an absolute field for the animation. It holds the last pose until the release arrives.
+
+If the animation can wait for the server, use verified start and stop events instead of a second field.
+
+## Details
+
+### A button held when the player spawns
+
+The server can run a player's object before it has input for that tick. Until input arrives, the button reads false. If the next tick reads true, it counts as a press.
+
+To ignore a button that was already held:
+
+1. In your local controls, send false until your own player object is ready and you see the button up on the device.
+2. Then send the button normally.
+3. Do this again on each spawn.
+
+This also ignores a tap made before that moment.
+
+A counter that starts with `previous = false` and one that waits for a false tick differ only when the very first tick reads true.
+
+### Test two presses
+
+When you test two presses in a row, check that the match read a released tick between them. If you release and press again before the next tick, it can look like one long hold. This happens in solo play too.
+
+## Next
+
+* [Your own input type](your-own-input.md): send your own values, and choose how each field is guessed.
+* [Events](../../simulated-code/events.md): hear what the server confirmed.
+* [Commands](../../simulated-code/commands.md): send one reliable request.

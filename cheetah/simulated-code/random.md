@@ -1,16 +1,22 @@
 ---
-description: Roll random numbers in simulated code with your engine's usual calls, and get the same rolls on every machine.
+description: Roll random numbers in simulated code and get the same rolls on every machine.
 ---
 
 # Random numbers
 
-Every machine has to roll the same numbers, or the match would drift apart the first time something random happens. You don't need anything special for that. In simulated code, your engine's usual random calls give the match's numbers: every machine rolls the same values, and a rollback replays the same values again.
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+In simulated code (code that is part of the match), random calls give the same numbers on every machine. You write them the way you usually do in your engine.
+{% endtab %}
 
-The server seeds each match as it starts, so two separate matches can roll differently.
+{% tab title="Unreal" %}
+In simulated code (code that is part of the match), the random calls of the `Match` namespace give the same numbers on every machine. They have Unreal's own names, such as `Match::RandRange`.
+{% endtab %}
+{% endtabs %}
 
-## Rolling in simulated code
+## Roll a number
 
-This wanderer picks a random spot in the arena, a random kind and a 5% chance of a bonus every tick:
+This wanderer picks a random spot in the arena, a random kind and a 5% chance of a bonus, every *tick* (a fixed step of the match's time):
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -129,72 +135,117 @@ void AWanderer::Pick()
 {% endtab %}
 {% endtabs %}
 
-## Which calls roll the match's numbers
+The server picks a new seed when each match starts, so two matches can roll differently.
+
+## Choose a call
 
 {% tabs %}
 {% tab title="Unity" %}
-These `UnityEngine.Random` members roll the match's numbers:
+Use these members of `UnityEngine.Random`:
 
-- `Random.Range(float min, float max)`
-- `Random.Range(int min, int max)`, which leaves out `max`, as Unity's does
-- `Random.value`, from 0 to 1
-- `Random.insideUnitCircle`, `Random.insideUnitSphere` and `Random.onUnitSphere`
-- `Random.rotation` and `Random.rotationUniform`
+| Call | Gives |
+|---|---|
+| `Random.Range(float min, float max)` | A number from `min` to `max` |
+| `Random.Range(int min, int max)` | A whole number from `min` up to, but not including, `max`, as in Unity |
+| `Random.value` | A number from 0 to 1 |
+| `Random.insideUnitCircle`, `Random.insideUnitSphere`, `Random.onUnitSphere` | A random point |
+| `Random.rotation`, `Random.rotationUniform` | A random rotation |
 
-Nothing in `PurrNet.Cheetah` is named `Random`, so write `Random` as you would in any Unity script.
+Never call `System.Random` in simulated code: its seed and its state are not part of the match.
 
-Never call `System.Random` in simulated code: its seed and its state live outside the match.
+Nothing in `PurrNet.Cheetah` is named `Random`, so `Random` means Unity's, as in any script.
 {% endtab %}
 
 {% tab title="Godot" %}
-`randf()`, `randi()`, `randf_range(from, to)` and `randi_range(from, to)` roll the match's numbers.
+Use `randf()`, `randi()`, `randf_range(from, to)` and `randi_range(from, to)`.
 
-`randomize()`, `seed()`, `randfn()`, `rand_from_seed()` and `RandomNumberGenerator` are refused in simulated code (`PGD0020`): the match seeds itself.
+You don't need to call `randomize()`: the match seeds itself.
 {% endtab %}
 
 {% tab title="Godot C#" %}
-`GD.Randf()`, `GD.Randi()` and `GD.RandRange(from, to)` roll the match's numbers:
+| Call | Gives |
+|---|---|
+| `GD.Randf()` | A `float` from 0 up to 1 |
+| `GD.RandRange(from, to)` with two `double`s | A `double` between them |
+| `GD.RandRange(from, to)` with two `int`s | A whole number from `from` to `to`, both included. `GD.RandRange(1, 6)` rolls a die |
+| `GD.Randi()` | Any non-negative `int` |
 
-- `GD.Randf()` gives a `float` from 0 up to 1.
-- `GD.RandRange(from, to)` with two `double`s gives a `double` between them.
-- `GD.RandRange(from, to)` with two `int`s gives a value from `from` to `to`, both ends included, either way round, each value equally likely, as Godot's does. `GD.RandRange(1, 6)` rolls a die, and `GD.RandRange(int.MinValue, int.MaxValue)` can give either end.
-- `GD.Randi()` gives any non-negative `int`.
+You can also use `PurrNet.Cheetah.Random`, which has Unity's spelling and rolls the same numbers:
 
-`PurrNet.Cheetah.Random` rolls the same numbers in Unity's spelling:
+| Call | Gives |
+|---|---|
+| `Random.NextFloat()` | A number from 0 up to 1 |
+| `Random.NextInt()` | Any non-negative `int` |
+| `Random.Range(min, max)` with two `float`s | A number between them |
+| `Random.Range(min, max)` with two `int`s | A whole number from `min` up to, but not including, `max`. `Random.Range(10, 20)` gives 10 to 19 |
 
-- `Random.NextFloat()` gives 0 up to 1.
-- `Random.NextInt()` gives any non-negative `int`.
-- `Random.Range(min, max)` with two `float`s gives a value between them.
-- `Random.Range(min, max)` with two `int`s gives `min` up to `max`, with `max` left out, as Unity's `Random.Range` does: `Random.Range(10, 20)` gives 10 to 19.
-
-Write `PurrNet.Cheetah.Random` in full in a file that has `using System;`, because `System.Random` is a different class.
-
-`GD.Seed` and `GD.Randomize` are refused in simulated code, as is any other `GD` call except `GD.Print`, with the calls to use instead. The match seeds its rolls as it starts, and each roll depends on the tick, the object and the method it's in, so the order in which machines run things can't change it. A generator of your own (an xorshift in a field) works too, but there's no need.
+In a file that has `using System;`, write `PurrNet.Cheetah.Random` in full. `System.Random` is a different class.
 {% endtab %}
 
 {% tab title="Three.js" %}
-`Math.random()` rolls the match's numbers, from 0 up to 1.
+`Math.random()` gives a number from 0 up to 1.
 {% endtab %}
 
 {% tab title="Unreal" %}
-In simulated C++, the match's numbers come from the `Match` namespace, in Unreal's own names:
+In simulated C++, use the `Match` namespace:
 
-- `Match::RandRange(Min, Max)`: a whole number from `Min` to `Max`, both included.
-- `Match::FRandRange(Min, Max)`: a `float` between them.
-- `Match::FRand()`: a `float` from 0 to 1.
-- `Match::VRand()`: a direction, an `FVector` of length 1.
+| Call | Gives |
+|---|---|
+| `Match::RandRange(Min, Max)` | A whole number from `Min` to `Max`, both included |
+| `Match::FRandRange(Min, Max)` | A `float` between them |
+| `Match::FRand()` | A `float` from 0 to 1 |
+| `Match::VRand()` | A direction, an `FVector` of length 1 |
 
 In a simulated Blueprint graph, use **Match Random Integer** and **Match Random Float**, under **Cheetah > Match**.
-
-Unreal's own `FMath::Rand`, `FMath::RandRange`, `FMath::FRandRange`, `FMath::FRand` and `FMath::VRand` roll differently on each machine, so simulated code can't call them. Each is refused with the `Match::` call to write instead.
 {% endtab %}
 {% endtabs %}
 
+## Roll numbers for effects
+
+Some random things only show on screen, such as a particle's jitter or which of three hit sounds plays. Roll those in local code (code that runs only on this machine). There, the same calls are the engine's own, and each machine rolls its own numbers.
+
+Local code is:
+
 {% tabs %}
 {% tab title="Unity" %}
-## A generator of an object's own
+- A `[View]` method.
+- A method marked `[On<T>, Local]`.
+- A `View(() => ...)` lambda.
+{% endtab %}
 
-Sometimes an object should roll its own sequence, kept in a field: loot, for example, or an AI whose rolls shouldn't change when other code rolls. Use `PurrNet.Cheetah.Builtins.Random` for that:
+{% tab title="Godot" %}
+- `_process`.
+- A function connected with `Simulated.local(<signal>, fn)` in `_ready`.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+- A `[View]` method, or an unmarked `_Process`.
+- A method marked `[On<T>, Local]`.
+- A `View(() => ...)` lambda.
+{% endtab %}
+
+{% tab title="Three.js" %}
+- A `@view` method.
+- A method marked `@on(T) @local`.
+- A `View(() => ...)` lambda.
+{% endtab %}
+
+{% tab title="Unreal" %}
+- `Tick` and `BeginPlay`.
+- A method marked `ON(Event, Local) UFUNCTION()`.
+- A `VIEW_CALL()` method.
+
+There, use Unreal's own `FMath::RandRange` and the rest.
+{% endtab %}
+{% endtabs %}
+
+See [Showing the match on screen](views.md).
+
+{% tabs %}
+{% tab title="Unity" %}
+## Give an object its own generator
+
+Sometimes an object should roll its own sequence. Loot is one example. Another is an AI whose rolls shouldn't change when other code rolls. Keep a `PurrNet.Cheetah.Builtins.Random` in a field:
 
 ```csharp
 using SimRandom = PurrNet.Cheetah.Builtins.Random;
@@ -221,10 +272,10 @@ public class LootChest : SimulatedIdentity
 ```
 
 {% hint style="warning" %}
-Seed the generator in `[On<Events.EarlySpawned>]`, never in the field's initializer. Unity runs a field's initializer as plain C# while it creates the component, outside the match, where a generator can't be made: `public SimRandom rng = new SimRandom(1);` throws an `InvalidOperationException`. `[On<Events.EarlySpawned>]` runs in the match, once, before the object's first tick.
+Create the generator in `[On<Events.EarlySpawned>]`, not in the field's initializer. That handler runs in the match, once, before the object's first tick. An initializer runs outside the match, so `public SimRandom rng = new SimRandom(1);` throws an `InvalidOperationException`.
 {% endhint %}
 
-Generators with the same seed roll the same numbers. Seed each one from the match's own `Random.Range`, as above, or with a number you chose if the rolls should be the same in every match.
+Generators with the same seed roll the same numbers. Seed each one from `Random.Range`, as above. If the rolls should be the same in every match, use a number you chose.
 
 | Call | Gives |
 |---|---|
@@ -237,44 +288,50 @@ Generators with the same seed roll the same numbers. Seed each one from the matc
 | `rng.NextFloat2Direction()`, `rng.NextFloat3Direction()` | A direction of length 1 |
 | `rng.NextQuaternionRotation()` | A rotation |
 
-Each call moves the generator on, so call it on the field itself (`rng.NextInt(6)`). A copy (`var r = rng;`) rolls the same numbers again, and the field stays where it was.
+Call these on the field itself (`rng.NextInt(6)`), because each call moves the generator on. A copy (`var r = rng;`) rolls the same numbers again and leaves the field where it was.
 {% endtab %}
 {% endtabs %}
 
-## Random numbers in this machine's code
+## Details
 
-In this machine's code, the same calls are the engine's own, and each machine rolls its own numbers. Use them for things that only show, such as a particle's jitter or which of three hit sounds plays. This machine's code is:
+- **Rollback.** When the match goes back and replays, it rolls the same values again.
+- **Guests can work out the rolls.** A guest can compute the same rolls the match makes. To keep a deal of cards private, keep both the deal and what it is rolled from off the guest. See [Hiding state from players](../multiplayer/hiding-state.md#predicting-without-a-secret).
 
 {% tabs %}
-{% tab title="Unity" %}
-A `[View]` method, a method marked `[On<T>, Local]`, or a `View(() => ...)` lambda.
+{% tab title="Godot C#" %}
+- **Order doesn't matter.** Each roll depends on the tick, the object and the method it's in. The order in which machines run things can't change it.
+- **Both ends work.** `GD.RandRange` with two `int`s takes them either way round, and each value is equally likely. `GD.RandRange(int.MinValue, int.MaxValue)` can give either end.
+- **Your own generator.** A generator you write yourself, such as an xorshift in a field, works too. You don't need one.
 {% endtab %}
+{% endtabs %}
 
+### Test your random calls
+
+To test random calls, record the rolls themselves. Don't compare world hashes, and don't rely on a single roll: one roll can be the same even with different seeds.
+
+The world hash covers the match's state. That includes the match seed only if the game uses it, through rolls, seed reads or generator fields. In a game that never uses the seed, two solo runs with the same build, starting state and inputs can have the same hash at the same tick.
+
+{% tabs %}
 {% tab title="Godot" %}
-`_process`, or a function connected with `Simulated.local(<signal>, fn)` in `_ready`.
+## If you get an error
+
+`randomize()`, `seed()`, `randfn()`, `rand_from_seed()` and `RandomNumberGenerator` give an error in simulated code (`PGD0020`). Use the four calls above.
 {% endtab %}
 
 {% tab title="Godot C#" %}
-A `[View]` method (or an unmarked `_Process`), a method marked `[On<T>, Local]`, or a `View(() => ...)` lambda.
-{% endtab %}
+## If you get an error
 
-{% tab title="Three.js" %}
-A `@view` method, a method marked `@on(T) @local`, or a `View(() => ...)` lambda.
+`GD.Seed` and `GD.Randomize` give an error in simulated code, because the match seeds itself. So does any other `GD` call except the random calls above and `GD.Print`. The error names the calls to use.
 {% endtab %}
 
 {% tab title="Unreal" %}
-`Tick`, `BeginPlay`, a method marked `ON(Event, Local) UFUNCTION()`, or a `VIEW_CALL()` method. There, Unreal's own `FMath::RandRange` and the rest are fine.
+## If you get an error
+
+`FMath::Rand`, `FMath::RandRange`, `FMath::FRandRange`, `FMath::FRand` and `FMath::VRand` give an error in simulated code, because they roll differently on each machine. The error names the `Match::` call to write.
 {% endtab %}
 {% endtabs %}
 
-See [What only this machine shows](views.md) for more about this machine's code.
-
-## Good to know
-
-- **Guests can replay the rolls.** A guest can work out the same rolls the match makes. To keep a deal of cards private, keep both the deal and what it is rolled from off the guest. See [Hiding state from players](../multiplayer/hiding-state.md#predicting-without-a-secret).
-- **Testing random calls with the world hash.** The world hash covers the match's state. If the game never uses the match seed (no rolls, no seed reads and no generator fields in match state), the seed is left out of that state, and two solo runs with the same build, starting state and inputs can have identical hashes at the same tick. To test your random calls, record the rolls themselves. Don't rely on a single roll, either: one roll can come out the same even with different seeds.
-
 ## Next
 
-- [Lists, maps and sets](collections.md): keeping the results in match state.
-- [Hiding state from players](../multiplayer/hiding-state.md): keeping secrets such as a hand of cards.
+- [Lists, maps and sets](collections.md): keep the results in the match.
+- [Hiding state from players](../multiplayer/hiding-state.md): keep secrets, such as a hand of cards.

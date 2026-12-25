@@ -2,46 +2,48 @@
 description: Host and join a match by address, on one network or one machine, with no relay in between.
 ---
 
-# Your own network, no relay
+# Your own network
 
-Instead of a room on the relay, the host can listen on a port of its own, and other machines connect to its address.
-Nothing sits between the players. This suits players on the same network (a LAN party, a test on two machines in the
-office), two copies of the game on one machine, and a host on the internet that has forwarded its port.
+Players can connect straight to the host's address, with no relay in between. This suits a LAN party, a test on two machines in the office, or two copies of the game on one machine.
+
+The host listens on a *port*, a number that others give together with the host's address.
 
 ## Host and join by address
 
 {% tabs %}
 {% tab title="Unity" %}
-With no transport in the scene, call `Session.Open(9000)` on the host, and `Session.Connect("192.168.1.20", 9000)` on
-the client, with the host's address. This works with Cheetah alone.
+With no transport in the scene:
 
-### With Lion's UDP Transport
-
-If you have [PurrNet Lion](../../README.md#cheetah-and-lion) installed, you can also carry the match on its **UDP Transport**, without a `NetworkManager`:
-
-1. Add the **UDP Transport** component to a GameObject in the scene.
-2. Make the same calls. `Session.Open()` listens on the transport's **Server Port** (5000 as Lion ships it), and
-   `Session.Open(9000)` listens on another. The room is this machine's address on its network, like
-   `192.168.1.20:5000`.
-3. Another machine joins with that address: `Session.Join("192.168.1.20:5000")`. It can also give a name
-   (`host.example`), or an address with no port to use the transport's own.
-
-Nothing else needs wiring. As the game starts, the runner finds the transport and carries the match on it. Until the
-game opens or joins a match, nothing listens, and the game plays alone exactly as it does with no transport.
-
-An editor script that adds the UDP Transport names its type `PurrNet.Transports.UDPTransport`.
+1. On the host, call `Session.Open(9000)`.
+2. On the other machine, call `Session.Connect("192.168.1.20", 9000)` with the host's address.
 
 ### On one machine
 
-A built player joins the editor, or another player, at `127.0.0.1` and the host's port. With no transport in the
-scene, `Session.Open(port)` listens on that port by itself and `Session.Connect("127.0.0.1", port)` joins it. A test can
-host in the editor and start a player with `-batchmode -nographics` that joins it: see
-[Testing your game](../../testing/README.md).
+Use the address `127.0.0.1`. The host calls `Session.Open(port)`, and the second game calls `Session.Connect("127.0.0.1", port)`. A built player can join the editor or another player this way.
+
+A test can host in the editor and start a player with `-batchmode -nographics` that joins it. See [Testing your game](../../testing/README.md).
+
+### With Lion's UDP Transport
+
+If you have [PurrNet Lion](../../README.md#cheetah-and-lion) installed, its **UDP Transport** can carry the match, without a `NetworkManager`:
+
+1. Add the **UDP Transport** component to a GameObject in the scene. The runner finds it as the game starts.
+2. On the host, call `Session.Open()`. It listens on the transport's **Server Port** (5000 as Lion ships it). `Session.Open(9000)` listens on another port. The room is this machine's address on its network, like `192.168.1.20:5000`.
+3. On another machine, call `Session.Join("192.168.1.20:5000")`. You can also give a name (`host.example`), or an address with no port to use the transport's own.
+
+Until the game opens or joins a match, nothing listens and the game plays alone.
+
+An editor script that adds the UDP Transport names its type `PurrNet.Transports.UDPTransport`.
 
 ### When something goes wrong
 
-If the port is taken by another program, nothing answers at the address, or the host is full,
-`PurrRunner.current.message` says so, in words that tell you what to do. A menu hears it as `Session.Disconnected`.
+`PurrRunner.current.message` tells you what happened and what to do when:
+
+* another program has the port
+* nothing answers at the address
+* the host is full
+
+A menu hears it as `Session.Disconnected`.
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -66,13 +68,15 @@ func _on_find_pressed() -> void:
 ```
 {% endcode %}
 
-`Purr.find_hosts()` looks for hosts on this network, so players don't have to type anything, and the `host_found` handler above joins
-the host it finds. `Purr.find_hosts(false)` stops looking. A machine that knows the address joins with
-`Session.join("192.168.1.20:7777")`.
+`Purr.find_hosts()` looks for hosts on this network, so players don't have to type anything. The `host_found` handler joins the host it finds. `Purr.find_hosts(false)` stops looking.
 
-`Purr.bind_address` (on the runner, also in its Inspector) is the address Godot's network listens on. It is `"*"` by
-default, meaning every address of the machine, or `"127.0.0.1"` for this machine alone. To run two Godots on one
-machine, set `"127.0.0.1"` on both before they open and join (see [Testing your game](../../testing/README.md)).
+If you know the address, join with `Session.join("192.168.1.20:7777")`.
+
+### On one machine
+
+To run two Godots on one machine, set `Purr.bind_address` to `"127.0.0.1"` on both, before they open and join. See [Testing your game](../../testing/README.md).
+
+`Purr.bind_address` is the address Godot's network listens on. It is also in the runner's Inspector. The default, `"*"`, means every address of the machine. `"127.0.0.1"` means this machine alone.
 {% endtab %}
 
 {% tab title="Godot C#" %}
@@ -99,35 +103,35 @@ public partial class LocalLobby : Control
 ```
 {% endcode %}
 
-`find_hosts` looks for hosts on this network, so players don't have to type anything, and the `host_found` handler above joins the
-host it finds. `Purr.Call("find_hosts", false)` stops looking. A machine that knows the address joins with
-`Session.Join("192.168.1.20:7777")`.
+`find_hosts` looks for hosts on this network, so players don't have to type anything. The `host_found` handler joins the host it finds. `Purr.Call("find_hosts", false)` stops looking.
 
-`Purr.Set("bind_address", "127.0.0.1")` makes Godot's network listen on this machine alone. The default, `"*"`, is
-every address of the machine. To run two Godots on one machine, set it on both before they open and join.
+If you know the address, join with `Session.Join("192.168.1.20:7777")`.
+
+### On one machine
+
+To run two Godots on one machine, call `Purr.Set("bind_address", "127.0.0.1")` on both, before they open and join. Godot's network then listens on this machine alone. The default, `"*"`, means every address of the machine.
 {% endtab %}
 
 {% tab title="Three.js" %}
-Browsers always meet through a relay, so a page can't listen on a port. For a test with two browsers on your own
-machine, run a relay locally instead:
+Browsers always meet through a relay, so a page can't listen on a port. To test with two browsers on your own machine, run a relay locally:
 
 1. Set `PURR_HIDDEN=1` and run `npx purr-relay`.
 2. Give both pages the loopback address it prints.
 
-[Testing your game](../../testing/README.md) shows how to open the room, join it and check both players. For a local
-[dedicated server](dedicated-servers.md), request one match with `CODE/0` and share the resulting `sim.status.room`
-with the other players.
+[Testing your game](../../testing/README.md) shows how to open the room, join it and check both players. For a local [dedicated server](dedicated-servers.md), request one match with `CODE/0` and share the resulting `sim.status.room` with the other players.
 {% endtab %}
 {% endtabs %}
 
 ## Over the internet
 
-A host behind a router has to forward the port (UDP) and give its public address to the other players by hand, because
-a machine doesn't know its own public address. If that is more than your players should have to do, use
-[a room on the relay](relay-rooms.md) instead.
+A host behind a router has to do two things:
 
-## Good to know
+1. Forward the port (UDP) in the router.
+2. Give its public address to the other players by hand. A machine doesn't know its own public address.
 
-* Host migration has limits here. See [When the host leaves](when-the-host-leaves.md) for which connections can hand
-  the match to another player.
-* To join a [dedicated server](dedicated-servers.md), connect to its address too, but with the match number after it.
+If that is too much to ask of your players, use [a relay room](relay-rooms.md) instead.
+
+## Next
+
+* [When the host leaves](when-the-host-leaves.md): which connections can hand the match to another player.
+* [Dedicated servers](dedicated-servers.md): you join these by address too, with the match number after it.

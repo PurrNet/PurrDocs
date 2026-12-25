@@ -1,30 +1,14 @@
 ---
-description: Set how fast the match ticks, how many can play, how clients keep up, and who may join, once for the whole game.
+description: Set the player limit, the tick rate, host migration and who may join, once for the whole game.
 ---
 
-# A game's settings
+# Match settings
 
-Some things describe the match itself rather than any one object: how fast it ticks, how many players it holds,
-whether another player takes it over when its host leaves. You set these once for the whole game.
-
-Every machine in a match needs a build with the same settings. The tick rate the host uses is the one every player
-uses.
-
-## What you can set
-
-| Setting | What it does |
-|---|---|
-| Tick rate | Ticks per second, from 1 to 1000. The match's delta time is one tick. A change takes effect in the next match |
-| Max players | The most players in a match. Network traffic grows with the square of it. Players need builds with the same value to play together |
-| Max rewind | How many seconds back physics queries can look, for lag compensation ([Physics](../world/physics/README.md)). `0` keeps no history of colliders |
-| Host migration | When the host leaves, another player's machine takes the match over ([When the host leaves](where-a-match-is-played/when-the-host-leaves.md)). It can only restore what that player could see, so leave it off in a game that hides state from players ([Hiding state from players](hiding-state.md)) |
-| Authenticator | Who may join ([Who may join a match](who-may-join.md)). Without one, anyone can join |
-
-## Where you set them
+These settings are about the whole match: how many players it holds, how fast it runs, what happens when its host leaves. You set them once for the game.
 
 {% tabs %}
 {% tab title="Unity" %}
-One line of C#, once, in any script of the game:
+Write one line, once, in any script of the game:
 
 ```csharp
 using PurrNet.Cheetah;
@@ -41,41 +25,24 @@ public class Ship : SimulatedIdentity
 }
 ```
 
-A field you leave out keeps its default.
+The `[assembly: Settings(...)]` line is the setting. The class below it is an ordinary simulated script. A field you leave out keeps its default.
+
+You set the tick rate in the Inspector instead. See [The tick rate](#the-tick-rate).
 
 | Field | What it does | Default |
 |---|---|---|
-| `maxPlayers` | Max players, from 1 to 65536 | `16` |
-| `prediction` | How clients keep up. `Prediction.Rollback` has little or no input delay: a client guesses others' inputs and runs ticks again when a guess was wrong. `Prediction.Delay` never guesses, and delays input until it reaches the host in time | `Prediction.Rollback` |
-| `predictionRange` | With `Prediction.Rollback`, how far from this player's objects a client predicts, in world units. Objects farther away show their last confirmed state. Needs a `Transform` | everything is predicted |
-| `maxRewind` | Max rewind, in seconds | `0` |
-| `hostMigration` | Host migration | `false` |
+| `maxPlayers` | The most players in a match, from 1 to 65536 | `16` |
+| `hostMigration` | When the host leaves, another player's machine takes the match over | `false` |
+| `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
+| `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
+| `prediction` | How clients keep up. See [Prediction](#prediction) | `Prediction.Rollback` |
+| `predictionRange` | With `Prediction.Rollback`, how far from this player's objects a client predicts, in world units. Needs a `Transform` | everything is predicted |
 | `shards` | Splits the world between several servers by position, for worlds too big for one. Needs `reach` | `false` |
 | `reach` | With `shards`, how far anything in the game can see or act, in world units | none |
-| `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
-
-### The tick rate
-
-You set the tick rate in the Inspector, in one place:
-
-* **With a PurrNet NetworkManager in the scene**, it is the manager's **Tick Rate**. The match and PurrNet's own RPCs
-  and SyncVars run at the same rate. A new NetworkManager starts at 20.
-* **Without one**, it is the **Tick Rate** of the scene's `PurrRunner`, which is 60 unless you change it.
-
-`Match.deltaTime` is one tick. The rate is read as the game starts and stays the same for the whole match. Players who
-join run at the rate of the match they join. Unity's **Fixed Timestep** only affects Unity's own physics.
-
-To set it from plain C#, set `NetworkManager.tickRate` before the manager starts, or `PurrRunner.current.tickRate` for
-the next match.
-
-{% hint style="warning" %}
-Before v0.36.0 you set it with `tickRate` in the `Settings` attribute, or it followed Fixed Timestep. Using `tickRate`
-there is now a compile error: remove it and set **Tick Rate** in the Inspector.
-{% endhint %}
 {% endtab %}
 
 {% tab title="Godot C#" %}
-One line of C#, once, in any script of the game:
+Write one line, once, in any script of the game:
 
 {% code title="Ship.cs" %}
 ```csharp
@@ -94,42 +61,39 @@ public partial class Ship : SimulatedIdentity
 ```
 {% endcode %}
 
-A field you leave out keeps its default.
+The `[assembly: Settings(...)]` line is the setting. The class below it is an ordinary simulated script.
+
+{% hint style="warning" %}
+Once the game has this attribute, it replaces **Project Settings > Cheetah**. A field you leave out has the default below, not the Project Settings value.
+{% endhint %}
 
 | Field | What it does | Default |
 |---|---|---|
 | `tickRate` | Ticks per second. `Match.DeltaTime` is one tick | 60 Hz |
-| `maxPlayers` | Max players, from 1 to 65536 | `16` |
-| `prediction` | How clients keep up. `Prediction.Rollback` has little or no input delay: a client guesses others' inputs and runs ticks again when a guess was wrong. `Prediction.Delay` never guesses, and delays input until it reaches the host in time | `Prediction.Rollback` |
-| `predictionRange` | With `Prediction.Rollback`, how far from this player's objects a client predicts, in world units. Objects farther away show their last confirmed state. Needs a node's position | everything is predicted |
-| `maxRewind` | Max rewind, in seconds | `0` |
-| `hostMigration` | Host migration | `false` |
+| `maxPlayers` | The most players in a match, from 1 to 65536 | `16` |
+| `hostMigration` | When the host leaves, another player's machine takes the match over | `false` |
+| `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
+| `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
+| `prediction` | How clients keep up. See [Prediction](#prediction) | `Prediction.Rollback` |
+| `predictionRange` | With `Prediction.Rollback`, how far from this player's objects a client predicts, in world units. Needs a node's position | everything is predicted |
 | `shards` | Splits the world between several servers by position, for worlds too big for one. Needs `reach` | `false` |
 | `reach` | With `shards`, how far anything in the game can see or act, in world units | none |
-| `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
+
+**Without the attribute**, the game takes its settings from **Project Settings > Cheetah**, as GDScript does: Max Players (16 unless you change it), Host Migration and Max Rewind. It then ticks 60 times a second.
 {% endtab %}
 
 {% tab title="Godot" %}
-Open **Project Settings > Cheetah**. **Debug > Desync Check** shows when **Advanced Settings** is on.
+Open **Project Settings > Cheetah**:
 
-| Setting | What it is | Default |
+| Setting | What it does | Default |
 |---|---|---|
-| **Max Players** | Max players | `4` |
-| **Host Migration** | Host migration | off |
-| **Max Rewind** | Max rewind, in seconds | `0` |
+| **Max Players** | The most players in a match | `16` |
+| **Host Migration** | When the host leaves, another player's machine takes the match over | off |
+| **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
 | **Authenticator** | Who may join: the script of your `MatchAuthenticator` | anyone can join |
-| **Debug > Desync Check** | Runs each tick again to find what doesn't agree (the desync check, in [Testing your game](../testing/README.md)) | off |
+| **Debug > Desync Check** | Runs each tick again to find what doesn't agree (see [Testing your game](../testing/README.md)). It shows when **Advanced Settings** is on | off |
 
-The tick rate is Godot's own, **Physics > Common > Physics Ticks per Second**, and a tick's `delta` is one tick. The
-`Purr` runner's `tick_rate`, in its Inspector, runs the game at another rate (0 keeps the game's).
-
-The game's title is **Application > Config > Name**.
-
-Clients keep up by rollback: a client guesses the other players' inputs, and runs ticks again when a guess was wrong.
-
-For a headless build, set the keys in `project.godot` before building. For example, to allow eight players, put
-`max_players=8` under `[cheetah]`. The other keys are `cheetah/host_migration`, `cheetah/max_rewind` (in seconds),
-`cheetah/authenticator` and `cheetah/debug/desync_check`.
+You set the tick rate in Godot's own settings. See [The tick rate](#the-tick-rate).
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -144,49 +108,121 @@ export default defineConfig({
 });
 ```
 
-| Option | What it is | Default |
+| Option | What it does | Default |
 |---|---|---|
-| `tickRate` | Tick rate. `Match.deltaTime` is one tick | `60` |
-| `maxPlayers` | Max players | `16` |
-| `maxRewind` | Max rewind, in seconds | `0` |
-| `hostMigration` | Host migration. It works in relay rooms | `false` |
+| `tickRate` | Ticks per second. `Match.deltaTime` is one tick | `60` |
+| `maxPlayers` | The most players in a match | `16` |
+| `hostMigration` | When the host leaves, another player's machine takes the match over. It works in relay rooms | `false` |
 | `authenticator` | Who may join: the module of your `MatchAuthenticator`, like `"./src/auth.ts"`. A dedicated server built with `purr-server` uses the same one | anyone can join |
+| `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
 | `title` | The game's name | the name in `package.json` |
+{% endtab %}
+{% endtabs %}
 
-Clients keep up by rollback: a client guesses the other players' inputs, and runs ticks again when a guess was wrong.
+{% hint style="info" %}
+Every machine in a match needs a build with the same settings. After you change one, build the game again for everyone.
+{% endhint %}
+
+## Pick good values
+
+* **Max players:** network traffic grows with the square of it, so set only what your game needs.
+* **Host migration:** the new host can only restore what that player could see. Leave it off in a game that [hides information from players](hiding-state.md). See [When the host leaves](where-a-match-is-played/when-the-host-leaves.md).
+* **Authenticator:** without one, anyone can join. See [Choose who can join](who-may-join.md).
+* **Max rewind:** `0` keeps no history of colliders. See [Physics](../world/physics/README.md).
+
+## The tick rate
+
+A *tick* is a fixed step of the match's time. The tick rate is how many ticks run each second, from 1 to 1000. The match's delta time is one tick. A change takes effect in the next match.
+
+Every player uses the rate of the host.
+
+{% tabs %}
+{% tab title="Unity" %}
+You set it in the Inspector, in one place:
+
+* **Without a PurrNet NetworkManager in the scene**, it is the **Tick Rate** of the scene's `PurrRunner`, which is 60 unless you change it.
+* **With one**, it is the manager's **Tick Rate**. The match runs at the same rate as PurrNet's own RPCs and SyncVars. A new NetworkManager starts at 20.
+
+To set it from plain C#, set `PurrRunner.current.tickRate` for the next match, or `NetworkManager.tickRate` before the manager starts.
+
+The rate is read as the game starts and stays the same for the whole match. Unity's **Fixed Timestep** only affects Unity's own physics.
+
+{% hint style="warning" %}
+Before v0.36.0 you set it with `tickRate` in the `Settings` attribute, or it followed Fixed Timestep. Using `tickRate` there is now a compile error. Remove it and set **Tick Rate** in the Inspector.
+{% endhint %}
+{% endtab %}
+
+{% tab title="Godot" %}
+Set Godot's own **Physics > Common > Physics Ticks per Second**. A tick's `delta` is one tick.
+
+To run the game at another rate, set the `Purr` runner's `tick_rate` in its Inspector. 0 keeps the game's rate.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+Set `tickRate` in the `Settings` attribute. Without the attribute, the game ticks 60 times a second.
+{% endtab %}
+
+{% tab title="Three.js" %}
+Set `tickRate` in the options of `purr()`.
+{% endtab %}
+{% endtabs %}
+
+## Prediction
+
+Clients keep up with the host by *rollback*. A client guesses the other players' inputs, and runs ticks again when a guess was wrong.
+
+{% tabs %}
+{% tab title="Unity" %}
+You can choose another way with `prediction`:
+
+| Value | What it does |
+|---|---|
+| `Prediction.Rollback` | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
+| `Prediction.Delay` | Never guesses. It delays input until it reaches the host in time |
+| `Prediction.Owned` | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
+
+With `predictionRange`, objects farther away than the range show their last confirmed state.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+You can choose another way with `prediction`:
+
+| Value | What it does |
+|---|---|
+| `Prediction.Rollback` | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
+| `Prediction.Delay` | Never guesses. It delays input until it reaches the host in time |
+
+With `predictionRange`, objects farther away than the range show their last confirmed state.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
-`Prediction.Owned` predicts what this player owns (and its children). Everything else is shown from the host's
-confirmed ticks.
+## Details
 
-The attribute has seven more fields, for games built by `purr` with no engine: `title`, `appId`, `version`,
-`startScene`, `stats`, `debugViews` and `ticksAlongsideViews`. In Unity they change nothing:
+The attribute has seven more fields, for games built by `purr` with no engine: `title`, `appId`, `version`, `startScene`, `stats`, `debugViews` and `ticksAlongsideViews`. In Unity they change nothing:
 
 * A Unity build's title, app ID and version are its Player Settings.
-* The match starts in the first simulated scene of the Scene List (see [Which scenes a match plays](../world/scenes.md)).
+* The match starts in the first simulated scene of the Scene List. See [Scenes in a match](../world/scenes.md).
 * The match's ticks run on Unity's frames.
 {% endtab %}
 
-{% tab title="Godot C#" %}
-A game with no `[assembly: Settings(...)]` takes its settings from **Project Settings > Cheetah**, as GDScript does:
-Max Players (4 unless you change it), Host Migration and Max Rewind, and it ticks 60 times a second.
-
-Once the game has the attribute, the attribute is all of its settings. A field it leaves out has the attribute's
-default, not the Project Settings value.
+{% tab title="Godot / Godot C#" %}
+## Details
 
 The game's title is Godot's **Application > Config > Name**.
 
-For a headless build, set the keys in `project.godot` before building. For example, to allow eight players, put
-`max_players=8` under `[cheetah]`. The other keys are `cheetah/host_migration`, `cheetah/max_rewind` (in seconds),
-`cheetah/authenticator` and `cheetah/debug/desync_check`.
+**For a headless build,** set the keys in `project.godot` before building. For example, to allow eight players, put `max_players=8` under `[cheetah]`. The other keys are:
+
+* `cheetah/host_migration`
+* `cheetah/max_rewind`, in seconds
+* `cheetah/authenticator`
+* `cheetah/debug/desync_check`
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-* [Where a match is played](where-a-match-is-played.md) to host and join.
-* [Who may join a match](who-may-join.md) to write an authenticator.
-* [When the host leaves](where-a-match-is-played/when-the-host-leaves.md) for host migration.
+* [Host, join and leave](where-a-match-is-played.md): open a match and let others in.
+* [Choose who can join](who-may-join.md): write an authenticator.
+* [When the host leaves](where-a-match-is-played/when-the-host-leaves.md): how host migration works.

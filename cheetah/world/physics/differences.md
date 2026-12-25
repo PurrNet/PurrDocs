@@ -1,243 +1,239 @@
 ---
-description: The ways the match's 3D physics behaves differently from Unity's PhysX and Godot's physics, with measured numbers, and what isn't carried yet.
+description: Look up where the match's 3D physics behaves differently from Unity's or Godot's, and what isn't supported yet.
 ---
 
-# Where it differs from your engine
+# Differences from your engine
 
-The match's physics is built to behave like your engine's, so code you know works the way you expect. It isn't the
-same engine underneath, though, and in places it behaves a little differently. This page lists every known difference,
-with numbers where they were measured, so you can tell a real bug from an expected difference.
+The match's physics works like your engine's, so the code you know works the way you expect. It is a different physics engine underneath (Box3D), so some details differ. Use this page to look up whether something you see is a bug or a known difference. The numbers were measured.
 
 {% tabs %}
 {% tab title="Three.js" %}
-Three.js has no physics engine of its own, so there is nothing to compare against: the other pages in this section
-describe how the match's physics behaves.
+Three.js has no physics engine of its own, so there is nothing to compare. The other pages in this section describe how the match's physics behaves.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
-## Where it behaves differently from Unity
+## The differences you are most likely to notice
 
-### Timing
+| What you see | Why | What to do |
+|---|---|---|
+| A bouncy ball bounces higher | The [larger bounciness](#bodies-and-forces) is used, not the average | Halve its Bounciness, or change the floor's material |
+| A kinematic body with a velocity moves | Unity ignores the velocity | Move it with `MovePosition` |
+| A raycast in the first tick finds nothing | The scene's colliders enter the match at its [first step](#timing) | Ask from the second tick on |
+| An overlap finds a body once, not once per collider | [Overlaps](#queries) give bodies, not colliders | Expect one result per body |
+| Raycasts meet triggers, though **Queries Hit Triggers** is off | The project setting isn't read | Pass `QueryTriggerInteraction.Ignore` |
+| Two triggers never meet | [Triggers](#touches-and-triggers) only meet solid colliders | Make one of them solid |
 
-- **The step is the match's tick, not Fixed Timestep.** A `[Simulate]` method runs once a tick, as `FixedUpdate` runs
-  once a step, at [the match's tick rate](../../multiplayer/settings.md#the-tick-rate).
-- **When code runs against the step.** A method that changes its `PurrRigidbody` or asks `Physics` runs before the
-  physics step, as `FixedUpdate` runs before PhysX's: a push is in this tick's step, and a query sees the world as the
-  last step left it. A method that only reads its `PurrRigidbody` runs after the step, and reads what this tick's step
-  made.
-- **In the match's first tick a query meets nothing.** The scene's colliders enter the match's physics at its first
-  step, which comes after the first tick's queries. Unity's are in PhysX from the scene's load, so its first
-  `FixedUpdate` meets them.
-- **A query sees bodies where the last step left them.** A body your code moved this tick (`rb.position = ...`) is met
-  where it was until the next step, and one spawned this tick is met from the next tick on.
-- **A tag given in `Awake` is seen by every `Start` of the objects made with it, but not at once.** Each `Start` waits
-  until the objects made with it have woken and what their `Awake`s gave is theirs. In the method that gives it,
-  though, the tag isn't there yet (`tag = "Dead"; if (CompareTag("Dead"))` is false until the tick ends), where Unity
-  has it at once. A tag given by the `Awake` of an object that another `Awake` makes comes after those `Start`s. A tag
-  the scene or the prefab gives is there from the start.
+A *tick* is a fixed step of the match's time. The *step* is the physics step inside each tick.
 
-### Bodies and forces
+## Timing
 
-- **`ForceMode.Acceleration` and `VelocityChange` change the velocity at once.** Code that reads `rb.linearVelocity`
-  after one in the same tick sees the new speed, where Unity's shows it after the step. `Force` and `Impulse` are given
-  at the step, as in Unity. A speed limit is Unity's where it is kept before the push:
-  `if (rb.linearVelocity.magnitude > max) rb.linearVelocity = rb.linearVelocity.normalized * max;` and then
-  `rb.AddForce(dir, ForceMode.VelocityChange);`, which is what Unity's own code does in the other order.
-- **A kinematic body moves by its velocity.** `rb.linearVelocity = v` on a kinematic body moves it, where Unity's
-  ignores it. Write a moving platform with `MovePosition`, as in Unity ([A body sent to a
-  place](moving-bodies.md#a-body-sent-to-a-place)). Making a body kinematic stops it, as in Unity.
-- **Two colliders' friction and bounce mix one way**: the square root of the product of their frictions, and the
-  larger of their bounciness, whatever their materials' **Friction Combine** and **Bounce Combine**. Unity's default is
-  Average, which gives about the same friction (0.3 against 0.6 is 0.42 here, 0.45 in Unity) but a different bounce: a
-  ball of Bounciness 0.8 bounces by 0.8 here off a floor of the default material, and by 0.4 in Unity. Halve its
-  Bounciness for Unity's bounce off the default, or give the floor a material of the same. A material that combines by
-  **Minimum** or **Multiply** is reported by the build where that would be far from this (more than 0.1 of friction,
-  or a bounce Unity wouldn't have, against the default material), with the value that gives Unity's result.
-- **Static Friction isn't read.** Box3D has one friction, the Dynamic Friction, for a body at rest and a sliding one.
-- **`FindObjectsByType<PurrRigidbody>(...)` finds the bodies in the order the match keeps them**, the same on every
-  machine and every run, where Unity's goes by instance IDs.
+| | In the match | In Unity |
+|---|---|---|
+| **Physics rate** | One step per tick, at [the match's tick rate](../../multiplayer/settings.md#the-tick-rate). `[Simulate]` runs once a tick | One step per Fixed Timestep. `FixedUpdate` runs once a step |
+| **Code that pushes a body or asks `Physics`** | Runs before the step. A push is in this tick's step, and a query sees the world as the last step left it | The same, in `FixedUpdate` |
+| **Code that only reads its `PurrRigidbody`** | Runs after the step, and reads what this tick's step made | |
+| **A query in the first tick** | Meets nothing. The scene's colliders enter the physics at the first step, after that tick's queries | The first `FixedUpdate` meets them. They are there from the scene's load |
 
-### Resting and terrain
+* **A body your code moved this tick** (`rb.position = ...`) is met at its old place until the next step.
+* **A body spawned this tick** is met from the next tick on.
 
-- **A body rests about 5 millimeters higher on a mesh or a terrain than Unity's** (Box3D's contact margin). A ball a
-  meter across rests with its center 0.5048 m above a mesh's floor or a terrain's flat, where Unity's rests at 0.5000.
-  A **Convex** crate half a meter high rests with its center 0.2547 m above the floor and 9 mm aside, where Unity's
-  rests at 0.2500 right below where it was dropped. A ball rolls down a mesh or a terrain as Unity's does, within 1
-  percent: 2.5 m down the mesh's ramp in 6.945 s against 6.900, and 5 m down a terrain's slope of 14 degrees in 4.348 s
-  against 4.300.
-- **A terrain's heights are at most one part in 65,535 of its height lower than Unity's** (0.12 mm on a terrain 8 m
-  high): Box3D keeps each in 16 bits, rounded down.
-- **A terrain's cell that isn't flat may be split the other way.** The match's two triangles share the diagonal from
-  the cell's corner at (x + 1, z) to its (x, z + 1), and PhysX's hasn't been compared. Where PhysX's runs the other
-  way, a ball on a cell whose four corners aren't on one plane meets a slightly different ground.
+**A tag set in `Awake`:**
 
-### Queries
+* The method that sets it doesn't see it yet. `tag = "Dead"; if (CompareTag("Dead"))` is false until the tick ends. In Unity it is true at once.
+* Every `Start` of the objects made together does see it.
+* If one `Awake` makes another object, a tag that object's `Awake` sets comes after those `Start`s.
+* A tag from the scene or the prefab is there from the start.
 
-- **Queries meet triggers unless they say `QueryTriggerInteraction.Ignore`.** That is Unity's default setting. The
-  project's own **Queries Hit Triggers** isn't read, and the build warns where it is off and your simulated code asks.
-- **A query with no distance reaches 10,000 meters**, where Unity's `Mathf.Infinity` is endless.
-- **A cast stops within 5 millimeters of the touch**: a sphere or a capsule that far into what it meets, a box that far
-  short (Box3D's tolerance), where PhysX stops at the touch.
-- **The `All` forms give each collider's first hit, nearest first**, where Unity promises no order. As in Unity, a cast
-  that starts overlapping a collider meets it in its `All` form at distance 0, its normal against the direction and its
-  point zero, and passes it by in its single form. A ray never meets what it starts inside.
-- **An overlap gives each body once**, as the object of its `PurrRigidbody` (or of its collider, for scenery), where
-  Unity's gives each collider: a body of three colliders in the sphere is one element, not three.
-- **A query meets the layers it asks for, whatever the matrix says**, as in Unity: a layer that meets no other layer
-  is still met by a ray of its mask.
+## Bodies and forces
 
-### Characters
+* **`ForceMode.Acceleration` and `VelocityChange` change the speed at once.** `rb.linearVelocity` shows the new speed in the same tick. Unity shows it after the step. `Force` and `Impulse` are given at the step, as in Unity.
+  * To limit the speed as Unity does, limit it before the push. Write `if (rb.linearVelocity.magnitude > max) rb.linearVelocity = rb.linearVelocity.normalized * max;`, then `rb.AddForce(dir, ForceMode.VelocityChange);`. Unity's own code does it in the other order.
+* **A kinematic body moves by its velocity.** Unity ignores `rb.linearVelocity = v` on one. To make a platform, use [`MovePosition`](moving-bodies.md#make-a-moving-platform), as in Unity. Making a body kinematic stops it, as in Unity.
+* **Static Friction isn't read.** The Dynamic Friction is used both at rest and when sliding.
+* **`FindObjectsByType<PurrRigidbody>(...)` has a fixed order.** It is the same on every machine and in every run. Unity's goes by instance IDs.
 
-- **A CharacterController's `Move` meets the world as the last step left it.** Walkers moved in one tick each meet the
-  others where the last step put them, not where an earlier walker's `Move` of this tick did. So the order they are
-  moved in changes nothing, and the result is the same on every machine, on one thread or many. In Unity, a walker
-  moved later in a frame meets one moved earlier where it now is.
-- **Where a walker stops, against PhysX** (the walker on [Characters](character.md) with the same keys held): the
-  same within 0.1 mm at a wall, up a slope of 30 degrees, and up a step of 0.25 under its Step Offset of 0.3. At the
-  foot of a slope too steep (60 degrees, against a Slope Limit of 45) it stops 3.6 cm short of where PhysX's does
-  (2.664 against 2.700 from the same start), its capsule kept the Skin Width from the slope as from a wall. Walked off
-  a ledge 2 meters high, it lands a tick later than PhysX's, 15 cm further on at 6 m/s.
-- **A `Move` in the match's first tick meets nothing**, as nothing has been stepped yet. A walker standing in the scene
-  drops by its first tick's fall (1.25 cm for that walker), and stands on the ground again from the next.
-- **`transform.position = spawn;` on a controller's object moves it**: the next `Move` starts there. Unity's starts
-  from where PhysX had it unless the transforms are synced first (`Physics.SyncTransforms()`, the controller off while
-  it's set, or **Auto Sync Transforms** on).
+**Two materials always mix one way**, whatever their **Friction Combine** and **Bounce Combine** say:
 
-### Touches and triggers
+| | In the match | Unity's default (Average) |
+|---|---|---|
+| **Friction** | The square root of the product. 0.3 against 0.6 is 0.42 | 0.45 |
+| **Bounce** | The larger one. A ball of 0.8 on a default floor bounces by 0.8 | 0.4 |
 
-- **A fast body stays in a trigger a tick or two after it has left it.** A body that moves more than a quarter of its
-  smallest size in a tick (a crate a meter across falling faster than 12.5 m/s, at 50 ticks a second) is swept, so it
-  can't pass through a thin wall, and what the sweep touched counts as inside: `OnTriggerExit` comes a tick or two
-  after Unity sends it. A body that moves less leaves when Unity's does.
-- **A collision message comes after the step that found the touch**, as Unity's does. Its contacts are where that step
-  left the two, its `impulse` is the push that step gave, and `relativeVelocity` is the two bodies' velocities as the
-  tick began (the other's minus this one's: up, for an object landing on the floor, as PhysX gives it). A contact's
-  point is midway between the two surfaces.
-- **A trigger's Enter and Exit come a step sooner than PhysX's.** The match reports each as the step that brought the
-  body in or out ends. PhysX finds what is in a trigger from where a step began, and reports each a step later. The
-  body is in the trigger for as many steps either way: for example, a crate falling through a trigger is heard in
-  ticks 31 and 53 here, and in PhysX's steps 32 and 54.
-- **Two triggers never meet**, where Unity sends trigger messages between two triggers when one has a `Rigidbody`. A
-  trigger with no `PurrRigidbody` meets scenery that overlaps it, where Unity's needs a `Rigidbody` on one of the two.
-- **A trigger's message reaches the `PurrRigidbody`'s object before its child collider's**, in the same tick, where
-  Unity calls the collider's object first. Sending the child's first would cost every game a look at each touch, even
-  one with no such script. A script on a child collider's object hears only if it was in the scene or the prefab: one
-  added by `AddComponent` there as the game runs hears nothing, nor does one on a collider the game's code makes a
-  trigger.
+* For Unity's bounce off the default material, halve the ball's Bounciness. Or give the floor a material with the same Bounciness.
+* The build reports a material that combines by **Minimum** or **Multiply** if the result would be far off against the default material. Far off means more than 0.1 of friction, or a bounce Unity wouldn't have. The report gives the value that matches Unity's result.
 
-### Joints
+## Resting and terrain
 
-- **A joint's spring is worked out from the bodies' masses.** Unity's is a stiffness (newtons per meter, newton meters
-  per radian; a hinge's of acceleration needs no masses), the match's a frequency over what the spring moves. So the
-  build turns one into the other using the two bodies' masses and how they turn about the hinge, as the scene has
-  them; a `PurrSpringJoint`'s by the masses alone, as if it pulled through their centers. It springs as stiffly as
-  Unity's for the bodies as they are made. Where the code reaches a spring ([Springs](joints.md#springs)), it is worked
-  out again before each step, from the masses then. A joint made in the same tick as its body springs from the body's
-  second step, as the match weighs a body in its first. A spring stiffer than the match's stiffest (a frequency of
-  10<sup>12</sup> hertz) is as stiff as that.
-- **A spring rests a little further out than Unity's.** A kilogram on a `PurrSpringJoint` of 50 newtons per meter rests
-  0.224 meters below its anchor, where Unity's rests at 0.221 (its weight's stretch and the Tolerance), and comes back
-  slowly after it overshoots.
-- **A joint to the world in a prefab spawned turned** starts with its anchor turned the prefab's way and its frame not,
-  so the joint turns the body back as the game starts. Spawn such a prefab unturned, or join it to a body.
-- **A joint's Break Force and Break Torque are tested from its sixth physics step.** The match's joints settle over
-  their first steps, holding more and then less than they will (a hinge holding 9.81 newton meters reads 13.2 at its
-  second step), so a joint that would break at once breaks a tenth of a second into the game, five steps after Unity's.
-  A joint whose bodies are asleep isn't tested until they wake, as in Unity.
-- **A `PurrSpringJoint` pulls harder as it starts.** A kilogram hung from a spring of 100 newtons per meter at its Max
-  Distance peaks at 15.25 newtons, a step after Unity's peaks at 12.5, so a Break Force between the two breaks the
-  match's spring and not Unity's.
-- **A joint whose body is turned off** leaves the match with it, and comes back as it was when the body is on again:
-  it pulls its object back to where it held it. In Unity, a joint whose Connected Body was turned off holds nothing
-  afterward, and one whose own object was turned off is joined where its object is when it's back.
-- **A joint whose Connected Body is destroyed** goes with it, and `GetComponent` finds none afterward. In Unity the
-  joint stays, joined to the world.
-- **A joint your code adds** has its **Anchor** at the object's own place unless a line after `AddComponent` sets one.
-  Unity may put it elsewhere on the object, so set `anchor` where it matters. An object with no `PurrRigidbody` gets no
-  joint (`AddComponent` gives `null`), where Unity's joint adds a `Rigidbody` with it.
-- **A hinge's limits are held to 178 degrees either way and kept in order**: a `min` set above the `max` moves the
-  `max` with it. A limit is kept in radians, so it may read back slightly rounded.
-- **A strong motor pushes a hinge past its limit.** A motor much stronger than what holds the bodies at the limit turns
-  them a few degrees past it (a door's 1000 newton meters past a limit of 30, to 37). Give a motor the force it needs.
-- **A motor or a spring past what the physics takes is capped, and the joint stays.** A hinge motor's speed or force
-  past 10^12, `Mathf.Infinity` included, is 10^12. A spring's infinite number is as stiff as a spring gets. A value
-  that isn't a number leaves what was there before. This holds from the scene or from code.
-- **A `PurrCharacterJoint` swings as far in any direction, and no further than 90 degrees.** `swing1Limit` and
-  `swing2Limit` are one cone, the last one set, and read back the same. A swing limit past 90 degrees is held to 90,
-  from the scene or from code.
-- **A `PurrFixedJoint`'s and a `PurrSpringJoint`'s `axis`** reads (1, 0, 0) whatever was set, as neither turns about
-  one.
-- **A `PurrSpringJoint` never pushes.** Under Min Distance minus its Tolerance, PhysX's pushes the two apart and the
-  match's doesn't, whether from the scene or from code.
-- **`connectedAnchor` set while Auto Configure Connected Anchor is on** moves the joint, where Unity works it out again
-  at its next step. A scene's joint whose Auto Configure is off reads it as on from code.
+**A body rests about 5 millimeters higher on a mesh or a terrain** (Box3D's contact margin):
 
-## Not carried yet
+| Test | In the match | In Unity |
+|---|---|---|
+| The center of a 1 m ball, resting on a mesh or flat terrain | 0.5048 m up | 0.5000 m up |
+| The center of a **Convex** crate, half a meter high | 0.2547 m up, 9 mm aside from where it was dropped | 0.2500 m up, right below |
+| A ball rolling 2.5 m down a mesh ramp | 6.945 s | 6.900 s |
+| A ball rolling 5 m down a 14 degree terrain slope | 4.348 s | 4.300 s |
 
-These Unity physics features aren't supported in the match yet:
+* **Terrain heights are rounded down** to 16 bits. They are lower than Unity's by at most one part in 65,535 of the terrain's height: 0.12 mm on a terrain 8 m high.
+* **A terrain cell that isn't flat may be split the other way.** The match's two triangles share the diagonal from the corner at (x + 1, z) to (x, z + 1). PhysX's hasn't been compared. If it runs the other way, a ball meets slightly different ground on a cell whose four corners aren't on one plane.
 
-- One collider's own **Include Layers** and **Exclude Layers**.
-- `AddComponent<PurrConfigurableJoint>()`, and a joint the Inspector names in a field.
-- A terrain's trees.
-- A `MeshCollider`'s `sharedMesh` in simulated code.
-- The inertia tensor, and `SweepTest`.
-- A Physics Material's Static Friction and combine modes.
-- Another object's `MovePosition`.
-- The messages for a script added by code to a child collider's object.
-- A collider's `bounds`, another object's `isTrigger`, and a collider kept in a local.
-- `OnControllerColliderHit`, and another object's `CharacterController` moved or set.
-- Unity's physics following a collider the match turns off.
+## Queries
+
+| | In the match | In Unity |
+|---|---|---|
+| **Triggers** | Met, unless the query says `QueryTriggerInteraction.Ignore`. The project's **Queries Hit Triggers** isn't read. The build warns if it is off and your simulated code asks | The same with the default setting |
+| **A query with no distance** | Reaches 10,000 meters | Endless (`Mathf.Infinity`) |
+| **Where a cast stops** | Within 5 millimeters of the touch. A sphere or a capsule goes that far in, and a box stops that far short | At the touch |
+| **The `All` forms** | Each collider's first hit, nearest first | No promised order |
+| **An overlap** | Each body once, as the object of its `PurrRigidbody`, or of its collider for scenery | Each collider. A body of three colliders is three results |
+
+These are the same as in Unity:
+
+* **A cast that starts overlapping a collider** meets it in the `All` form, at distance 0. The normal is against the direction and the point is zero. The single form passes it by.
+* **A ray** never meets what it starts inside.
+* **A query meets the layers it asks for,** whatever the matrix says. A ray can meet a layer that meets no other layer.
+
+## Characters
+
+These compare the walker on [Characters](character.md) with PhysX's controller, with the same keys held:
+
+| Test | Result |
+|---|---|
+| Stopping at a wall | The same, within 0.1 mm |
+| Up a slope of 30 degrees | The same, within 0.1 mm |
+| Up a step of 0.25, with a Step Offset of 0.3 | The same, within 0.1 mm |
+| At the foot of a 60 degree slope, with a Slope Limit of 45 | Stops 3.6 cm shorter: 2.664 against 2.700 from the same start. The capsule keeps its Skin Width from the slope, as from a wall |
+| Off a ledge 2 meters high, at 6 m/s | Lands one tick later, 15 cm further on |
+
+* **`Move` meets the world as the last step left it.** Characters moved in the same tick meet each other where the last step put them. So the order doesn't matter, and every machine gets the same result on one thread or many. In Unity, a later character meets an earlier one where it is now.
+* **A `Move` in the match's first tick meets nothing,** because nothing has been stepped yet. A character standing in the scene drops by its first tick's fall, 1.25 cm for this walker. It stands on the ground again from the next tick.
+* **`transform.position = spawn;` moves the character.** The next `Move` starts there. In Unity, you must sync the transforms first: call `Physics.SyncTransforms()`, turn the controller off while you set it, or turn on **Auto Sync Transforms**.
+
+## Touches and triggers
+
+* **A fast body stays in a trigger a tick or two after it left.** This happens when a body moves more than a quarter of its smallest size in a tick. An example is a 1 m crate falling faster than 12.5 m/s, at 50 ticks a second. The match checks such a body's whole path so it can't pass through a thin wall, and what the path touched counts as inside. A slower body leaves when Unity's does.
+* **A trigger's Enter and Exit come one step sooner than PhysX's.** The match reports each as the step that caused it ends. PhysX reports it a step later. The body is inside for as many steps either way. A falling crate is heard in ticks 31 and 53 here, and in PhysX's steps 32 and 54.
+* **Two triggers never meet.** Unity sends messages between two triggers when one has a `Rigidbody`.
+* **A trigger with no `PurrRigidbody` meets scenery that overlaps it.** Unity needs a `Rigidbody` on one of the two.
+* **The `PurrRigidbody`'s object hears a trigger before its child's object does,** in the same tick. Unity calls the collider's object first. The match doesn't, because it would slow every game down, even one with no such script.
+* **A script on a child collider's object must be in the scene or the prefab.** One added by `AddComponent` while the game runs hears nothing. Neither does one on a collider that your code makes a trigger.
+
+A collision message comes after the step that found the touch, as in Unity:
+
+* **The contacts** are where that step left the two bodies. A contact's point is midway between the two surfaces.
+* **`impulse`** is the push that step gave.
+* **`relativeVelocity`** is the other body's velocity minus this one's, as the tick began. For an object that lands on the floor, it points up, as in PhysX.
+
+## Joints
+
+### Breaking
+
+* **Break limits are tested from the sixth physics step.** New joints settle over their first steps. For example, a hinge that holds 9.81 newton meters reads 13.2 at its second step. A joint that would break at once breaks a tenth of a second into the game, five steps after Unity's.
+* **A joint whose bodies are asleep isn't tested** until they wake, as in Unity.
+* **A `PurrSpringJoint` pulls harder as it starts.** A kilogram hung from a spring of 100 newtons per meter, at its Max Distance, peaks at 15.25 newtons. Unity's peaks at 12.5, a step earlier. A Break Force between the two breaks the match's spring and not Unity's.
+
+### Limits and motors
+
+* **A hinge's limits are held to 178 degrees either way, and kept in order.** A `min` set above the `max` moves the `max` with it. Limits are kept in radians, so one may read back slightly rounded.
+* **A strong motor pushes a hinge past its limit** by a few degrees. A door with 1000 newton meters and a limit of 30 goes to 37. Give a motor only the force it needs.
+* **Very large values are capped, and the joint stays.** A hinge motor's speed or force past 10^12, `Mathf.Infinity` included, is 10^12. An infinite spring is as stiff as a spring gets. A value that isn't a number changes nothing. This holds from the scene or from code.
+* **A `PurrCharacterJoint` swings the same in every direction, up to 90 degrees.** `swing1Limit` and `swing2Limit` are one cone: the last one you set. Both read back the same. A limit past 90 is held to 90, from the scene or from code.
+
+### Springs
+
+* **A spring rests a little further out.** A kilogram on a `PurrSpringJoint` of 50 newtons per meter rests 0.224 meters below its anchor. Unity's rests at 0.221, which is its weight's stretch and the Tolerance. The match's also comes back slowly after it overshoots.
+* **A `PurrSpringJoint` never pushes.** Below Min Distance minus its Tolerance, PhysX pushes the two apart. The match doesn't, from the scene or from code.
+* **Stiffness is worked out from the bodies' masses.** Unity's stiffness is in newtons per meter, or newton meters per radian. The match's is a frequency.
+  * The build converts one to the other. It uses the two bodies' masses, and how they turn about a hinge, as the scene has them. A `PurrSpringJoint` uses only the masses, as if it pulled through the bodies' centers. A hinge's spring of acceleration needs no masses.
+  * The spring is as stiff as Unity's for the bodies as they are made. If your [code reaches the spring](joints.md#springs), it is worked out again before each step.
+  * A joint made in the same tick as its body springs from the body's second step. The match weighs a body in its first.
+  * The stiffest spring is a frequency of 10<sup>12</sup> hertz.
+
+### Anchors and connected bodies
+
+* **A prefab with a joint to the world, spawned turned,** turns its body back as the game starts. The joint's anchor is turned the prefab's way, but its frame isn't. Spawn it unturned, or join it to a body.
+* **A joint whose body is turned off** leaves the match with it. When the body is on again, the joint comes back as it was, and pulls its object to where it held it. In Unity:
+  * if the Connected Body was turned off, the joint holds nothing afterward
+  * if the joint's own object was turned off, it is joined where the object is when it's back
+* **A joint whose Connected Body is destroyed** goes too, and `GetComponent` no longer finds it. In Unity, it stays, joined to the world.
+* **A joint your code adds** has its **Anchor** at the object's own place, unless a line after `AddComponent` sets one. Unity may put it elsewhere, so set `anchor` where it matters.
+* **`AddComponent` of a joint gives `null` on an object with no `PurrRigidbody`.** Unity's adds a `Rigidbody` with it.
+* **`connectedAnchor` moves the joint** even while Auto Configure Connected Anchor is on. Unity works it out again at its next step. If the scene's joint has Auto Configure off, code reads it as on.
+* **The `axis` of a `PurrFixedJoint` or a `PurrSpringJoint`** always reads (1, 0, 0). Neither turns about one.
+
+## Not supported yet
+
+**Bodies and colliders**
+
+* The inertia tensor, and `SweepTest`.
+* Another object's `MovePosition`.
+* A Physics Material's Static Friction and combine modes.
+* One collider's own **Include Layers** and **Exclude Layers**.
+* A collider's `bounds`, another object's `isTrigger`, and a collider kept in a local.
+* A `MeshCollider`'s `sharedMesh` in simulated code.
+* A terrain's trees.
+
+**Characters**
+
+* `OnControllerColliderHit`.
+* Another object's `CharacterController` moved or set.
+
+**Joints**
+
+* `AddComponent<PurrConfigurableJoint>()`.
+* A joint the Inspector names in a field.
+
+**Messages and Unity's own physics**
+
+* The messages for a script that code adds to a child collider's object.
+* Unity's own physics doesn't follow when the match turns a collider off.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-## Where it behaves differently from Godot
+The names below are GDScript's.
 
-### Bodies and shapes
+## Place characters safely
 
-- **Godot's own physics doesn't move a simulated body.** The runner freezes each `RigidBody3D` it shows and sets its
-  place from the match, with the scale the scene gives it.
-- **A cylinder is a hull of 32 points**, so its sides are flat between them.
-- **Only a static body can have a concave shape or a height map**, as Box3D's are static only.
-- **A body scaled unevenly with a turned shape** is scaled along the body's axes, not the shape's.
+* **Start a character clear of the floor,** by at least the distance it falls in one tick. A *tick* is a fixed step of the match's time. The first tick has no bodies to cast against.
+* **A character that starts inside the floor may get stuck.** With floor snap on, a grounded capsule that moves level or down can recover from a walkable floor. It checks up to one radius above its starting position, at most 25 cm. If it stays stuck, moving sideways can push it backwards. Place it in clear space, and reset its velocity in a tick without a move.
+* **Check the spawn point again when a player joins.** Another character may have moved there, and floor snap doesn't separate two that overlap.
+  * For two upright capsules at the same height with a radius of 0.4 m, leave more than 0.8 m between their centers.
+  * Choose a free spot, or wait if all are taken.
+  * Test that each one lands and can move, even when both peers agree on the position.
+* **Leave riders room to move aside.** A level box on an `AnimatableBody3D` can push an upright capsule as it turns around the vertical axis or moves sideways. The box keeps its own motion.
+  * A wall can block the push, so keep the path clear of places where a character can be pinched.
+  * A fast bar can pass through a character in one tick. Test at the fastest speed the bar can reach.
 
-### Joints
+## Bodies and shapes
 
-- **A slider doesn't turn about its axis**, and a `Generic6DOFJoint3D` doesn't both move and turn on its free axes:
-  Box3D has no such joint.
-- **A cone-twist's Bias, Softness and Relaxation, and a 6DOF's ERP, restitution and damping of its limits, aren't
-  read**: the match's joints have their own softness. A hinge motor's **Max Impulse** is used as the most torque it
-  gives.
+* **Godot's own physics doesn't move a simulated body.** The runner freezes each `RigidBody3D` it shows and sets its place from the match, with the scale the scene gives it.
+* **A cylinder is a hull of 32 points,** so its sides are flat between them.
+* **Only a static body can have a concave shape or a height map.**
+* **A body scaled unevenly with a turned shape** is scaled along the body's axes, not the shape's.
 
-### Queries and layers
+## Queries and layers
 
-- **`intersect_shape`'s `max_results` isn't applied**: it gives every body met. Its result's `shape`, `rid` and
-  `collider_id`, `collide_shape`, `get_rest_info` and a query's `margin` aren't carried.
-- **`cast_motion`'s two fractions are one**, where the shape first touches. Godot's safe fraction is a little short of
-  it.
-- **A query's fields are read where it is cast**, so one set after a cast counts for the next.
-- **A layer read is a 32-bit `int`**, so layer 32 doesn't fit. A body's second shapes keep the scene's layer when code
-  changes the body's.
-- **A character's casts meet the mask its scene gives it**, not one code has set since.
+| | In the match |
+|---|---|
+| `intersect_shape`'s `max_results` | Isn't applied. You get every body met |
+| `shape`, `rid` and `collider_id` of its result | Not supported |
+| `collide_shape`, `get_rest_info`, a query's `margin` | Not supported |
+| `cast_motion`'s two fractions | Are the same: where the shape first touches. Godot's safe fraction is a little shorter |
+| A query's fields | Are read when it is cast. One you set after a cast counts for the next |
+| A layer you read | Is a 32-bit `int`, so layer 32 doesn't fit |
+| Code changes a body's layer | The body's second shapes keep the scene's layer |
+| A character's casts | Use the mask from its scene, not one your code set since |
 
-### Characters
+## Joints
 
-- **Start a character clear of the floor** by at least the distance it falls in one tick. The first tick has no bodies
-  to cast against. With floor snap enabled, a grounded capsule moving level or down can recover from a walkable floor
-  overlap: it checks up to one radius above its starting position, at most 25 cm. If it stays stuck, horizontal
-  movement can push it backwards. Place it in clear space, and reset its velocity in a tick without a move.
-- **Check the spawn point again when a player joins.** Another rider can move into a spot that was clear at startup,
-  and floor snap won't separate two overlapping characters. For two upright capsules at the same height with radius
-  0.4 m each, leave more than 0.8 m between their centers. Choose a free spot, or wait if all are occupied. Test that
-  each rider lands and can move, even when both peers agree on the position.
-- **Leave riders room to move aside.** A level box on an `AnimatableBody3D` can push an upright capsule as it turns
-  around the vertical axis or moves sideways. The bar keeps its prescribed motion. A wall can block the push, and a
-  fast bar can pass through a rider in one physics tick. Keep the sweep clear of pinch points, and test at the fastest
-  speed the bar can reach.
+* **A slider doesn't turn about its axis.**
+* **A `Generic6DOFJoint3D` can't both move and turn** on its free axes.
+* **These settings aren't read:** a cone-twist's Bias, Softness and Relaxation, and the ERP, restitution and damping of a 6DOF's limits. The match's joints have their own softness.
+* **A hinge motor's Max Impulse** is the most torque it gives.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [Physics overview](README.md)
-- [2D physics differences](../physics-2d/differences.md)
+* [Physics](README.md): the overview.
+* [2D physics differences](../physics-2d/differences.md): if your game is 2D.

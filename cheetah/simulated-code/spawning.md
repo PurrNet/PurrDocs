@@ -4,34 +4,22 @@ description: Make an object for each player, remove it when they leave, give obj
 
 # Spawning, owners and finding objects
 
-Most games make objects while they run: a character for each player who joins, a projectile, a pickup. In Cheetah the
-match's code makes and destroys the match's objects, and it does so the same way on every machine. What it makes is in
-the match from the end of the tick, and every machine shows it from then on.
+Your simulated code can make and destroy objects while the game runs: a character for each player, a projectile, a pickup. You spawn an object once in your code, and it appears on every machine. *Simulated* means part of the match, the same on every machine.
 
-This page starts with the most common case, an object for each player, and then covers owners, finding other
-objects, changing an object's parent and teleporting.
+## Give each player an object
 
-{% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-Not available in Unreal yet: changing an Actor's parent in the match, and snapping an Actor that teleports so it
-doesn't glide. An Actor attached to another in the level starts where it is, attached to nothing in the match.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
-
-## An object for each player
-
-Hear each player join, make their object, and give it to them. Giving it to them makes them its owner, so their input
-steers it (see [Owners](#owners)).
+When a player joins, make their object and give it to them. They become its *owner*: the player whose input moves it.
 
 {% tabs %}
 {% tab title="Unity" %}
-The **Player Spawner** component does this without code. Add it to an object in the scene (**Add Component > PurrNet
-Cheetah > Player Spawner**), give it a **Player Prefab** and, if you like, **Spawn Points**, which it uses in turn. The
-prefab needs a simulated class on it. **Despawn On Leave** removes a player's object when they leave.
+**Without code**, use the **Player Spawner** component:
 
-To do more than that, write your own:
+1. Put a simulated class on your player prefab.
+2. Add the component to an object in the scene: **Add Component > PurrNet Cheetah > Player Spawner**.
+3. Set its **Player Prefab**. You can also add **Spawn Points**, which it uses in turn.
+4. Turn on **Despawn On Leave** to remove a player's object when they leave.
+
+**With code**, write your own spawner:
 
 ```csharp
 public class Arena : SimulatedIdentity
@@ -49,6 +37,11 @@ public class Arena : SimulatedIdentity
     }
 }
 ```
+
+- `[On<Events.PlayerJoined>]` runs `Join` each time a player joins.
+- `Instantiate` makes the object from a prefab you set in the Inspector.
+- The lines directly after `Instantiate` set the new object's fields.
+- `GiveOwnership` makes the player its owner.
 {% endtab %}
 {% tab title="Godot" %}
 {% code title="arena.gd" %}
@@ -73,6 +66,10 @@ func _on_player_joined(player: int) -> void:
 	joined += 1
 ```
 {% endcode %}
+
+- `Simulated.on(Simulated.player_joined, ...)` runs the function each time a player joins.
+- Everything is set on the node before `add_child(p)`: its position, its fields and its owner.
+- `give_ownership` makes the player its owner.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Arena.cs" %}
@@ -95,6 +92,10 @@ public partial class Arena : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+- `[On<Events.PlayerJoined>]` runs `Join` each time a player joins.
+- Everything is set on the node before `AddChild(player)`: its position, its fields and its owner.
+- `GiveOwnership` makes the player its owner.
 {% endtab %}
 {% tab title="Three.js" %}
 ```ts
@@ -114,6 +115,9 @@ export class Arena extends Simulated {
     }
 }
 ```
+
+- `@on(Events.PlayerJoined)` runs `join` each time a player joins.
+- `spawn` takes the new object's fields, its position and its owner, all in one call.
 {% endtab %}
 {% tab title="Unreal" %}
 This is the arena of the Unreal sample:
@@ -132,54 +136,34 @@ void AArena::Join(FPlayerID Player)
 ```
 {% endcode %}
 
-`Join` is declared `ON(PlayerJoined) void Join(FPlayerID Player);` in `AArena`, with `UPROPERTY() int32 Joined = 0;`.
+- `Join` runs each time a player joins. It is declared `ON(PlayerJoined) void Join(FPlayerID Player);` in `AArena`, with `UPROPERTY() int32 Joined = 0;`.
+- `Match::Spawn` makes the Actor. The lines directly after it set its fields.
+- `GiveOwnership` makes the player its owner.
 {% endtab %}
 {% endtabs %}
 
-{% hint style="warning" %}
-When the host plays too, the match handles that player's join at the end of the first tick. If a scene object
-increments `age` from zero every tick, its join handler already sees `1`, so a check for `age == 0` would skip the
-first player. For setup that should happen only once, store a flag in the match and set it when you create the
-objects. A checkpoint keeps the flag alongside those objects.
-{% endhint %}
+The new object is in the match from the end of the *tick*, a fixed step of the match's time. Every machine shows it from then on.
 
-### Setting up the new object
-
-How you give the new object its starting values depends on your engine.
+### Set the new object's starting values
 
 {% tabs %}
 {% tab title="Unity" %}
-`Instantiate` takes a prefab set in the Inspector (`public Player playerPrefab;`, or a `GameObject` field). The lines
-right after it that set the new object's fields and its transform are what it is made with. A line of anything else
-between them is an error that says so.
+**Set the fields on the lines directly after `Instantiate`.** You can set the new object's fields, its transform and its owner there. Don't put any other line between them: that gives an error (PCS0524).
 
-The new object's `[On<Events.EarlySpawned>]` and `[On<Events.Spawned>]` methods run at the end of the tick, after those
-lines. (Unity runs `Awake` inside `Instantiate`, before them.)
+If a value takes a calculation of your own, do it before `Instantiate` and keep the result in a local.
 
-You can read a saved struct field here (`island.stock = saved.stock;`). If a value needs a helper you wrote, compute it
-before `Instantiate` and assign the local afterwards. A call such as `island.seed = MakeSeed(x, z);` ends the
-initializer sequence, so PCS0524 can also appear on the field assignments that follow.
-
-An object of the match can't be copied: `Instantiate` of one is refused (PCS0523). Instantiate a prefab asset instead.
+The new object's own `[On<Events.EarlySpawned>]` and `[On<Events.Spawned>]` methods run at the end of the tick, so they see the values you set. Unity's `Awake` runs inside `Instantiate`, before you set them.
 {% endtab %}
 {% tab title="Godot" %}
-The build bakes the scene's nodes, colliders and Inspector values. Set the new node's initial values between
-instantiating it and adding it: they override the Inspector values.
+**Set everything on the node before you add it.** Always use this order:
 
-The root keeps the position and rotation saved in the packed scene. Setting only its position keeps its rotation, and
-setting only its rotation keeps its position. When you add a simulated child to a simulated parent and neither is a
-physics body, both values are local to that parent. For example, a 2D stamp saved at (36, 22) with a rotation of 0.75
-radians keeps that rotation when you override only its position. If you override only the rotation, its local offset
-stays (36, 22).
+1. `instantiate()` the scene.
+2. Set the node's position, fields and owner.
+3. Add it with `add_child` or `add_sibling`.
 
-In simulated GDScript, the local returned by `instantiate()` is only for setting up and adding the node. You can write
-`p.number = joined` before adding it. You can't save the node itself in a field (`last_player = p`), either before or
-after `add_child(p)` or `add_sibling(p)` (PGD0065).
+The values you set replace the ones saved in the scene's Inspector.
 
-To find that player later, save its number when you spawn it. On a later tick, loop over
-`Simulated.find_all(Player)` and compare each player's `number` with the saved number.
-
-Where the new node goes is decided by the line that adds it, as in Godot:
+The line that adds the node decides its parent, as in Godot:
 
 | Line | The new node's parent | Its `position` is from |
 |---|---|---|
@@ -187,46 +171,30 @@ Where the new node goes is decided by the line that adds it, as in Godot:
 | `add_sibling(p)` | This node's parent | The parent |
 | `course.add_child(p)`, `course` another simulated node | `course` | `course` |
 
-A node spawned under another moves with it. Under a physics body it doesn't: a body moves in the world, so the new node
-stays at the top of the scene, where its `position` put it.
+A child moves with its parent. If a node shouldn't move with its spawner, use `add_sibling`.
 {% endtab %}
 {% tab title="Godot C#" %}
-The build bakes the scene's nodes, colliders and Inspector values. Set the new node's initial values between
-instantiating it and adding it: they override the Inspector values.
+**Set everything on the node before you add it.** Always use this order:
 
-The root keeps the position and rotation saved in the packed scene. Setting only its position keeps its rotation, and
-setting only its rotation keeps its position. When you add a simulated child to a simulated parent and neither is a
-physics body, both values are local to that parent. For example, a 2D stamp saved at (36, 22) with a rotation of 0.75
-radians keeps that rotation when you override only its position. If you override only the rotation, its local offset
-stays (36, 22).
+1. `Instantiate<T>()` the scene.
+2. Set the node's position, fields and owner.
+3. Add it with `AddChild` or `AddSibling`.
 
-Put `[Export] public PackedScene PlayerScene;` on the node that spawns the player and assign the scene in the
-Inspector. Call `PlayerScene.Instantiate<Player>()` or `this.PlayerScene.Instantiate<Player>()`. The bake can't follow
-another node's field such as `arena.PlayerScene` (PGC0003).
+The values you set replace the ones saved in the scene's Inspector.
 
-Keep `Instantiate<T>()`, the assignments and `AddSibling` or `AddChild` together in one block. Decide whether to spawn
-before calling `Instantiate<T>()`, and if a value depends on a condition, compute it first.
-
-You can save the reference after adding the node (GDScript doesn't support this step). For example, a crane with a
-`public Cargo Hooked;` field can write `AddSibling(crate); Hooked = crate;` and use `Hooked` on later ticks. Keep setup
-such as `crate.Position = hookPoint;` before `AddSibling(crate);`.
-
-When a packed scene spawns, a direct `SimulatedComponent` child shares the root's entity. Leave an exported reference
-from the root to that component empty. If the child needs its own entity (for example, a clue with separate
-visibility), make it a `SimulatedIdentity` on a Node3D and reassign the exported field in the Inspector.
+Keep the three steps together in one block. Decide whether to spawn before you call `Instantiate<T>()`. If a value depends on a condition, compute it first.
 {% endtab %}
 {% tab title="Three.js" %}
-`spawn` takes the class's fields, `position`, `rotation`, `owner` and `parent`. You can pass the returned reference into
-another spawn immediately.
+**Set the values in the `spawn` call.** It takes the class's fields, `position`, `rotation`, `owner` and `parent`.
 
-The new object's fields become available at the end of the tick, so set initial values in the call, as in
-`Player.spawn({ owner: e.player, number: Arena.joined })` above. A separate assignment to `player.number` immediately
-after spawning would arrive before the field exists.
+Don't set a field on the line after `spawn`. The new object's fields exist from the end of the tick, so a separate `player.number = 1` would come too early.
 {% endtab %}
 {% tab title="Unreal" %}
-`Match::Spawn<AHero>(Location)` spawns a C++ class, with a rotation (`FRotator` or `FQuat`) or a whole `FTransform`
-if you like. To spawn a class picked in the Details panel, often a Blueprint of yours, keep it in a `TSubclassOf`
-field and give that to `Match::Spawn`:
+**Set the fields on the lines directly after `Match::Spawn`.** You can set the new Actor's fields, place, scale and owner there. They replace the values from its class or its Blueprint's Details.
+
+You can't use the new Actor in any other way before the end of the tick (PUE0010). Do the rest in an `ON(EarlySpawned)` method of its own.
+
+To spawn a class picked in the Details panel, often a Blueprint of yours, keep it in a `TSubclassOf` field:
 
 ```cpp
 UPROPERTY(EditAnywhere) TSubclassOf<ARunner> Runner;
@@ -235,111 +203,13 @@ ARunner* One = Match::Spawn(Runner, GetActorLocation());
 One->GiveOwnership(Player); // Part of the spawn: it needs no null check
 ```
 
-An empty `TSubclassOf` spawns nothing and gives nullptr. The new Actor starts with its class's values: its fields'
-initializers, what its constructor sets, and a Blueprint's Details. The lines right after `Match::Spawn` that set its
-fields, place, scale or owner are what it is made with, and go over those. Any other use of it before the tick's end is
-refused (PUE0010): do the rest in an `ON(EarlySpawned)` method of its own.
-
-`GetWorld()->SpawnActor` is refused in simulated code, and names `Match::Spawn`. In a Blueprint, the node is
-**Match Spawn** (see [Blueprints](../unreal/blueprints.md)).
+In a Blueprint, the node is **Match Spawn** (see [Blueprints](../unreal/blueprints.md)).
 {% endtab %}
 {% endtabs %}
 
-{% tabs %}
-{% tab title="Unity" %}
-### Reusing a fixed number of projectiles
+## Remove it when they leave
 
-Instead of spawning and destroying projectiles, you can keep a fixed pool of them in the scene. For a gallery with eight
-balls, place eight `Shot` objects in the scene and assign them to the gun's `pool` in the Inspector. Give each a
-dynamic `PurrRigidbody2D` with **Simulated** off, gravity scale zero, and a circle collider with a bouncy material. Give
-the gun to its player with `GiveOwnership`.
-
-The gun checks the current state before reusing a shot. This read and write through a reference runs on one thread
-(PCS0902), so a shot already taken this tick cannot be handed out twice.
-
-```csharp
-public class GalleryGun : SimulatedIdentity
-{
-    public Shot[] pool;
-    public int ammo = 12;
-    public int cooldown;
-
-    void Fire(Vector2 origin, Vector2 velocity)
-    {
-        if (ammo <= 0 || cooldown > 0) return;
-        for (int i = 0; i < pool.Length; i++)
-        {
-            var shot = pool[i];
-            if (shot == null) continue;
-            if (shot.active) continue;
-            shot.Launch(origin, velocity);
-            ammo--;
-            cooldown = 6;
-            return;
-        }
-        // All eight are busy. Leave ammo and cooldown alone.
-    }
-
-    [Simulate]
-    void TickGun()
-    {
-        if (cooldown > 0) cooldown--;
-        if (Input.GetKeyDown(KeyCode.Space)) Fire(Vector2.zero, Vector2.up * 10f);
-    }
-}
-```
-
-Each pooled shot tracks its own flight and hit count:
-
-```csharp
-public class Shot : SimulatedIdentity
-{
-    public bool active;
-    public int hits;
-
-    public void Launch(Vector2 origin, Vector2 velocity)
-    {
-        var body = GetComponent<PurrRigidbody2D>();
-        body.simulated = true;
-        body.position = origin;
-        body.linearVelocity = velocity;
-        hits = 0;
-        active = true;
-    }
-
-    [On<Events.Touched2D>]
-    void OnCollisionEnter2D(Collision2D collision)
-    {
-        if (!active) return;
-        hits++;
-        if (hits >= 4) Recycle();
-    }
-
-    public void Recycle()
-    {
-        active = false;
-        var body = GetComponent<PurrRigidbody2D>();
-        body.linearVelocity = Vector2.zero;
-        body.angularVelocity = 0f;
-        body.simulated = false;
-    }
-}
-```
-
-Call `Recycle()` when a target scores or the shot expires, and on every shot at round reset. In a `[View]` method, set
-the sprite's visibility from `active`: disabling physics alone leaves the sprite visible.
-
-To test a rebound, fire left at a vertical rail with room for the ball to bounce back. First wait for `hits` to
-increase. Then allow further ticks for the body's `linearVelocity.x` to become positive before recycling it, and give
-each wait a deadline. The collision message (see [2D physics](../world/physics-2d/README.md)) can be visible before
-the new velocity, and its `relativeVelocity` describes the approach.
-{% endtab %}
-{% endtabs %}
-
-## Removing it when they leave
-
-When a player leaves, their object should go too. In the player's own script, every player object hears that a player
-left, and the one they owned destroys itself:
+When a player leaves, destroy the object they owned:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -355,6 +225,8 @@ public class Player : SimulatedIdentity
     }
 }
 ```
+
+Every player object hears that a player left. The one they owned destroys itself.
 {% endtab %}
 {% tab title="Godot" %}
 {% code title="player.gd" %}
@@ -377,9 +249,9 @@ func _on_player_left(player: int) -> void:
 ```
 {% endcode %}
 
-Put one `Scoreboard` in the main scene alongside `Arena` to count departures. The player updates it before leaving.
-Keeping that counter separate lets `Arena` spawn a `Player` without `Player` having to look up `Arena` in return. That
-cycle can crash Godot 4.7.2 at exit (see [Testing your game](../testing/README.md)).
+Every player node hears that a player left. The one they owned frees itself.
+
+This example also counts departures in a `Scoreboard`. Put one in the main scene, next to `Arena`:
 
 {% code title="scoreboard.gd" %}
 ```gdscript
@@ -409,6 +281,8 @@ public partial class Player : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+Every player node hears that a player left. The one they owned frees itself.
 {% endtab %}
 {% tab title="Three.js" %}
 {% code title="player.ts" %}
@@ -426,9 +300,11 @@ export class Player extends Simulated {
 }
 ```
 {% endcode %}
+
+The method looks through all the players and destroys the one the leaving player owned.
 {% endtab %}
 {% tab title="Unreal" %}
-In the Unreal sample, the arena that spawned the heroes takes them away again:
+In the Unreal sample, the arena that spawned the heroes removes them:
 
 {% code title="Arena.cpp" %}
 ```cpp
@@ -446,56 +322,96 @@ void AArena::Leave(FPlayerID Player)
 {% endtab %}
 {% endtabs %}
 
-Destroying an object in the match's code removes it at the end of the tick, on every machine. Another object is
-destroyed the same way through a reference to it, and so is an entity you hold.
+You destroy any other object the same way. It goes at the end of the tick, on every machine.
 
 {% tabs %}
 {% tab title="Unity" %}
-`Destroy(gameObject)` destroys this object, `Destroy(other.gameObject)` another object, and `entity.Destroy()` an
-`Entity` you hold.
+- This object: `Destroy(gameObject)`
+- Another object: `Destroy(other.gameObject)`
+- An `Entity` you hold: `entity.Destroy()`
 {% endtab %}
 {% tab title="Godot" %}
-`queue_free()` destroys this node, and `other.queue_free()` another simulated node.
-
-A `player_joined` or `player_left` handler runs once for each node of its script, and changes that node's own state, as
-`queue_free()` does here. One that `await`s and then changes its node is refused (`PGD0054`, see
-[Events](events.md#to-the-whole-match)).
+- This node: `queue_free()`
+- Another simulated node: `other.queue_free()`
 {% endtab %}
 {% tab title="Godot C#" %}
-`QueueFree()` destroys this node, and is the same as the entity's `Destroy()`. `other.QueueFree()` destroys another
-simulated node, and `Destroy(entity)` or `entity.Destroy()` an `Entity` you hold.
+- This node: `QueueFree()`, which is the same as its entity's `Destroy()`
+- Another simulated node: `other.QueueFree()`
+- An `Entity` you hold: `Destroy(entity)` or `entity.Destroy()`
 {% endtab %}
 {% tab title="Three.js" %}
-`this.destroy()` destroys this object, and `other.destroy()` another object.
+- This object: `this.destroy()`
+- Another object: `other.destroy()`
 {% endtab %}
 {% tab title="Unreal" %}
-`Destroy()` destroys this Actor, and `Other->Destroy()` another. In a simulated component, `GetOwner()->Destroy()`
-destroys its Actor. `delete` is refused.
+- This Actor: `Destroy()`
+- Another Actor: `Other->Destroy()`
+- The Actor of a simulated component: `GetOwner()->Destroy()`
+
+You can't use `delete`.
 {% endtab %}
 {% endtabs %}
 
-This machine's code (a HUD, a view method) doesn't destroy what the match has: it sends a [command](commands.md) that
-does. For an explosion or a sound as the object goes, hear its destroyed event in a local handler on this machine (see
-[Events](events.md#on-this-machine)).
+Only simulated code can destroy a simulated object. From a HUD or a view method, send a [command](commands.md) that does it.
+
+To play an explosion or a sound as the object goes, hear its destroyed event in a [local handler](events.md#play-a-sound-or-an-effect).
 
 ## Owners
 
-Every simulated object can have an owner, one of the match's players. Ownership decides two things:
+Every simulated object can have an owner, one of the players in the match. The owner decides two things:
 
-- Input read in an object's tick is its owner's (see [Input](../world/input/README.md)). An object with no owner reads
-  the host's.
-- Its owner is who may send its owner-only commands (see [Commands and ownership](commands.md)).
+- **Whose input the object reads.** An object with no owner reads the host's input. See [Input](../world/input/README.md).
+- **Who may send its owner-only commands.** See [Commands](commands.md).
 
-A player is the same player on every machine: the one a join or a leave names, an object's owner, a command's sender.
-The match's code keeps a player in a field and compares two players. It doesn't count with one or make one, since what
-the network calls a player belongs to this machine. This machine's code may read a player's number, to show "Player 2"
-or pick a color.
+{% tabs %}
+{% tab title="Unity" %}
+| To | Write |
+|---|---|
+| Read the owner | `owner`, a `PlayerID`. It is `default` for nobody |
+| Change the owner, in simulated code | `GiveOwnership(player)`, `RemoveOwnership()` |
+| Ask "is this mine?", in a `[View]`, an `[On<T>, Local]` or plain C# | `isOwner` |
 
-Whether this machine's player owns an object is this machine's answer: read it in a view method and plain code. In the
-match's code, compare the owner with a player instead, because every machine runs that code and each would get a
-different answer.
+`PlayerID` needs `using PurrNet;`, with or without Lion.
+{% endtab %}
+{% tab title="Godot" %}
+| To | Write |
+|---|---|
+| Read the owner | `owner_id`. It is 0 for nobody |
+| Change the owner, in simulated code | `give_ownership(player)`, `remove_ownership()` |
+| Ask "is this mine?", in a view or `_process` | `is_owner` |
+{% endtab %}
+{% tab title="Godot C#" %}
+| To | Write |
+|---|---|
+| Read the owner | `OwnerId`, a `PlayerID`. It is `default` for nobody |
+| Change the owner, in simulated code | `GiveOwnership(player)`, `RemoveOwnership()` |
+| Ask "is this mine?", in a `[View]`, an `[On<T>, Local]` or `_Process` | `IsOwner` |
+{% endtab %}
+{% tab title="Three.js" %}
+| To | Write |
+|---|---|
+| Read the owner | `owner`, a `PlayerID`. It is `noPlayer` for nobody |
+| Change the owner, in simulated code | `giveOwnership(player)`, `removeOwnership()` |
+| Ask "is this mine?", on the page or in an `@local` handler | `isOwner` |
+{% endtab %}
+{% tab title="Unreal" %}
+| To | Write |
+|---|---|
+| Read the owner | `OwnerId`, an `FPlayerID`. It is `FPlayerID()` for nobody |
+| Change the owner, in simulated code | `GiveOwnership(Player)`, `RemoveOwnership()` |
+| Ask "is this mine?", in `Tick`, a local handler or plain C++ | `IsOwner()` |
 
-Here a round remembers the first player who joined as its seeker:
+`AActor` already has an `Owner` of its own, so Cheetah's is `OwnerId`.
+{% endtab %}
+{% endtabs %}
+
+"Is this mine?" has a different answer on each machine, so don't ask it in simulated code. Every machine runs that code and must get the same result. Compare the owner with a player there instead.
+
+To let a player take an object or hand it back, use a [command](commands.md).
+
+### Remember a player
+
+You can keep a player in a field and compare it later. Here a round remembers the first player who joined as its seeker:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -605,68 +521,11 @@ void ARound::Join(FPlayerID Player)
 {% endtab %}
 {% endtabs %}
 
-{% tabs %}
-{% tab title="Unity" %}
-- `owner` is the `PlayerID` who owns it, `default` for nobody. `GiveOwnership(player)` and `RemoveOwnership()` change
-  it during the match, in the match's code.
-- `isOwner` says whether this machine's player owns it: read it in a `[View]`, an `[On<T>, Local]` or plain C#. In the
-  match's code it is refused (PCS0587), since every machine runs that code: compare `owner` with a player there.
-- Write `using PurrNet;` for `PlayerID` in both setups. Cheetah supplies the type in standalone projects and uses
-  PurrNet Lion's own type when that is installed. Match code can store and compare players. Read `sender.id` only in a view or plain
-  C# (PCS0586). For a seat or a color, keep a field of your own.
-- `[Simulate]` methods read the input of the player who owns the object. An object nobody owns reads the host's.
-{% endtab %}
-{% tab title="Godot" %}
-- `owner_id` is the player who owns it, the same on every machine. `is_owner` says whether this machine's player does:
-  it is for views and `_process`.
-- In the match's code, compare players (`owner_id`, a field that holds one) with `==` and `!=`. A player isn't a number
-  to count with: for a seat or a color, keep a field of your own, `var slot: int`.
-- Plain scripts read `owner_id` and fields holding a player as integers starting at 1. **0 means nobody.** For example,
-  assigning the player from `player_joined` to `second` makes it a player field even if you declared it as an `int`.
-  Initialize it with `var second := 0` and wait for `board.second != 0` in a test. A negative value such as `-1` also
-  means nobody in the simulation and reads back as 0, so `board.second != -1` can pass before the guest arrives.
-- `give_ownership(player)` and `remove_ownership()` queue ownership changes. In the same handler, `owner_id` can still
-  read the previous owner. To give a player both an explorer and its compass, call `explorer.give_ownership(player)`
-  and `compass.give_ownership(player)` with the same argument.
-{% endtab %}
-{% tab title="Godot C#" %}
-- `OwnerId` is the `PlayerID` who owns it, `default` for nobody. `GiveOwnership(player)` and `RemoveOwnership()`
-  change it during the match, in the match's code.
-- `IsOwner` says whether this machine's player owns it: read it in a `[View]`, an `[On<T>, Local]` or `_Process`. In
-  the match's code it is refused (PCS0587): compare `OwnerId` with a player there.
-- In the match's code, compare players and keep them (a field, a `Dictionary` key), and test for nobody with
-  `== default`. `PlayerID.Id` is refused there (PCS0586). For a number to count with (a seat, a color), keep a field of
-  your own.
-- Plain code (a HUD, a `[View]`, an `[On<T>, Local]`, `View(() => ...)`) reads a player's number, `player.Id`: 1 for
-  the first player, 0 for nobody. For example, in a `[View]`:
-  `Badge.Text = IsOwner ? "You" : $"Player {OwnerId.Id}";`.
-- `[Simulate]` methods read the input of the player who owns the object. An object nobody owns reads the host's.
-{% endtab %}
-{% tab title="Three.js" %}
-- `owner` is the `PlayerID` who owns it, `noPlayer` for nobody. `giveOwnership(player)` and `removeOwnership()` change
-  it during the match, in the match's code.
-- `isOwner` tells you whether this machine's player owns the object. You can read it on the page, including in an
-  instance `@local` event handler with or without `@verified`. In the simulation, compare `this.owner` with the
-  command sender to check who may act.
-{% endtab %}
-{% tab title="Unreal" %}
-- `OwnerId` is the `FPlayerID` who owns it, `FPlayerID()` for nobody. `GiveOwnership(Player)` and `RemoveOwnership()`
-  change it during the match, in the match's code. (`AActor` has an `Owner` of its own already, so Cheetah's is
-  `OwnerId`.)
-- `IsOwner()` says whether this machine's player owns it: read it in `Tick`, a local handler or plain C++. In the
-  match's code it is refused: compare `OwnerId` with a player there.
-- In the match's code, compare players with `==` and `!=`, and keep them in a `UPROPERTY`. This machine's code may read
-  a player's number, `Player.Number`, to show it.
-- `SIMULATE(WithOwner)` runs a method only for Actors a player owns.
-{% endtab %}
-{% endtabs %}
+In simulated code, a player isn't a number to count with. For a seat or a color, keep a number field of your own.
 
-A player takes or hands back an object by sending a command: see [Commands and ownership](commands.md).
+## Find other objects
 
-## Finding objects, and other objects' fields
-
-The match's code can ask for every object of a class. A field of a simulated class's type names another object: read
-its fields and call its methods through it, but test it first, as it may name nothing.
+Simulated code can ask for every object of a class:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -682,8 +541,7 @@ its fields and call its methods through it, but test it first, as it may name no
 `T.findAll()` gives every object of a class.
 {% endtab %}
 {% tab title="Unreal" %}
-`Match::FindAll<T>()` gives every Actor of a class, or every simulated component of one:
-`for (AHero* Hero : Match::FindAll<AHero>())`. In a Blueprint, the node is **Match Find All**.
+`Match::FindAll<T>()` gives every Actor of a class, or every simulated component of one. In a Blueprint, the node is **Match Find All**.
 {% endtab %}
 {% endtabs %}
 
@@ -739,6 +597,8 @@ func _shoot(_delta: float) -> void:
 		target.hurt(1)                                   # another node's function
 ```
 {% endcode %}
+
+Give the loop variable its type, as in `for t: Target in ...`.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Turret.cs" %}
@@ -815,9 +675,11 @@ void ATurret::Shoot()                                    // SIMULATE() void Shoo
 {% endtab %}
 {% endtabs %}
 
-### Finding objects from this machine's code
+A variable or field of a simulated class's type names another object. You can read its fields and call its methods. Test it first, because it may be empty or its object may be gone.
 
-This machine's code finds them too, to show them:
+### From a HUD or other local code
+
+*Local* code runs only on this machine. It can find objects too, to show them:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -826,19 +688,9 @@ In plain C#, find active Unity objects by their simulated class:
 ```csharp
 var targets = UnityEngine.Object.FindObjectsByType<Target>(FindObjectsSortMode.None);
 ```
-
-This searches the objects on this machine. In plain C#, `Match.FindAll<T>()` reads component structs such as
-`struct Bullet : IComponent`. Use `FindAll<Target>()` in simulated code to query the match.
 {% endtab %}
 {% tab title="Godot" %}
 Use `Simulated.find_all(Target)` in a HUD's `_process`.
-
-Walk it with a typed `for` (`for t: Target in Simulated.find_all(Target):`), in the match's code and in `_process`.
-`size()` counts them and `is_empty()` says there are none. To keep some of them, put them in a typed array
-(`var winners: Array[Target] = []`) inside the loop.
-
-The order can differ from the scene tree. To fill the lowest free seat, compare a seat number on each free object
-instead of taking the first one you find.
 {% endtab %}
 {% tab title="Godot C#" %}
 Use `Match.FindAll<Target>()` in `_Process` or a plain script.
@@ -847,8 +699,7 @@ Use `Match.FindAll<Target>()` in `_Process` or a plain script.
 Use `sim.entities(Target)` on the page. It gives you the same object each frame while it lives.
 {% endtab %}
 {% tab title="Unreal" %}
-Each entity of the match is shown by an Actor, so this machine's code finds them as it finds any Actor. The Unreal
-sample's HUD sends a command to its arena this way:
+Find them as you find any Actor. The Unreal sample's HUD sends a command to its arena this way:
 
 ```cpp
 for (AArena* Arena : TActorRange<AArena>(GetWorld())) Arena->SendCommand<&AArena::Restart>();
@@ -856,49 +707,17 @@ for (AArena* Arena : TActorRange<AArena>(GetWorld())) Arena->SendCommand<&AArena
 {% endtab %}
 {% endtabs %}
 
-### Entities
+## Put an object under another
 
 {% tabs %}
-{% tab title="Unity" %}
-Every simulated object is also an entity of the match, an `Entity`. An object's own is its `entity`.
-
-A field of a simulated class's type (`public Target target;`) names another object and reads better, but an `Entity`
-kept in a field does the same: it stays valid after the object is gone, and tests as gone. An entity is sent events
-(`target.Send(...)`), destroyed (`entity.Destroy()`) and snapped (`entity.Snap()`, see [Teleporting](#teleporting)).
-
-A reference to an object that is gone names nothing: a read through it gives zeros and a change through it does
-nothing, where Unity would throw.
-{% endtab %}
-{% tab title="Godot" %}
-Every simulated node shows one of the match's entities, its `entity` (see
-[What every simulated object has](simulated-scripts.md#members-every-simulated-object-has)).
-{% endtab %}
-{% tab title="Godot C#" %}
-Every simulated node is also an entity of the match, an `Entity`. A node's own is its `Entity`.
-
-A field of a simulated class's type (`public Target target;`) names another node and reads better, but an `Entity`
-kept in a field does the same: it stays valid after the node is gone, and tests as gone. An entity is sent events
-(`target.Send(...)`), destroyed (`entity.Destroy()`) and snapped (`entity.Snap()`, see [Teleporting](#teleporting)).
-{% endtab %}
-{% tab title="Three.js" %}
-Every simulated object is an entity of the match. A field of a simulated class's type (`Target | null`) names another
-one.
-{% endtab %}
 {% tab title="Unreal" %}
-Every simulated Actor shows one of the match's entities. A pointer to a simulated Actor (`UPROPERTY() TObjectPtr<AHero>
-Shooter;`) names another one. In the match's code, `if (Other)`, `Other != nullptr` and `IsValid(Other)` are false once
-that Actor is gone: test it before you use it. On this machine, a pointer is the Actor that shows the entity, and null
-where none does.
+{% hint style="info" %}
+Not available in Unreal yet: changing an Actor's parent in the match. An Actor attached to another in the level starts where it is, attached to nothing in the match.
+{% endhint %}
 {% endtab %}
-{% endtabs %}
-
-## Changing the parent
-
-An object can be put under another, and taken out again. The parent changes at the end of the tick. Here a rider
-climbs onto its seat as soon as it is spawned:
-
-{% tabs %}
 {% tab title="Unity" %}
+Change an object's parent, and it moves with that parent. Here a rider climbs onto its seat as soon as it is spawned:
+
 ```csharp
 public class Rider : SimulatedIdentity
 {
@@ -913,8 +732,14 @@ public class Rider : SimulatedIdentity
     }
 }
 ```
+
+- The parent changes at the end of the tick.
+- With `false`, you set the object's place under the new parent. Without it, the object keeps its place in the world.
+- To take the object out again, make the same call with `null` as the parent.
 {% endtab %}
 {% tab title="Godot" %}
+Change a node's parent, and it moves with that parent. Here a rider climbs onto its seat as soon as it is spawned:
+
 {% code title="rider.gd" %}
 ```gdscript
 class_name Rider
@@ -934,8 +759,15 @@ func _mount() -> void:
 	position = Vector3.UP
 ```
 {% endcode %}
+
+- The parent changes at the end of the tick.
+- With `false`, you set the node's place under the new parent. Without it, the node keeps its place in the world.
+- To take the node out again, call `reparent(null)`.
+- Physics bodies can't be reparented.
 {% endtab %}
 {% tab title="Godot C#" %}
+Change a node's parent, and it moves with that parent. Here a rider climbs onto its seat as soon as it is spawned:
+
 {% code title="Rider.cs" %}
 ```csharp
 public partial class Rider : SimulatedIdentity
@@ -952,8 +784,15 @@ public partial class Rider : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+- The parent changes at the end of the tick.
+- With `false`, you set the node's place under the new parent. Without it, the node keeps its place in the world.
+- To take the node out again, make the same call with `null` as the parent.
+- Physics bodies can't be reparented.
 {% endtab %}
 {% tab title="Three.js" %}
+Change an object's parent, and it moves with that parent. Here a rider climbs onto its seat as soon as it is spawned:
+
 ```ts
 import { Events, on, Simulated, Vec3, type i32 } from "@purrnet/cheetah";
 
@@ -971,42 +810,27 @@ export class Rider extends Simulated {
     }
 }
 ```
-{% endtab %}
-{% endtabs %}
 
-Without `false`, the object keeps its place in the world instead. Set its place under the parent only with `false`,
-because without it the place is worked out when the tick ends. Taking it out again is the same call with no parent
-(`null`).
-
-{% tabs %}
-{% tab title="Unity" %}
-`transform.parent`, `transform.childCount`, `transform.GetChild(i)` and Unity's searches up and down read the result.
-{% endtab %}
-{% tab title="Godot" %}
-`reparent(null)` takes it out from under the simulated node it is under: it goes to the top of the scene, or back under
-the plain node it started under. `get_parent()`, `get_child_count()` and `get_child(i)` read the result. Physics bodies
-can't be reparented.
-{% endtab %}
-{% tab title="Godot C#" %}
-`GetParent()`, `GetParent<T>()`, `GetChildCount()`, `GetChild(i)` and `GetChild<T>(i)` read the result. Physics bodies
-can't be reparented, nor can a node be put under one (PGC0007). Writing `Position` after `Reparent(p)` in the same
-block is refused (PCS0589): write `Reparent(p, false)`.
-{% endtab %}
-{% tab title="Three.js" %}
-`this.parent` reads it, and `spawn({ parent, localPosition })` makes an object under another. A physics body can't be
-a parent or a child (PTS0012), and writing `localPosition` after `setParent(p)` in the same block is refused (PTS0011):
-write `setParent(p, false)`.
+- The parent changes at the end of the tick.
+- With `false`, you set the object's place under the new parent. Without it, the object keeps its place in the world.
+- To take the object out again, make the same call with `null` as the parent.
+- A physics body can't be a parent or a child (PTS0012).
 {% endtab %}
 {% endtabs %}
 
 ## Teleporting
 
-On screen, an object glides smoothly from one tick's position to the next. That is what you want for walking, but not
-for a respawn: the object would slide across the whole level. After moving an object far away, snap it, and it appears
-at its new place at once:
+On screen, an object glides from one tick's position to the next. That looks right for walking. After a respawn or a portal, it would slide across the whole level.
 
 {% tabs %}
+{% tab title="Unreal" %}
+{% hint style="info" %}
+Not available in Unreal yet: snapping an Actor that teleports, so it doesn't glide.
+{% endhint %}
+{% endtab %}
 {% tab title="Unity" %}
+Move the object, then snap it in the same tick. It appears at its new place at once:
+
 ```csharp
 public class Crate : SimulatedIdentity
 {
@@ -1021,8 +845,12 @@ public class Crate : SimulatedIdentity
     }
 }
 ```
+
+To snap another object, call `other.entity.Snap()`.
 {% endtab %}
 {% tab title="Godot" %}
+Move the node, then snap it in the same tick. It appears at its new place at once:
+
 {% code title="crate.gd" %}
 ```gdscript
 class_name Crate
@@ -1042,8 +870,12 @@ func _fall(_delta: float) -> void:
 	Simulated.snap(self)
 ```
 {% endcode %}
+
+To snap another simulated node, call `Simulated.snap(other)`.
 {% endtab %}
 {% tab title="Godot C#" %}
+Move the node, then snap it in the same tick. It appears at its new place at once:
+
 {% code title="Crate.cs" %}
 ```csharp
 public partial class Crate : SimulatedIdentity
@@ -1060,8 +892,12 @@ public partial class Crate : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+To snap another node, call `other.Entity.Snap()`.
 {% endtab %}
 {% tab title="Three.js" %}
+Move the object, then snap it in the same tick. It appears at its new place at once:
+
 ```ts
 import { simulate, Simulated, Vec3 } from "@purrnet/cheetah";
 
@@ -1075,39 +911,313 @@ export class Crate extends Simulated {
     }
 }
 ```
+
+To snap another object, call `other.snap()`.
 {% endtab %}
 {% endtabs %}
 
-Call it in the same tick as the move: a respawn, a portal, wrapping round the screen's edge. Another object is snapped
-through a reference to it.
+## Details
+
+You don't need these for a first game. Come back when you meet one of these cases.
+
+### Setup that runs only once
+
+Don't use a check such as `age == 0` to find the first tick. When the host plays too, their join is handled at the end of the first tick. A scene object that adds 1 to `age` every tick is then already at `1`, so the check would skip the first player.
+
+Keep a flag in a simulated field instead, and set it when you create the objects. A checkpoint keeps the flag together with those objects.
+
+### More about spawning
 
 {% tabs %}
 {% tab title="Unity" %}
-`other.entity.Snap()` snaps another object.
-
-Call `Snap()` directly in a simulated `[Simulate]`, `[On<T>]` or `[Command]` method. If PCS0579 points to a helper, let
-the helper calculate the destination and move the snap into its caller, just after the move.
+- **Prefab fields.** The field can have your class's type (`public Player playerPrefab;`) or be a `GameObject`.
+- **Copies.** You can't `Instantiate` an object that is already in the match (PCS0523). Instantiate a prefab asset instead.
+- **Saved structs.** You can read a saved struct's field while you set values: `island.stock = saved.stock;`.
+- **Your own helpers.** A call such as `island.seed = MakeSeed(x, z);` ends the setup lines, so the field lines after it can give PCS0524 too. Compute the value before `Instantiate`.
 {% endtab %}
 {% tab title="Godot" %}
-`Simulated.snap(other)` snaps another node, where `other` is another simulated node or a field that names one.
+**Keeping a reference.** In simulated GDScript, the local that `instantiate()` returns is only for setting up and adding the node. You can't save it in a field (`last_player = p`), before or after you add it (PGD0065). To find that player later:
 
-Call it directly in a tick or node signal handler. Helpers cannot snap. From a whole-match handler such as
-`Simulated.player_joined` or `Events.round_over`, emit a signal declared on the node and snap in that signal's
-`Simulated.on` handler.
+1. Save its number when you spawn it.
+2. On a later tick, loop over `Simulated.find_all(Player)` and compare each player's `number` with the saved one.
+
+**Position and rotation.** The build bakes the scene's nodes, colliders and Inspector values. The root keeps the position and rotation saved in the scene, and you can replace either one alone. For example, take a 2D stamp saved at (36, 22) with a rotation of 0.75 radians. If you set only its position, it keeps the rotation. If you set only its rotation, it stays at (36, 22). Both are local to the parent when a simulated child goes under a simulated parent and neither is a physics body.
+
+**Under a physics body.** A node spawned under a physics body doesn't move with it, because a body moves in the world. The new node stays at the top of the scene, where its `position` put it.
+
+**Why the scoreboard is separate.** `Arena` spawns a `Player`. If `Player` also looked up `Arena`, the two scripts would need each other. That cycle can crash Godot 4.7.2 at exit (see [Testing your game](../testing/README.md)). A separate `Scoreboard` avoids it.
+
+**Handlers that wait.** A `player_joined` or `player_left` handler runs once for each node of its script, and can change that node. One that uses `await` and then changes its node gives an error (`PGD0054`, see [Events](events.md#send-an-event-to-the-whole-match)).
 {% endtab %}
 {% tab title="Godot C#" %}
-`other.Entity.Snap()` snaps another node.
+**The scene field.** Put `[Export] public PackedScene PlayerScene;` on the node that spawns the player, and assign the scene in the Inspector. Call `PlayerScene.Instantiate<Player>()` or `this.PlayerScene.Instantiate<Player>()`. The build can't follow another node's field, such as `arena.PlayerScene` (PGC0003).
 
-Call `Snap()` directly in a simulated `[Simulate]`, `[On<T>]` or `[Command]` method. If PCS0579 points to a helper, let
-the helper calculate the destination and move the snap into its caller, just after the move.
+**Keeping a reference.** You can save the new node in a field after you add it. For example, a crane with a `public Cargo Hooked;` field can write `AddSibling(crate); Hooked = crate;` and use `Hooked` on later ticks. Keep setup such as `crate.Position = hookPoint;` before `AddSibling(crate);`. Only C# can do this: GDScript can't save the reference.
+
+**Position and rotation.** The build bakes the scene's nodes, colliders and Inspector values. The root keeps the position and rotation saved in the scene, and you can replace either one alone. For example, take a 2D stamp saved at (36, 22) with a rotation of 0.75 radians. If you set only its position, it keeps the rotation. If you set only its rotation, it stays at (36, 22). Both are local to the parent when a simulated child goes under a simulated parent and neither is a physics body.
+
+**Components in the scene.** When a packed scene spawns, a direct `SimulatedComponent` child shares the root's entity. Leave an exported reference from the root to that component empty. If the child needs an entity of its own (for example, a clue with separate visibility), make it a `SimulatedIdentity` on a Node3D and assign the exported field again in the Inspector.
 {% endtab %}
 {% tab title="Three.js" %}
-`other.snap()` snaps another object.
+You can pass the reference that `spawn` returns into another `spawn` right away.
+{% endtab %}
+{% tab title="Unreal" %}
+- **Place.** `Match::Spawn<AHero>(Location)` also takes a rotation (`FRotator` or `FQuat`), or a whole `FTransform`.
+- **Starting values.** The new Actor starts with its class's values: its fields' initializers, what its constructor sets, and a Blueprint's Details.
+- **Empty class field.** An empty `TSubclassOf` spawns nothing and gives nullptr.
+- **`GetWorld()->SpawnActor`** gives an error in simulated code. Use `Match::Spawn`.
+{% endtab %}
+{% endtabs %}
+
+### More about owners and players
+
+A player is the same player on every machine, whether you get it from a join, a leave, an owner or a command's sender. Simulated code can store and compare players. Only local code may read a player's number, for example to show "Player 2" or pick a color.
+
+{% tabs %}
+{% tab title="Unity" %}
+- `isOwner` in simulated code gives an error (PCS0587). Compare `owner` with a player instead.
+- `sender.id`, a player's number, is only for a view or plain C# (PCS0586).
+- Cheetah supplies `PlayerID` in a standalone project. When PurrNet Lion is installed, Cheetah uses Lion's own type.
+{% endtab %}
+{% tab title="Godot" %}
+- Compare players with `==` and `!=`. For a seat or a color, keep a field such as `var slot: int`.
+- Plain scripts read `owner_id`, and fields that hold a player, as integers that start at 1. **0 means nobody.**
+- A field becomes a player field when you assign it a player, even if you declared it as an `int`. For example, assign the player from `player_joined` to `second`.
+- Start such a field at 0 (`var second := 0`), and wait for `board.second != 0` in a test. A negative value such as `-1` also means nobody and reads back as 0. A test for `board.second != -1` can then pass before the guest arrives.
+- `give_ownership` and `remove_ownership` are queued. In the same handler, `owner_id` can still be the previous owner.
+- To give a player two nodes, call `give_ownership` on each with the same player: `explorer.give_ownership(player)` and `compass.give_ownership(player)`.
+{% endtab %}
+{% tab title="Godot C#" %}
+- `IsOwner` in simulated code gives an error (PCS0587). Compare `OwnerId` with a player instead.
+- You can keep a player in a field or as a `Dictionary` key. Test for nobody with `== default`.
+- `PlayerID.Id`, a player's number, gives an error in simulated code (PCS0586).
+- Local code can read `player.Id`: a HUD, a `[View]`, an `[On<T>, Local]` or `View(() => ...)`. It is 1 for the first player and 0 for nobody. For example, in a `[View]`: `Badge.Text = IsOwner ? "You" : $"Player {OwnerId.Id}";`.
+{% endtab %}
+{% tab title="Three.js" %}
+- You can read `isOwner` in an instance `@local` event handler, with or without `@verified`.
+- In simulated code, compare `this.owner` with the command's sender to check who may act.
+{% endtab %}
+{% tab title="Unreal" %}
+- `IsOwner()` in simulated code gives an error. Compare `OwnerId` with a player instead.
+- Compare players with `==` and `!=`, and keep them in a `UPROPERTY`.
+- Local code can read a player's number, `Player.Number`, to show it.
+- `SIMULATE(WithOwner)` runs a method only for Actors that a player owns.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+### More about finding objects
+
+`FindObjectsByType` searches the objects on this machine. To search the match, use `FindAll<Target>()` in simulated code. In plain C#, `Match.FindAll<T>()` is for component structs, such as `struct Bullet : IComponent`.
+{% endtab %}
+{% tab title="Godot" %}
+### More about finding objects
+
+- `size()` counts the nodes, and `is_empty()` tells you there are none.
+- To keep some of them, put them in a typed array (`var winners: Array[Target] = []`) inside the loop.
+- The order can differ from the scene tree. To fill the lowest free seat, compare a seat number on each free object. Don't take the first one you find.
+{% endtab %}
+{% tab title="Unreal" %}
+### More about finding objects
+
+Each entity of the match is shown by an Actor. That's why local code can use `TActorRange`.
+{% endtab %}
+{% endtabs %}
+
+### Entities and references
+
+Every simulated object is an *entity*: one thing in the match.
+
+{% tabs %}
+{% tab title="Unity" %}
+An object's own entity is its `entity`, of type `Entity`. With it you can:
+
+- send it events: `target.Send(...)`
+- destroy it: `entity.Destroy()`
+- snap it: `entity.Snap()` (see [Teleporting](#teleporting))
+
+To name another object, a field of its class (`public Target target;`) reads better than an `Entity` field. Both work the same way: they stay valid after the object is gone, and test as gone.
+
+If you use a reference to an object that is gone, reads give zeros and changes do nothing. Unity would throw.
+{% endtab %}
+{% tab title="Godot" %}
+A node's own entity is its `entity` (see [What every simulated object has](simulated-scripts.md#members-every-simulated-object-has)).
+{% endtab %}
+{% tab title="Godot C#" %}
+A node's own entity is its `Entity`, of type `Entity`. With it you can:
+
+- send it events: `target.Send(...)`
+- destroy it: `entity.Destroy()`
+- snap it: `entity.Snap()` (see [Teleporting](#teleporting))
+
+To name another node, a field of its class (`public Target target;`) reads better than an `Entity` field. Both work the same way: they stay valid after the node is gone, and test as gone.
+{% endtab %}
+{% tab title="Three.js" %}
+A field of a simulated class's type (`Target | null`) names another entity.
+{% endtab %}
+{% tab title="Unreal" %}
+A pointer to a simulated Actor names another entity: `UPROPERTY() TObjectPtr<AHero> Shooter;`.
+
+- In simulated code, `if (Other)`, `Other != nullptr` and `IsValid(Other)` are false once that Actor is gone. Test it before you use it.
+- In local code, the pointer is the Actor that shows the entity. It is null when no Actor does.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+### More about parents
+
+Set the object's place under the parent only when you pass `false`. Without it, that place is worked out when the tick ends.
+
+`transform.parent`, `transform.childCount`, `transform.GetChild(i)` and Unity's searches up and down read the result.
+{% endtab %}
+{% tab title="Godot" %}
+### More about parents
+
+Set the node's place under the parent only when you pass `false`. Without it, that place is worked out when the tick ends.
+
+`reparent(null)` takes the node out from under its simulated parent. It goes to the top of the scene, or back under the plain node it started under.
+
+`get_parent()`, `get_child_count()` and `get_child(i)` read the result.
+{% endtab %}
+{% tab title="Godot C#" %}
+### More about parents
+
+Set the node's place under the parent only when you pass `false`. Without it, that place is worked out when the tick ends. Writing `Position` after `Reparent(p)` in the same block gives an error (PCS0589): write `Reparent(p, false)`.
+
+You can't put a node under a physics body (PGC0007).
+
+`GetParent()`, `GetParent<T>()`, `GetChildCount()`, `GetChild(i)` and `GetChild<T>(i)` read the result.
+{% endtab %}
+{% tab title="Three.js" %}
+### More about parents
+
+Set the object's place under the parent only when you pass `false`. Without it, that place is worked out when the tick ends. Writing `localPosition` after `setParent(p)` in the same block gives an error (PTS0011): write `setParent(p, false)`.
+
+`this.parent` reads the parent. `spawn({ parent, localPosition })` makes an object under another.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+### Where you can snap
+
+Call `Snap()` directly in a `[Simulate]`, `[On<T>]` or `[Command]` method. In a helper it can give an error (PCS0579). Let the helper calculate the destination, and snap in its caller, right after the move.
+{% endtab %}
+{% tab title="Godot" %}
+### Where you can snap
+
+Call `Simulated.snap` directly in a tick handler or a node's signal handler. Helpers can't snap.
+
+A whole-match handler, such as one for `Simulated.player_joined` or `Events.round_over`, can't snap either. Emit a signal declared on the node, and snap in that signal's `Simulated.on` handler.
+{% endtab %}
+{% tab title="Godot C#" %}
+### Where you can snap
+
+Call `Snap()` directly in a `[Simulate]`, `[On<T>]` or `[Command]` method. In a helper it can give an error (PCS0579). Let the helper calculate the destination, and snap in its caller, right after the move.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+### Reuse a fixed number of projectiles
+
+Instead of spawning and destroying projectiles, you can keep a fixed pool of them in the scene. This gallery has eight balls:
+
+1. Place eight `Shot` objects in the scene.
+2. Give each one a dynamic `PurrRigidbody2D` with **Simulated** off and gravity scale zero.
+3. Give each one a circle collider with a bouncy material.
+4. Assign the eight shots to the gun's `pool` in the Inspector.
+5. Give the gun to its player with `GiveOwnership`.
+
+The gun fires the first shot that isn't in use:
+
+```csharp
+public class GalleryGun : SimulatedIdentity
+{
+    public Shot[] pool;
+    public int ammo = 12;
+    public int cooldown;
+
+    void Fire(Vector2 origin, Vector2 velocity)
+    {
+        if (ammo <= 0 || cooldown > 0) return;
+        for (int i = 0; i < pool.Length; i++)
+        {
+            var shot = pool[i];
+            if (shot == null) continue;
+            if (shot.active) continue;
+            shot.Launch(origin, velocity);
+            ammo--;
+            cooldown = 6;
+            return;
+        }
+        // All eight are busy. Leave ammo and cooldown alone.
+    }
+
+    [Simulate]
+    void TickGun()
+    {
+        if (cooldown > 0) cooldown--;
+        if (Input.GetKeyDown(KeyCode.Space)) Fire(Vector2.zero, Vector2.up * 10f);
+    }
+}
+```
+
+Each shot tracks its own flight and hit count:
+
+```csharp
+public class Shot : SimulatedIdentity
+{
+    public bool active;
+    public int hits;
+
+    public void Launch(Vector2 origin, Vector2 velocity)
+    {
+        var body = GetComponent<PurrRigidbody2D>();
+        body.simulated = true;
+        body.position = origin;
+        body.linearVelocity = velocity;
+        hits = 0;
+        active = true;
+    }
+
+    [On<Events.Touched2D>]
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (!active) return;
+        hits++;
+        if (hits >= 4) Recycle();
+    }
+
+    public void Recycle()
+    {
+        active = false;
+        var body = GetComponent<PurrRigidbody2D>();
+        body.linearVelocity = Vector2.zero;
+        body.angularVelocity = 0f;
+        body.simulated = false;
+    }
+}
+```
+
+- Call `Recycle()` when a target scores, when the shot expires, and on every shot when the round resets.
+- In a `[View]` method, set the sprite's visibility from `active`. Turning off the physics alone leaves the sprite visible.
+- The gun reads and changes shots through a reference, which runs on one thread (PCS0902). So a shot already taken this tick can't be handed out twice.
+
+To test a rebound:
+
+1. Fire left at a vertical rail, with room for the ball to bounce back.
+2. Wait for `hits` to increase.
+3. Wait more ticks for the body's `linearVelocity.x` to become positive, and only then recycle the shot.
+
+Give each wait a deadline. The collision message can be visible before the new velocity, and its `relativeVelocity` describes the approach (see [2D physics](../world/physics-2d/README.md)).
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [Commands and ownership](commands.md): let a player take an object, or press a button that changes the match.
-- [Events](events.md): tell other objects what happened, and play an effect when something is destroyed.
+- [Commands](commands.md): let a player take an object, or press a button that changes the match.
+- [Events](events.md): tell other objects what happened.
 - [Input](../world/input/README.md): read the owner's keys and sticks in a tick.

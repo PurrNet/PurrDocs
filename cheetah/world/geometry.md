@@ -1,18 +1,12 @@
 ---
-description: Build meshes in simulated code from boxes, spheres, cylinders and height grids, and use them as ground colliders or navigation meshes.
+description: Build meshes in code from boxes, spheres, cylinders and height grids, and use them as ground or for navigation.
 ---
 
 # Procedural geometry
 
-`Geometry.Mesh` builds a mesh in simulated code. You add boxes, spheres, cylinders and height grids together, weld
-points that are close, and have the normals and tangents worked out. It uses the match's own math, so a mesh made from
-the match's values has exactly the same bits on every machine.
+You can build a mesh in code while the match runs, then use it as ground to stand on or for AI to walk over. It comes out exactly the same on every machine, so it is safe for gameplay.
 
-That makes it safe to use for gameplay. Hand the mesh to a mesh collider to make it the ground, or to
-`Navigation.NavMesh` so AI can walk over it (see [Navigation](navigation.md)).
-
-Here an island is built when it spawns: a sloping 16 by 16 height grid with a cylinder on top, used as the island's
-collider:
+This island is built when it spawns. It is a sloping height grid with a cylinder on top, used as a collider:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -140,10 +134,54 @@ export class Island extends Simulated {
 {% endtab %}
 {% endtabs %}
 
-A grid of 8 by 8 cells has 9 by 9 corners. Its heights are one per corner, a row along x, then the next row along z.
+It does this:
+
+1. It fills a list of heights, one per corner of the grid. A grid of 8 by 8 cells has 9 by 9 corners. The list goes a row along x, then the next row along z.
+2. It adds the grid and the cylinder to one mesh.
+3. It welds the mesh: points closer than 0.001 are merged.
+4. It works out the normals.
+5. It gives the mesh to a mesh collider.
+
 For flat ground, give no heights at all.
 
-## What a mesh has
+## Use the mesh as ground
+
+{% tabs %}
+{% tab title="Unity" %}
+1. Add a `PurrMeshCollider` to an object with no dynamic `PurrRigidbody`.
+2. Call `Set(mesh)` on it from simulated code (code that is part of the match). You can also call `Set(vertices, indices)`.
+
+`Clear()` removes the shape.
+{% endtab %}
+{% tab title="Godot" %}
+Call `PurrMeshCollider.set_mesh(node, mesh)`. For your own lists, call `set_triangles(node, vertices, indices)`. `PurrMeshCollider.clear(node)` removes the shape.
+
+Only a `StaticBody3D` collides with a mesh. To spawn pieces of ground:
+
+1. Make a scene with a `SimulatedIdentity` root, a `StaticBody3D` child and a `SimulatedComponent` child.
+2. Set the mesh from a `SimulatedSystem` registered with `.before(Stages.PHYSICS)`.
+{% endtab %}
+{% tab title="Godot C#" %}
+1. Give the entity a `PurrMeshCollider`: `Spawn(new Island(), new PurrMeshCollider())`, or a `PurrMeshCollider` child node.
+2. Take it as a parameter, and call `Set(mesh)` on it. You can also call `Set(vertices, indices)`.
+
+`Clear()` removes the shape.
+{% endtab %}
+{% tab title="Three.js" %}
+Call `PurrMeshCollider.set(entity, mesh)`. For your own lists, call `set(entity, vertices, indices)`. `PurrMeshCollider.clear(entity)` removes the shape.
+{% endtab %}
+{% endtabs %}
+
+* Set the collider again whenever the mesh changes.
+* A mesh collider is for a static body, such as the ground or a wall. Dynamic and kinematic bodies don't collide through a mesh collider of their own.
+
+See [Physics](physics/README.md) for bodies and colliders in general.
+
+## Let AI walk over the mesh
+
+Give the mesh to `Navigation.NavMesh`. [Navigation](navigation.md) shows how.
+
+## All the calls
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -200,17 +238,19 @@ For flat ground, give no heights at all.
 {% endtab %}
 {% endtabs %}
 
-### The lists
+## Details
 
-A mesh is just its lists, and you can read and fill them yourself as well as through the calls above:
+### Fill the lists yourself
 
-- **the positions**, one per vertex;
-- **the indices**, three per triangle, pointing into the positions;
-- **the normals, uvs and tangents** (where the table above has them), either one per vertex or none at all. The calls
-  that work them out fill them in.
+A mesh is a set of lists, and you can read and fill them directly:
 
-A tangent's `w` is the sign of its bitangent. `Valid()` says whether the lists agree: each per-vertex list is either
-empty or as long as the positions, every index is in range, and every point is finite.
+* **The positions**, one per vertex.
+* **The indices**, three per triangle, pointing into the positions.
+* **The normals, uvs and tangents** (where the table above has them), either one per vertex or none at all. The calls that work them out fill them in.
+
+The mesh is valid when each per-vertex list is empty or as long as the positions, every index is in range, and every point is finite. The table's "valid" call checks this.
+
+A tangent's `w` is the sign of its bitangent.
 
 {% tabs %}
 {% tab title="Unity / Godot C#" %}
@@ -218,53 +258,29 @@ empty or as long as the positions, every index is in range, and every point is f
 {% endtab %}
 {% endtabs %}
 
-### Welding
+### Why some points don't weld
 
-Welding only joins vertices whose normals, uvs and tangents are equal as well as their positions. So tiles added one by
-one, each with uvs from 0 to 1, never weld. A navigation mesh doesn't need a weld anyway: it joins triangles where their
-corners meet (see [A grid with blocked cells](navigation.md#a-grid-with-blocked-cells)).
+Welding only joins vertices whose normals, uvs and tangents are equal too. So tiles added one by one, each with uvs from 0 to 1, never weld.
+
+A navigation mesh doesn't need a weld. It joins triangles where their corners meet. See [Make a grid with blocked cells](navigation.md#make-a-grid-with-blocked-cells).
 
 ### Which side is the front
 
 A triangle's front is the side from which its corners go counterclockwise.
 
 {% tabs %}
-{% tab title="Unity / Godot / Godot C#" %}
-Your engine draws the clockwise side as the front. To draw the mesh on this machine, read each triangle's indices
-backwards, or call `FlipWinding()` on a copy.
-{% endtab %}
-{% endtabs %}
-
-## The mesh as a collider
-
-A mesh collider is the shape of a static body, such as the ground or a wall. Dynamic and kinematic bodies don't collide
-through a mesh collider of their own. Set the collider again whenever the mesh changes, or clear it.
-
-{% tabs %}
 {% tab title="Unity" %}
-Add a `PurrMeshCollider` to an object with no dynamic `PurrRigidbody`, and call `Set(mesh)` on it (or
-`Set(vertices, indices)`) from simulated code. `Clear()` removes the shape.
+Unity draws the clockwise side as the front. To draw the mesh, read each triangle's indices backwards, or call `FlipWinding()` on a copy.
 {% endtab %}
 {% tab title="Godot" %}
-- `PurrMeshCollider.set_mesh(node, mesh)` sets it (`set_triangles(node, vertices, indices)` from your own lists), and
-  `PurrMeshCollider.clear(node)` removes it.
-- Only a `StaticBody3D` collides with a mesh. To spawn pieces of ground, make a scene with a `SimulatedIdentity` root,
-  a `StaticBody3D` child and a `SimulatedComponent` child, and set the mesh from a `SimulatedSystem` registered with
-  `.before(Stages.PHYSICS)`.
+Godot draws the clockwise side as the front. To draw the mesh, read each triangle's indices backwards, or call `flip_winding()` on a copy.
 {% endtab %}
 {% tab title="Godot C#" %}
-Give the entity a `PurrMeshCollider` (`Spawn(new Island(), new PurrMeshCollider())`, or a `PurrMeshCollider` child
-node), take it as a parameter, and call `Set(mesh)` on it (or `Set(vertices, indices)`). `Clear()` removes the shape.
-{% endtab %}
-{% tab title="Three.js" %}
-`PurrMeshCollider.set(entity, mesh)` sets it (`set(entity, vertices, indices)` from your own lists), and
-`PurrMeshCollider.clear(entity)` removes it.
+Godot draws the clockwise side as the front. To draw the mesh, read each triangle's indices backwards, or call `FlipWinding()` on a copy.
 {% endtab %}
 {% endtabs %}
-
-Bodies and colliders in general are covered in [Physics](physics/README.md).
 
 ## Next
 
-- [Navigation](navigation.md): walk AI over the meshes you build.
-- [Endless worlds](endless-worlds.md): generate terrain chunk by chunk as players explore.
+* [Navigation](navigation.md): walk AI over the meshes you build.
+* [Endless worlds](endless-worlds.md): generate terrain chunk by chunk as players explore.

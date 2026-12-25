@@ -1,18 +1,12 @@
 ---
-description: SetActive(false) and enabled = false in simulated code - turning objects and scripts off on every machine, with pools, physics and the hierarchy.
+description: Turn objects and scripts on and off on every machine with SetActive and enabled, and make a pool.
 ---
 
-# Turning objects off
+# Turn objects on and off
 
-`gameObject.SetActive(false)` in your simulated code turns the object off as Unity does, on every machine. The object stays, with every value it has, and none of its `[Simulate]` or `[View]` methods run until it is on again. Unity's own object is off too, so it is not drawn and its plain scripts' `Update` isn't called.
+In simulated code, `gameObject.SetActive(false)` turns an object off on every machine. `enabled = false` turns off one script. Both work much as they do in Unity.
 
-Whether an object is on is part of the match's state. It is rolled back and replayed with the match, kept in a snapshot and checked every tick, like any field. (A tick is one step of the match, at [its tick rate](../multiplayer/settings.md#the-tick-rate).)
-
-You can also turn a single script off with `enabled = false`, as in Unity ([Turning a script off](#turning-a-script-off)).
-
-This page covers what works, what is refused and what to write instead, where the simulation behaves differently from Unity, and what isn't supported yet.
-
-## Turning one off and on
+## Turn an object off and on
 
 ```csharp
 public class Lamp : SimulatedIdentity
@@ -30,24 +24,31 @@ public class Lamp : SimulatedIdentity
 }
 ```
 
-`SetActive` works on:
-
-* the object's own `gameObject`;
-* another simulated object's (`partner.gameObject`, or `GetComponent` of one);
-* a `GameObject` field that the simulation keeps as an object of the match: one whose place it reads, or that it compares, sets or passes on ([Unity's own objects](#unitys-own-objects) explains the difference).
-
-`SetActive(true)` puts the object back as it was left, with every field as it was.
-
 While an object is off:
 
-* its `[Simulate]` and `[View]` methods don't run;
-* other objects still read and write its fields through references, and call its methods, which run, as in Unity;
-* an event sent to it (`[On<T>]`) and a player's command to it still run, since they are calls of its methods;
-* Unity's object is off on every machine.
+* It isn't drawn.
+* Its `[Simulate]` and `[View]` methods don't run, and neither does the `Update` of its plain scripts.
+* It keeps all its values. `SetActive(true)` brings it back as you left it.
+* Other scripts can still read and write its fields and call its methods.
+* Events sent to it (`[On<T>]`) and commands from a player still run.
 
-## Events as an object turns
+{% hint style="info" %}
+**The change happens at the end of the tick.** A *tick* is one fixed step of the match's time. For the rest of that tick, `activeSelf` still reads the old value and the object's other methods still run. In Unity, the change happens at once.
+{% endhint %}
 
-Your `[On<T>]` methods for an object's lifecycle run the way Unity runs its messages when an object turns on or off:
+Call `SetActive` in a `[Simulate]`, `[On<T>]` or `[Command]` method. A `[View]` method can't turn a simulated object off, because a view only shows the match.
+
+## Check whether an object is on
+
+Read `activeSelf` or `activeInHierarchy`, on your own `gameObject` or another's:
+
+```csharp
+if (!partner.gameObject.activeSelf) waited += 1;
+```
+
+## Run code when an object turns on or off
+
+Use these events in an `[On<T>]` method. They match the Unity messages you know:
 
 | Event | Like Unity's |
 |---|---|
@@ -56,10 +57,6 @@ Your `[On<T>]` methods for an object's lifecycle run the way Unity runs its mess
 | `Events.Spawned` | `Start` |
 | `Events.Disabled` | `OnDisable` |
 | `Events.Destroyed` | `OnDestroy` |
-
-* **Turned off**: `Disabled` comes, and every coroutine its scripts started stops, as `StopAllCoroutines` would. A call that `Invoke` or `InvokeRepeating` put off still runs later, as in Unity.
-* **Turned on**: `Enabled` comes. An object that was never on (saved off in a scene or a prefab, or made off) gets `EarlySpawned`, `Enabled` and then `Spawned` the first time it comes on, and none of them before.
-* **Destroyed**: `Disabled` comes only if the object was on, and `Destroyed` only if it was ever woken.
 
 ```csharp
 using System.Collections;
@@ -79,19 +76,16 @@ public class Torch : SimulatedIdentity
 }
 ```
 
-Turning an object off and on in one tick runs `OnDisabled` and then `OnEnabled`, each once. Turning off an object that is already off runs nothing.
+* **When it turns off**, it gets `Disabled`, and every coroutine its scripts started stops. A call set up with `Invoke` or `InvokeRepeating` still runs later.
+* **When it turns on**, it gets `Enabled`.
+* **The first time it is ever on**, it gets `EarlySpawned`, `Enabled` and then `Spawned`. An object that starts off gets none of them before that.
+* **When it is destroyed**, it gets `Disabled` only if it was on, and `Destroyed` only if it was ever on.
 
-## Asking whether one is on
+If you turn an object off and on in the same tick, `OnDisabled` and then `OnEnabled` run once each. Turning off an object that is already off runs nothing.
 
-`activeSelf` and `activeInHierarchy` read the match's state, of the object's own `gameObject` or another's:
+## Turn one script off
 
-```csharp
-if (!partner.gameObject.activeSelf) waited += 1;
-```
-
-## Turning a script off
-
-`enabled = false` turns one script off, its own or another simulated object's, as in Unity:
+`enabled = false` turns off one script, on its own object or another simulated object:
 
 ```csharp
 public class Switch : SimulatedIdentity
@@ -112,35 +106,17 @@ public class Switch : SimulatedIdentity
 
 While a script is off:
 
-* its `[Simulate]` methods don't run, but its `[View]` methods still do (see [Where it behaves differently from Unity](#where-it-behaves-differently-from-unity)). Its object's other scripts go on;
-* turning it off sends it `Disabled`, and turning it on again sends `Enabled`;
-* its coroutines and its `Invoke`s go on, its `[On<T>]` events and commands still reach it, and other objects still read its fields and call its methods, as in Unity;
-* `EarlySpawned` has come if its object is on. `Spawned` waits until the script is first enabled, and then comes once.
+* Its `[Simulate]` methods don't run. The object's other scripts go on.
+* Its coroutines and `Invoke` calls go on.
+* Its `[On<T>]` events and commands still reach it. Other scripts can still read its fields and call its methods.
 
-`isActiveAndEnabled` is the two together: the object is on and the script is enabled.
+It gets `Disabled` when it turns off, and `Enabled` when it turns on. Like `SetActive`, the change happens at the end of the tick, and a `[View]` method can't make it.
 
-Writing `enabled` is a statement of its own, as `SetActive` is. `torch.enabled = !torch.enabled;` works, and so does `torch.enabled = ticks < 30;`. But `enabled ^= true;` and `was = torch.enabled = false;` are refused (PCS0510), with the line to write instead.
+`isActiveAndEnabled` is true when the object is on and the script is enabled.
 
-A class and the classes derived from it share one `enabled`: an object has one script of each such family.
+## Turn off an object with children
 
-### Scripts saved disabled
-
-A simulated script you saved disabled in the Inspector is in the match, off, with every value it has, until your code enables it.
-
-That needs your code to mention that class's `enabled` somewhere. Where no line reads or writes it, nothing could keep the script off, so it runs, on, and the build warns you, naming the object and the line that would keep it off until then.
-
-## Searches
-
-As in Unity, searches leave out objects that are off: `FindObjectsOfType<T>()`, `FindObjectsByType<T>(...)`, `FindFirstObjectByType<T>()`, `FindAnyObjectByType<T>()`, `FindAll<T>()` and the tag searches. The forms that ask for them find them too: `FindObjectsOfType<T>(true)` and `FindObjectsInactive.Include`.
-
-Whether a search includes objects that are off has to be known when the code is compiled. `FindObjectsOfType<T>(includeOff)` with a variable is refused (PCS0538). Write `true` or `FindObjectsInactive.Include`, or two searches under an `if`.
-
-## Objects under others
-
-Turning an object off turns off everything under it, as in Unity. Each keeps its own `activeSelf`, and `activeInHierarchy` is false for all of them.
-
-* **Going off**: each one that was on hears `Disabled`, as Unity's hear `OnDisable`. The objects under an object hear it before the object itself, in the hierarchy's order, so the object you turned off hears it last. Their `[Simulate]` and `[View]` methods stop and their bodies leave the physics. One already off by its own flag, and what is under it, hears nothing.
-* **Coming on again**: each object under it comes on whose own flag, and every flag between it and the object, is on. Each hears `Enabled` (with `EarlySpawned` before it and `Spawned` after, if it was never on), the object first and then what is under it. One you turn on by itself under an object that is off stays off, and comes on with that object.
+Everything under the object turns off with it. Each child keeps its own `activeSelf`, and `activeInHierarchy` is false for all of them.
 
 ```csharp
 public class Door : SimulatedIdentity
@@ -161,28 +137,16 @@ public class Door : SimulatedIdentity
 }
 ```
 
-Moving an object with `SetParent` (or `transform.parent = ...`) under an object that is off turns it off, with its `Disabled`. Moving it out from under one turns it on again. `DetachChildren` and `Instantiate` with a parent do the same. A turn and a move in one tick apply in the order your code ran them, as Unity's do.
+* **When the parent turns off**, each child that was on gets `Disabled`. Children get it before the object above them. A child you had already turned off gets nothing, and neither does anything under it.
+* **When the parent turns on**, children come back on too, except those you turned off themselves and what is under those. The parent gets `Enabled` first, then its children.
+* **If you turn on a child under a parent that is off**, it stays off until the parent is on.
+* **If you move an object under a parent that is off**, with `SetParent` or `transform.parent = ...`, it turns off and gets `Disabled`. Moving it out turns it on again. `DetachChildren` and `Instantiate` with a parent follow the same rule.
 
-## Objects saved off
+If you turn and move an object in one tick, the changes apply in the order your code made them.
 
-An object you saved off in a scene or a prefab is in the match, off, with every value the Inspector gave it, and comes on when your code turns it on.
+## Reuse objects with a pool
 
-In a game whose code never turns objects off or asks whether they are on, an object saved off is left out of the match.
-
-## Physics
-
-An object you turn off leaves the physics world with its `PurrRigidbody` (or `PurrRigidbody2D`) and colliders, as Unity's does. Nothing hits it, it doesn't fall, and a body sent to a place (`MovePosition`, `MoveRotation`) doesn't move: the place is forgotten. `FindObjectsOfType<PurrRigidbody>()` leaves it out, as Unity's does, and `FindObjectsOfType<PurrRigidbody>(true)` finds it.
-
-Turned on, it is back where it was:
-
-* **3D**: it keeps its speeds while off, and comes back moving with them, or with what your code set while it was off. Neither it nor what it touched hears `OnCollisionExit` or `OnTriggerExit` as it goes off, as in Unity.
-* **2D**: it comes back still. Both it and what it touched hear `OnCollisionExit2D` and `OnTriggerExit2D` as it goes off, as in Unity (`Physics2D.callbacksOnDisable`).
-
-In both, the enter messages come again if it comes back touching something. An object saved off in a scene or prefab is out of the physics until your code turns it on.
-
-## A pool
-
-A pool that fills itself works as in Unity:
+Make each object, turn it off, and keep it in a list:
 
 ```csharp
 var made = Instantiate(shotPrefab);
@@ -192,11 +156,11 @@ if (shot != null) shot.speed = 5;
 pool.Add(shot);
 ```
 
-Each object hears `EarlySpawned` and `Enabled` as it is made, and `Disabled` as it is turned off. Its `Spawned` waits until you first turn it on. What the lines after the `Instantiate` set (here `speed`) is what it is made with, whether the `SetActive(false)` is among them or not.
+Each object gets `EarlySpawned` and `Enabled` as it is made, then `Disabled`. Its `Spawned` waits until you first turn it on.
 
-### Claiming a pooled object
+### Take an object from the pool
 
-**`activeSelf` changes at the end of the tick**, so two requests in the same tick can both pick the same inactive shot. Give `Shot` a simulated field `public bool reserved;` and claim the shot before turning it on:
+`activeSelf` changes at the end of the tick, so two requests in one tick could pick the same shot. To prevent that, give `Shot` a simulated field `public bool reserved;` and set it as you take the shot:
 
 ```csharp
 foreach (var shot in pool)
@@ -208,11 +172,11 @@ foreach (var shot in pool)
 }
 ```
 
-When returning the shot, set `shot.reserved = false;` alongside `shot.gameObject.SetActive(false);`. An active shot still reads as active for the rest of that tick.
+### Return an object to the pool
 
-### Returning one
+Set `shot.reserved = false;` and call `shot.gameObject.SetActive(false);`. The shot still reads as active for the rest of that tick.
 
-A method that takes the object back works too:
+A method that takes the object works too:
 
 ```csharp
 public void Return(GameObject obj)
@@ -222,45 +186,117 @@ public void Return(GameObject obj)
 }
 ```
 
-`obj` is the simulation's object where every call hands it one: `Return(pool[i])`, `Return(shot.gameObject)`, or what `Instantiate` made. Where a call hands it one of Unity's own objects (one your code asks Unity-only things of, such as its `Light`), `obj` is Unity's object, and the error at `obj.activeSelf` names that call. A `Transform` or a simulated script handed in (`Hide(shot.transform)`, `Mute(shot)`) is always the simulation's object.
+### Search a pool with lambdas and LINQ
 
-### Lambdas and LINQ over a pool
+You can use a list's own methods or LINQ on a pool:
 
-A lambda passed to a list's own `ForEach` or search, or to LINQ, over a list the simulation keeps, is handed the simulation's objects, just as a `foreach` over it is. For example, `pool.ForEach(o => o.SetActive(false))`, `pool.Count(o => o.activeSelf)`, and `pool.Find(o => !o.activeSelf)`, whose answer is one of them (or `null`).
+* `pool.ForEach(o => o.SetActive(false))` turns them all off.
+* `pool.Count(o => o.activeSelf)` counts the ones that are on.
+* `pool.Find(o => !o.activeSelf)` gives one that is off, or `null`.
 
-The same goes for `Where`, `OrderBy` and the other steps that only pick or order objects, `Union`, `Except` and `Intersect` of two such lists, a `Select` that gives the objects (`shots.Select(s => s.gameObject)`), and `Zip` and `Join`, whose lambdas are handed the objects of each list (`pool.Zip(shots, (o, s) => o.activeSelf && s != null)`).
+These also work: `Where`, `OrderBy` and other steps that only pick or order objects, `Union`, `Except` and `Intersect` of two pools, and `Select` that gives objects (`shots.Select(s => s.gameObject)`). So do `Zip` and `Join`, as in `pool.Zip(shots, (o, s) => o.activeSelf && s != null)`.
 
-## Unity's own objects
+## Start with an object or script off
 
-A `GameObject` field that only lines reaching Unity use (a UI panel: `View(() => gameOver.SetActive(true));`, or a `[View]`) is Unity's object, not the match's. The line runs on each machine ([What only this machine shows](../simulated-code/views.md)) and turns off nothing of the match. Left in a simulated method outside a View, the line is an error whose fix wraps it.
+Turn an object off in a scene or a prefab, and it starts the match off, with its Inspector values. It comes on when your code turns it on.
 
-Don't point such a field at a simulated object: that object follows the match, and comes back on the next frame. Reach a simulated object through its class instead (`public Lamp partner;` and `partner.gameObject.SetActive(...)`), and it is the match's.
+The same works for a script you disable in the Inspector. It stays off until your code enables it. It gets `EarlySpawned` if its object is on, and `Spawned` once, when it is first enabled.
 
-## Where it behaves differently from Unity
+Your code must use the feature somewhere:
 
-* **A turn happens at the end of the tick**, as `AddComponent` and `Destroy` do. Unity's happens at once. So after `SetActive(false)`, `activeSelf` still reads `true` for the rest of that tick, and another object's `[Simulate]` method later in the same tick still runs for it. From the next tick it is off everywhere.
-* **`SetActive` is a statement of its own** (`x.SetActive(false);`), not part of a longer expression.
-* **Not in a `[View]` method.** A view shows the match and changes nothing of it, and an object turned off is off on every machine. Turn it off in a `[Simulate]` method, an `[On<T>]` method or a `[Command]`. The same goes for `enabled`.
-* **A script turned off is turned at the end of the tick too**: `enabled` reads `true` for the rest of that tick.
-* **A `Spawned` already on its way still comes.** An object turned off, or a script disabled, in the tick it was made still gets its `Spawned` (and a script that disables itself as it hears `EarlySpawned` gets `Enabled` and `Spawned` that tick). Unity's gets neither `OnEnable` nor `Start`.
-* **Unity's own script follows `enabled`.** In the frame that shows the turn, Unity's script is disabled or enabled as the match has it, so its `[View]` methods and its plain `Update` stop and go on with it. Plain C# that turns it turns it on this machine alone, until the match next does.
-* **One object's scripts hear a turn in the order their classes are written**, not in the order of the scripts on the object.
-* **An object turned off in its `Update` still runs its own `LateUpdate` that tick**, since the turn happens at the end of the tick.
-* **With 2D physics, the exit and the enter come a tick later than Unity's.**
-* **A pooled object's `Spawned` waits only where the `SetActive(false)` surely runs in the same block as its `Instantiate`**, with nothing between them but the lines that set it and keep it in a list (`pool.Add(b);`). Turned off under an `if`, in another block, or after a line that hands it to a method, it gets its `Spawned` as it is made.
-* **A child destroyed in the tick its parent is turned off**, before or after: the child hears its `Disabled` and `Destroyed` as your code destroys it, and the parent hears its `Disabled` after. Unity's child is still there until the frame ends: it hears its `OnDisable` as the parent goes off, before the parent's, and its `OnDestroy` at the frame's end.
-* **An object made under one that is off** (`Instantiate(prefab, parent)` with the parent off) hears `EarlySpawned` and `Enabled` as it is made, then `Disabled`, and its `Spawned` waits until it is on. Unity's hears nothing until it comes on.
-* **A parent changed by your own C** (an `extern` function) doesn't turn what it moves on or off: change parents in C#.
-* **A list a class keeps of itself** (a static list it adds to as it hears `Enabled` and removes from at `Disabled`, or in a plain `OnEnable` and `OnDisable`) holds the objects that are on, which is what Unity gives for that idiom. One kept at `EarlySpawned` and `Destroyed` would include the objects that are off too in Unity, and doesn't here. Neither leaves out a script that is disabled.
+* If no code in the game turns objects off or asks whether they are on, an object saved off is left out of the match.
+* If no line reads or writes that class's `enabled`, a script saved disabled runs anyway. The build warns you, and names the object and the line that would keep it off.
 
-## Not supported yet
+## Find objects that are off
 
-* **A collider in a body above it.** An object with a collider and no `PurrRigidbody` of its own, under an object with one, is part of that body. If it is turned off itself, or is under an object turned off below the body, its collider stays in the body, touching and weighing, until it is on again; Unity takes it out. The build warns of one saved that way, at the object, and the Console warns of one your code turns off, once for each object. Where it must stop touching, turn its collider off as well, in a class on that object (`GetComponent<Collider>().enabled = false;`), which leaves its mass in the body. An object with a `PurrRigidbody` of its own leaves the physics whole, as in Unity.
-* **`Instantiate` of a prefab saved off** is made off and waits for your code to turn it on, but this isn't tested yet.
-* **One assembly turning off another assembly's objects.** Put the code that turns objects off in the same assembly as their classes.
+Searches leave out objects that are off, as in Unity. This is true for:
 
-## Read next
+* `FindObjectsOfType<T>()` and `FindObjectsByType<T>(...)`;
+* `FindFirstObjectByType<T>()` and `FindAnyObjectByType<T>()`;
+* `FindAll<T>()` and the tag searches.
 
-* [Spawning, owners and finding objects](../simulated-code/spawning.md): making and removing objects in the match.
+To find them too, write `FindObjectsOfType<T>(true)` or pass `FindObjectsInactive.Include`.
+
+## Physics
+
+When you turn off an object with a `PurrRigidbody` (or `PurrRigidbody2D`), it leaves the physics with its colliders. Nothing hits it and it doesn't fall. A move you asked for with `MovePosition` or `MoveRotation` is forgotten.
+
+When it turns on, it is back where it was:
+
+| | 3D | 2D |
+|---|---|---|
+| **Its speed** | Kept, or what your code set while it was off | It comes back still |
+| **Exit messages as it turns off** | None, for it or what it touched | `OnCollisionExit2D` and `OnTriggerExit2D`, for both, as in Unity (`Physics2D.callbacksOnDisable`) |
+| **Enter messages, if it comes back touching something** | Yes | Yes |
+
+With 2D physics, the exit and enter messages come a tick later than Unity's.
+
+An object saved off is out of the physics until your code turns it on. `FindObjectsOfType<PurrRigidbody>()` leaves out bodies that are off, and `FindObjectsOfType<PurrRigidbody>(true)` finds them.
+
+## Objects that are not part of the match
+
+Some `GameObject` fields hold an object that only Unity uses, such as a UI panel. If only local code uses the field, the object isn't part of the match. Turn it on or off in a view, on this machine: `View(() => gameOver.SetActive(true));` or a `[View]` method ([Showing the match on screen](../simulated-code/views.md)). In a simulated method without `View`, the line is an error, and its fix adds the `View`.
+
+Don't use such a field for a simulated object. The object follows the match, so it comes back on the next frame. Use a field of its class instead: `public Lamp partner;` and `partner.gameObject.SetActive(...)`.
+
+`SetActive` changes the match when you call it on:
+
+* your own `gameObject`;
+* another simulated object's, such as `partner.gameObject` or one from `GetComponent`;
+* a `GameObject` field the match keeps as its own object. It does when simulated code reads the object's place, or compares, sets or passes on the field.
+
+## If you get an error
+
+| Error | Fix |
+|---|---|
+| **PCS0510**: `enabled` is set inside a longer expression, such as `enabled ^= true;` or `was = torch.enabled = false;` | Give it a line of its own. The error says what to write. `torch.enabled = !torch.enabled;` and `torch.enabled = ticks < 30;` work. |
+| `SetActive` is part of a longer expression | Give it a line of its own: `x.SetActive(false);` |
+| **PCS0538**: a search gets a variable, `FindObjectsOfType<T>(includeOff)` | Write `true` or `FindObjectsInactive.Include`, or write two searches under an `if`. The choice must be known when the code compiles. |
+| `obj.activeSelf` gives an error in a method that takes a `GameObject` | One of the calls passes an object that isn't part of the match, such as one you ask for its `Light`. The error names that call. Pass `pool[i]`, `shot.gameObject` or what `Instantiate` made. A `Transform` or simulated script also works: `Hide(shot.transform)`, `Mute(shot)`. |
+
+## Limits
+
+* **A child collider under a body stays in the physics.** This means an object with a collider but no `PurrRigidbody`, under an object that has one.
+  * If you turn off the child, its collider still touches things and adds its weight. Unity takes it out.
+  * The build warns about one that is saved off. The Console warns once for each object your code turns off.
+  * To stop it touching things, also turn off the collider in a class on that object: `GetComponent<Collider>().enabled = false;`. Its mass stays in the body.
+  * A child with its own `PurrRigidbody` leaves the physics whole, as in Unity.
+* **`Instantiate` of a prefab saved off** makes an object that is off until your code turns it on. This isn't tested yet.
+* **Code can't turn off objects of another assembly.** Put the code in the same assembly as the objects' classes.
+* **A class and the classes derived from it share one `enabled`.** An object has one script of each such family.
+
+## Other differences from Unity
+
+### Timing
+
+* **`LateUpdate` still runs.** An object turned off in its `Update` still runs its own `LateUpdate` that tick.
+* **`Spawned` still comes** if you turn off an object, or disable a script, in the tick it was made. A script that disables itself in `EarlySpawned` gets `Enabled` and `Spawned` that tick. In Unity, neither `OnEnable` nor `Start` comes.
+* **The scripts on one object** get an event in the order their classes are written, not in their order on the object.
+
+### Pools
+
+`Spawned` waits only if `SetActive(false)` surely runs in the same block as `Instantiate`. Between the two, only write lines that set up the object or add it to a list (`pool.Add(b);`). Those values are part of how the object is made, even if you set them after `SetActive(false)`.
+
+`Spawned` comes as the object is made if you turn it off under an `if`, in another block, or after a line that passes it to a method.
+
+### Parents and children
+
+* **A child destroyed in the tick its parent turns off** gets `Disabled` and `Destroyed` as your code destroys it. The parent gets `Disabled` after. In Unity, the child gets `OnDisable` before the parent's, and `OnDestroy` at the end of the frame.
+* **An object made under a parent that is off** (`Instantiate(prefab, parent)`) gets `EarlySpawned` and `Enabled` as it is made, then `Disabled`. `Spawned` waits until it is on. In Unity, it gets nothing until it comes on.
+* **A parent changed by your own C** (an `extern` function) doesn't turn the moved object on or off. Change parents in C#.
+
+### Scripts and lists
+
+* **`[View]` methods and plain `Update` follow `enabled`.** Unity's own script turns off or on in the frame that shows the change. These methods stop and go on with it.
+* **Plain C# that sets `enabled`** changes it only on this machine, until the match next sets it.
+* **A static list a class keeps of itself** holds only the objects that are on. This is true whether it is filled at `Enabled` and `Disabled`, in a plain `OnEnable` and `OnDisable`, or at `EarlySpawned` and `Destroyed`. In Unity, the last kind also holds objects that are off. The list still includes scripts that are disabled.
+
+### Rollback
+
+Whether an object is on is part of the match's state. It is rolled back, saved in snapshots and checked every tick, like any simulated field.
+
+## Next
+
+* [Spawning, owners and finding objects](../simulated-code/spawning.md): make and remove objects in the match.
 * [Physics](../world/physics/README.md) and [2D physics](../world/physics-2d/README.md).
-* [Waiting in the match's time](../simulated-code/waiting-and-timers.md): coroutines and `Invoke` in the match.
+* [Timers and waiting](../simulated-code/waiting-and-timers.md): coroutines and `Invoke` in the match.

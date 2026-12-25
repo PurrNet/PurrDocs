@@ -4,16 +4,12 @@ description: Keep your PurrNet Lion lobby and transport in Unity, and let Cheeta
 
 # With Lion's NetworkManager
 
-[PurrNet Lion](../../README.md#cheetah-and-lion) is PurrNet's Unity networking library, with the `NetworkManager`, RPCs
-and SyncVars. If your project already uses it, you don't have to change how players find each other. Keep your lobby,
-your transport and your `NetworkManager`: Cheetah carries the match on the manager's connection, and your menu keeps
-starting and stopping it as before.
+If your Unity project already uses [PurrNet Lion](../../README.md#cheetah-and-lion), keep your lobby, your transport and your `NetworkManager`. Cheetah carries the match on the manager's connection. Lion is PurrNet's Unity networking library, with RPCs and SyncVars.
 
 {% tabs %}
 {% tab title="Godot / Godot C# / Three.js" %}
 {% hint style="info" %}
-The `NetworkManager` is part of PurrNet Lion, which is for Unity, so this page is for Unity projects. In your engine, host and
-join with `Session`, as in [Where a match is played](../where-a-match-is-played.md).
+This page is for Unity projects, because Lion is for Unity. In your engine, host and join with `Session`, as in [Host, join and leave](../where-a-match-is-played.md).
 {% endhint %}
 {% endtab %}
 {% endtabs %}
@@ -22,7 +18,7 @@ join with `Session`, as in [Where a match is played](../where-a-match-is-played.
 {% tab title="Unity" %}
 ## A player-hosted game
 
-When your menu starts and stops the connection, each button calls one of these:
+Your menu starts and stops the connection as before. Each button calls one of these:
 
 ```csharp
 networkManager.StartHost();    // Host button on the first machine
@@ -30,36 +26,28 @@ networkManager.StartClient();  // Join button on the second machine
 networkManager.StopClient();   // Leave button on the client
 ```
 
+The match follows the connection. The server starts the match, and each client joins it once Lion has given the client its player ID. With the standard editor start flags, pressing Play starts the host.
+
+* **Leave with `StopClient()`, not `Session.Leave()`.** If you call `Session.Leave()` while Lion is still connected, the client joins again.
+* **Players keep their Lion IDs.** In a view, compare a simulated object's `owner` directly with `networkManager.localPlayer`.
+* **Everything shares one connection.** Your `NetworkIdentity` objects, RPCs and SyncVars travel beside the match.
+
 For a new project, follow the two-player setup in [Your first game](../../getting-started/your-first-game.md).
 
-* **The match waits for the connection.** The server starts the match, and each client joins it once Lion has
-  assigned the client's player ID. With the standard editor start flags, pressing Play starts the host by itself.
-* **Leave with `StopClient()`.** If you call `Session.Leave()` while Lion is still connected, the client joins
-  again.
-* **Players keep their Lion IDs.** In a view, you can compare a simulated object's `owner` directly with
-  `networkManager.localPlayer`.
-* **Everything shares one connection.** Your `NetworkIdentity` objects, RPCs and SyncVars travel on the same
-  connection as the match.
-* **Lion checks who joins.** The `NetworkManager` asks your [authenticator](../who-may-join.md) before it
-  gives a player a `PlayerID`, and the host's own player is asked too.
-* **Host migration needs no code.** With [host migration](when-the-host-leaves.md) on, the new host's manager starts
-  as a host by itself and the others reconnect to it.
+## Use Consensus on PurrTransport
 
-## Consensus on PurrTransport
+In a Consensus room, everyone plays as a client. The player who created the room can leave, and the match goes on.
 
-With **Hosting Mode → Consensus** on PurrTransport, `NetworkManager.StartHost()` creates a room and joins it as a
-client. Everyone plays as a client, so the player who created the room can leave and the match goes on. Hosted
-Consensus needs a linked project. [Playing together with Consensus](../consensus.md) walks you through a two-player
-race, from setup to joining and reconnecting.
+Set **Hosting Mode → Consensus** on your PurrTransport. `NetworkManager.StartHost()` then creates a room and joins it as a client. Hosted Consensus needs a linked project.
 
-## Without a NetworkManager
+[Consensus rooms: no host](../consensus.md#with-lions-networkmanager) walks you through a two-player race, from setup to joining and reconnecting.
 
-With no manager and no transport in the scene, Cheetah is standalone: it handles the connection itself, and you host and join with
-`Session`: see [Where a match is played](../where-a-match-is-played.md#host-join-and-leave). To join a
-[dedicated server](dedicated-servers.md), connect with `Session.Connect` directly, even if the project has a
-`NetworkManager` waiting to start.
+## Details
 
-For a match on your own network, you can also use Lion's UDP Transport without a `NetworkManager`: see
-[Your own network, no relay](your-own-network.md).
+* **Who may join.** The `NetworkManager` asks your [authenticator](../who-may-join.md) before it gives a player a `PlayerID`. The host's own player is asked too.
+* **Host migration needs no code.** With [host migration](when-the-host-leaves.md) on, the new host's manager starts as a host and the others reconnect to it.
+* **No manager and no transport in the scene?** Then Cheetah is standalone and handles the connection. Use `Session`, as in [Host, join and leave](../where-a-match-is-played.md).
+* **Dedicated servers.** To join a [dedicated server](dedicated-servers.md), call `Session.Connect` directly, even if the project has a `NetworkManager` waiting to start.
+* **UDP without a manager.** On your own network, you can use Lion's UDP Transport without a `NetworkManager`. See [Your own network](your-own-network.md).
 {% endtab %}
 {% endtabs %}

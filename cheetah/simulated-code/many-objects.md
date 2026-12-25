@@ -1,19 +1,24 @@
 ---
-description: Run one method over many simulated objects, and hold thousands of bullets or units as plain data without an object for each.
+description: Run one method over many simulated objects, and hold thousands of bullets or units without an object for each.
 ---
 
 # Many objects and plain data
 
-You don't need this page for a normal game. Read it when one method has to work on several simulated scripts together, or when your game has thousands of things, such as bullets, and an object for each would be too slow.
+Most games don't need this page. Read it for one of these:
+
+- One method has to work on several simulated scripts of the same object.
+- Your game has thousands of things, such as bullets, and an object for each is too slow.
+
+*Simulated* means part of the match, the same on every machine.
 
 ## Code over many objects
 
-Sometimes one piece of logic needs two scripts of the same object, such as a guard and the part that makes it
-stunnable. A static tick method that takes several simulated classes runs once for each object that has them all. Use
-it in place of looking up another script of the same object.
-
 {% tabs %}
 {% tab title="Unity" %}
+Sometimes one piece of logic needs two scripts of the same object. Here a guard can be stunned, and the stun time is in a `Stunnable` script of its own.
+
+Write a static `[Simulate]` method that takes both classes. It runs once each *tick* (a fixed step of the match's time) for every object that has both:
+
 ```csharp
 public class Guard : SimulatedIdentity
 {
@@ -26,10 +31,17 @@ public class Guard : SimulatedIdentity
     }
 }
 ```
+
+Use this instead of looking up another script of the same object.
 {% endtab %}
+
 {% tab title="Godot" %}
-Here a `SimulatedComponent` child (`Stunnable`) adds data to the node above it, and a `SimulatedSystem`, which holds no
-state of its own, runs over every node that has the parts its function asks for. Save it as `stun_system.gd`:
+Sometimes one piece of logic needs two scripts of the same object. Here a guard can be stunned, and the stun time is in a `Stunnable` script of its own.
+
+- `Stunnable` is a `SimulatedComponent`: a child node that adds data to the node above it.
+- `StunSystem` is a `SimulatedSystem`: a script with no state of its own. Its function runs once each *tick* (a fixed step of the match's time) for every node that has the parts it asks for.
+
+Save it as `stun_system.gd`:
 
 ```gdscript
 class_name StunSystem
@@ -43,8 +55,15 @@ static func _ready() -> void:
 static func recover(guard: Guard, stunnable: Stunnable, delta: float) -> void:   # each node with both
 	stunnable.seconds_left = maxf(0.0, stunnable.seconds_left - delta)
 ```
+
+Use this instead of looking up another script of the same object.
 {% endtab %}
+
 {% tab title="Godot C#" %}
+Sometimes one piece of logic needs two scripts of the same object. Here a guard can be stunned, and the stun time is in a `Stunnable` script of its own.
+
+Write a static `[Simulate]` method that takes both classes. It runs once each *tick* (a fixed step of the match's time) for every node that has both:
+
 {% code title="Guard.cs" %}
 ```csharp
 public partial class Guard : SimulatedIdentity
@@ -59,8 +78,15 @@ public partial class Guard : SimulatedIdentity
 }
 ```
 {% endcode %}
+
+Use this instead of looking up another script of the same object.
 {% endtab %}
+
 {% tab title="Three.js" %}
+Sometimes one piece of logic needs two classes of the same entity (one thing in the match). Here a guard can be stunned, and the stun time is in a `Stunnable` class of its own.
+
+Write a static `@simulate` method that takes both classes. It runs once each *tick* (a fixed step of the match's time) for every entity that has both:
+
 {% code title="guard.ts" %}
 ```ts
 import { before, defineEntity, Match, simulate, Simulated, Stages } from "@purrnet/cheetah";
@@ -82,12 +108,13 @@ export const StunnedGuard = defineEntity({ guard: Guard, stunnable: Stunnable })
 ```
 {% endcode %}
 
-`defineEntity` makes an entity of several classes: `StunnedGuard.spawn()` makes one with a `Guard` and a `Stunnable`.
+`defineEntity` makes an entity of several classes. `StunnedGuard.spawn()` makes one with a `Guard` and a `Stunnable`.
+
+Use this instead of looking up another class of the same entity.
 {% endtab %}
+
 {% tab title="Unreal" %}
-In Unreal, the parts of one Actor are its simulated components. A component that derives from `USimulatedComponent` is
-on the Actor's own entity: a member that holds one is always this Actor's, and reading it costs what the Actor's own
-fields do. These come from Cheetah's own tests:
+In Unreal, split an Actor into simulated components. Derive each one from `USimulatedComponent`, and give it its own fields and code. These come from Cheetah's own tests:
 
 {% code title="Parts.h" %}
 ```cpp
@@ -129,28 +156,37 @@ public:
 ```
 {% endcode %}
 
-The Actor makes them in its constructor, `Armor = CreateDefaultSubobject<UArmor>(TEXT("Armor"));`, and reaches them
-through the member: `Armor->Heal(3)`, `Foe->Armor->Hp = 6`. A component reaches its Actor with `GetOwner()` (or
-`GetOwner<AKnight>()`, nullptr for another class), and another component of it with
-`GetOwner()->FindComponentByClass<UPack>()`. `Match::FindAll<UHealth>()` finds every one in the match.
+The Actor makes its components in its constructor: `Armor = CreateDefaultSubobject<UArmor>(TEXT("Armor"));`.
 
-- An Actor has one component of a class, and of what it derives from: a second is refused.
-- The member can't be assigned, and a component isn't spawned alone.
-- A Blueprint whose parent is **Simulated Component** works the same way, added to an Actor with **Add**.
-- Adding or removing a component while the match runs isn't available yet.
+| To reach | Write |
+|---|---|
+| A component of this Actor | `Armor->Heal(3)` |
+| A component of another Actor | `Foe->Armor->Hp = 6` |
+| The Actor, from its component | `GetOwner()`, or `GetOwner<AKnight>()`, which gives nullptr for another class |
+| Another component of the same Actor | `GetOwner()->FindComponentByClass<UPack>()` |
+| Every such component in the match | `Match::FindAll<UHealth>()` |
+
+In Blueprints, make a Blueprint whose parent is **Simulated Component**, and add it to an Actor with **Add**. It works the same way.
+
+A few limits:
+
+- An Actor can have only one component of a class, counting the classes it derives from. A second one gives an error.
+- You can't assign the member, and you can't spawn a component alone.
+- You can't add or remove a component while the match runs yet.
+
+A component is part of the Actor's own entity, so reading it costs the same as reading the Actor's own fields. A member that holds one always holds this Actor's.
 {% endtab %}
 {% endtabs %}
 
 ## Data with no object
 
-Some things exist in large numbers and need no object of their own in the scene, such as thousands of bullets. The
-match can hold them as plain data, and a view draws them all at once.
-
 {% tabs %}
 {% tab title="Unity" %}
-An entity needs no object. A struct of fields, a component, made with `Match.Spawn` has no GameObject, so a game of
-thousands of bullets pays for none. Static tick methods run over the entities that have the components they take, and
-plain code reads them each frame to draw them its own way.
+A game with thousands of bullets doesn't need a GameObject for each. The match can hold each bullet as plain data:
+
+1. Put its fields in a struct marked `IComponent`.
+2. Make one with `Match.Spawn`.
+3. Move them all with a static `[Simulate]` method. It runs for each entity (one thing in the match) that has the components it takes.
 
 ```csharp
 public struct Bullet : IComponent
@@ -168,11 +204,20 @@ public class Gun : SimulatedIdentity
     static void Fly(ref Bullet bullet) => bullet.position += bullet.velocity * Match.deltaTime;   // each bullet
 }
 ```
+
+Nothing shows these bullets yet. Draw them all from one plain script, as below.
 {% endtab %}
+
+{% tab title="Godot" %}
+The match can hold things such as thousands of bullets as plain data, with no node for each. One script then draws them all.
+{% endtab %}
+
 {% tab title="Godot C#" %}
-An entity needs no object. A struct of fields, a component, made with `Match.Spawn` has no node, so a game of thousands
-of bullets pays for none. Static tick methods run over the entities that have the components they take, and plain code
-reads them each frame to draw them its own way.
+A game with thousands of bullets doesn't need a node for each. The match can hold each bullet as plain data:
+
+1. Put its fields in a struct marked `IComponent`.
+2. Make one with `Match.Spawn`.
+3. Move them all with a static `[Simulate]` method. It runs for each entity (one thing in the match) that has the components it takes.
 
 ```csharp
 public struct Bullet : IComponent
@@ -190,30 +235,28 @@ public partial class Gun : SimulatedIdentity
     static void Fly(ref Bullet bullet) => bullet.Position += bullet.Velocity * Match.DeltaTime;   // each bullet
 }
 ```
+
+Nothing shows these bullets yet. Draw them all from one plain script, as below.
 {% endtab %}
+
+{% tab title="Three.js" %}
+The match can hold things such as thousands of bullets as plain data, with no model for each. One function on the page then draws them all.
+{% endtab %}
+
 {% tab title="Unreal" %}
 {% hint style="info" %}
-Not available in Unreal yet: an entity with no Actor. Each simulated object in Unreal is an Actor. Plain C++ can read
-one field across every entity of a class at once through the game instance's `UPurrMatch` (`CopyTo` and `Read`); these
-have no Blueprint nodes.
+Not available in Unreal yet: an entity with no Actor. Each simulated object in Unreal is an Actor.
 {% endhint %}
+
+Plain C++ can still read one field of every entity of a class at once, through the game instance's `UPurrMatch` (`CopyTo` and `Read`). These have no Blueprint nodes.
 {% endtab %}
 {% endtabs %}
 
-### Reading a batch in a view
-
-One view can draw every bullet. Ask for the component each frame to get the same blended values a view would see.
-Copy a field into your own buffer for an instanced mesh, or read the batch once to build your own instance data. Rows
-can move when entities spawn or disappear, so use the returned count for this frame.
-
 {% tabs %}
 {% tab title="Unity" %}
-For a position buffer, use `bullets.CopyTo(positions, b => b.position)`. For whole components, use
-`bullets.CopyTo(buffer)`. Both accept arrays and spans, including `nativeArray.AsSpan()`. Give the destination room
-for `bullets.Count` elements.
+### Draw them all at once
 
-The following view converts each row directly into a matrix, then draws in groups small enough for Unity's default
-instancing settings:
+This plain script turns each bullet into a matrix. It draws them in groups small enough for Unity's default instancing settings:
 
 ```csharp
 public class BulletDrawer : MonoBehaviour
@@ -233,8 +276,15 @@ public class BulletDrawer : MonoBehaviour
 }
 ```
 
-For several fields or a custom layout, read the rows inside one callback. A matching unmanaged struct reads directly
-from the frame. Finish before returning, and request any other component batches before entering the callback.
+- `Match.FindAll<Bullet>()` gives this frame's bullets, with the same smoothed values a view sees. Ask for it every frame.
+- `CopyTo` fills your array and returns how many it wrote. Use that count for this frame only, because bullets can move to other places in the array as they come and go.
+
+`CopyTo` takes arrays and spans, including `nativeArray.AsSpan()`. Make room for `bullets.Count` elements. You can also copy:
+
+- One field: `bullets.CopyTo(positions, b => b.position)`.
+- Whole components: `bullets.CopyTo(buffer)`.
+
+For several fields or a layout of your own, use `Read`. It gives you all the rows in one callback:
 
 ```csharp
 bullets.Read(rows =>
@@ -244,11 +294,14 @@ bullets.Read(rows =>
         at[i++] = Matrix4x4.Translate(b.position);
 });
 ```
+
+Finish with the rows before the callback returns. If you need other components too, ask for them before you call `Read`. A matching unmanaged struct reads directly from the frame.
 {% endtab %}
+
 {% tab title="Godot" %}
-Use the component and field names from the game. The extension packs the field in native code and replaces the
-contents of your packed array. For custom packing, `read` hands the callback a packed byte copy of the rows and the
-distance in bytes between them. `Simulated.find_all(Enemy)` still finds nodes.
+### Draw them all at once
+
+This script copies every bullet's position into one packed array. Use the component and field names from your game:
 
 ```gdscript
 var positions := PackedVector3Array()
@@ -264,11 +317,18 @@ func _process(_delta: float) -> void:
             # Use x in your own layout.
     )
 ```
+
+- `Purr.find_all("Bullet")` gives this frame's bullets, with the same smoothed values a view sees. Ask for it every frame.
+- `copy_to` replaces the contents of your packed array and returns how many bullets there are. Use that count for this frame only, because bullets can move to other places in the array as they come and go.
+- `read` is for a layout of your own. The callback gets a packed byte copy of the rows, and the distance in bytes between them.
+
+`Simulated.find_all(Enemy)` still finds nodes.
 {% endtab %}
+
 {% tab title="Godot C#" %}
-For a sequential component with numeric or vector fields, `Match.FindAll<Bullet>()` copies just its rows across the
-Godot boundary. Reuse that result within the frame. `Read` sees the same snapshot as `CopyTo`. Keep enough space for
-`Count` elements in your destination.
+### Draw them all at once
+
+This plain script copies every bullet's position into one array:
 
 ```csharp
 public partial class BulletView : Node
@@ -283,11 +343,19 @@ public partial class BulletView : Node
     }
 }
 ```
+
+- `Match.FindAll<Bullet>()` gives this frame's bullets, with the same smoothed values a view sees. Ask for it every frame, and reuse the result within the frame.
+- `CopyTo` fills your array and returns how many it wrote. Use that count for this frame only, because bullets can move to other places in the array as they come and go.
+- Make room for `Count` elements.
+- `Read` is for a layout of your own. It sees the same values as `CopyTo`.
+
+For a sequential component with numeric or vector fields, Cheetah copies only its rows across the Godot boundary.
 {% endtab %}
+
 {% tab title="Three.js" %}
-Use the component exported by your game. A three-component position needs three consecutive numbers per bullet.
-`copyTo` returns the number of bullets. For custom packing, resolve fields once inside `read` and use them before the
-callback returns. No model or JavaScript object is created for each bullet.
+### Draw them all at once
+
+This function copies every bullet's position into one array. Use the component your game exports:
 
 ```ts
 import type { Component, Simulation, Vector3 } from "@purrnet/cheetah";
@@ -300,7 +368,11 @@ export function update(sim: Simulation, Bullet: Component<{ position: Vector3 }>
 }
 ```
 
-For example, the second axis of each position gives you the heights:
+- `sim.findAll(Bullet)` gives this frame's bullets, with the same smoothed values a view sees. Ask for it every frame.
+- `copyTo` returns how many bullets there are. Use that count for this frame only, because bullets can move to other places in the array as they come and go.
+- A position with three parts needs three numbers in a row for each bullet.
+
+For a layout of your own, use `read`. This example takes the second axis of each position, the height:
 
 ```ts
 bullets.read(rows => {
@@ -308,15 +380,16 @@ bullets.read(rows => {
     for (let i = 0; i < rows.count; i++) heights[i] = position(i, 1);
 });
 ```
+
+Get the fields once inside `read`, and use them before the callback returns. Neither way makes a model or a JavaScript object for each bullet.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Godot C#" %}
-### A game that is all data
+## Make a game that is all data
 
-A game can be all data: no simulated node in the main scene, its first scene named in code, and its systems static.
-Plain nodes draw it from the frames `/root/Purr` shows:
+A whole game can be plain data. There is no simulated node in the main scene, the code names the first scene, and all systems are static:
 
 ```csharp
 [assembly: Settings(startScene = typeof(MainScene), title = "MyArena", tickRate = 60, maxPlayers = 4)]
@@ -358,8 +431,7 @@ public static class ArenaSystems
 }
 ```
 
-`frame_shown` hands over each frame's entities, their components by name, and its events, whose `flags` say shown
-(`& 1`, for effects at once) and verified by the server (`& 2`):
+Plain nodes draw the match from the frames that `/root/Purr` shows. Connect to `frame_shown`:
 
 ```csharp
 public partial class ArenaView : Node3D
@@ -380,6 +452,11 @@ public partial class ArenaView : Node3D
     }
 }
 ```
+
+Each frame gives you:
+
+- Its entities, with their components by name.
+- Its events. Their `flags` say whether an event is shown (`& 1`, for effects at once) and whether the server has verified it (`& 2`).
 {% endtab %}
 {% endtabs %}
 

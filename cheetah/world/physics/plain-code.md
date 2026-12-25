@@ -1,25 +1,18 @@
 ---
-description: What a HUD, a camera, a view or your engine's own physics sees of the match's 3D bodies, and why plain code can read them but not change them.
+description: Read the match's 3D bodies from a HUD, a camera or a view, and use your engine's own physics beside the match.
 ---
 
 # Physics outside simulated code
 
-Not all of your code is simulated. A HUD, a camera, a sound or a view runs on this machine only, and your engine's own
-physics engine is still there too. This page covers what that code sees of the match's bodies.
+Show a ball's speed on a HUD, follow a crate with a camera, or drop debris that only this machine sees. This code isn't part of the match: it is ordinary code that runs only on this machine. This page calls it *plain code*.
 
-The rule underneath all of it: plain code can **read** the match's bodies, but can't **change** them. A change made by
-plain code would happen on one machine only, and the match has to be the same on all of them. Change bodies in
-simulated code, from what an input or a command tells it.
+**Plain code can read the match's bodies, but it can't change them.** A change would happen on one machine only, and the match must be the same on all of them. Change bodies in simulated code, from an input or a command.
 
 {% tabs %}
 {% tab title="Unity" %}
-## Reading a body from a plain script
+## Read a body from a plain script
 
-In a script that isn't simulated (a HUD, a camera, a sound) and in a `[View]` method, these `PurrRigidbody` members
-are the match's values as the frame shows them, between two ticks just as the object's Transform is:
-`linearVelocity` (and `velocity`), `angularVelocity`, `position`, `rotation`, `isKinematic`, `useGravity`,
-`linearDamping` (`drag`), `angularDamping` (`angularDrag`), `IsSleeping()`, `mass`, `automaticCenterOfMass` and
-`centerOfMass`. So `body.linearVelocity.magnitude` in a speedometer is the ball's speed:
+Read the `PurrRigidbody`'s members as usual. This HUD shows the ball's speed:
 
 ```csharp
 public class Speedometer : MonoBehaviour
@@ -31,42 +24,28 @@ public class Speedometer : MonoBehaviour
 }
 ```
 
-The members the match has nothing for (`interpolation`, the inertia, the speed limits) read Unity's default there.
-With no game running, each reads what the Inspector has.
+You get the match's values as the frame shows them, between two ticks, the same as the object's Transform. A *tick* is a fixed step of the match's time. This works in any script that isn't simulated, and in a `[View]` method.
 
-## A plain script can't change a body
+These members show the match's values:
 
-Setting one of those members, `AddForce` and the other pushes, `MovePosition`, `MoveRotation`, `Move`, `Sleep` and
-`WakeUp` are left undone when plain code calls them. The Console says so once for each member, as an error pointing at
-the object:
+* **Speed and place:** `linearVelocity` (and `velocity`), `angularVelocity`, `position`, `rotation`
+* **Mass:** `mass`, `automaticCenterOfMass`, `centerOfMass`
+* **Settings:** `isKinematic`, `useGravity`, `linearDamping` (`drag`), `angularDamping` (`angularDrag`)
+* **Sleep:** `IsSleeping()`
 
-> Plain C# called AddForce on Ball's PurrRigidbody, which the simulation's physics moves: it is left as the match has
-> it, here and on every machine. Change it in a [Simulate] method of a simulated class on the object
-> (`GetComponent<PurrRigidbody>()` there), from what an input or a [Command] tells it. Said once
+With no game running, each reads what the Inspector has. The members the match has nothing for (`interpolation`, the inertia, the speed limits) read Unity's default.
 
-## Joints from a plain script
+## Find a simulated body with a mouse ray
 
-A plain script reads a joint's live values too. On a 3D `PurrJoint`, `currentForce` and `currentTorque`, and a
-`PurrHingeJoint`'s `angle` and `velocity`, read the match's live values as the frame shows them. Settings changed in
-code (such as `motor`) read what the Inspector has. Setting a joint member from plain C# while the game runs is left
-undone and reported, as a body's is.
+A plain `Physics.Raycast` asks Unity's own physics. By default, that finds the level but not the bodies the match moves. To find those too, set **Physics Mirror** on the `PurrRunner` to **When Asked**.
 
-## Touch messages in plain scripts
+| Physics Mirror | What Unity's own physics sees | Use it for |
+|---|---|---|
+| **Off** (the default) | Only scenery: colliders with no body. The colliders of what the match moves are turned off, and cost nothing | Most games |
+| **When Asked** | Every collider. Unity is told where the moved ones are when a plain query or Unity's own step asks. A frame that asks nothing pays nothing | A cursor's ray onto a unit, a hover outline |
+| **Every Frame** | Every collider, updated in each frame that moved one. Each such frame has a cost | The Physics Debugger |
 
-The match sends the marked messages ([Collisions and triggers](touches.md)). A plain script's `OnCollisionEnter` (or
-another of the six) on a simulated object, or on one of its colliders' objects, runs only when a Unity `Rigidbody`
-touches the collider, never for the match's touches. The editor says so once for each class when the object first
-shows, with the `[On<Events.Touched>, Local]` (or `[On<Events.Parted>, Local]`) method to write in the object's
-simulated class instead.
-
-## Unity's own physics
-
-The package does nothing to Unity's own physics. A simulated object has no `Rigidbody`, so Unity's physics has no
-body to move. Unity's physics steps as your project has it (`Physics.simulationMode` is never set, and nothing calls
-`Physics.Simulate`), and a Unity `Rigidbody` falls, bounces and sends its messages as in any Unity project.
-
-What the two share is Unity's colliders. On the `PurrRunner`, **Physics Mirror** sets what Unity's own physics sees of
-the match's objects:
+You can also set it from code:
 
 ```csharp
 runner.physicsMirror = PhysicsMirror.Off;        // the default
@@ -74,61 +53,123 @@ runner.physicsMirror = PhysicsMirror.WhenAsked;  // a plain Physics.Raycast find
 runner.physicsMirror = PhysicsMirror.EveryFrame; // ...and the Physics Debugger, in every frame
 ```
 
-| Physics Mirror | What Unity's physics sees |
-|---|---|
-| **Off** (the default) | The colliders of an object with a `PurrRigidbody` or a `CharacterController`, on it or above it, are turned off when the object first shows, and cost Unity's physics nothing. A collider with no body (scenery) stays on, in both the match and Unity: debris, a ragdoll or an effect's Unity `Rigidbody` lands on the level with nothing set up, and passes through what the match moves |
-| **When Asked** | Every collider stays on, and Unity is told where the moved ones are when a plain `Physics.Raycast` (or another query) or Unity's own step asks, so a frame that asks nothing pays nothing. Use it where plain C# must meet a simulated body: a cursor's ray onto a unit, a hover outline |
-| **Every Frame** | Unity is told in each frame that moved a collider, so the Physics Debugger is right in every frame, at a cost in each such frame |
+Simulated code doesn't need this. Its queries ask the match's own physics.
 
-Simulated code's queries are the match's own and need no mirror. An object with `UnityOnlyPhysics` or a Unity
-`Rigidbody`, on it or above it, has none of its colliders touched, whatever the mirror says.
+## Unity's own physics
 
-### Good to know
+Cheetah does nothing to Unity's own physics. It steps as your project has it, and a Unity `Rigidbody` falls, bounces and sends its messages as in any Unity project.
 
-- **Off is a setting for a whole game.** It is read when each object first shows, so a change while the game runs
-  only reaches objects shown after it. Colliders it turned off stay off when the game ends.
-- **Under Off, a simulated body's own Unity colliders answer nothing to plain C#.** `collider.bounds` is empty, and a
-  plain script's `body.ClosestPointOnBounds(p)` gives back `p`. In simulated code they are the match's and unchanged.
-- **Scenery the match turns off stays on for Unity.** A `Collider` your simulated code turns off
-  (`GetComponent<Collider>().enabled = false;`) still stops a Unity `Rigidbody`.
-- **With the mirror on, a simulated body's colliders are static colliders to Unity**, moved by their Transform each
-  frame. A Unity `Rigidbody` resting on one isn't woken or carried along as it moves, and a moved static collider costs
-  Unity's physics more than a kinematic body's would.
+Use it for things only this machine shows, such as debris, a ragdoll or an effect. Give them a Unity `Rigidbody`. They land on the level with nothing to set up. With the mirror off, they pass through what the match moves.
+
+A simulated object has no Unity `Rigidbody`, so Unity's physics never moves it.
+
+## Read a joint from a plain script
+
+* On a 3D `PurrJoint`, `currentForce` and `currentTorque` read the match's live values, as the frame shows them.
+* On a `PurrHingeJoint`, so do `angle` and `velocity`.
+* Settings your code changed during the match, such as `motor`, still read what the Inspector has.
+
+## Details
+
+### Physics Mirror
+
+* **Off is for a whole game.** It is read when each object first shows. A change while the game runs only reaches objects shown after it, and colliders it turned off stay off when the game ends.
+* **What Off turns off:** the colliders of an object with a `PurrRigidbody` or a `CharacterController`, on it or above it.
+* **Under Off, a simulated body's Unity colliders tell plain code nothing.** `collider.bounds` is empty, and `body.ClosestPointOnBounds(p)` gives back `p`. In simulated code they work as usual.
+* **Scenery that your simulated code turns off stays on for Unity.** After `GetComponent<Collider>().enabled = false;`, it still stops a Unity `Rigidbody`.
+* **With the mirror on, a simulated body's colliders are static to Unity.** Their Transform moves them each frame. A Unity `Rigidbody` resting on one isn't woken or carried along as it moves. This costs Unity's physics more than a kinematic body would.
+* **An object that stays Unity's isn't touched.** With `UnityOnlyPhysics` or a Unity `Rigidbody`, on it or above it, its colliders stay as they are, whatever the mirror says.
+
+Cheetah never sets `Physics.simulationMode` and never calls `Physics.Simulate`.
+
+## If you get an error
+
+### Plain code changed a body
+
+Setting a member does nothing from plain code. Neither do `AddForce` and the other pushes, `MovePosition`, `MoveRotation`, `Move`, `Sleep` and `WakeUp`. The Console shows an error that points at the object, once for each member:
+
+> Plain C# called AddForce on Ball's PurrRigidbody, which the simulation's physics moves: it is left as the match has it, here and on every machine. Change it in a [Simulate] method of a simulated class on the object (`GetComponent<PurrRigidbody>()` there), from what an input or a [Command] tells it. Said once
+
+Do what it says: make the change in a `[Simulate]` method. Setting a joint's member from plain code while the game runs is also ignored and reported.
+
+### `OnCollisionEnter` never runs in a plain script
+
+On a simulated object, a plain script's touch messages run only when a Unity `Rigidbody` touches the collider. They never run for the match's touches. The editor tells you once for each class, when the object first shows.
+
+Write an `[On<Events.Touched>, Local]` or `[On<Events.Parted>, Local]` method in the object's simulated class instead. See [Collisions and triggers](touches.md).
 {% endtab %}
-{% tab title="Godot / Godot C#" %}
+{% tab title="Godot" %}
 ## Reading physics from a HUD
 
-In plain code, including a view, a node's floor query and rigid body velocity belong to Godot, not the match. So a
-character can report false while standing on a platform, and a moving ball can report zero speed.
+Some values belong to Godot in plain code, not to the match: a character's floor check and a body's velocity. A character can report that it isn't on the floor while it stands on a platform. A moving ball can report zero speed.
 
-Save the value in a simulated field and read that field from the HUD once the frame is shown:
+So save the value in a simulated field, and read that field from the HUD once the frame is shown.
 
-- On a character, declare `var grounded := false` and set `grounded = is_on_floor()` immediately after
-  `move_and_slide()` in the simulated tick. In C#, use `public bool Grounded;` and `Grounded = IsOnFloor();` after
-  `MoveAndSlide();`. The HUD reads `player.grounded` or `player.Grounded`.
-- On a rigid body, declare `var shot_speed := 0.0` and set `shot_speed = linear_velocity.length()` in the simulated
-  tick. In C#, use `public float ShotSpeed;` and `ShotSpeed = LinearVelocity.Length();`. The HUD reads
-  `ball.shot_speed` or `ball.ShotSpeed`. This samples the speed at that line; a later impulse or collision can change
-  it.
+**Is the character on the floor?**
 
-In both 2D and 3D, the build flags plain reads of character contacts, character velocity and rigid body velocities
-where it can identify the simulated body (PGD0115 in GDScript, PGC0010 in C#). Give HUD parameters the simulated
-script's type. A dynamic lookup such as `get_node("Player").is_on_floor()` can still return Godot's local result
-without a diagnostic.
+1. Declare `var grounded := false` on the character.
+2. In the simulated tick, set `grounded = is_on_floor()` right after `move_and_slide()`.
+3. In the HUD, read `player.grounded`.
+
+**How fast is the ball?**
+
+1. Declare `var shot_speed := 0.0` on the rigid body.
+2. In the simulated tick, set `shot_speed = linear_velocity.length()`.
+3. In the HUD, read `ball.shot_speed`.
+
+This is the speed at that line. A later impulse or collision can change it.
+
+## If you get an error
+
+In both 2D and 3D, the build reports a plain read of a character's contacts or velocity, or of a rigid body's velocities (PGD0115). Read a saved field instead, as above.
+
+The build can only report this where it knows the body is simulated, so give HUD parameters the simulated script's type. A dynamic lookup such as `get_node("Player").is_on_floor()` can still return Godot's own result with no error.
 
 ## Godot's own physics
 
-Godot's own physics never moves a simulated body. The runner freezes each rigid body it shows and sets its place
-from the match, with the scale the scene gives it.
+Godot's own physics never moves a simulated body. The runner freezes each rigid body it shows and sets its place from the match, with the scale the scene gives it.
+{% endtab %}
+{% tab title="Godot C#" %}
+## Reading physics from a HUD
+
+Some values belong to Godot in plain code, not to the match: a character's floor check and a body's velocity. A character can report that it isn't on the floor while it stands on a platform. A moving ball can report zero speed.
+
+So save the value in a simulated field, and read that field from the HUD once the frame is shown.
+
+**Is the character on the floor?**
+
+1. Declare `public bool Grounded;` on the character.
+2. In the simulated tick, set `Grounded = IsOnFloor();` right after `MoveAndSlide();`.
+3. In the HUD, read `player.Grounded`.
+
+**How fast is the ball?**
+
+1. Declare `public float ShotSpeed;` on the rigid body.
+2. In the simulated tick, set `ShotSpeed = LinearVelocity.Length();`.
+3. In the HUD, read `ball.ShotSpeed`.
+
+This is the speed at that line. A later impulse or collision can change it.
+
+## If you get an error
+
+In both 2D and 3D, the build reports a plain read of a character's contacts or velocity, or of a rigid body's velocities (PGC0010). Read a saved field instead, as above.
+
+The build can only report this where it knows the body is simulated, so give HUD parameters the simulated script's type. A dynamic lookup can still return Godot's own result with no error.
+
+## Godot's own physics
+
+Godot's own physics never moves a simulated body. The runner freezes each rigid body it shows and sets its place from the match, with the scale the scene gives it.
 {% endtab %}
 {% tab title="Three.js" %}
-`@purrnet/three` moves each entity's model from its body every frame, so your Three.js scene always shows where the
-match's bodies are. For everything else that runs on this machine only, see [What only this machine
-shows](../../simulated-code/views.md).
+## Show a body in your scene
+
+You don't need to do anything. `@purrnet/three` moves each entity's model from its body every frame, so your Three.js scene always shows where the match's bodies are.
+
+For everything else that runs only on this machine, see [Showing the match on screen](../../simulated-code/views.md).
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [What only this machine shows](../../simulated-code/views.md) for views and local code in general.
-- [Where it differs from your engine](differences.md).
+* [Showing the match on screen](../../simulated-code/views.md): views and local code in general.
+* [Differences from your engine](differences.md): how the match's physics compares with your engine's.

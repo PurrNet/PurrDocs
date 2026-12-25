@@ -1,52 +1,45 @@
 ---
-description: Test a Cheetah match with a host and a guest on one computer, check that both see the same world, and test joins, leaves and host changes.
+description: Play a host and a guest on one computer in a test, and check that both see the same match.
 ---
 
-# Testing with two machines
+# Test with two machines
 
-Most of a game's rules can be tested with one machine. But some things only happen when several machines play
-together: a guest joining, a guest's input reaching the host a little late, a prediction that gets corrected, the host
-leaving. To test those, a test starts a second machine on the same computer and plays them against each other.
+A test can start two copies of your game on one computer, a host and a guest, and play them together. Use it for what one machine can't show: joining, leaving, another player's input and corrected predictions.
 
-A two-machine test usually checks three things:
+Check three things:
 
 1. **The join worked on both sides.** The host sees the guest's player, and the guest sees its own.
-2. **Input from one machine shows up on the other.** The guest presses a key and the host sees the result.
-3. **Both machines have the same world.** At a tick both have verified (confirmed by the server), the world's hash is
-   the same on both.
+2. **Input reaches the other machine.** The guest presses a key, and the host sees the result.
+3. **Both machines have the same world.** A *tick* is a fixed step of the match's time. A tick is *verified* once the server has confirmed it. At the same verified tick, the world's *hash*, a short number made from the whole world, must be the same on both.
 
 {% tabs %}
 {% tab title="Unreal" %}
 {% hint style="info" %}
-Not available in Unreal yet: a test helper that starts a second machine, and reading the world's hash at a verified
-tick to compare two machines.
+In Unreal, Cheetah can't start a second machine for you yet, or give a test the world's hash at a verified tick. So the third check isn't available.
 {% endhint %}
 
-What you can do is run two Unreal processes of the same build and join them through a room, with the game instance's
-`UPurrMatch` subsystem:
+## Join two processes
 
-- **The host** calls `Open()`, waits for `GetRoom()` to give the room's code, and hands it to the other process (a file
-  both can read is enough).
-- **The guest** calls `Join(Code)` and waits until `GetState()` is `EPurrSessionState::Connected` and `IsServer()` is
-  false. `OnDisconnected` says why, if the join fails.
-- **Without a world** to tick the match (in a commandlet), each process steps its match by hand with
-  `Advance(DeltaSeconds)` in its wait loops.
+Run two Unreal processes of the same build, and join them through a room. Use the game instance's `UPurrMatch` subsystem:
 
-Then read what each side shows, as on one machine: for example, that the host has an Actor for the guest's player.
-[Hosting and joining](../unreal/playing-together.md) covers rooms in Unreal.
+1. **On the host**, call `Open()` and wait until `GetRoom()` gives the room's code.
+2. Pass the code to the other process. A file both can read is enough.
+3. **On the guest**, call `Join(Code)`. Wait until `GetState()` is `EPurrSessionState::Connected` and `IsServer()` is false. If the join fails, `OnDisconnected` says why.
+4. Read what each side shows, as on one machine. For example, check that the host has an Actor for the guest's player.
+
+Without a world to tick the match, such as in a commandlet, each process calls `Advance(DeltaSeconds)` in its wait loops.
+
+[Host and join in Unreal](../unreal/playing-together.md) explains rooms.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
-## A built player joins the editor
+The test runs in the editor and hosts the match. It starts a built player of the same project, which joins as the guest. The example plays the [arena shooter](../getting-started/arena-shooter.md) and compares the world on both. It needs a scene without a Lion transport. If you have one, see [Connect with Lion's UDP Transport](#connect-with-lions-udp-transport).
 
-The editor's test hosts the match. A built player of the same project, started from the test with
-`-batchmode -nographics`, joins it on this machine.
+## 1. Let a built player join
 
-The player needs a way to join when it starts. Put this plain script on its **own root GameObject** in the game's
-first scene. With `-join <port>` it joins the match on that port. With `-report <file>` as well, it waits for its owned
-player, holds D, and writes a verified tick and the world's hash at that tick to the file.
+Put this plain script on its **own root GameObject** in the game's first scene. Keep simulated scripts off that object and its children, or a search of the scene can find an old solo copy.
 
 {% code title="CommandLineJoin.cs" %}
 ```csharp
@@ -103,12 +96,12 @@ public class CommandLineJoin : MonoBehaviour
 ```
 {% endcode %}
 
-Joining can replace the scene, so the script keeps itself alive through the load (`DontDestroyOnLoad`) and the new
-copy skips the join (`attempted`). Keep simulated identities off the bot's root and its children, or a scene search can
-find an old solo copy. The example uses a scene without a transport; for Lion's UDP Transport, see the changes
-below.
+* `-join <port>` makes the player join the match on that port.
+* `-report <file>` makes it wait for its own player and hold D. Then it writes a verified tick and the world's hash at that tick to the file.
 
-The test hosts, starts the built player and compares the world at the tick the guest reported:
+Joining can load the scene again. `DontDestroyOnLoad` keeps the script alive, and `attempted` stops the new copy from joining a second time.
+
+## 2. Write the test
 
 {% code title="TwoMachineTests.cs" %}
 ```csharp
@@ -200,89 +193,72 @@ public class TwoMachineTests
 ```
 {% endcode %}
 
-The host records from the start. The guest chooses a tick after joining, so a slow launch can't miss a fixed target.
-The host reads the report after the guest exits and selects that same tick. Use this comparison for a match where both
-players see the full world.
+The guest chooses the tick after it has joined, so a slow launch can't miss it. The host records from the start. After the guest exits, the host reads the report and compares its world at that same tick.
 
-### Building the player
+This comparison works when both players see the full world.
 
-The player must be built from the same scripts and scenes as the editor plays, or its join is refused with a sentence
-that says so (see [When a join is refused](../multiplayer/refused-joins.md)). Build it again after every change
-(**File > Build Profiles**, or `BuildPipeline.BuildPlayer` in an editor script), with the scene that has
-`CommandLineJoin` in its list. The test expects it at `Builds/Arena/Arena.exe`.
+## 3. Build the player and run
 
-`BuildPipeline.BuildPlayer` builds the target's simulation too, and checks that the C# bindings Unity already compiled
-match that build. On a clean project or after changing the game, run `PurrNet.Cheetah.Editor.PurrBuild.Batch` in a
-separate editor run first, so Unity can compile the generated bindings before building the player. Opening the editor
-alone can exit successfully even when the simulation has build errors, so check the exit code of `PurrBuild.Batch`.
+1. If the project is clean, or you changed the game, run `PurrNet.Cheetah.Editor.PurrBuild.Batch` in a separate editor run first ([the command](running-tests.md)). Unity then compiles the generated C# before it builds the player. Check the exit code: opening the editor alone can succeed even when the simulation has errors.
+2. Build the player to `Builds/Arena/Arena.exe`, with **File > Build Profiles** or `BuildPipeline.BuildPlayer` in an editor script. Its scene list must include the scene with `CommandLineJoin`.
+3. Run the test.
 
-If the player build reports warnings in `report.summary.totalWarnings` but the editor log leaves them out, go through
-`report.steps` in the returned `BuildReport` and print each warning in `step.messages`. Then run the two-process test.
+Build the player again after every change. It must come from the same scripts and scenes as the editor plays, or its join gives an error that says so. See [Fix a refused join](../multiplayer/refused-joins.md).
 
-### Connecting
+## Compare the same tick
 
-- **`Session.Open(port)` needs no transport.** With nothing else in the scene it listens on that port, and
-  `Session.Connect("127.0.0.1", port)` joins it with no relay.
-- **With Lion's UDP Transport**, set `Port` to the transport's Server Port (default 5000). Use `Session.Open()` on
-  the host. In the bot, replace the `Session.Connect` line with `Session.Join("127.0.0.1:" + args[at + 1]);`, so both
-  machines use the same transport. See [Where a match is played](../multiplayer/where-a-match-is-played.md).
-- **In a standalone UDP test after loading a checkpoint**, call `Session.Open(port)` on the host again. Once the host is
-  open, call `Session.Connect("127.0.0.1", port)` on a guest running on the same machine. See
-  [Saving and restoring the match](checkpoints.md).
+If you write your own comparison, turn on time travel on both machines before the action. In a built test player, set `runner.timeTravel = PurrTimeTravel.EditorAndPlayers` and call `runner.KeepTicks()`.
 
-### Good to know
+Then agree on a tick:
 
-- **Check the join on both machines.** `runner.running` only tells you the runner has a match, and it can stay true
-  after a refusal. Wait with a deadline for the host to see the second player and for the guest to see its owned player
-  in that match. Wait for the expected list entries before indexing them on the guest. If the connection fails before
-  the request reaches the host, the host has no join to report.
-- **Capture what went wrong.** Catch exceptions from the guest's connection call as well as disconnect reasons. On
-  failure, include the guest's `runner.message` in its test output: a refusal reason can appear there without Unity
-  writing it to `-logFile`.
-- **Use a fresh log path for each run.** On Windows, open it with `FileAccess.Read` and
-  `FileShare.ReadWrite | FileShare.Delete` in case a writer still holds the file. `ReadShared` above does this for the
-  report. It allows a concurrent writer, so wait for the guest to exit before treating the file as complete.
-- **Confirm the last action before leaving.** A guest can see its own predicted delivery before the host has accepted
-  it. Wait for a verified delivery event, or for the host to report the new total, before calling `Session.Leave()`.
-  Give the wait a deadline and report the last `runner.status.verifiedTick`.
-- **Clean up in teardown** any persistent objects the test created outside the runner. A surviving object can still
-  hold the previous match's values.
+* **If the machines can share a file**, one writes the tick and the other reads it, as above.
+* **If they can't**, save `Match.tick` in the simulated join handler when the second player joins. In a fresh match, both tests can use that field plus the same offset. A join at tick 27 and an offset of 260 give tick 287 on both, whenever each test sees the join. Keep enough history for both to show that tick.
+* **After you load a checkpoint**, share a future tick from the reopened host's history, such as `runner.status.verifiedTick + 260`. The game clock can start from a different number.
 
-### Comparing the same verified tick
+On each machine:
 
-Enable time travel on both machines before the action. In a built test player, set
-`runner.timeTravel = PurrTimeTravel.EditorAndPlayers` and call `runner.KeepTicks()`.
-
-The two machines need to agree on which tick to compare:
-
-- **After a checkpoint restore**, share a future history tick such as `runner.status.verifiedTick + 260` from the
-  reopened host. The game clock can have a different origin.
-- **In a fresh match where the peers can't share a file**, save `Match.tick` in the simulated join handler when the
-  second player joins. Both tests can then choose that field plus the same offset. For example, a join at tick 27 and
-  an offset of 260 give tick 287 on both machines, regardless of when each test first sees the join. Keep enough
-  history for both peers to inspect that tick.
-
-Then, on each peer:
-
-1. Wait with a deadline until `runner.status.verifiedTick` reaches the agreed tick.
+1. Wait, with a time limit, until `runner.status.verifiedTick` reaches the agreed tick.
 2. Call `runner.Pause()`, yield a frame and call `runner.ShowTick(agreed)`.
-3. Require both calls to succeed and `runner.travel.shown == agreed` before comparing `runner.travel.hash` for full
-   worlds.
+3. Check that both calls succeeded and that `runner.travel.shown == agreed`.
+4. Compare `runner.travel.hash`.
 
-After `runner.Step()`, yield a frame before reading views.
+After `runner.Step()`, yield a frame before you read views.
+
+## Connect with Lion's UDP Transport
+
+`Session.Open(port)` needs no transport. With nothing else in the scene, it listens on that port, and `Session.Connect("127.0.0.1", port)` joins it with no relay.
+
+With Lion's UDP Transport, change three things, so both machines use that transport:
+
+1. Set `Port` to the transport's Server Port (default 5000).
+2. Use `Session.Open()` on the host.
+3. In `CommandLineJoin`, replace the `Session.Connect` line with `Session.Join("127.0.0.1:" + args[at + 1]);`.
+
+See [Where a match is played](../multiplayer/where-a-match-is-played.md).
+
+## Connect again after a checkpoint
+
+In a standalone UDP test, call `Session.Open(port)` on the host again after it loads a checkpoint. Once the host is open, call `Session.Connect("127.0.0.1", port)` on a guest on the same machine. See [Save and restore the match](checkpoints.md).
+
+## If the test fails
+
+* **Check the join on both machines.** `runner.running` only says the runner has a match, and it can stay true after a refused join. Wait, with a time limit, until the host sees the second player and the guest sees its own. Wait for the entries of a list before you index it on the guest.
+* **Look at the guest too.** If the connection fails before the request reaches the host, the host has no join to report. Catch exceptions from the guest's connection call as well as disconnect reasons. Add the guest's `runner.message` to its output: the reason can be there without being in `-logFile`.
+* **Use a new log path for each run.** On Windows, another process may still hold the file. Open it with `FileAccess.Read` and `FileShare.ReadWrite | FileShare.Delete`, as `ReadShared` does for the report. The file can still be growing, so wait for the guest to exit before you read it.
+* **Confirm the last action before you leave.** A guest can see its own predicted delivery before the host has accepted it. Wait for a verified delivery event, or for the host to report the new total, before `Session.Leave()`. Give the wait a time limit, and report the last `runner.status.verifiedTick`.
+* **Clean up in teardown.** Destroy persistent objects the test made outside the runner. They can still hold the previous match's values.
+* **Find missing build warnings.** `report.summary.totalWarnings` can count warnings that the editor log leaves out. Go through `report.steps` in the returned `BuildReport` and print each warning in `step.messages`.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-## Two Godots on one machine
-
-Two Godot processes on one machine play one match over Godot's own UDP (`godot_network` on `Purr`), bound to
-`127.0.0.1` so nothing leaves the machine. The host opens the match and starts the second process, each running a test
-script of its own.
+The test runs two Godot processes. The host opens the match and starts the guest itself. They connect over Godot's own UDP (`godot_network` on `Purr`), on `127.0.0.1`, so nothing leaves the machine.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Godot" %}
-The host waits for the match, opens it, starts the client and watches for two players:
+## Write the test
+
+The example plays the [arena shooter](../getting-started/arena-shooter.md). The host opens the match, starts the client and watches for two players:
 
 {% code title="tests/host.gd" %}
 ```gdscript
@@ -339,7 +315,7 @@ func _run() -> void:
 ```
 {% endcode %}
 
-The client joins and waits until it sees both players and owns one of them:
+The client joins. It waits until it sees both players and owns one of them:
 
 {% code title="tests/client.gd" %}
 ```gdscript
@@ -388,17 +364,16 @@ func _run() -> void:
 ```
 {% endcode %}
 
-Run the host. It starts the client itself:
+[Build the game](running-tests.md), then run the host. It starts the client:
 
 ```
 godot --headless --path . --script res://tests/host.gd
 ```
 {% endtab %}
 {% tab title="Godot C#" %}
-For [your first game](../getting-started/your-first-game.md), save this as `tests/host.gd`. The second process runs
-the same script with a `guest` argument. Both check for two live movers. From a GDScript test, `Simulated.find_all`
-accepts a C# script and includes live nodes kept across scene changes. For your own game, change the script path and
-the expected count, and check its scores or positions too.
+## Write the test
+
+The example plays [your first game](../getting-started/your-first-game.md). Both processes run the same script, and the guest gets a `guest` argument. Each checks that it sees two movers. For your own game, change the script path and the expected count, and check its scores or positions too.
 
 {% code title="tests/host.gd" %}
 ```gdscript
@@ -473,123 +448,31 @@ func _two_movers() -> bool:
 ```
 {% endcode %}
 
-Run the host. It starts the guest itself:
+[Build the game](running-tests.md), then run the host. It starts the guest:
 
 ```
 godot --headless --path . --script res://tests/host.gd
 ```
 
-For a detailed guest report, write a file under `user://` and read it on the host after the guest exits successfully.
-Use a fresh file name per run. Godot parses JSON numbers as floats, so convert small counters with `int(...)` and keep
-hashes and 64-bit IDs as strings from the start.
+From a GDScript test, `Simulated.find_all` accepts a C# script. It includes live nodes kept across scene changes.
+
+To send more detail from the guest, write a file under `user://` and read it on the host after the guest exits successfully. Use a new file name for each run. Godot reads JSON numbers as floats, so convert small counters with `int(...)`. Write hashes and 64-bit IDs as strings from the start.
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Godot / Godot C#" %}
-- **`bind_address`** is the address Godot's network listens on: `"*"`, every address of the machine (the default), or
-  `"127.0.0.1"`, this machine alone. On one machine, set it on both, before `Session.open` and `Session.join`.
-- **Check `purr.status.state == 2` and `not purr.status.server`** before selecting the guest's owned player. In games
-  with spare player nodes, count assigned owners. Capture the disconnect reason when it arrives.
-- **Give the guest its own log** with `--log-file` when launching it from the host.
-- **On two computers**, leave `bind_address` as it is and join the host's address on the network:
-  `Session.join("192.168.1.20:47123")`.
-- **Over PurrNet's relay** instead, the host's `Session.open()` gives `Session.room` a moment later, and the joiner
-  calls `Session.join(room)` with it. Pass the room on the joiner's command line, after `--`, and read it with
-  `OS.get_cmdline_user_args()`.
+Good to know:
 
-## Launch each peer from a test runner
-
-If a wrapper (your CI script, for example) must start both processes, keep the setup and join code above. Remove the
-host's `OS.create_process` call and its child monitoring, and replace the guest's early success exit with a gameplay
-check.
-
-1. Once `purr.status.get("open", false)` is true, call `print("HOST_READY")` once. Keep advancing frames until the
-   guest joins. Fail with `quit(1)` if the deadline expires.
-2. Have the runner stream the host's output, and start the guest when a complete `HOST_READY` line arrives. Give each
-   process a separate log and a timeout that covers startup and play.
-3. Check a change only the guest can cause. For example, have the guest push a switch and wait for both peers to see
-   the door open. Have the host reset the puzzle and wait for the guest to acknowledge the reset in the match before
-   closing the host. Print the switch count and door state on each peer.
-4. Require both exits to be zero, both logs to contain the expected results, and neither log to contain a script
-   error. Compare the values at each milestone; the peers may observe them on different frames.
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Godot" %}
-Run the host first, then the client once the host is ready:
-
-```
-godot --headless --path . --script res://tests/host.gd
-godot --headless --path . --script res://tests/client.gd
-```
-{% endtab %}
-{% tab title="Godot C#" %}
-Run the same script twice, passing `guest` to the second process once the host is ready:
-
-```
-godot --headless --path . --script res://tests/host.gd
-godot --headless --path . --script res://tests/host.gd -- guest
-```
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Godot / Godot C#" %}
-## Read the network counters
-
-In a `--script` test, get `var purr := root.get_node("Purr") as PurrRunner` and read `purr.status` each frame once the
-match starts. The dictionary describes this machine. A rise in `again_ticks` is normal when predicting other players'
-moves. Investigate a rise in `resyncs` in a full-world match.
-
-| `Purr.status` keys | Meaning |
-|---|---|
-| `state`, `player` | 0 offline, 1 connecting, 2 playing. Player numbers start at 1, with 0 for no player. |
-| `server`, `open`, `room` | Whether this machine hosts, whether others can join it, and the room code or address (empty if unavailable). Solo play counts as hosting. |
-| `verified_tick`, `predicted_tick` | Ticks confirmed by the server and ticks simulated here including prediction. Subtract the first from the second to get the current lead. |
-| `delay_ticks`, `ping_ms` | Delay applied to local input in ticks and round-trip time to the server in milliseconds. |
-| `again_ticks` | Total predicted ticks rerun this match after a wrong prediction. A single correction can rerun several ticks. |
-| `resyncs` | Full worlds resent after a confirmed tick disagreed with the server. With hidden state this stays zero even if a fault exists. |
-| `world_resends` | Other world resends, for example after falling behind or a build change. Includes all resends with hidden state. |
-| `repairs` | Updates to the player's visible state accepted in place of a whole world or frame. Hidden information can make these necessary. |
-| `sent_bytes`, `received_bytes` | Cumulative network traffic. Subtract two samples to measure an interval. |
-| `disconnects`, `reason`, `message` | Count of disconnect events, reason code (`Session.Reason`) and optional explanation. A denied open can leave solo play running. Catch each event with `Session.disconnected`. |
-| `quit` | The game requested an exit. |
-
-## Measure frame time during a join
-
-A join shouldn't make the game stutter. To measure it, call `process_frame.connect(sample_frame)` once in a GDScript
-`SceneTree` test, before opening or joining. The first signal sets the baseline. Keep the sampler connected through
-any helpers that wait for a tick.
-
-```gdscript
-var previous_us := -1
-var longest_us := 0
-var samples := 0
-
-func sample_frame() -> void:
-	var now := Time.get_ticks_usec()
-	if previous_us >= 0:
-		longest_us = maxi(longest_us, now - previous_us)
-		samples += 1
-	previous_us = now
-```
-
-Record `samples` and `longest_us` on each peer after the join.
-
-- At 60 ticks per second, a helper that waits 60 ticks can take a second across many frames. Timing only the calls
-  around that helper counts the whole wait as one frame. Check that the sample count advances during the wait.
-- In a separate headless run, insert `OS.delay_msec(1000)` on the main thread and wait for the next frame, to confirm
-  the sampler catches the pause.
-- Measure connection time separately, from the join request to `state == 2`.
+* **Set `bind_address` before `Session.open` and `Session.join`**, on both. It is the address Godot's network listens on. `"127.0.0.1"` is only this machine. `"*"`, the default, is every address of the machine.
+* **Check that the guest is connected** before you look for its player: `purr.status.state == 2` and `not purr.status.server`. A solo player can already be owned while the connection starts.
+* **If your game has spare player nodes**, count the ones that have an owner.
+* **Save the disconnect reason** when it arrives.
+* **Give the guest its own log** with `--log-file` when the host launches it.
 
 ## Compare the same tick on both machines
 
-Once connected, call `root.get_node("Purr").set_time_travel(10.0)` on each machine, so both keep a history of recent
-ticks. Have the host send a future history tick (for example `int(root.get_node("Purr").status.verified_tick) + 240`)
-to the client, through a fresh test file or a test message. After distinct inputs, wait with a timeout until both have
-verified that tick and it's still in both histories. Then run this function on each side with the same number:
+This function prints the world's hash at one tick:
 
 ```gdscript
 func report_tick(agreed: int) -> void:
@@ -614,106 +497,118 @@ func report_tick(agreed: int) -> void:
 	purr.resume()
 ```
 
-Capture stdout and stderr from both processes. Fail on either nonzero exit, a timeout, a missing report, or a
-mismatched tick or hash when both machines simulate the full world. A matching hash checks only that snapshot.
+1. Once connected, call `root.get_node("Purr").set_time_travel(10.0)` on each machine. Both then keep the last ten seconds.
+2. On the host, choose a future tick, for example `int(root.get_node("Purr").status.verified_tick) + 240`. Send it to the client through a new test file or a test message.
+3. Press different keys on each machine.
+4. Wait, with a time limit, until both have verified that tick and still have it in their history.
+5. Call `report_tick` on each with the same number, and compare the hashes.
 
-After a checkpoint load, the history and `verified_tick` restart at zero while `Match.tick` continues from the saved
-game. Use `travel().shown` to check the history tick. If you also compare node fields, wait with a deadline for the
-expected game state while paused, then read the fields before resuming. The presentation can take several frames to
-catch up.
+Fail on a nonzero exit, a timeout, a missing report, or a different tick or hash. Capture stdout and stderr of both processes. A matching hash checks only that tick, and only works when both machines simulate the full world.
+
+**After you load a checkpoint**, the history and `verified_tick` start again at zero, while `Match.tick` continues from the saved game. Use `travel().shown` to check the history tick.
+
+**To compare node fields too**, wait while paused, with a time limit, for the state you expect. Read the fields before you resume. The screen can take several frames to catch up.
+
+## Play over a network or the relay
+
+* **On two computers**, leave `bind_address` as it is and join the host's address: `Session.join("192.168.1.20:47123")`.
+* **Over PurrNet's relay**, the host calls `Session.open()`, and `Session.room` has the room a moment later. The guest calls `Session.join(room)`. Pass the room on the guest's command line, after `--`, and read it with `OS.get_cmdline_user_args()`.
+
+## Start both processes from a script
+
+A CI script can start both processes instead of the host. Keep the setup and join code above, and make these changes:
+
+1. In the host, remove the `OS.create_process` call and the code that watches the child.
+2. In the host, call `print("HOST_READY")` once `purr.status.get("open", false)` is true. Keep advancing frames until the guest joins. Call `quit(1)` if the time limit passes.
+3. In the guest, replace the early success exit with a check of the game. Use a change only the guest can cause. For example, the guest pushes a switch, and both wait to see the door open.
+4. Before the host closes, let it reset the puzzle and wait until the guest acknowledges the reset in the match. Print the switch count and the door state on each machine.
+
+Your script then does this:
+
+1. Start the host and read its output as it comes.
+2. Start the guest when a complete `HOST_READY` line arrives.
+3. Give each process its own log, and a time limit that covers startup and play.
+4. Require that both exit with zero, both logs have the expected results, and neither log has a script error. Compare the values at each step of the game, because the machines may see them on different frames.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Godot" %}
+The commands, with the client started once the host is ready:
+
+```
+godot --headless --path . --script res://tests/host.gd
+godot --headless --path . --script res://tests/client.gd
+```
+{% endtab %}
+{% tab title="Godot C#" %}
+The commands, with the guest started once the host is ready:
+
+```
+godot --headless --path . --script res://tests/host.gd
+godot --headless --path . --script res://tests/host.gd -- guest
+```
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Godot / Godot C#" %}
+## Measure frame time during a join
+
+A join shouldn't make the game stutter. To measure it in a GDScript `SceneTree` test, call `process_frame.connect(sample_frame)` once, before you open or join:
+
+```gdscript
+var previous_us := -1
+var longest_us := 0
+var samples := 0
+
+func sample_frame() -> void:
+	var now := Time.get_ticks_usec()
+	if previous_us >= 0:
+		longest_us = maxi(longest_us, now - previous_us)
+		samples += 1
+	previous_us = now
+```
+
+Keep it connected through any function that waits for a tick. After the join, print `samples` and `longest_us` on each machine.
+
+* The first signal only sets the starting point.
+* Don't time the calls around a function that waits. At 60 ticks per second, waiting 60 ticks takes a second over many frames, and you would count it as one frame. Check that `samples` grows during the wait.
+* To check that the sampler works, insert `OS.delay_msec(1000)` on the main thread in a separate headless run, and wait for the next frame. The sampler must catch the pause.
+* Measure the connection time separately, from the join request to `state == 2`.
+
+## Read the network counters
+
+`purr.status` describes this machine. Get `purr` with `root.get_node("Purr") as PurrRunner`, and read it each frame once the match starts.
+
+| `Purr.status` keys | Meaning |
+|---|---|
+| `state`, `player` | 0 offline, 1 connecting, 2 playing. Player numbers start at 1, with 0 for no player. |
+| `server`, `open`, `room` | Whether this machine hosts, whether others can join it, and the room code or address (empty if unavailable). Solo play counts as hosting. |
+| `verified_tick`, `predicted_tick` | Ticks confirmed by the server and ticks simulated here including prediction. Subtract the first from the second to get the current lead. |
+| `delay_ticks`, `ping_ms` | Delay applied to local input in ticks and round-trip time to the server in milliseconds. |
+| `again_ticks` | Total predicted ticks rerun this match after a wrong prediction. A single correction can rerun several ticks. |
+| `resyncs` | Full worlds resent after a confirmed tick disagreed with the server. With hidden state this stays zero even if a fault exists. |
+| `world_resends` | Other world resends, for example after falling behind or a build change. Includes all resends with hidden state. |
+| `repairs` | Updates to the player's visible state accepted in place of a whole world or frame. Hidden information can make these necessary. |
+| `sent_bytes`, `received_bytes` | Cumulative network traffic. Subtract two samples to measure an interval. |
+| `disconnects`, `reason`, `message` | Count of disconnect events, reason code (`Session.Reason`) and optional explanation. A denied open can leave solo play running. Catch each event with `Session.disconnected`. |
+| `quit` | The game requested an exit. |
+
+A rise in `again_ticks` is normal when predicting other players' moves. If `resyncs` rises in a match where everyone sees the full world, look for [a desync](desync-check.md).
 {% endtab %}
 {% tab title="Three.js" %}
 ## Two browsers, one room
 
-The [smallest test](README.md#the-smallest-test) already plays two machines: a host page and a guest page in one room.
-These are the rules it follows, and why.
+The [smallest test](README.md#the-smallest-test) already does this: a host page and a guest page in one room. It follows three rules:
 
-- **One browser per machine.** Launch the browser once per machine, as the smallest test does. Two tabs of one browser
-  are two machines only while both are in front: a tab in the background stops `requestAnimationFrame`, and with it its
-  `sim.frame()`, its ticks and its input.
-- **The guest joins with the host's code.** Wait until the host's `status.room` isn't empty, then open the guest with
-  it, using either `?join=CODE` or the page's own `?invite=CODE` (see the
-  [test hooks](setting-up.md)). A manual join can run immediately after load.
-- **Check that the guest is really a guest.** A solo page also reports `"connected"`, so check `!status.server` on the
-  guest. The player number can arrive before the owned entity, so wait for `runners.some(r => r.mine)` before reading
-  that runner.
+* **Launch one browser for each machine.** In a tab in the background, `requestAnimationFrame` stops. The page then has no `sim.frame()`, no ticks and no input. So two tabs of one browser work only while both are in front.
+* **Join with the host's code.** Wait until the host's `status.room` isn't empty. Then open the guest with `?join=CODE`, or with the page's own `?invite=CODE` from the [test hooks](setting-up.md). A manual join can run immediately after load.
+* **Check that the guest is really a guest.** A solo page also reports `"connected"`, so check `!status.server`. The player number can arrive before the runner, so wait for `runners.some(r => r.mine)` before you read it.
 
-## The relay
+## Compare the world on both pages
 
-Rooms go through PurrLay, PurrNet's relay. Without a `projectKey` in `Simulation.load`, a room uses PurrLay's anonymous
-development relay: there's nothing to set up, but the test needs the internet.
-
-A test with no internet runs a relay of its own. Start `npx purr-relay` (it comes with `@purrnet/vite` and prints its
-address first, like `ws://192.168.1.20:5280`), and give both pages that address with the test hooks:
-`?host&relay=ws://...` and `?join=CODE&relay=ws://...`. With `PURR_HIDDEN=1` it listens on this machine alone and
-prints `ws://127.0.0.1:5280`. `PORT=0` gives it any free port.
-
-### Run a relay for one test
-
-For a project installed with npm, this helper starts a relay for one test, from the project root. Wrap the room test
-in `await withRelay(async suffix => { ... })` and append `suffix` to **both** queries in `open`, for example
-`await open(one, "?host&desync" + suffix)`. Each run gets a free loopback port and stops its own relay, even when an
-assertion fails.
-
-```js
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { createInterface } from "node:readline";
-
-async function withRelay(play) {
-    const child = spawn(process.execPath, ["node_modules/@purrnet/vite/bin/purr-relay.mjs"], {
-        env: { ...process.env, PURR_HIDDEN: "1", PORT: "0" },
-        stdio: ["ignore", "pipe", "inherit"], windowsHide: true
-    });
-    const lines = createInterface({ input: child.stdout });
-    try {
-        const [address] = await once(lines, "line", { signal: AbortSignal.timeout(10000) });
-        await play("&relay=" + encodeURIComponent(address));
-    } finally {
-        lines.close();
-        child.kill();
-    }
-}
-```
-
-## Simulate a slower connection
-
-Append `&latency=80&jitter=10&loss=2` to the guest's URL, for example `?join=CODE&latency=80&jitter=10&loss=2`. Each
-direction then adds 80 ms plus up to 10 ms at random, and drops 2% of packets on average.
-
-- Start with latency alone and check `sim.status.ping` after several exchanges. Expect at least 160 ms of round-trip
-  delay.
-- Compare a confirmed tick on both pages before judging a mismatch. A late frame or a smoothed position alone doesn't
-  tell you how often the match rolled back.
-- Web's `sim.status` has no rollback counter. To see which actions survived correction, log predicted and verified
-  events separately, and match events by player and action sequence number. A predicted milestone can repeat or
-  disappear, so the verified list can be shorter. The difference in counts does not measure rollback frequency.
-
-## Measure the first WebRTC join separately
-
-Some browsers pause the page the first time they construct an `RTCPeerConnection`. Cheetah creates and closes a
-temporary peer when the host first opens a WebRTC room, so open the room in the lobby: the pause then happens before
-gameplay, even if nobody joins. Guests, offline games and PurrLay rooms skip this warmup.
-
-To measure it, start measuring the host's frame intervals before opening the room, and keep recording while the guest
-joins. Compare the first and second joins, then repeat in a fresh browser.
-
-## Compare a full-world snapshot
-
-To check that two pages have the same world, compare the world's hash at the same tick on both.
-
-Enable history on both pages with `timeTravel: { keepSeconds: 10 }` in `Simulation.load`, and expose `window.sim` in
-the test build, as the [test hooks](setting-up.md) do. Wait for the guest to join before
-choosing a tick: it can't inspect ticks before its own history starts. If the test times out, print each page's
-`sim.status` and `sim.travel` together, to tell a failed join from missing history.
-
-While live, `sim.travel.last` advances, but `sim.travel.hash` can stay `"0000000000000000"`. Two such values prove
-nothing. Pause, select the same retained tick, and require a usable hash on each page.
-
-Wait until both pages have heard the same verified milestone, such as a delivery. Then compare a snapshot **after** it:
-pick a tick beyond both pages' current histories, and wait for both pages to record it. A tick from `Match.tick` in the
-event is a game clock reading. Passing it directly to `showTick` can select the wrong snapshot, especially after
-[host migration](../multiplayer/where-a-match-is-played/when-the-host-leaves.md).
+These functions compare the world's hash at the same tick:
 
 ```js
 async function hashAt(page, tick) {
@@ -757,21 +652,67 @@ async function compare(host, guest) {
 }
 ```
 
-For games with hidden state, check the shared fields and what each player is allowed to see instead.
+1. Keep a history on both pages with `timeTravel: { keepSeconds: 10 }` in `Simulation.load`, and expose `window.sim` in the test build. The [test hooks](setting-up.md) do both.
+2. Wait for the guest to join. It can't show ticks from before its own history starts.
+3. Wait until both pages have received the same verified event, such as a delivery.
+4. Call `await compare(host, guest)`. It picks a tick after both histories, and waits until both pages have recorded it.
 
-## After the host leaves
+* **Pause and select a tick before you read the hash.** While the match is live, `sim.travel.hash` can stay `"0000000000000000"`. Two such values prove nothing.
+* **Don't pass `Match.tick` from an event to `showTick`.** It is the game's clock, and can select the wrong tick, especially after [the host changes](../multiplayer/where-a-match-is-played/when-the-host-leaves.md).
+* **If the test times out**, print each page's `sim.status` and `sim.travel` together. They tell a failed join from a missing history.
+* **If your game hides state**, check the shared fields, and what each player may see, instead of the hash.
 
-With `purr({ hostMigration: true })`, the new host starts a fresh history at tick zero, from the last verified world.
-The world's `Match.tick` and your scores continue. A guest might start its new history at tick 13, for example.
+## Test a slower connection
 
-Only compare ticks from the same handover that both pages retain: between the larger `kept` and the smaller `last`,
-inclusive. Discard any tick you picked before the handover. If the event itself matters, compare its verified payload
-on both pages; the helper above checks the world slightly later.
+Add `&latency=80&jitter=10&loss=2` to the guest's URL, for example `?join=CODE&latency=80&jitter=10&loss=2`. Each direction then adds 80 ms, plus up to 10 ms at random, and drops 2% of packets on average.
 
-In the Playwright script, put the following inside the `try` block after the movement check. It adds a third machine,
-drops the host, and checks that exactly one survivor became the new host and that both survivors have the same world.
-Use a `Runner` leave handler so both survivors can observe the old host's removal. Keep frames running: detecting a
-closed browser can take several seconds.
+* Start with latency alone. After several exchanges, `sim.status.ping` should show at least 160 ms.
+* Before you call something a mismatch, compare a confirmed tick on both pages. A late frame or a smoothed position doesn't tell you how often the match corrected itself.
+* `sim.status` has no counter for corrections on the web. To see which actions survived, log predicted and verified events separately. Match them by player and by the action's sequence number.
+* A predicted event can repeat or disappear, so the verified list can be shorter. The difference isn't the number of corrections.
+
+## Test without the internet
+
+Rooms go through PurrLay, PurrNet's relay. Without a `projectKey` in `Simulation.load`, a room uses its anonymous development relay. You set up nothing, but the test needs the internet.
+
+To test without it, run your own relay:
+
+1. Start `npx purr-relay`, which comes with `@purrnet/vite`. It prints its address first, like `ws://192.168.1.20:5280`.
+2. Give both pages that address, with `?host&relay=ws://...` and `?join=CODE&relay=ws://...`.
+
+With `PURR_HIDDEN=1`, it listens only on this machine and prints `ws://127.0.0.1:5280`. `PORT=0` gives it any free port.
+
+### Start a relay for one test
+
+This function starts a relay on a free port, and stops it at the end even when a check fails. It is for a project installed with npm. Run it from the project root:
+
+```js
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
+
+async function withRelay(play) {
+    const child = spawn(process.execPath, ["node_modules/@purrnet/vite/bin/purr-relay.mjs"], {
+        env: { ...process.env, PURR_HIDDEN: "1", PORT: "0" },
+        stdio: ["ignore", "pipe", "inherit"], windowsHide: true
+    });
+    const lines = createInterface({ input: child.stdout });
+    try {
+        const [address] = await once(lines, "line", { signal: AbortSignal.timeout(10000) });
+        await play("&relay=" + encodeURIComponent(address));
+    } finally {
+        lines.close();
+        child.kill();
+    }
+}
+```
+
+1. Put your test inside `await withRelay(async suffix => { ... })`.
+2. Add `suffix` to **both** queries in `open`, for example `await open(one, "?host&desync" + suffix)`.
+
+## Test that the host leaves
+
+With `purr({ hostMigration: true })`, a guest becomes the new host. This code adds a third machine and drops the host. It checks that exactly one of the two others became the host, and that both have the same world:
 
 ```js
 const three = await launch();
@@ -794,16 +735,23 @@ try {
 }
 ```
 
-### Test a host change mid-turn
+Put it inside the `try` block of the smallest test, after the movement check. Give `Runner` a handler for players who leave, so both machines can see the old host's runner go. Keep frames running: it can take several seconds to notice a closed browser.
 
-Enable [host migration](../multiplayer/where-a-match-is-played/when-the-host-leaves.md) and start a room with just two
-players. Suppose player 1 holds the amber seat and player 2 holds jade. The board clears a seat to zero on `PlayerLeft`
-and keeps orders already accepted for the turn. Expose both seat numbers, the turn and the first order in
-`window.check()`, alongside `sim.status.server` and `sim.status.state`.
+The new host starts a new history at tick zero, from the last verified world. The world's `Match.tick` and your scores continue. A guest might start its new history at tick 13, for example. So:
 
-On turn 4, have amber choose tile 14. Wait for the guest to see that order on a verified tick before the host leaves.
-Keep jade's move pending. On the guest, wait for the seat to clear as well as for the connection to recover: the page
-can become the server before the game handles `PlayerLeft`.
+* Drop any tick you picked before the change.
+* Compare only ticks that both pages have since the change, from the larger `kept` to the smaller `last`.
+* If an event itself matters, compare its verified contents on both pages. `compare` checks the world slightly later.
+
+### Test a host change in the middle of a turn
+
+This example is a turn-based game for two. Player 1 has the amber seat and player 2 has jade. On `PlayerLeft`, the board sets the seat to zero and keeps the orders it already accepted.
+
+1. Turn on [host migration](../multiplayer/where-a-match-is-played/when-the-host-leaves.md) and start a room with two players.
+2. Return both seat numbers, the turn and the first order from `window.check()`, with `sim.status.server` and `sim.status.state`.
+3. On turn 4, let amber choose tile 14. Don't send jade's move yet.
+4. Wait until the guest sees that order on a verified tick. Then make the host leave.
+5. On the guest, wait for the connection **and** for the empty seat. The page can become the server before the game handles `PlayerLeft`:
 
 ```js
 await guest.waitForFunction(() => {
@@ -812,24 +760,45 @@ await guest.waitForFunction(() => {
 });
 ```
 
-Now send jade's move and check that turn 5 reflects both orders. If the game lets the remaining player control the
-vacant seat, test that permission on turn 5.
+6. Send jade's move, and check that turn 5 has both orders. If the remaining player may control the empty seat, test that on turn 5.
+
+## Test leaving and reconnecting
+
+1. Call `Session.leave()` through the page's controls, and keep both pages running.
+2. Wait until the leaving page is offline, and the other player sees the change from `Events.PlayerLeft`. Give each wait a time limit.
+3. Close the first browser and reconnect with the same credentials.
+
+Test a lost connection separately, by closing a browser without calling `Session.leave()`.
+
+## Test two players who grab the same item
+
+Two pages that press a button together can send inputs for different ticks. Each page samples on its own frames, and a guest's input has to reach the host. If the host wins every race on one machine, that isn't a rule that hosts win. There is also no fixed head start to give a guest.
+
+So test the rule and the network separately.
+
+**The rule:**
+
+1. In a test match, put both hands in reach of one free parcel.
+2. Let one simulated method try both grabs in the same tick.
+3. Check that the first grab sets the holder before the second one reads it. Try both orders.
+
+If your game needs another way to decide, collect both requests and choose the winner in code.
+
+**The network:**
+
+1. Hold the grab button on both pages.
+2. Let the match announce the winning hand and the parcel in an [event](../simulated-code/events.md). Wait for the same verified result on both pages. A predicted grab can be corrected.
+3. Check that exactly one hand holds the parcel, and that the parcel names that hand.
+4. Repeat with latency on the guest, and with each player pressing first.
 
 ## Join a local dedicated server
 
-Build the page with `npm run build` and the server with `npx purr-server build --release --out server-build`, from the
-same project. Use the same game settings in both builds. In the relay helper above, use the address from the first
-line for both browsers and for the server. Keep the server running through the last assertion.
+Build both from the same project, with the same game settings: the page with `npm run build`, and the server with `npx purr-server build --release --out server-build`.
 
-1. Launch the executable from `server-build` with `--port 7777 --frames 120000`, setting `PURR_HIDDEN=1` and
-   `PURR_RELAY` to the relay address in the child process. Choose a free UDP port. Keep room support enabled for
-   browsers. For a game without an authenticator, pass `--anonymous` to the executable. The `npx purr-server run`
-   wrapper adds it automatically for such games unless you pass `--no-anonymous`.
-2. Read stderr until a line starts with `purr: server room`. Take the code before the semicolon. Fail on an early exit
-   or a startup timeout, and include the server log.
-3. Request a match once. Give the second browser the allocated room, including the match number. For an authenticated
-   game, set up each player's credentials before joining. The server runs the authenticator in a separate process, so
-   give it its own configuration there. A password set by the page's menu only changes that browser's copy.
+1. Start a relay with `withRelay`. Both browsers and the server use its address.
+2. Launch the executable from `server-build` with `--port 7777 --frames 120000`. Choose a free UDP port. In the child process, set `PURR_HIDDEN=1`, and set `PURR_RELAY` to the relay's address.
+3. Read stderr until a line starts with `purr: server room`. The code is the part before the semicolon. If the server exits early or takes too long, fail and print its log.
+4. Join with the first browser, which asks for a match once. Give the second browser the room it got, including the match number:
 
 ```js
 // Inside withRelay, with two browsers and serverCode from the server log
@@ -844,39 +813,27 @@ await second.waitForFunction(code => window.check().status.room === code &&
     window.check().runners.some(r => r.mine), room);
 ```
 
-Check each player's private state from the other browser as soon as it joins, and again after the first command. Stop
-the server in `finally` and wait for it to exit before releasing the relay.
+5. Check each player's private state from the other browser, as soon as it joins and after the first command.
+6. Stop the server in `finally`, and wait for it to exit before you stop the relay. Keep it running until your last check.
 
-`--frames` counts passes through the server loop, including idle updates. Each pass requests a 1 ms wait and can take
-longer, so use a separate wall-clock deadline for the test. The match's tick rate controls game time independently.
+* **If your game has no authenticator**, pass `--anonymous` to the executable. `npx purr-server run` adds it for you, unless you pass `--no-anonymous`.
+* **If it has one**, set up each player's credentials before joining. The server runs the authenticator in its own process, so configure it there. A password set in the page's menu changes only that browser's copy.
+* **Keep room support enabled**, because browsers need it.
+* **Use your own time limit.** `--frames` counts passes of the server's loop, idle ones too. Each asks for a 1 ms wait and can take longer. The match's tick rate doesn't depend on it.
 
-## Leaving and reconnecting
+## Measure the first WebRTC join
 
-For a clean disconnect test, call `Session.leave()` through the page's controls and keep both pages running. Wait for
-the leaving page to go offline and for the remaining player to see the roster change from `Events.PlayerLeft`. Give
-each wait a timeout. Then close the first browser and reconnect with the same credentials.
+Some browsers pause the page when it makes its first `RTCPeerConnection`. So Cheetah makes and closes a temporary one when the host first opens a WebRTC room. Open the room in the lobby, and the pause comes before the game starts, even if nobody joins. Guests, offline games and PurrLay rooms skip this.
 
-Test an abrupt loss separately, by closing a browser without calling `Session.leave()`.
+To measure it:
 
-## Two players grab the same item
-
-Two pages pressing a button together can send inputs for different ticks. Each page samples on its own frames, and a
-guest's input has to reach the host. A host winning repeated races on loopback doesn't establish a host priority rule,
-and there's no fixed head start to give a guest.
-
-So test the rule and the network separately:
-
-1. **The rule.** In a test match, put both hands in reach of one free parcel. Have one simulated method try both grabs
-   in the same tick. Check that the first successful grab sets the holder before the second attempt reads it. Try both
-   orders. If the game needs another tie-breaker, gather both requests and choose the winner explicitly.
-2. **The network.** In two browsers, hold the grab button on both pages. Have the match announce the winning hand and
-   parcel in an [event](../simulated-code/events.md). Wait for the same verified result on both pages. Check that
-   exactly one hand holds the parcel and the parcel names that hand. Repeat with guest latency and with each player
-   pressing first. A predicted grab can be corrected.
+1. Record the host's frame times from before it opens the room until the guest has joined.
+2. Compare the first and the second join.
+3. Repeat in a new browser.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [The desync check](desync-check.md) finds code that makes machines disagree, with a single machine.
-- [Recording, replaying and going back in time](time-travel.md) explains pausing, showing a tick and the world's hash.
+* [Find a desync](desync-check.md): find code that makes machines disagree, with one machine.
+* [Record, replay and go back in time](time-travel.md): pause, show a tick and read the world's hash.

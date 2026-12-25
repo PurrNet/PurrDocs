@@ -1,26 +1,24 @@
 ---
-description: Build simulated classes on top of a shared base class, abstract ones included, with overrides, base calls and searches that find every class under the base.
+description: Build simulated classes on top of a shared base class, override its methods, and find every object that derives from it.
 ---
 
-# Simulated classes under other classes
+# Base classes and inheritance
 
-A simulated class can derive from another simulated class, including an abstract one. This works the way it does anywhere else in your language: you override the base's methods, call the base's body from an override, find every object of the base, and test which class a particular one is.
+A simulated class (one that is part of the match) can derive from another simulated class, as in the rest of your language. Use this when several kinds of object share most of their behavior.
 
-Use it when several kinds of object share most of their behavior, like pickups that all spin and all give points, but each gives a different number of points or moves a little differently.
+The example on this page is a set of pickups. They all spin and give points, but each kind gives a different number of points or moves a little differently.
+
+## Write the base class
 
 {% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-Not available in Unreal yet: a Blueprint graph that overrides a C++ virtual method, and two methods of one name
-(overloads) where one is the match's. A Blueprint of a simulated C++ class, and a child Blueprint of a Blueprint, work:
-a child's event runs after its parent's (see [Blueprints](../unreal/blueprints.md)).
-{% endhint %}
+{% tab title="Unity / Godot C# / Three.js / Unreal" %}
+`Pickup` is abstract. Each class under it must say how many points it gives. All of them spin, once every *tick* (a fixed step of the match's time):
+{% endtab %}
+
+{% tab title="Godot" %}
+`Pickup` is the base script. Each script under it says how many points it gives. All of them spin, once every *tick* (a fixed step of the match's time):
 {% endtab %}
 {% endtabs %}
-
-## An example: pickups
-
-Here the base, `Pickup`, is abstract. It has a method that each class under it gives a body (`Points`), and a tick method that a class may override (`Spin`). A coin gives its own points. A jump boost gives one point and overrides the tick: it calls the base's body first, then bobs up and down.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -115,7 +113,9 @@ void APickup::Spin()
 {% endtab %}
 {% endtabs %}
 
-The coin, in a file of its own:
+## Derive a class from it
+
+A coin gives its own points, and spins as every pickup does. Put it in a file of its own:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -186,7 +186,9 @@ public:
 {% endtab %}
 {% endtabs %}
 
-The jump boost, in a file of its own:
+## Override a method and call the base
+
+A jump boost gives one point. It also overrides the spin method: it calls the base's version first, then bobs up and down. It goes in its own file too:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -292,7 +294,29 @@ void AJumpBoost::Spin()
 {% endtab %}
 {% endtabs %}
 
-A collector finds every pickup near it, whichever class it is, adds its points and removes it:
+You can call the base's version before your own lines, after them, or not at all.
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+The override of a `[Simulate]` method is marked `[Simulate]` too.
+{% endtab %}
+
+{% tab title="Godot" %}
+The base's `Simulated.on(tick, _spin)` calls the new `_spin`, so you don't register it again. A script can still have a `_ready()` of its own, for what only it registers.
+{% endtab %}
+
+{% tab title="Three.js" %}
+The override of a `@simulate` or `@on(...)` method takes no mark. It is the same kind of method as the one it replaces, and runs in the same order.
+{% endtab %}
+
+{% tab title="Unreal" %}
+The override of a `SIMULATE` or `ON` method needs no mark. It keeps the base's `After`, `Before` and `WithOwner`.
+{% endtab %}
+{% endtabs %}
+
+## Find every object of the base
+
+This collector finds every pickup near it, whichever class it is. It adds the pickup's points and removes it:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -405,77 +429,104 @@ void ACollector::Collect()                             // SIMULATE() void Collec
 {% endtab %}
 {% endtabs %}
 
-## How it works in the match
-
-- **Each class holds the fields it declares.** A `Coin` holds its own fields and `Pickup`'s, and is found both as a `Coin` and as a `Pickup`.
-- **Finding the base finds every class under it.** A search for `Pickup`, in simulated code and in this machine's code, gives every `Coin` and every `JumpBoost`. Test which one it is the way your language does, and read the class's own fields after the test.
-- **An override runs for the objects of its class**, both where the base's own code calls the method and where it is called through a reference of the base's type. Which body runs is known when the game is built, so a call costs what a plain call does; only a call through a reference tests the object's class.
-- **An override calls the base's body where it wants it**: before its own lines, after them, or not at all.
-- **This machine's code is inherited too.** The base's views and local handlers run for the classes under it, and an override runs in place of the base's.
+- A search for `Pickup` gives every coin and every jump boost.
+- Asking a pickup for its points runs the version of its own class.
+- To use a field that only one class has, test the class first, as the collector does for the jump boost's duration.
 
 {% tabs %}
 {% tab title="Unity" %}
-In plain C#, `UnityEngine.Object.FindObjectsByType<Pickup>(FindObjectsSortMode.None)` finds active Unity objects of the base class and its subclasses. In simulated code use `FindAll<Pickup>()`. A scene's field typed by the base (`public Pickup next;`) takes an object of any class under it.
-{% endtab %}
-{% tab title="Godot" %}
-A script extends a simulated script by its `class_name` (`extends Pickup`) or by its file (`extends "res://pickup.gd"`).
-
-What the base registers in `_ready()` holds for the scripts under it. A script that writes `_spin` again replaces the base's function for its own nodes, and the base's `Simulated.on(tick, _spin)` calls it. A script under another may have a `_ready()` of its own for what only it registers.
-{% endtab %}
-{% tab title="Three.js" %}
-An override of a `@simulate` or `@on(...)` method takes no mark: it is the same kind of method as the one it replaces, and runs in the same order.
-
-`Pickup.spawn({...})` of an abstract class is refused: spawn a class under it. Give each field to `spawn`, whichever class declares it (`Coin.spawn({ bonusPoints: 7 })`).
-{% endtab %}
-{% tab title="Unreal" %}
-An override of a `SIMULATE` or `ON` method is the match's with no mark of its own, and keeps its base's `After`,
-`Before` and `WithOwner`. It may repeat the same mark with an order of its own; another mark is an error.
-`SIMULATE(After = APickup::Spin)` runs after every class's `Spin`.
-
-`Super::Spin()` and `APickup::Spin()` run that class's own body. `final`, `PURE_VIRTUAL(...)` and `= 0` are read as C++
-has them. `Cast<T>` tests which class an Actor is.
+In plain C#, use `UnityEngine.Object.FindObjectsByType<Pickup>(FindObjectsSortMode.None)`. It finds the active objects of the base class and of its subclasses.
 {% endtab %}
 {% endtabs %}
 
-## Refused
+## Details
 
-These are refused when you build, at the line, with what to write instead.
+- **Fields.** Each object holds its own class's fields and the base's.
+- **Local code is inherited too.** Views and local handlers (code that runs only on this machine) also run for the classes under the base. An override runs in place of the base's.
+- **Cost.** Your build already knows which version runs, so a call costs the same as a plain one. Only a call through a reference tests the object's class.
+
+{% tabs %}
+{% tab title="Unity" %}
+- **Inspector fields.** A field typed by the base (`public Pickup next;`) takes an object of any class under it.
+{% endtab %}
+
+{% tab title="Godot" %}
+- **Extending a script.** Use its `class_name` (`extends Pickup`) or its file (`extends "res://pickup.gd"`).
+{% endtab %}
+
+{% tab title="Three.js" %}
+- **Spawning.** Spawn a class under the base, not the abstract base. You can give `spawn` any field, whichever class declares it: `Coin.spawn({ bonusPoints: 7 })`.
+{% endtab %}
+
+{% tab title="Unreal" %}
+- **Order.** An override may repeat the same mark with an order of its own. Another mark is an error. `SIMULATE(After = APickup::Spin)` runs after every class's `Spin`.
+- **C++ rules.** `Super::Spin()` and `APickup::Spin()` run that class's own version. `final`, `PURE_VIRTUAL(...)` and `= 0` mean what they do in C++. `Cast<T>` tests which class an Actor is.
+
+{% hint style="info" %}
+Not available in Unreal yet:
+
+- A Blueprint graph that overrides a C++ virtual method.
+- Two methods with the same name (overloads) where one is part of the match.
+
+A Blueprint of a simulated C++ class works, and so does a child Blueprint of a Blueprint. A child's event runs after its parent's. See [Blueprints](../unreal/blueprints.md).
+{% endhint %}
+{% endtab %}
+{% endtabs %}
+
+## If you get an error
+
+These give an error when you build, at the line:
 
 {% tabs %}
 {% tab title="Unity / Godot C#" %}
-- **Hiding a member of the base** (`new`, or the same name without `override`), and an override marked as another kind (PCS0501): mark the base's member `virtual` and write `override`, or give the member its own name.
-- **An abstract method called where no class the code runs for gives it a body** (PCS0501): give it a body under that class, or make it `virtual` with a body in the base.
-- **A `[Command]` overridden, or one that calls what a class under it overrides** (PCS0501): a command is one for every class. Send an event in it and hear it in a `virtual` `[On<T>]` method that each class overrides (see [Events](events.md)).
-- **A generic simulated class** (PCS0500): write a class for each type, with what they share in a base class.
-- **`is` or `as` on the method's own object** (PCS0534): write a virtual method each class overrides.
+| What you wrote | What to do |
+|---|---|
+| A member that hides one of the base: `new`, or the same name without `override` (PCS0501) | Mark the base's member `virtual` and write `override`, or use another name |
+| An override marked as another kind of method (PCS0501) | Use the same mark as the base |
+| An abstract method called where no class the code runs for has a body for it (PCS0501) | Give it a body in a class under that one, or make it `virtual` with a body in the base |
+| An overridden `[Command]`, or a command that calls a method a class under it overrides (PCS0501) | Send an event in the command, and hear it in a `virtual` `[On<T>]` method that each class overrides. See [Events](events.md) |
+| A generic simulated class (PCS0500) | Write a class for each type, with the shared parts in a base class |
+| `is` or `as` on the method's own object (PCS0534) | Write a virtual method that each class overrides |
+{% endtab %}
+
+{% tab title="Godot" %}
+| What you wrote | What to do |
+|---|---|
+| `super` of a function that no script above has (PGD0081) | Remove the `super` call |
+| A function that a command of the base reaches, written again in a script under it (PGD0080) | Emit a signal in the command, and handle it in a function that each script writes again. See [Events](events.md) |
+{% endtab %}
+
+{% tab title="Three.js" %}
+| What you wrote | What to do |
+|---|---|
+| `this instanceof Coin` in a method that a class under it overrides (PTS0002) | Override the method instead |
+| `spawn` of an abstract class (PTS0002) | Spawn a class under it |
+| `instanceof` of a class the reference can never be (PTS0002) | Remove the test |
+| An override marked as another kind of method (PTS0004) | Leave its mark out |
+| An overridden `@command`, or a command that calls a method a class under it overrides (PTS0004) | Send an event in the command, and hear it in an `@on(...)` method that each class overrides. See [Events](events.md) |
+| A field that a class above already declares (PTS0008) | Remove it, and use the one above |
+| An event or an input class that derives from another (PTS0008) | Write it as a class of its own |
+{% endtab %}
+
+{% tab title="Unreal" %}
+| What you wrote | What to do |
+|---|---|
+| A `virtual` `COMMAND` (PUE0002) | Have the command call a virtual method |
+| A call to an override that changes its Actor and returns a value, to the right of `&&` or `\|\|`, in `?:`, or in a `while`'s condition (PUE0002) | Put the value in a local on the line before |
+| `Super::M()` where no simulated base has an `M` (PUE0007) | Remove the call |
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
-- **A base class in another assembly** (PCS0501): keep both classes in one assembly.
-{% endtab %}
-{% tab title="Godot" %}
-- **`super` of a function no script above has** (PGD0081).
-- **A function that a command of the base reaches, written again under it** (PGD0080): a command is one for every script. Emit a signal in the command and handle it in a function each script writes again (see [Events](events.md)).
-{% endtab %}
-{% tab title="Three.js" %}
-- **`this instanceof Coin`** in a method a class under it overrides (PTS0002): override the method instead.
-- **`spawn` of an abstract class** (PTS0002), and **`instanceof` of a class the reference can never be** (PTS0002).
-- **An override marked as another kind** (PTS0004): leave its mark out.
-- **A `@command` overridden, or one that calls what a class under it overrides** (PTS0004): send an event in it and hear it in an `@on(...)` method each class overrides (see [Events](events.md)).
-- **A field a class above declares, declared again** (PTS0008), and **an event or an input class under another** (PTS0008).
-{% endtab %}
-{% tab title="Unreal" %}
-- **A `virtual` `COMMAND`** (PUE0002): a command is sent by the class that has it. Have it call a virtual method.
-- **An override that changes its Actor and returns a value, called where it may not run** (right of `&&` or `||`, in
-  `?:`, or a `while`'s condition) (PUE0002): put it in a local on the line before.
-- **`Super::M()` where no simulated base has an `M`** (PUE0007).
+A base class in another assembly also gives an error (PCS0501). Keep both classes in one assembly.
 {% endtab %}
 {% endtabs %}
+
+Commands have these rules because a command is the same for every class.
 
 ## Next
 
 - [Simulated scripts](simulated-scripts.md): the rules every simulated class follows.
-- [Events](events.md): the way around overriding a command.
-- [Commands and ownership](commands.md): why a command is one for every class.
+- [Events](events.md): what to use when you can't override a command.
+- [Commands: changing the match from UI](commands.md): how commands work.

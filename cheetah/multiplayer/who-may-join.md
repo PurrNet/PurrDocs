@@ -1,201 +1,32 @@
 ---
-description: Let only the players you choose into a match, with an authenticator that checks a Steam account, a login or a password.
+description: Let only the players you choose into a match, by checking a password, a login or a Steam account.
 ---
 
-# Who may join a match
+# Choose who can join
 
-Out of the box, anyone who has your game can join a match. To let in only people you know (a Steam account, a login
-on your site, a password), you write an **authenticator**: one class with two halves.
+Anyone who has your game can join a match. To let in only some players, write an **authenticator**. It is one class with two halves:
 
-* The **joining machine** makes a proof of who the player is.
-* The **machine that hosts** checks that proof, and returns the player's account, or the reason they can't join.
+1. The **joining machine** sends a proof of who the player is, such as a password or a Steam ticket.
+2. The **host** checks that proof. It returns the player's account, or the reason they can't join.
 
-You keep joining matches the same way as before. The proof is sent for you, and a player is only in the match once the
-check has accepted them.
+You host and join as before. The proof is sent for you, and a player is in the match only once the check accepts them.
 
-## An authenticator for Steam
+{% hint style="info" %}
+An authenticator needs a host, so it doesn't work in a [Consensus](consensus.md) room, the default kind of relay room. Use a Player Hosted room or a [dedicated server](where-a-match-is-played/dedicated-servers.md).
+{% endhint %}
 
-This check asks Steam's web API whether a player's ticket is real, and uses their Steam ID as the account:
+## Ask for a room password
+
+The host types a password for the room, and only players who know it get in. This check needs no key or web service, so it is safe in a match that a player hosts.
+
+Each machine keeps an ID of its own and sends it as the account, along with the password the player typed:
 
 {% tabs %}
 {% tab title="Unity" %}
 ```csharp
 using System;
-using System.Net.Http;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-
-[assembly: Settings(authenticator = typeof(SteamAuth))]          // once, in any script
-
-public class SteamAuth : MatchAuthenticator<string>
-{
-    static readonly HttpClient http = new HttpClient();
-
-    // On the machine that joins
-    protected override Task<string> GetClientPayload() => SteamTickets.ForWebApi("mygame");
-
-    // On the machine that hosts
-    protected override async Task<AuthenticationResult> ValidateClientPayload(string ticket)
-    {
-        var key = Environment.GetEnvironmentVariable("STEAM_KEY");
-        var answer = await http.GetStringAsync("https://api.steampowered.com/ISteamUserAuth/AuthenticateUserTicket/v1/" +
-            $"?key={key}&appid=480&identity=mygame&ticket={Uri.EscapeDataString(ticket)}");
-        var player = Regex.Match(answer, "\"steamid\":\\s*\"(\\d+)\"");
-        return player.Success ? AuthenticationResult.Accept(player.Groups[1].Value) : AuthenticationResult.Deny("Steam didn't recognise you.");
-    }
-}
-```
-
-The `[assembly: Settings(authenticator = ...)]` line turns the check on.
-
-`SteamTickets.ForWebApi` is your own helper: with Facepunch.Steamworks, it is
-`SteamUser.GetAuthTicketForWebApiAsync(identity)`, with its bytes as hexadecimal text. If `GetClientPayload` throws,
-the join ends, and the exception's message is what the player reads.
-{% endtab %}
-
-{% tab title="Godot" %}
-{% code title="steam_auth.gd" %}
-```gdscript
-class_name SteamAuth
-extends MatchAuthenticator
-
-
-# On the machine that joins
-func get_client_payload() -> String:
-	var ticket := await SteamTickets.for_web_api("mygame")
-	if ticket == "":
-		error = "Start Steam, then join."    # what the player reads
-	return ticket
-
-
-# On the machine that hosts
-func validate_client_payload(ticket: String) -> AuthenticationResult:
-	var http := HTTPRequest.new()
-	(Engine.get_main_loop() as SceneTree).root.add_child(http)
-	http.request("https://api.steampowered.com/ISteamUserAuth/AuthenticateUserTicket/v1/?key=%s&appid=480&identity=mygame&ticket=%s"
-			% [OS.get_environment("STEAM_KEY"), ticket.uri_encode()])
-	var answer: Array = await http.request_completed
-	http.queue_free()
-	var found := RegEx.create_from_string("\"steamid\":\\s*\"(\\d+)\"").search((answer[3] as PackedByteArray).get_string_from_utf8())
-	return AuthenticationResult.accept(found.get_string(1)) if found else AuthenticationResult.deny("Steam didn't recognise you.")
-```
-{% endcode %}
-
-To turn the check on, name the script in **Project Settings > Cheetah > Authenticator**
-(`cheetah/authenticator="res://steam_auth.gd"`).
-
-`SteamTickets.for_web_api` is your own helper: with GodotSteam, it is `Steam.getAuthTicketForWebApi(identity)` and the
-signal that answers it. Setting `error` on the joining side gives the player a message to read.
-{% endtab %}
-
-{% tab title="Godot C#" %}
-```csharp
-using System;
-using System.Net.Http;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using PurrNet.Cheetah;
-
-[assembly: Settings(authenticator = typeof(SteamAuth))]          // once, in any script
-
-public class SteamAuth : MatchAuthenticator<string>
-{
-    static readonly HttpClient http = new HttpClient();
-
-    // On the machine that joins
-    protected override Task<string> GetClientPayload() => SteamTickets.ForWebApi("mygame");
-
-    // On the machine that hosts
-    protected override async Task<AuthenticationResult> ValidateClientPayload(string ticket)
-    {
-        var key = System.Environment.GetEnvironmentVariable("STEAM_KEY");
-        var answer = await http.GetStringAsync("https://api.steampowered.com/ISteamUserAuth/AuthenticateUserTicket/v1/" +
-            $"?key={key}&appid=480&identity=mygame&ticket={Uri.EscapeDataString(ticket)}");
-        var player = Regex.Match(answer, "\"steamid\":\\s*\"(\\d+)\"");
-        return player.Success ? AuthenticationResult.Accept(player.Groups[1].Value) : AuthenticationResult.Deny("Steam didn't recognise you.");
-    }
-}
-```
-
-The `[assembly: Settings(authenticator = ...)]` line turns the check on.
-
-`SteamTickets.ForWebApi` is your own helper: with Facepunch.Steamworks, it is
-`SteamUser.GetAuthTicketForWebApiAsync(identity)`, with its bytes as hexadecimal text. If `GetClientPayload` throws,
-the join ends, and the exception's message is what the player reads.
-{% endtab %}
-
-{% tab title="Three.js" %}
-A browser has no Steam, so this check uses your site's own login instead:
-
-{% code title="auth.ts" %}
-```ts
-import { AuthenticationResult, MatchAuthenticator } from "@purrnet/cheetah";
-
-export class LoginAuth extends MatchAuthenticator<string> {
-    // On the page that joins: a browser has no Steam, so your site's own login
-    getClientPayload(): string {
-        const token = localStorage.getItem("login");
-        if (!token) throw new Error("Sign in, then join.");      // what the player reads
-        return token;
-    }
-
-    // On the machine that hosts
-    async validateClientPayload(token: string): Promise<AuthenticationResult> {
-        const answer = await fetch("https://login.example.com/me", { headers: { authorization: `Bearer ${token}` } });
-        if (!answer.ok) return AuthenticationResult.deny("Sign in again.");
-        return AuthenticationResult.accept((await answer.json()).id);
-    }
-}
-```
-{% endcode %}
-
-To turn the check on, name the module in `vite.config.ts`:
-
-```ts
-export default defineConfig({ plugins: [purr({ authenticator: "./src/auth.ts" })] });
-```
-{% endtab %}
-{% endtabs %}
-
-## How the check works
-
-* **The account is who the player is.** It must be unique to the player and never change, like a Steam ID. Someone who
-  comes back with the same account gets the same player ID, as long as the match still holds their slot.
-* **Don't trust the proof** until you've checked it. Anyone can send anything.
-* **Each half may take its time**, up to 30 seconds. The proof can be up to 4,096 bytes, and it travels encrypted.
-* **If the check throws**, the player is refused, and the error goes in the host's log.
-* **The host checks itself too.** When you open a room with an authenticator, your own player makes a proof and your
-  game checks it locally before anyone can join. If it is refused, you hear a denied disconnect with the reason, your
-  solo match keeps running, and you can try again. Without an authenticator, opening skips this step.
-
-{% tabs %}
-{% tab title="Unity" %}
-On Lion's `NetworkManager`, it is Lion that asks, before it gives the player a `PlayerID`. Cheetah gives the manager
-this check by itself, unless you put an authenticator of your own on it. There, the host's own player is asked too.
-
-On a player host, `ValidateClientPayload` runs on the game's main thread, between frames, as a coroutine would. It may
-read the game's objects and call Unity. A check that waits for something should `await` it: a blocking call stops
-the game's frames until it returns.
-{% endtab %}
-{% endtabs %}
-
-## What the host can see
-
-The check runs on the machine that hosts. **When a player hosts, they have your check's code and everything in it.**
-So a key that must stay secret, like Steam's publisher key above, belongs on a server you run. Set it in that server's
-environment, and never write it in the script. For matches that players host, use a check that needs no key.
-
-### A room password
-
-Because the check runs inside the host's game, it can read what the game holds, such as a password the host typed for
-the room. In this example, each machine keeps an id of its own as the account, and the joining machine sends it along
-with the password the player was given:
-
-{% tabs %}
-{% tab title="Unity" %}
-```csharp
-using System;
-using System.Threading.Tasks;
 using UnityEngine;
 
 [assembly: Settings(authenticator = typeof(RoomPassword))]          // once, in any script
@@ -224,6 +55,8 @@ public class RoomPassword : MatchAuthenticator<Entry>
             : AuthenticationResult.Deny("Wrong password."));
 }
 ```
+
+The `[assembly: Settings(authenticator = ...)]` line turns the check on.
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -253,6 +86,8 @@ func validate_client_payload(payload: String) -> AuthenticationResult:
 	return AuthenticationResult.deny("Wrong password.")
 ```
 {% endcode %}
+
+To turn the check on, name the script in **Project Settings > Cheetah > Authenticator**.
 {% endtab %}
 
 {% tab title="Godot C#" %}
@@ -294,6 +129,8 @@ public class RoomPassword : MatchAuthenticator<Entry>
             : AuthenticationResult.Deny("Wrong password."));
 }
 ```
+
+The `[assembly: Settings(authenticator = ...)]` line turns the check on.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -327,74 +164,182 @@ export class RoomPassword extends MatchAuthenticator<Entry> {
 ```
 {% endcode %}
 
-Tabs on the same origin normally share `localStorage`, so they send the same id here. Test separate players in
-separate browser profiles.
+To turn the check on, name the module in `vite.config.ts`:
 
-An invite URL with `?join=` starts the join during `Simulation.load`. Set the password and register
-`Session.onDisconnected` before loading. The invite already asks for a join, so skip `Session.join`.
+```ts
+export default defineConfig({ plugins: [purr({ authenticator: "./src/auth.ts" })] });
+```
+
+Tabs on the same origin normally share `localStorage`, so they send the same ID here. Test separate players in separate browser profiles.
+
+An invite URL with `?join=` starts the join during `Simulation.load`. Set the password and register `Session.onDisconnected` before loading, and don't call `Session.join`.
 {% endtab %}
 {% endtabs %}
 
-* The password travels encrypted, to the host alone.
-* The password only proves that someone knows the password. Anyone who also knows another player's id can take over
-  that player's live connection. For a verified identity, use the account returned by a trusted login service.
+Your menu sets the password: the room's on the host, and the typed one on a joining machine. It travels encrypted, to the host alone.
 
-## On a dedicated server
+A password only proves that someone knows the password. Anyone who also knows another player's ID can take over that player's live connection. To know who a player really is, check an account with a trusted login service, as in the next example.
 
-A [dedicated server](where-a-match-is-played/dedicated-servers.md) runs the same class. The server has no engine in
-it, so the build puts a small program beside it that does, and the server starts that program by itself:
+## Check a real account
 
-```
-my-server(.exe)
-my-server.auth/            the program: ship it with the server
-my-server.authenticator    names it
-```
-
-A server built for Linux gets the Linux version of that program, whatever system you build on. The first build
-downloads it once. On the Linux machine, `chmod +x my-server` is still all you do.
-
-Environment variables you give the server reach your check. A server built without an authenticator says so and stops,
-unless you start the executable with `--anonymous` to let anyone in.
+This check asks an online service whether the proof is real, and uses the ID it returns as the player's account:
 
 {% tabs %}
 {% tab title="Unity" %}
-The program is .NET (about 72 MB), with no Unity in it. The build refuses a check that calls `UnityEngine`, and names
-the line (`PCS1100`). `GetClientPayload` may call anything, because it only runs in the game. Code under
-`#if UNITY_SERVER` is only in the server's copy, so no player's build carries it.
+It asks Steam's web API whether a player's ticket is real, and returns their Steam ID.
 
-On Linux, a check that calls a web service needs the machine's OpenSSL and certificates. Ubuntu and Debian servers
-have them. In a bare container, run `apt-get install openssl ca-certificates`.
+```csharp
+using System;
+using System.Net.Http;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using PurrNet.Cheetah;
+
+[assembly: Settings(authenticator = typeof(SteamAuth))]          // once, in any script
+
+public class SteamAuth : MatchAuthenticator<string>
+{
+    static readonly HttpClient http = new HttpClient();
+
+    // On the machine that joins
+    protected override Task<string> GetClientPayload() => SteamTickets.ForWebApi("mygame");
+
+    // On the machine that hosts
+    protected override async Task<AuthenticationResult> ValidateClientPayload(string ticket)
+    {
+        var key = Environment.GetEnvironmentVariable("STEAM_KEY");
+        var answer = await http.GetStringAsync("https://api.steampowered.com/ISteamUserAuth/AuthenticateUserTicket/v1/" +
+            $"?key={key}&appid=480&identity=mygame&ticket={Uri.EscapeDataString(ticket)}");
+        var player = Regex.Match(answer, "\"steamid\":\\s*\"(\\d+)\"");
+        return player.Success ? AuthenticationResult.Accept(player.Groups[1].Value) : AuthenticationResult.Deny("Steam didn't recognise you.");
+    }
+}
+```
+
+`SteamTickets.ForWebApi` is your own helper. With Facepunch.Steamworks, it is `SteamUser.GetAuthTicketForWebApiAsync(identity)`, with its bytes as hexadecimal text.
+
+If `GetClientPayload` throws, the join ends, and the player reads the exception's message.
 {% endtab %}
 
 {% tab title="Godot" %}
-The program is a copy of the Godot that builds the server (about 170 MB), running your script with no window and with
-the project's autoloads. It gets the scripts your authenticator names by class or by a literal path. A file it only
-finds through a path built at run time isn't copied.
+It asks Steam's web API whether a player's ticket is real, and returns their Steam ID.
 
-A Godot with .NET can't be copied this way: write the authenticator in C# there.
+{% code title="steam_auth.gd" %}
+```gdscript
+class_name SteamAuth
+extends MatchAuthenticator
+
+
+# On the machine that joins
+func get_client_payload() -> String:
+	var ticket := await SteamTickets.for_web_api("mygame")
+	if ticket == "":
+		error = "Start Steam, then join."    # what the player reads
+	return ticket
+
+
+# On the machine that hosts
+func validate_client_payload(ticket: String) -> AuthenticationResult:
+	var http := HTTPRequest.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(http)
+	http.request("https://api.steampowered.com/ISteamUserAuth/AuthenticateUserTicket/v1/?key=%s&appid=480&identity=mygame&ticket=%s"
+			% [OS.get_environment("STEAM_KEY"), ticket.uri_encode()])
+	var answer: Array = await http.request_completed
+	http.queue_free()
+	var found := RegEx.create_from_string("\"steamid\":\\s*\"(\\d+)\"").search((answer[3] as PackedByteArray).get_string_from_utf8())
+	return AuthenticationResult.accept(found.get_string(1)) if found else AuthenticationResult.deny("Steam didn't recognise you.")
+```
+{% endcode %}
+
+To turn the check on, name the script in **Project Settings > Cheetah > Authenticator** (`cheetah/authenticator="res://steam_auth.gd"`).
+
+`SteamTickets.for_web_api` is your own helper. With GodotSteam, it is `Steam.getAuthTicketForWebApi(identity)` and the signal that answers it.
+
+Setting `error` on the joining side gives the player a message to read.
 {% endtab %}
 
 {% tab title="Godot C#" %}
-The program is .NET (about 72 MB), with no Godot in it. The build refuses a check that calls `Godot`, and names the
-line (`PCS1100`). `GetClientPayload` may call anything, because it only runs in the game.
+It asks Steam's web API whether a player's ticket is real, and returns their Steam ID.
 
-On Linux, a check that calls a web service needs the machine's OpenSSL and certificates. Ubuntu and Debian servers
-have them. In a bare container, run `apt-get install openssl ca-certificates`.
+```csharp
+using System;
+using System.Net.Http;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using PurrNet.Cheetah;
+
+[assembly: Settings(authenticator = typeof(SteamAuth))]          // once, in any script
+
+public class SteamAuth : MatchAuthenticator<string>
+{
+    static readonly HttpClient http = new HttpClient();
+
+    // On the machine that joins
+    protected override Task<string> GetClientPayload() => SteamTickets.ForWebApi("mygame");
+
+    // On the machine that hosts
+    protected override async Task<AuthenticationResult> ValidateClientPayload(string ticket)
+    {
+        var key = System.Environment.GetEnvironmentVariable("STEAM_KEY");
+        var answer = await http.GetStringAsync("https://api.steampowered.com/ISteamUserAuth/AuthenticateUserTicket/v1/" +
+            $"?key={key}&appid=480&identity=mygame&ticket={Uri.EscapeDataString(ticket)}");
+        var player = Regex.Match(answer, "\"steamid\":\\s*\"(\\d+)\"");
+        return player.Success ? AuthenticationResult.Accept(player.Groups[1].Value) : AuthenticationResult.Deny("Steam didn't recognise you.");
+    }
+}
+```
+
+`SteamTickets.ForWebApi` is your own helper. With Facepunch.Steamworks, it is `SteamUser.GetAuthTicketForWebApiAsync(identity)`, with its bytes as hexadecimal text.
+
+If `GetClientPayload` throws, the join ends, and the player reads the exception's message.
 {% endtab %}
 
 {% tab title="Three.js" %}
-The program is Node (about 90 MB) with your module as one file. `npx purr-server build` reads the authenticator from
-`vite.config.ts`. There's no page on the server, so keep `window` and `document` inside `getClientPayload`. Code under
-`if (import.meta.env.SSR)` is only in the server's copy, so a page never carries it.
+A browser has no Steam, so this check uses your site's own login:
 
-The `npx purr-server run` launcher adds `--anonymous` for you when there is no authenticator, so leave it out there.
+{% code title="auth.ts" %}
+```ts
+import { AuthenticationResult, MatchAuthenticator } from "@purrnet/cheetah";
+
+export class LoginAuth extends MatchAuthenticator<string> {
+    // On the page that joins: a browser has no Steam, so your site's own login
+    getClientPayload(): string {
+        const token = localStorage.getItem("login");
+        if (!token) throw new Error("Sign in, then join.");      // what the player reads
+        return token;
+    }
+
+    // On the machine that hosts
+    async validateClientPayload(token: string): Promise<AuthenticationResult> {
+        const answer = await fetch("https://login.example.com/me", { headers: { authorization: `Bearer ${token}` } });
+        if (!answer.ok) return AuthenticationResult.deny("Sign in again.");
+        return AuthenticationResult.accept((await answer.json()).id);
+    }
+}
+```
+{% endcode %}
+
+If `getClientPayload` throws, the player reads the error's message. You turn this check on in `vite.config.ts`, as above.
 {% endtab %}
+{% endtabs %}
 
-{% tab title="Unreal" %}
-{% hint style="info" %}
-In Unreal, a match your game hosts checks who joins, but a dedicated server can't run the authenticator yet. The names
-may still change.
+{% hint style="warning" %}
+**When a player hosts, they have your check's code and everything in it.** Keep a secret key, like Steam's publisher key, on a server you run. Set it in that server's environment, and never write it in the script. For matches that players host, use a check that needs no key.
 {% endhint %}
+
+## Rules for your check
+
+* **Return an account that is unique and never changes,** like a Steam ID. Someone who comes back with the same account gets the same player ID, as long as the match still holds their slot.
+* **Don't trust the proof** until you've checked it. Anyone can send anything.
+* **Keep to the limits.** Each half may take up to 30 seconds. The proof can be up to 4,096 bytes.
+* **If the check throws,** the player is refused, and the error goes in the host's log.
+* **The host is checked too.** When you open a room, your own player makes a proof and your game checks it before anyone can join. If it is refused, you hear a denied disconnect with the reason. Your solo match keeps running, and you can try again.
+
+{% tabs %}
+{% tab title="Unity" %}
+On a player host, `ValidateClientPayload` runs on the game's main thread, between frames, as a coroutine would. It may read the game's objects and call Unity. If it waits for something, use `await`. A blocking call stops the game's frames until it returns.
+
+**With Lion's `NetworkManager`,** Lion runs the check before it gives the player a `PlayerID`, and asks the host's own player too. Cheetah gives the manager this check, unless you put an authenticator of your own on it.
 {% endtab %}
 {% endtabs %}
 
@@ -528,61 +473,114 @@ These are the reasons you can hear:
 {% endtab %}
 {% endtabs %}
 
-Joining, hosting or starting a match ends the match this machine was in silently: that isn't a disconnect, so
-a menu that writes `message` in a label keeps showing it. Leaving, a kick, a refused join and a failure are heard,
-each with its reason, and a join that fails is heard once, as its failure.
+Joining, hosting or starting a match ends the match this machine was in, and that isn't a disconnect. So a menu that shows `message` in a label keeps showing it. A join that fails is heard once, as its failure.
 
-For a join refused because the builds differ, [When a join is refused](refused-joins.md) explains each message.
+For a build that differs, [Fix a refused join](refused-joins.md) explains each message.
 
-## Recovering a player after host migration
+## On a dedicated server
 
-Opening a room binds the original host's verified account to their player. After
-[host migration](where-a-match-is-played/when-the-host-leaves.md), the new host checks the proof of every returning
-player again, the original host's included. The same verified account gets the same player ID, even on a fresh
-machine, as long as the last handover still holds that slot.
+A [dedicated server](where-a-match-is-played/dedicated-servers.md) runs the same class. The server has no engine in it, so the build puts a small program beside it that runs your check. Copy all three to your server:
 
-For example, Ana opens a room as player 1 and Ben joins as player 2. Ana loses her connection, and Ben takes over as
-host, still as player 2. Ana rejoins the same room and presents a fresh proof for the same account. She gets player 1
-back if the slot is still hers. Ben stays the host.
+```
+my-server(.exe)
+my-server.auth/            the program: ship it with the server
+my-server.authenticator    names it
+```
 
-Check the game's state separately from the player number. If your leave handler destroyed Ana's character and cleared
-her basket, getting player 1 back won't restore either. In a migration test, give Ana a distinctive item before the
-disconnect, and check both her ID and the item when she returns.
+The server starts that program for you. Environment variables you give the server reach your check.
+
+* **On Linux,** the server gets the Linux version of the program, whatever system you build on. `chmod +x my-server` is still all you do. The first build downloads the program once.
+* **Without an authenticator,** the server tells you and stops, unless you start it with `--anonymous` to let anyone in.
+
+{% tabs %}
+{% tab title="Unity" %}
+The program is .NET (about 72 MB), with no Unity in it.
+
+* `ValidateClientPayload` can't call `UnityEngine`. The build gives an error that names the line (`PCS1100`). `GetClientPayload` may call anything, because it only runs in the game.
+* Code under `#if UNITY_SERVER` is only in the server's copy, so no player's build carries it.
+* On Linux, a check that calls a web service needs the machine's OpenSSL and certificates. Ubuntu and Debian servers have them. In a bare container, run `apt-get install openssl ca-certificates`.
+{% endtab %}
+
+{% tab title="Godot" %}
+The program is a copy of the Godot that builds the server (about 170 MB). It runs your script with no window and with the project's autoloads.
+
+* It gets the scripts your authenticator names by class or by a literal path. A file it only finds through a path built at run time isn't copied.
+* A Godot with .NET can't be copied this way. Write the authenticator in C# there.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+The program is .NET (about 72 MB), with no Godot in it.
+
+* `ValidateClientPayload` can't call `Godot`. The build gives an error that names the line (`PCS1100`). `GetClientPayload` may call anything, because it only runs in the game.
+* On Linux, a check that calls a web service needs the machine's OpenSSL and certificates. Ubuntu and Debian servers have them. In a bare container, run `apt-get install openssl ca-certificates`.
+{% endtab %}
+
+{% tab title="Three.js" %}
+The program is Node (about 90 MB) with your module as one file. `npx purr-server build` reads the authenticator from `vite.config.ts`.
+
+* There's no page on the server, so keep `window` and `document` inside `getClientPayload`.
+* Code under `if (import.meta.env.SSR)` is only in the server's copy, so a page never carries it.
+* The `npx purr-server run` launcher adds `--anonymous` for you when there is no authenticator, so leave it out there.
+{% endtab %}
+
+{% tab title="Unreal" %}
+{% hint style="info" %}
+In Unreal, a match your game hosts checks who joins, but a dedicated server can't run the authenticator yet. The names
+may still change.
+{% endhint %}
+{% endtab %}
+{% endtabs %}
 
 ## When a player number is reused
 
-Cheetah gives a new arrival an unused slot first. Once every slot has been used, it can give away the eligible slot
-whose player has been away the longest. There is no minimum hold time: in a three-player room, if player 3 leaves and a
-fourth account joins, that account can become player 3 at once. The old cookie no longer identifies that slot.
+A new account can get the player number of someone who left. Clean up when a player leaves:
 
-* When a player leaves, release their reservations and remove private inventory and permissions attached to their
-  player number. When a player joins, create a fresh player record. Keep shared progress, like a ferry's cargo and
-  route, on the match.
-* For progress that belongs to a person across connections, use trusted storage keyed by a verified account. The join
-  event gives the simulation a player number, and that number alone can't tell it whether the same account came back.
-  Neither a shared password nor a token stored in public match state proves ownership.
+* **When a player leaves,** release their reservations. Remove private inventory and permissions attached to their player number.
+* **When a player joins,** create a fresh player record.
+* **Keep shared progress on the match,** like a ferry's cargo and route.
+* **Keep a person's own progress in trusted storage,** under a verified account. The join event only gives the simulation a player number. That number can't tell it whether the same account came back. A shared password doesn't prove ownership, and neither does a token stored in public match state.
 
-## When the same account joins twice
+Cheetah gives a new arrival an unused slot first. Once every slot has been used, it can give away the eligible slot whose player has been away the longest. There is no minimum hold time. In a three-player room, if player 3 leaves and a fourth account joins, that account can become player 3 at once. The old cookie no longer identifies that slot.
 
-In a match hosted by Cheetah, the host checks the proof **before it looks for a free player slot**. So a new account
-can pass your check and still hear `Full`. Build your roster from the player join and leave events, keyed by player ID.
-The order in which proofs pass doesn't tell you which player ID each account will get.
+## Details
 
-The current host keeps their player: a remote attempt to take that slot is denied. For a guest, if you accept the same
-account on a second connection while the first is playing, the second connection takes over the same player, even in a
-full match. The match sees no leave or join event for that switch. The host sends the old connection a kick with the
-message "Your account joined this match from another connection." If that packet doesn't arrive, the old connection
-can still time out.
+### When the same account joins twice
 
-To keep the first connection instead, have your login service enforce one active login, and deny a second one in your
-check. Allow the original login to reconnect. Avoid marking an account as playing just because its proof passed.
+If you accept the same account on a second connection, that connection takes over the same player, even in a full match.
 
-## Good to know
+* The match sees no leave or join event for the switch.
+* The host sends the old connection a kick with the message "Your account joined this match from another connection." If that packet doesn't arrive, the old connection can still time out.
+* The current host keeps their player. A remote attempt to take that slot is denied.
 
-* **A guest can disappear without leaving.** In a standalone match, the host drops a connected guest after five seconds
-  without hearing from it. Leave explicitly for a prompt disconnect. A test that kills a guest process should wait for
-  the game's leave handler, and allow extra time for the host to process the timeout.
-* **One account per run of the game.** A game that was in a match as one account, and tries that same match as another,
-  is denied until the game starts again.
-* **Only the proof is encrypted** on a plain UDP connection, not the match itself. The check proves the player to the
-  host. It doesn't prove the host to the player.
+To keep the first connection instead, have your login service allow one active login, and deny a second one in your check. Allow the original login to reconnect. Don't mark an account as playing only because its proof passed.
+
+### When a check passes but the match is full
+
+In a match hosted by Cheetah, the host checks the proof **before it looks for a free player slot**. So a new account can pass your check and still hear `Full`.
+
+Build your list of players from the player join and leave events, keyed by player ID. The order in which proofs pass doesn't tell you which player ID each account will get.
+
+### Recovering a player after host migration
+
+After [host migration](where-a-match-is-played/when-the-host-leaves.md), the new host checks the proof of every returning player again, the original host's included. The same verified account gets the same player ID, even on a fresh machine, as long as the last handover still holds that slot.
+
+For example:
+
+1. Ana opens a room as player 1, and Ben joins as player 2.
+2. Ana loses her connection. Ben takes over as host, still as player 2.
+3. Ana rejoins the same room with a fresh proof for the same account. She gets player 1 back if the slot is still hers. Ben stays the host.
+
+Getting the player number back doesn't restore the game's state. If your leave handler destroyed Ana's character and cleared her basket, they stay gone. To test a migration, give Ana a distinctive item before the disconnect, and check both her ID and the item when she returns.
+
+### Limits
+
+* **A guest can disappear without leaving.** In a standalone match, the host drops a connected guest after five seconds without hearing from it. Leave explicitly for a prompt disconnect. A test that kills a guest process should wait for the game's leave handler, and allow extra time for the timeout.
+* **One account per run of the game.** If a game was in a match as one account, it can't join that same match as another until the game starts again.
+* **Only the proof is encrypted** on a plain UDP connection, not the match itself.
+* **The check proves the player to the host.** It doesn't prove the host to the player.
+
+## Next
+
+* [Fix a refused join](refused-joins.md): what each "Different simulation" message means.
+* [Dedicated servers](where-a-match-is-played/dedicated-servers.md): keep your check and its key on your own machine.
+* [Host, join and leave](where-a-match-is-played.md): kick, ban and close the match.

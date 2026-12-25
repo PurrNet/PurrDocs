@@ -1,27 +1,49 @@
 ---
-description: Prepare a Cheetah project so automated tests can reach your game's code and start its match.
+description: Prepare your project so a test can use your game's classes and start the match.
 ---
 
-# Setting up a project for tests
+# Set up a test project
 
-Before a test can play your match, the project needs a little preparation: the test has to be able to see your game's
-classes, and the match has to be able to start without you pressing anything. What that means depends on your
-engine.
+Do this once, before your first test. Afterwards a test can use your game's classes and start the match.
 
 {% tabs %}
 {% tab title="Unity" %}
-## The Test Framework
+## 1. Install the Test Framework
 
-Tests run on the Unity Test Framework. A project made from one of Unity's templates already has it. A minimal project
-adds it: open **Window > Package Manager**, choose **+** > **Install package by name...** and enter
-`com.unity.test-framework`. You can also add `"com.unity.test-framework": "1.4.6"` to `Packages/manifest.json`; that's
-the version Unity 6000.0 offers.
+A project made from one of Unity's templates already has it. Otherwise, open **Window > Package Manager**, choose **+** > **Install package by name...** and enter `com.unity.test-framework`.
 
-## The assemblies
+You can also add `"com.unity.test-framework": "1.4.6"` to `Packages/manifest.json`. That is the version Unity 6000.0 offers.
 
-A test assembly can't name the classes in `Assembly-CSharp`, which is where Unity puts scripts by default. So the
-game's scripts go into an assembly of their own: a folder with the scripts and an `.asmdef` file. The tests get a
-second assembly that references the first.
+## 2. Give your scripts an assembly
+
+Unity puts scripts in `Assembly-CSharp` by default, and a test can't use classes from there. So make two assemblies: one for the game, and one for the tests that uses it. An assembly is a folder of scripts with an `.asmdef` file in it.
+
+Put the game's scripts in `Assets/Game` and the tests in `Assets/Tests`. Then add one of these pairs of files.
+
+**Standalone** (Cheetah without Lion), and no Unity UI:
+
+`Assets/Game/Game.asmdef`:
+
+```json
+{
+  "name": "Game",
+  "references": ["PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime"]
+}
+```
+
+`Assets/Tests/Tests.asmdef`:
+
+```json
+{
+  "name": "Tests",
+  "references": ["Game", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
+```
+
+The [arena](../getting-started/arena-shooter.md)'s HUD uses Unity UI. For a standalone arena, add `"UnityEngine.UI"` to `references` in both files.
+
+**With Lion**, and with Unity UI:
 
 `Assets/Game/Game.asmdef`:
 
@@ -42,69 +64,50 @@ second assembly that references the first.
 }
 ```
 
-Here is what each reference is for:
+What each reference is for:
 
-- **`PurrNet.Cheetah.Api`** is what simulated scripts use.
-- **`PurrNet.Cheetah.Runtime`** has the `PurrRunner`, which a test starts the match with. Plain scripts of the game
-  read it too, for example `PurrRunner.current.room` for a menu's room code.
-- **`PurrNet.Runtime`** supplies `PlayerID` when you use Cheetah with PurrNet Lion, whose assembly it is.
-- **`UnityEngine.UI`** is there because the arena's HUD uses Unity UI. Leave it out if neither assembly uses it.
+* **`PurrNet.Cheetah.Api`**: what simulated scripts use.
+* **`PurrNet.Cheetah.Runtime`**: has `PurrRunner`, which a test starts the match with. Plain scripts use it too, for example `PurrRunner.current.room` for a menu's room code.
+* **`UnityEngine.UI`**: Unity UI. Leave it out if neither assembly uses it.
+* **`PurrNet.Runtime`**: supplies `PlayerID` when you use Lion. Standalone projects get `PlayerID` from `PurrNet.Cheetah.Runtime`, so leave this one out. Scripts that name `PlayerID` still need `using PurrNet;`.
 
-For a standalone project (Cheetah on its own, without Lion) and without Unity UI, the two files can be
-smaller. Save the first under `Assets/Game` and the second under `Assets/Tests`, alongside the scripts they compile.
+## 3. Add your scenes to the build
 
-```json
-{
-  "name": "Game",
-  "references": ["PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime"]
-}
-```
+Every scene a test loads must be in the scene list of **File > Build Profiles**.
 
-```json
-{
-  "name": "Tests",
-  "references": ["Game", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime"],
-  "optionalUnityReferences": ["TestAssemblies"]
-}
-```
-
-Standalone projects get `PlayerID` from `PurrNet.Cheetah.Runtime`. You can leave `PurrNet.Runtime` out of both lists,
-but scripts that name `PlayerID` still need `using PurrNet;`. Include `PurrNet.Runtime` when Lion supplies
-`PlayerID`.
+You can now write the [smallest test](README.md#the-smallest-test).
 
 ## The language version
 
-Cheetah's `[On<T>]` attribute needs the C# preview language version. Normally Cheetah adds that option during
-compilation, unless you've chosen a language version yourself.
+You need this only if you create the project and its scripts together for a batch run, and the first compile gives errors for `[On<T>]`.
 
-If you create the project and its scripts together for a batch run, you can avoid first-compile errors for `[On<T>]`
-by setting it up front. Before launching Unity, put `-langversion:preview` on its own line in `Assets/csc.rsp`, and in
-a `csc.rsp` beside each game or test `.asmdef` (`Assets/Game/csc.rsp` and `Assets/Tests/csc.rsp` here). Keep any other
-compiler options in those files. If a file already sets `-langversion:`, review that setting before changing it.
+`[On<T>]` needs C#'s preview language version. Cheetah normally adds that option during compilation, unless you've chosen a language version yourself. To set it before the first launch, put `-langversion:preview` on its own line in these files:
 
-Unity can print the same CS8652 errors several times before it recompiles successfully in the same run. Check the
-final result before treating an early `Tundra build failed` as a failed test run.
+* `Assets/csc.rsp`
+* a `csc.rsp` beside each `.asmdef`, here `Assets/Game/csc.rsp` and `Assets/Tests/csc.rsp`
 
-## The scene list
+Keep any other compiler options in those files. If a file already sets `-langversion:`, review that setting before you change it.
 
-The scenes a test loads must be in the build's scene list (**File > Build Profiles**).
+Unity can print the same CS8652 errors several times, or an early `Tundra build failed`, and then recompile successfully in the same run. Check the final result first.
 
-If ticks advance but every scene object keeps a default entity, check **File > Build Profiles > Scene List**. If you
-deleted and recreated the scene, its path can still look right while the list holds its old GUID. When
-`PurrBuild.Batch` reports a stale GUID, remove the entry, add the scene again at the same position and rebuild.
+## If a scene's objects aren't in the match
 
-Unity 6000.3 can keep the old GUID if a setup script replaces the list in one assignment. If you set the list from an
-editor script:
+The sign: ticks advance, but every scene object keeps a default entity. Check **File > Build Profiles > Scene List**.
 
-1. Prepare the complete replacement list first, preserving the order and the enabled flags.
+If you deleted a scene and made it again, its path can look right while the list still has the old GUID. `PurrBuild.Batch` reports this as a stale GUID. Remove the entry, add the scene again at the same position and rebuild.
+
+Unity 6000.3 can keep the old GUID when a setup script replaces the list in one assignment. If an editor script sets the list:
+
+1. Prepare the complete new list first. Keep the order and the enabled flags.
 2. For the recreated scene, use `new EditorBuildSettingsScene(new GUID(AssetDatabase.AssetPathToGUID(path)), enabled)`.
-3. Set `EditorBuildSettings.scenes = System.Array.Empty<EditorBuildSettingsScene>();`, then assign the prepared list.
+3. Set `EditorBuildSettings.scenes = System.Array.Empty<EditorBuildSettingsScene>();`, then assign the new list.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-## Set up the project without the editor
+If you turned the Cheetah plugin on in the editor, your project is ready. Go on to [Run tests from the command line and CI](running-tests.md), which builds the game and runs the test.
 
-Turning the Cheetah plugin on in the editor writes two things into `project.godot`. On a machine that never opens the
-editor (a CI runner, a fresh checkout), write them yourself:
+## On a machine that never opens the editor
+
+Turning the plugin on in the editor writes two things into `project.godot`. For a CI runner or a fresh checkout without them, write them yourself:
 
 ```
 [autoload]
@@ -118,26 +121,21 @@ enabled=PackedStringArray("res://addons/purr/plugin.cfg")
 
 `Purr` is the autoload node that runs the match on this machine.
 
-If you write Input Map actions into `project.godot` by hand, write them as `move_left={...}`, with no quotes around the
-name. Godot ignores a quoted one.
+If you also write Input Map actions by hand, write them as `move_left={...}`, with no quotes around the name. Godot ignores a quoted one.
 
-## Before the first import on Godot 4.7.2
+## Avoid a crash on the first import
 
-Create the project's `.godot` directory if needed, and put `res://addons/purr/purr.gdextension` on its own line in
-`.godot/extension_list.cfg` if it's missing. Keep any other extensions listed there. This lets Godot load the
-extension at startup, and avoids a crash when Godot discovers the extension during import. Repeat this setup if CI
-starts with an empty cache.
+Godot 4.7.2 can crash when it discovers the extension during import. To avoid it, let Godot load the extension at startup:
 
-## Next
+1. Create the project's `.godot` directory if it isn't there.
+2. Put `res://addons/purr/purr.gdextension` on its own line in `.godot/extension_list.cfg`, if it's missing. Keep any other extensions listed there.
 
-Tests run against a built simulation, and Godot needs a few commands to import, build and test in order.
-[Running tests from the command line and CI](running-tests.md) has the build script and the full command chain.
+Do this again whenever CI starts with an empty cache.
 {% endtab %}
 {% tab title="Three.js" %}
 ## 1. Let the test read the match
 
-A test reads the match from the page, so add a few lines to the page itself. The URL says what this page should do
-(check for desyncs, host a room, join one), and `window.check()` gives the test plain values to read.
+Add a few lines to the page. The URL then says what the page should do: check for desyncs, host a room or join one. `window.check()` gives the test plain values to read.
 
 {% code title="main.ts" %}
 ```ts
@@ -188,17 +186,13 @@ renderer.setAnimationLoop(() => {
 ```
 {% endcode %}
 
-- `sim.entities(Runner)` gives each runner's fields, `position`, `owner` and `isOwner`, as of the last frame.
-- A class's `static` fields are read through the class: `Runner.joined`.
-- `sim.status` says whether this machine is in a match (`state`), which player it is (`player`, from 1), whether it
-  is the host (`server`) and the room's code (`room`). Check `state` first. A connected player can have
-  `reason === "left"`. Use `Session.onDisconnected` to catch a departure or a refused open, which can leave the host
-  playing solo.
-- `desyncCheck: true` turns on [the desync check](desync-check.md): every tick runs twice, and a field that comes out
-  differently is reported as an error in the console. A test that fails on console errors, as the
-  [smallest test](README.md#the-smallest-test) does, then fails on code that isn't the same on every machine.
-- `window.sim` is exposed for tests that inspect an agreed past tick while frames keep running. Expose it in a test
-  build only.
+What the test can read:
+
+* `sim.entities(Runner)` gives each runner's fields, `position`, `owner` and `isOwner`, as of the last frame.
+* `Runner.joined` reads a `static` field, through the class.
+* `sim.status` describes this machine: `state` (whether it is in a match), `player` (its number, from 1), `server` (whether it is the host) and `room` (the room's code).
+
+`desyncCheck: true` turns on [the desync check](desync-check.md). It runs every tick twice, and reports a field that came out differently as an error in the console.
 
 ## 2. Build and serve it
 
@@ -208,23 +202,26 @@ npx playwright install chromium
 npm run build
 ```
 
-The test serves `dist/` with Vite's own preview server, to which `@purrnet/vite` adds the headers the game's
-WebAssembly needs. `npm run dev` works as well, and rebuilds as you save.
+The test serves `dist/` with Vite's own preview server. `@purrnet/vite` adds the headers the game's WebAssembly needs. `npm run dev` works as well, and rebuilds as you save.
+
+You can now write the [smallest test](README.md#the-smallest-test).
+
+## Details
+
+* Check `sim.status.state` first. A connected player can have `reason === "left"`.
+* Use `Session.onDisconnected` to catch a player who left or a refused open. A refused open can leave the host playing solo.
+* `window.sim` lets a test inspect an agreed past tick while frames keep running. Expose it in a test build only.
 
 {% hint style="warning" %}
-If a test calls an `@dev` command, use a debug simulation on every peer. `vite build --mode test` sets Vite's
-environment, but Cheetah still defaults to a distribution build, so the call can pass TypeScript's checks and then
-fail with "is not a function" in the browser. In the test configuration, set `mode: "debug"` in the existing
-`purr({ ... })` options, and keep the normal build separate. See
-[Cheats and developer tools](../simulated-code/developer-tools.md#which-builds-have-the-console).
+If a test calls an `@dev` command, every machine needs a debug simulation. `vite build --mode test` sets only Vite's environment, and Cheetah still makes a distribution build. The call then passes TypeScript's checks, but fails in the browser with "is not a function".
+
+In the test configuration, set `mode: "debug"` in the existing `purr({ ... })` options. Keep the normal build separate. See [Cheats and developer tools](../simulated-code/developer-tools.md#which-builds-have-the-console).
 {% endhint %}
 {% endtab %}
 {% tab title="Unreal" %}
-## A module for the tests
+## 1. Make a module for the tests
 
-Unreal's Automation tests live in a C++ module. Give them an editor module of their own, beside the game's, so that
-the shipped game doesn't carry them. It needs your game's module (to name its classes, such as `AHero`), `Purr`, and
-`UnrealEd` for starting Play in the editor. For the Arena sample:
+Unreal's Automation tests live in a C++ module. Give them an editor module of their own, beside the game's, so the shipped game doesn't contain them. For the Arena sample:
 
 {% code title="Source/PurrArenaCheck/PurrArenaCheck.Build.cs" %}
 ```csharp
@@ -241,23 +238,31 @@ public class PurrArenaCheck : ModuleRules
 ```
 {% endcode %}
 
-List the module in the `.uproject`'s `Modules`, as an editor module:
+It needs three modules in particular:
+
+* your game's module, to use its classes, such as `AHero`
+* `Purr`
+* `UnrealEd`, to start Play in the editor
+
+## 2. List it in the project
+
+Add it to `Modules` in the `.uproject`, as an editor module:
 
 ```json
 { "Name": "PurrArenaCheck", "Type": "Editor", "LoadingPhase": "Default" }
 ```
 
-The game's module must make the classes a test reads visible to it. The sample's classes are declared with
-`PURRARENA_API` for that.
+## 3. Let the test see your classes
 
-## The match starts on Play
+The game's module must export the classes a test reads. The sample declares its classes with `PURRARENA_API` for that.
 
-There's nothing to add to a level for the match: starting Play in the editor builds the match from the level that's
-open and its simulated Actors, as pressing **Play** does. A test opens the level first.
+You don't add anything to a level. A test opens the level and starts Play in the editor. That builds the match from the level and its simulated Actors, as pressing **Play** does.
+
+You can now write the [smallest test](README.md#the-smallest-test).
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-With the project set up, [Pressing keys and reading the match](pressing-keys.md) explains how a test drives the match
-and checks what happened.
+* [Press keys and read the match](pressing-keys.md): how a test plays the game and checks the result.
+* [Run tests from the command line and CI](running-tests.md)

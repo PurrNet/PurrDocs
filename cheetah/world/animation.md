@@ -1,106 +1,14 @@
 ---
-description: Run an animation state machine inside the match with PurrAnimator, so hits, bones, root motion and clip events agree on every machine.
+description: Run an animation state machine inside the match, so hits, bones, root motion and clip events agree on every machine.
 ---
 
-# Animation the match depends on
+# Animation that affects gameplay
 
-Most animation is only for looks. A run cycle or an idle sway doesn't change the outcome of the match, so play it from
-this machine's code with your engine's own animation system, exactly as you always have (see
-[What only this machine shows](../simulated-code/views.md)).
+Use `PurrAnimator` when the match depends on an animation: a sword that hits on a certain frame, a hand bone that carries a hitbox, or a step that moves the character forward.
 
-Sometimes, though, the match depends on the animation: a sword that hits on a certain frame, a hand bone that carries a
-hitbox, a step that moves the character forward. Those need `PurrAnimator`. It runs the animation state machine inside
-the match, so it is rolled back and replayed with everything else, it follows the match's time scale, and the bones you
-see on screen follow the match's pose.
+Most animation is only for looks, such as a run cycle or an idle sway. For that, use your engine's own animation system in local code (code that runs only on this machine). See [Showing the match on screen](../simulated-code/views.md).
 
-## Setting it up
-
-{% tabs %}
-{% tab title="Unity" %}
-1. Select the model (`.fbx` or `.dae`) in the Project window. Under **Rig**, choose **Generic** or **Humanoid**, set
-   **Avatar Definition** to **Create From This Model**, then click **Apply**. Expand the model and check that it has an
-   Avatar.
-2. On the model instance, replace Unity's `Animator` with `PurrAnimator` (right-click > **Make Simulated**). Put the
-   simulated script that drives it on the same GameObject. Assign the model's Avatar and your Animator Controller.
-3. For a fighter you spawn from a prefab field, if saving the instance directly would make a Prefab Variant, use
-   **Unpack Completely** on it first and then save it as a regular prefab. Keep the Avatar reference pointing to the
-   model.
-
-### Where the Avatar comes from
-
-The exporter samples the bone hierarchy from the Avatar's asset. That has two consequences:
-
-- A loose Avatar has no hierarchy, so it can't be used.
-- An Avatar stored inside the gameplay prefab itself is a local reference the bake can't follow.
-
-For a rig made in the editor, save the bone hierarchy as a **separate model prefab**, add the Avatar made by
-`AvatarBuilder.BuildGenericAvatar` to it with `AssetDatabase.AddObjectToAsset`, then save and reimport it. Assign that
-prefab's Avatar to the fighter.
-
-### A simple model made in code
-
-For a clip that only sets timing, you can make a simple model without an FBX. In an editor script, start with a
-temporary GameObject called `model` with a child named `Arm`, an Animator Controller called `controller`, and a
-separate gameplay object with a `PurrNet.Cheetah.PurrAnimator` called `animator`. Use a new asset path, and import
-`UnityEditor` and `UnityEngine`.
-
-```csharp
-const string path = "Assets/MetronomeModel.prefab";
-var avatar = AvatarBuilder.BuildGenericAvatar(model, "");
-avatar.name = "MetronomeAvatar";
-PrefabUtility.SaveAsPrefabAsset(model, path);
-UnityEngine.Object.DestroyImmediate(model);
-AssetDatabase.AddObjectToAsset(avatar, path);
-AssetDatabase.SaveAssets();
-AssetDatabase.ImportAsset(path);
-animator.avatar = AssetDatabase.LoadAssetAtPath<Avatar>(path);
-animator.runtimeAnimatorController = controller;
-animator.applyRootMotion = true; // Enable this if the clips should move the object in the match.
-```
-
-In the Inspector, the same setting is **Apply Root Motion**. Leave it off for in-place playback. Save the gameplay
-object in your scene or prefab. A constant position curve on `Arm` can set the length of a clip that only needs to send
-events. If you recreate the model, assign the Avatar again before saving.
-
-### Clip paths
-
-For Generic clips, each Transform path is read from the imported model's root. For example, `Pelvis/Hand` needs a child
-named `Pelvis` with a child named `Hand`. If the importer made `Pelvis` the root, the path is now just `Hand`.
-
-Every Transform path a clip animates must exist, even if other bones move correctly. The empty path targets the root.
-For example, an editor script can animate forward travel on a Generic clip with
-`clip.SetCurve("", typeof(Transform), "m_LocalPosition.z", zCurve);`.
-
-Rigs can share a clip when each one has all the paths the clip animates. If a path is missing, choose the matching
-Avatar, keep the original hierarchy on import, or update the clip's paths. Humanoid muscle animation uses Unity's Avatar
-mapping.
-{% endtab %}
-{% tab title="Godot / Godot C#" %}
-1. Under your simulated node, add an `AnimationPlayer`, an `AnimationTree` and a `PurrAnimator`, all as direct
-   children. Add the `Skeleton3D` there too if the bones matter. `PurrAnimator` is a node from the addon, listed in the
-   **Add Child Node** dialog.
-2. Build the states in the `AnimationTree` as a state machine (`AnimationNodeStateMachine`), with 1D blend spaces if
-   you need them. A state named `Any` holds the transitions that can start from every state.
-3. Transitions can use advance conditions, advance expressions and **Switch Mode: At End**.
-4. In the `PurrAnimator`'s Inspector, **Blend Parameters** names the parameter each blend space reads (`{"Move":
-   "Speed"}` means the `Move` state blends by `Speed`). **Triggers** lists the parameters that reset once a transition
-   uses them. The ones your code sets with a trigger call are added for you.
-
-Godot's own playback is turned off for these nodes, and the bones follow the match.
-{% endtab %}
-{% tab title="Three.js" %}
-Write the state machine in code with `AnimatorController.define`, and give the entity a `PurrAnimator` that uses it. A
-state's clip can come from a `.glb` or `.gltf` file (`clips: "./knight.glb"` on the controller, `clip: "Swing"` on the
-state), and the bones of the Three.js model follow the match.
-
-The full controller for the example below is in the next section.
-{% endtab %}
-{% endtabs %}
-
-## Driving it from simulated code
-
-Set the animator's parameters and read its state from simulated code, just as you would with the engine's own
-animator. This automaton walks according to its speed, swings when a player asks, and counts the hits its swing lands:
+This automaton walks according to its speed, swings when a player asks, and counts the hits its swing lands:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -140,11 +48,6 @@ public class Automaton : SimulatedIdentity
     }
 }
 ```
-
-Take `PurrAnimator` as a parameter of a `[Simulate]` or `[On<T>]` method, or get it with `GetComponent<PurrAnimator>()`
-(or keep it in a field set in `Awake()`). Its members are those of Unity's `Animator`: `SetFloat`, `SetBool`,
-`SetInteger`, `SetTrigger`, `ResetTrigger`, `GetCurrentAnimatorStateInfo`, `GetNextAnimatorStateInfo`,
-`GetAnimatorTransitionInfo`, `IsInTransition`, `Play`, `CrossFade` and the layer weights.
 {% endtab %}
 {% tab title="Godot" %}
 {% code title="automaton.gd" %}
@@ -186,11 +89,6 @@ func _on_swing_hit() -> void:
 	swing_hits += 1
 ```
 {% endcode %}
-
-Read the child with `@onready var anim: PurrAnimator = $PurrAnimator`, or take an `anim: PurrAnimator` parameter in a
-`SimulatedSystem` function. It has `set_float`, `set_bool`, `set_integer`, `set_trigger`, `reset_trigger`,
-`get_current_state_info`, `get_next_state_info`, `get_transition_info`, `is_in_transition`, `play`, `cross_fade` and
-the layer weights.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Automaton.cs" %}
@@ -228,11 +126,6 @@ public partial class Automaton : SimulatedIdentity
 }
 ```
 {% endcode %}
-
-Take `PurrAnimator` as a parameter of a `[Simulate]` or `[On<T>]` method, or keep it in a field set with
-`GetNode<PurrAnimator>("PurrAnimator")` when the node spawns. It has `SetFloat`, `SetBool`, `SetInteger`, `SetTrigger`,
-`ResetTrigger`, `GetCurrentAnimatorStateInfo`, `GetNextAnimatorStateInfo`, `GetAnimatorTransitionInfo`,
-`IsInTransition`, `Play`, `CrossFade` and the layer weights.
 {% endtab %}
 {% tab title="Three.js" %}
 ```ts
@@ -291,110 +184,173 @@ export const AutomatonEntity = defineEntity({
 });
 ```
 
-Take `PurrAnimator` as a parameter of a `@simulate`, `@on` or `@command` method, and spawn the entity with
-`AutomatonEntity.spawn({ automaton: {} })`. It has `setFloat`, `setBool`, `setInteger`, `setTrigger`, `resetTrigger`,
-`getCurrentStateInfo`, `getNextStateInfo`, `getTransitionInfo`, `isInTransition`, `play`, `crossFade` and the layer
-weights.
+Spawn the entity with `AutomatonEntity.spawn({ automaton: {} })`.
 {% endtab %}
 {% endtabs %}
 
-The swing is a [command](../simulated-code/commands.md), so a button on a player's machine can ask for it, and the hit
-is a match [event](../simulated-code/events.md) sent by the clip, as the next section explains.
+* **The animator runs inside the match.** You set its parameters and read its state in simulated code, the code every machine runs.
+* **The swing is a [command](../simulated-code/commands.md)**, so a button on a player's machine can ask for it.
+* **The hit is an [event](../simulated-code/events.md)** that the animation clip sends. See [Do something at a moment of a clip](#do-something-at-a-moment-of-a-clip).
 
-## Clip events
-
-A clip event sends a match event at a chosen moment of an animation, on every machine, when the match's animation
-crosses that moment. Use it for the frame a blade connects, a footstep that matters, or the instant a projectile
-leaves the hand.
+## Set up the animator
 
 {% tabs %}
 {% tab title="Unity" %}
-Add an `AnimationEvent` to a clip whose **Function** is the name of a `public struct MyEvent : IEvent`. The
-`[On<MyEvent>]` methods on that object run when the match crosses the event's time. The event's float, int and string
-go into the struct's one field of each kind.
+1. Select the model (`.fbx` or `.dae`) in the Project window.
+2. Under **Rig**, choose **Generic** or **Humanoid**. Set **Avatar Definition** to **Create From This Model**, then click **Apply**.
+3. Expand the model and check that it has an Avatar.
+4. On the model instance, replace Unity's `Animator` with `PurrAnimator` (right-click > **Make Simulated**).
+5. Put the simulated script that drives it on the same GameObject.
+6. Assign the model's Avatar and your Animator Controller.
+
+To move the object with the clips, turn on **Apply Root Motion** in the Inspector. Leave it off for in-place playback.
 {% endtab %}
-{% tab title="Godot" %}
-A **Call Method** track key that names one of your script's signals emits that signal in the match, so
-`Simulated.on(swing_hit, _on_swing_hit)` runs at that frame on every machine.
-{% endtab %}
-{% tab title="Godot C#" %}
-A **Call Method** track key that names one of your `IEvent` structs sends it in the match, so its `[On<T>]` methods run
-at that frame on every machine.
+{% tab title="Godot / Godot C#" %}
+1. Under your simulated node, add an `AnimationPlayer`, an `AnimationTree` and a `PurrAnimator`, all as direct children. `PurrAnimator` is in the **Add Child Node** dialog. If the bones matter, add the `Skeleton3D` there too.
+2. Build the states in the `AnimationTree` as a state machine (`AnimationNodeStateMachine`). It can have 1D blend spaces.
+3. Put transitions that can start from every state on a state named `Any`. Transitions can use advance conditions, advance expressions and **Switch Mode: At End**.
+4. In the `PurrAnimator`'s Inspector, fill in:
+   * **Blend Parameters**: the parameter each blend space reads. `{"Move": "Speed"}` means the `Move` state blends by `Speed`.
+   * **Triggers**: the parameters that reset once a transition uses them. The ones your code sets with a trigger call are added for you.
+
+Godot's own playback is turned off for these nodes, and the bones follow the match.
 {% endtab %}
 {% tab title="Three.js" %}
-Each entry of a state's `events` names a `MatchEvent` class and a `time` in seconds into the state. The event's `@on`
-methods on that entity run when the match crosses that time. An event can also carry a `float`, an `int` and a
-`string`.
+1. Write the state machine in code with `AnimatorController.define`, as in the example above.
+2. Give the entity a `PurrAnimator` that uses it.
+3. To use clips from a `.glb` or `.gltf` file, put `clips: "./knight.glb"` on the controller and `clip: "Swing"` on the state.
+
+The bones of the Three.js model follow the match.
 {% endtab %}
 {% endtabs %}
 
-### When exactly an event fires
-
-During forward playback, each step includes its ending time. It includes its starting time only when the state is
-entered. On a looping clip, time zero and the clip's end are the same point, so an event at either one fires on entry at
-zero and again on each wrap. Put it at only one end so it isn't sent twice.
-
-Playback carries rounding forward, so the small error from adding one tick doesn't build up loop after loop. Events,
-poses and root motion all use the same playback time. At 60 ticks per second, a marker halfway through a one-second loop
-at normal speed fires on the 30th step, then every 60 steps after that.
-
-Changing the speed, blending or interrupting a state can change when a marker fires. For a beat that must keep going
-regardless of the animation, schedule it by match tick instead (see
-[Waiting in the match's time](../simulated-code/waiting-and-timers.md)).
+## Drive it from your code
 
 {% tabs %}
 {% tab title="Unity" %}
-### Worked timing examples
+Get the animator in one of these ways:
 
-For the example above, add a trigger named `swing` and an Idle to Swing transition conditioned on it. Turn off **Has
-Exit Time**, set the duration and the offset to zero, and put `SwingHit` at 0.25 seconds on a half-second Swing clip. At
-normal speed and 40 ticks per second, if `Drive` sets the trigger before the animator steps on tick 30, Swing starts at
-time zero on tick 30 and `OnSwingHit` runs on tick 40. If another system queues the swing after `Drive`, the trigger
-waits until tick 31 and the hit lands on tick 41.
+* take `PurrAnimator` as a parameter of a `[Simulate]` or `[On<T>]` method,
+* call `GetComponent<PurrAnimator>()`,
+* keep it in a field set in `Awake()`.
 
-A direct `CrossFade` before the animator steps can advance the destination state on that same tick. For example, at
-60 Hz with normal speed and a zero start offset, a marker at 0.25 seconds needs 15 steps. If the fade starts on tick 30,
-that tick counts as step one and the marker fires on tick 44. A zero-duration trigger transition selected on tick 30
-starts at time zero and reaches the same marker on tick 45. On a looping clip with markers at both ends, the time-zero
-marker is delivered first when both fire on the same tick.
+Its members are those of Unity's `Animator`:
 
-A trigger set inside a clip event handler has to wait for the next animator step. For example, take an Any State
-transition with **Can Transition To Self** enabled, zero duration and zero offset. If a marker on tick 26 triggers the
-same clip, the clip restarts at time zero on tick 27. A marker that takes 24 steps to reach then fires again on tick
-51. A zero-duration transition replaces the outgoing clip before the animator collects events, so the old clip's
-remaining markers are skipped.
+* **Parameters**: `SetFloat`, `SetBool`, `SetInteger`, `SetTrigger`, `ResetTrigger`.
+* **State**: `GetCurrentAnimatorStateInfo`, `GetNextAnimatorStateInfo`, `GetAnimatorTransitionInfo`, `IsInTransition`.
+* **Playback**: `Play`, `CrossFade` and the layer weights.
+{% endtab %}
+{% tab title="Godot" %}
+Get the animator in one of these ways:
 
-That zero duration applies once the transition starts. During an active blend, the animator skips Any State
-transitions. If you need to cancel the blend at once, call `anim.Play("Idle", 0, 0f)` on the simulated animator before
-it steps. This starts Idle on layer 0 at time zero. Test the cut both before and after the marker, to check that an
-action already triggered stays counted.
+* read the child with `@onready var anim: PurrAnimator = $PurrAnimator`,
+* take an `anim: PurrAnimator` parameter in a `SimulatedSystem` function.
 
-To check a triggered clip's timing, record `Match.tick` at `SetTrigger` and in the handler, and assert the difference
-for your clip.
+It has:
 
-### Clips made by an editor script
+* **Parameters**: `set_float`, `set_bool`, `set_integer`, `set_trigger`, `reset_trigger`.
+* **State**: `get_current_state_info`, `get_next_state_info`, `get_transition_info`, `is_in_transition`.
+* **Playback**: `play`, `cross_fade` and the layer weights.
+{% endtab %}
+{% tab title="Godot C#" %}
+Get the animator in one of these ways:
 
-For a standalone `.anim` clip created by an editor script, save the clip as an asset before setting its events. In an
-`Editor` folder, with `using UnityEditor;` and `using UnityEngine;`, set the full event list. This replaces any markers
-the clip already had.
+* take `PurrAnimator` as a parameter of a `[Simulate]` or `[On<T>]` method,
+* keep it in a field set with `GetNode<PurrAnimator>("PurrAnimator")` when the node spawns.
 
-```csharp
-AnimationUtility.SetAnimationEvents(clip, new[] {
-    new AnimationEvent { time = 0.25f, functionName = "SwingHit" }
-});
-EditorUtility.SetDirty(clip);
-AssetDatabase.SaveAssets();
-```
+It has:
 
-In a fresh editor process, load it with `AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Swing.anim")` and check
-`clip.events` for the expected function and time. If the build says nothing sends the event, check the saved clip and
-the controller's motion first.
+* **Parameters**: `SetFloat`, `SetBool`, `SetInteger`, `SetTrigger`, `ResetTrigger`.
+* **State**: `GetCurrentAnimatorStateInfo`, `GetNextAnimatorStateInfo`, `GetAnimatorTransitionInfo`, `IsInTransition`.
+* **Playback**: `Play`, `CrossFade` and the layer weights.
+{% endtab %}
+{% tab title="Three.js" %}
+Take `PurrAnimator` as a parameter of a `@simulate`, `@on` or `@command` method. It has:
 
-### Testing a clip event
+* **Parameters**: `setFloat`, `setBool`, `setInteger`, `setTrigger`, `resetTrigger`.
+* **State**: `getCurrentStateInfo`, `getNextStateInfo`, `getTransitionInfo`, `isInTransition`.
+* **Playback**: `play`, `crossFade` and the layer weights.
+{% endtab %}
+{% endtabs %}
 
-In a [PlayMode test](../testing/README.md), wait for the handler's counter with a timeout. For example, with `fighter`
-bound to the `Automaton` above in a running local match, use this inside a `[UnityTest]` coroutine with NUnit
-assertions:
+## Do something at a moment of a clip
+
+A clip event sends an event in the match at a chosen moment of an animation, on every machine. Use it for the frame a blade connects, a footstep that matters, or the instant a projectile leaves the hand.
+
+{% tabs %}
+{% tab title="Unity" %}
+1. Declare a `public struct MyEvent : IEvent`.
+2. Add an `AnimationEvent` to the clip, and set its **Function** to the struct's name.
+3. Write an `[On<MyEvent>]` method on that object.
+
+The event's float, int and string go into the struct's one field of each kind.
+{% endtab %}
+{% tab title="Godot" %}
+1. Declare a signal in your script, such as `swing_hit`.
+2. Add a **Call Method** track key to the animation that names the signal.
+3. Connect it with `Simulated.on(swing_hit, _on_swing_hit)`.
+{% endtab %}
+{% tab title="Godot C#" %}
+1. Declare an `IEvent` struct, such as `SwingHit`.
+2. Add a **Call Method** track key to the animation that names the struct.
+3. Write an `[On<SwingHit>]` method.
+{% endtab %}
+{% tab title="Three.js" %}
+1. Declare a class that extends `MatchEvent`.
+2. Add it to the state's `events`, with a `time` in seconds into the state.
+3. Write an `@on` method for it on that entity.
+
+An event can also carry a `float`, an `int` and a `string`.
+{% endtab %}
+{% endtabs %}
+
+## Bones, time and pausing
+
+* **Bones.** The model's bones follow the match's pose every frame. What a player sees is what the match's hitboxes saw, rollbacks included.
+* **Pausing.** Animations follow the match's time scale. A time scale of `0` freezes animations and clip events on every machine. See [Pause, slow motion and the match clock](../simulated-code/time-scale.md).
+
+## Details
+
+### When exactly a clip event fires
+
+The animator moves forward once a *tick*, a fixed step of the match's time.
+
+* **A step includes its ending time.** It includes its starting time only when the state is entered.
+* **On a looping clip, time zero and the end are the same point.** An event at either one fires on entry at zero, and again on each wrap. Put it at only one end, so it isn't sent twice.
+* **Timing doesn't drift.** Rounding is carried forward, so small errors don't build up loop after loop. At 60 ticks per second, a marker halfway through a one-second loop fires on the 30th step, then every 60 steps.
+* **Events, poses and root motion** all use the same playback time.
+* **Changing the speed, blending or interrupting a state** can change when a marker fires. For a beat that must keep going whatever the animation does, schedule it by tick. See [Timers and waiting](../simulated-code/waiting-and-timers.md).
+
+{% tabs %}
+{% tab title="Unity" %}
+### Timing examples
+
+**A trigger.** For the automaton above, set up the clip like this:
+
+* Add a trigger named `swing`, and an Idle to Swing transition conditioned on it.
+* Turn off **Has Exit Time**, and set the duration and the offset to zero.
+* Put `SwingHit` at 0.25 seconds on a half-second Swing clip.
+
+At normal speed and 40 ticks per second, `Drive` sets the trigger before the animator steps on tick 30. Swing starts at time zero on tick 30, and `OnSwingHit` runs on tick 40. If another system queues the swing after `Drive`, the trigger waits until tick 31 and the hit lands on tick 41.
+
+**A `CrossFade`.** A direct `CrossFade` before the animator steps can advance the destination state on that same tick. At 60 Hz, normal speed and a zero start offset, a marker at 0.25 seconds needs 15 steps:
+
+* If the fade starts on tick 30, that tick counts as step one, and the marker fires on tick 44.
+* A zero-duration trigger transition selected on tick 30 starts at time zero, and reaches the same marker on tick 45.
+
+On a looping clip with markers at both ends, the time-zero marker is delivered first when both fire on the same tick.
+
+**A trigger set in a clip event handler** waits for the next animator step. Take an Any State transition with **Can Transition To Self** enabled, zero duration and zero offset. If a marker on tick 26 triggers the same clip, the clip restarts at time zero on tick 27. A marker that takes 24 steps to reach then fires again on tick 51.
+
+**Skipped markers.** A zero-duration transition replaces the outgoing clip before the animator collects events, so the old clip's remaining markers are skipped.
+
+**Cancelling a blend.** During an active blend, the animator skips Any State transitions. To cancel the blend at once, call `anim.Play("Idle", 0, 0f)` on the simulated animator before it steps. This starts Idle on layer 0 at time zero. Test the cut both before and after the marker, to check that an action already triggered stays counted.
+
+**Checking your clip.** Record `Match.tick` at `SetTrigger` and in the handler, and assert the difference.
+
+### Test a clip event
+
+In a [PlayMode test](../testing/README.md), wait for the handler's counter with a timeout. Here `fighter` is the `Automaton` above in a running local match. Use this inside a `[UnityTest]` coroutine, with NUnit assertions:
 
 ```csharp
 var before = fighter.swingHits;
@@ -404,13 +360,82 @@ while (fighter.swingHits == before && UnityEngine.Time.realtimeSinceStartup < de
     yield return null;
 Assert.AreEqual(before + 1, fighter.swingHits);
 ```
+
+### Save a character as a prefab
+
+For a fighter you spawn from a prefab field, saving the instance directly may make a Prefab Variant. If so, use **Unpack Completely** on it first, then save it as a regular prefab. Keep the Avatar reference pointing to the model.
+
+### Where the Avatar must be
+
+The bones are read from the Avatar's asset. So:
+
+* A loose Avatar can't be used, because it has no hierarchy.
+* An Avatar stored inside the gameplay prefab itself can't be used either. It is a local reference the bake can't follow.
+
+For a rig made in the editor:
+
+1. Save the bone hierarchy as a **separate model prefab**.
+2. Add the Avatar made by `AvatarBuilder.BuildGenericAvatar` to it with `AssetDatabase.AddObjectToAsset`.
+3. Save and reimport it.
+4. Assign that prefab's Avatar to the fighter.
+
+### Clip paths
+
+For Generic clips, each Transform path is read from the imported model's root. `Pelvis/Hand` needs a child named `Pelvis` with a child named `Hand`. If the importer made `Pelvis` the root, the path is now `Hand`.
+
+* Every Transform path a clip animates must exist, even if other bones move correctly.
+* The empty path targets the root. An editor script can animate forward travel on a Generic clip with `clip.SetCurve("", typeof(Transform), "m_LocalPosition.z", zCurve);`.
+* Rigs can share a clip when each one has all the paths the clip animates.
+* If a path is missing, choose the matching Avatar, keep the original hierarchy on import, or update the clip's paths.
+* Humanoid muscle animation uses Unity's Avatar mapping.
+
+### Make a simple model in code
+
+For a clip that only sets timing, you don't need an FBX. In an editor script that imports `UnityEditor` and `UnityEngine`, start with:
+
+* a temporary GameObject called `model` with a child named `Arm`,
+* an Animator Controller called `controller`,
+* a separate gameplay object with a `PurrNet.Cheetah.PurrAnimator` called `animator`,
+* a new asset path.
+
+```csharp
+const string path = "Assets/MetronomeModel.prefab";
+var avatar = AvatarBuilder.BuildGenericAvatar(model, "");
+avatar.name = "MetronomeAvatar";
+PrefabUtility.SaveAsPrefabAsset(model, path);
+UnityEngine.Object.DestroyImmediate(model);
+AssetDatabase.AddObjectToAsset(avatar, path);
+AssetDatabase.SaveAssets();
+AssetDatabase.ImportAsset(path);
+animator.avatar = AssetDatabase.LoadAssetAtPath<Avatar>(path);
+animator.runtimeAnimatorController = controller;
+animator.applyRootMotion = true; // Enable this if the clips should move the object in the match.
+```
+
+Save the gameplay object in your scene or prefab. If you recreate the model, assign the Avatar again before saving.
+
+A constant position curve on `Arm` can set the length of a clip that only needs to send events.
+
+### Make a clip in an editor script
+
+Save a standalone `.anim` clip as an asset before you set its events. In an `Editor` folder, with `using UnityEditor;` and `using UnityEngine;`, set the full event list. This replaces any markers the clip already had:
+
+```csharp
+AnimationUtility.SetAnimationEvents(clip, new[] {
+    new AnimationEvent { time = 0.25f, functionName = "SwingHit" }
+});
+EditorUtility.SetDirty(clip);
+AssetDatabase.SaveAssets();
+```
+
+To check it, load the clip in a fresh editor process with `AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Swing.anim")`. Look in `clip.events` for the expected function and time.
+
+If the build says nothing sends the event, check the saved clip and the controller's motion first.
 {% endtab %}
 {% endtabs %}
 
-## Bones and time
+## Next
 
-- **Bones.** The model's bones are placed from the match's pose every frame, so what a player sees is what the match's
-  hitboxes saw, rollbacks included.
-- **Time.** `PurrAnimator` advances by the match's scaled tick length, so pausing the match (a time scale of `0`)
-  freezes animations and clip events on every machine. See
-  [The match clock, pausing and slow motion](../simulated-code/time-scale.md).
+* [Events](../simulated-code/events.md): what else can hear a clip event.
+* [Pause, slow motion and the match clock](../simulated-code/time-scale.md): how time scale affects the match.
+* [Showing the match on screen](../simulated-code/views.md): animation that is only for looks.

@@ -1,55 +1,12 @@
 ---
-description: Play a match where every player is a client and the relay settles each tick's inputs, so the player who made the room can leave.
+description: Play in a room where every player is a client, so the player who made the room can leave and the match goes on.
 ---
 
-# Playing together with Consensus
+# Consensus rooms: no host
 
-In an ordinary room, one player's machine is the host: it runs the match for everyone, and when it leaves, the match
-ends (unless [host migration](where-a-match-is-played/when-the-host-leaves.md) hands it over). In a **Consensus**
-room, **every player is a client**. The relay runs the clock and closes each tick with the same set of inputs for
-everyone. Each machine predicts its own actions, then corrects its simulation if the agreed inputs turn out to be
-different.
+In a **Consensus** room, no player's machine is in charge. The player who made the room can leave, and everyone else keeps playing. A player with a bad connection doesn't hold up the others.
 
-Because no player is the host, the person who created the room can leave, and everyone else keeps playing.
-
-A player with a bad connection doesn't hold up the others. When their input comes too late for its tick, the match goes
-on without it, and only their own screen is corrected.
-
-## Turn it on
-
-Consensus is the default way to open a room in every engine, so there is nothing to turn on. While you work on the game,
-rooms need no linked project. **Before you release**, link a free PurrNet project: without one, a released game can't
-open or join Consensus rooms.
-
-{% tabs %}
-{% tab title="Unity" %}
-**Hosting Mode** and **Region** are in **Project Settings > PurrNet Cheetah**, where **Sign In & Link Free Project** also
-links a project. If your game uses Lion's NetworkManager, its PurrTransport has a **Hosting Mode** of its own: see
-[With Lion's NetworkManager](#with-lions-networkmanager).
-{% endtab %}
-
-{% tab title="Godot / Godot C#" %}
-**Hosting Mode** and **Region** are in **Project Settings > Cheetah**, and a `PurrRunner` node can have its own choice in
-the Inspector. Link a project at the top of the **Cheetah** panel before you export.
-{% endtab %}
-
-{% tab title="Three.js" %}
-On the pages of `npm run dev`, rooms work with nothing set up. Before you release the page, give it the public key of a
-free project from [purrnet.dev](https://purrnet.dev):
-
-```ts
-const sim = await Simulation.load(game, { projectKey: "pk_pub_..." });
-```
-{% endtab %}
-
-{% tab title="Unreal" %}
-**Hosting Mode**, **Region** and **Project Key** are in **Project Settings > Plugins > PurrNet Cheetah**. Before you
-package, paste the key from your project's page on [purrnet.dev](https://purrnet.dev) there.
-{% endtab %}
-{% endtabs %}
-
-If the project was set to **Player Hosted**, change **Hosting Mode** back to **Consensus**. Leave **Region** empty for the
-region that answers first.
+Consensus is the default way to open a room, so there is nothing to turn on.
 
 ## Open a room and join it
 
@@ -99,25 +56,82 @@ Match->Leave();
 {% endtabs %}
 
 * Opening a room starts a **new match** in it. What you played alone before isn't kept.
-* Your current match keeps running until the room lets you in. If the room can't open, you stay in it and hear why.
-* After a lost connection, join with the same code to get your seat back. A restarted game is a new player.
-* When the last player leaves on purpose, the room closes at once. After a lost connection it stays for two minutes.
+* Your current match keeps running until the room lets you in. If the room can't open, you stay in your match and hear why.
+* After a lost connection, join with the same code to get your seat back. A game that was restarted counts as a new player.
 * To end the match for everyone, finish it in simulated code. No player's machine can end it alone.
-* Opening with a port, such as 7777, is always Player Hosted.
 
-## What a room takes
+## Link a project before you release
 
-* 2 to 64 players, at 1 to 120 ticks a second.
+While you work on the game, rooms need no linked project. A released game can't open or join Consensus rooms without one. Linking a PurrNet project is free.
+
+{% tabs %}
+{% tab title="Unity" %}
+Use **Sign In & Link Free Project** in **Project Settings > PurrNet Cheetah**.
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+Link a project at the top of the **Cheetah** panel before you export.
+{% endtab %}
+
+{% tab title="Three.js" %}
+On the pages of `npm run dev`, rooms work with nothing set up. Before you release the page, give it the public key of a free project from [purrnet.dev](https://purrnet.dev):
+
+```ts
+const sim = await Simulation.load(game, { projectKey: "pk_pub_..." });
+```
+{% endtab %}
+
+{% tab title="Unreal" %}
+Before you package, copy the key from your project's page on [purrnet.dev](https://purrnet.dev). Paste it as **Project Key** in **Project Settings > Plugins > PurrNet Cheetah**.
+{% endtab %}
+{% endtabs %}
+
+## Choose the hosting mode and region
+
+* **Hosting Mode** is **Consensus** or **Player Hosted**. If your project was set to Player Hosted, change it back to use Consensus.
+* **Region** is where the room runs. Leave it empty to use the region that answers first.
+
+{% tabs %}
+{% tab title="Unity" %}
+Both are in **Project Settings > PurrNet Cheetah**. If your game uses Lion's NetworkManager, its PurrTransport has a **Hosting Mode** of its own. See [With Lion's NetworkManager](#with-lions-networkmanager).
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+Both are in **Project Settings > Cheetah**. A `PurrRunner` node can have its own choice in the Inspector.
+{% endtab %}
+
+{% tab title="Unreal" %}
+Both are in **Project Settings > Plugins > PurrNet Cheetah**.
+{% endtab %}
+{% endtabs %}
+
+Opening a room with a port, such as 7777, is always Player Hosted.
+
+## What a room can hold
+
+* 2 to 64 players.
+* 1 to 120 ticks a second. A *tick* is a fixed step of the match's time.
 * Up to 254 bytes of input from each player every tick.
-* Players up to about 400 ms from the room's region. Farther away, their inputs come too late to count: they move on
-  their own screen and are put back. Pick a region near all the players.
-* Nothing that needs a host: [hiding state](hiding-state.md), [endless worlds](../world/endless-worlds.md),
-  [hitting what a player saw](../world/physics/hitting-what-a-player-saw.md) and
-  [your own check of who joins](who-may-join.md) need a Player Hosted game or a dedicated server.
-* No [native functions](../simulated-code/native-functions.md) while the match starts.
-* Every player's machine has the whole match, so a changed game could read what another player should not see.
+* Players up to about 400 ms from the room's region. Farther away, their inputs come too late to count: they move on their own screen and are put back. Pick a region near all the players.
 
-A game that asks for more hears which limit it met when it opens a room.
+If your game asks for more, opening a room tells you which limit it met.
+
+Some features need a host, so they don't work in a Consensus room. Use a Player Hosted game or a [dedicated server](where-a-match-is-played/dedicated-servers.md) for these:
+
+* [Hiding information from players](hiding-state.md). In a Consensus room, every player's machine has the whole match, so a changed game could read what another player should not see.
+* [Endless worlds](../world/endless-worlds.md).
+* [Hitting what a player saw](../world/physics/hitting-what-a-player-saw.md).
+* [Your own check of who joins](who-may-join.md).
+
+You also can't use [native functions](../simulated-code/native-functions.md) while the match starts.
+
+## How it works
+
+The relay runs the clock. It closes each tick with the same set of inputs for everyone.
+
+Each machine predicts its own player's actions, so they show at once. If the agreed inputs turn out to be different, the machine corrects its simulation. When a player's input comes too late for its tick, the match goes on without it, and only that player's screen is corrected.
+
+When the last player leaves on purpose, the room closes at once. After a lost connection it stays for two minutes.
 
 {% tabs %}
 {% tab title="Godot / Godot C#" %}
@@ -162,39 +176,49 @@ A game that asks for more hears which limit it met when it opens a room.
 
 The rest of this page is for games that use [PurrNet Lion](../README.md#cheetah-and-lion)'s NetworkManager.
 
-### Race a second player
+### Try the two-player sample
 
-The **Consensus Sprint** sample is a two-player race that shows the whole setup. Use a **fresh Unity 6 project** with
-Unity UI installed. The sample plays at 60 Hz, its NetworkManager's **Tick Rate**, with two players.
+The **Consensus Sprint** sample is a two-player race that shows the whole setup. Use a **fresh Unity 6 project** with Unity UI installed.
 
-1. In **Window → Package Manager → + → Install package from git URL**, install
-   `https://github.com/PurrNet/Cheetah-Unity.git`. Use a Cheetah release that includes **Consensus Sprint**.
-   Consensus uses Lion's transport: if you don't have Lion (the **PurrNet** package) 1.27.0-beta.13 or newer, install
-   `https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.13` from the same menu.
-2. In the Package Manager, select **PurrNet Cheetah → Samples → Consensus Sprint → Import**, and open
-   `ConsensusSprint.unity`. On the **NetworkManager**, check that **Purr Transport → Hosting Mode** is
-   **Consensus**. **Region** starts at `france`. You can choose another, or **Auto (best region)**, before creating a room.
-   Leave **Advanced → Master Server** at `https://purrtransport.purrservers.com/`.
-3. In the transport's Inspector, choose **Install PurrServices & link** and follow the sign-in prompt to create a
-   project. With PurrServices installed, you can choose an existing project in **Tools → PurrNet → PurrServices**.
-   Check **Player Builds**. If the Editor override is enabled, link the same project there too.
-4. In **File → Build Profiles**, make this the only enabled scene. Build a player, and run two copies of that same
-   build. In the first window, click **Create**. In the second, replace the room code with the first window's code and
-   click **Join**. You can also play from two copies of the project in the Editor, with the same project link.
-5. Tap **Sprint** in each window. Both scores should move on both screens. Try **Leave** before the finish, then
-   **Join** from the same window without changing the code: your lane and steps come back.
+**Install the packages.** In **Window → Package Manager → + → Install package from git URL**:
 
-The first to ten wins. Pick a fresh code for the next race.
+1. Install `https://github.com/PurrNet/Cheetah-Unity.git`. Use a Cheetah release that includes **Consensus Sprint**.
+2. Consensus uses Lion's transport. If you don't have Lion (the **PurrNet** package) 1.27.0-beta.13 or newer, install `https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.13`.
+
+**Set up the scene.**
+
+1. In the Package Manager, select **PurrNet Cheetah → Samples → Consensus Sprint → Import**, and open `ConsensusSprint.unity`.
+2. On the **NetworkManager**, check that **Purr Transport → Hosting Mode** is **Consensus**.
+3. **Region** starts at `france`. You can choose another, or **Auto (best region)**, before creating a room.
+4. Leave **Advanced → Master Server** at `https://purrtransport.purrservers.com/`.
+
+**Link a project.**
+
+1. In the transport's Inspector, choose **Install PurrServices & link** and follow the sign-in prompt to create a project. With PurrServices installed, you can choose an existing project in **Tools → PurrNet → PurrServices**.
+2. Check **Player Builds**. If the Editor override is enabled, link the same project there too.
+
+**Play.**
+
+1. In **File → Build Profiles**, make this the only enabled scene.
+2. Build a player, and run two copies of that same build. You can also play from two copies of the project in the Editor, with the same project link.
+3. In the first window, click **Create**.
+4. In the second, replace the room code with the first window's code and click **Join**.
+5. Tap **Sprint** in each window. Both scores should move on both screens. The first to ten wins.
+6. To try reconnecting, click **Leave** before the finish, then **Join** from the same window without changing the code. Your lane and steps come back.
+
+Pick a fresh code for the next race.
 
 ### Use it in your game
 
-#### Settings
+#### 1. Set up the scene
 
-A room runs at the **Tick Rate** of the NetworkManager on the machine that creates it, up to 120. Everyone who joins
-runs at the room's rate ([The tick rate](settings.md#the-tick-rate)).
+* Put a **NetworkManager** with a **PurrTransport** in your simulated scene, and assign its network rules and transport.
+* Under **Hosting Mode**, check that the transport uses Consensus. New transports choose it when Cheetah is installed. On an existing component, select it yourself.
+* If a menu starts play, set both automatic start flags to **None**.
 
-Set the most players in your game's existing settings, or declare them once, above your classes. For a two-player game,
-use the same as the sample:
+#### 2. Set the player limit
+
+Set it in your game's existing settings, or declare it once, above your classes. For a two-player game, use the same as the sample:
 
 ```csharp
 using PurrNet.Cheetah;
@@ -202,18 +226,9 @@ using PurrNet.Cheetah;
 [assembly: Settings(maxPlayers = 2)]
 ```
 
-#### The scene
+#### 3. Create and join a room
 
-Put a **NetworkManager** with a **PurrTransport** in your simulated scene, and assign its network rules and transport.
-If a menu starts play, set both automatic start flags to **None**.
-
-New transports choose Consensus when Cheetah is installed. On an existing component, select it yourself under
-**Hosting Mode**.
-
-#### Creating and joining a room
-
-A new PurrTransport has **Local Discovery** checked, so testing on your own machine needs no room name. **Region** can
-stay on **Auto (best region)**: the room opens near its creator. Then make one start call per machine, from ordinary menu callbacks:
+Make one start call per machine, from ordinary menu callbacks:
 
 ```csharp
 networkManager.StartHost();    // Create a new room and enter as a client.
@@ -222,12 +237,13 @@ networkManager.StartHost();    // Create a new room and enter as a client.
 networkManager.StartClient();  // Join the room this machine hosts, or reclaim this player's seat.
 ```
 
-Each `StartHost()` makes up a new room, and `StartClient()` joins the one this machine hosts now. A client started
-first waits up to a minute for it. A build looks for the rooms of the machine that built it, so your Editor and your
-builds find each other, on a phone or in a browser too.
+Each `StartHost()` makes up a new room. `StartClient()` joins the one this machine hosts now. A client started first waits up to a minute for it.
 
-To play with someone on another machine, give both players the same room name in the same project. Setting a name
-turns Local Discovery off. In the Inspector, uncheck it and fill in **Room Name**, or set it from code:
+This works with no room name because a new PurrTransport has **Local Discovery** checked. A build looks for the rooms of the machine that built it. So your Editor and your builds find each other, on a phone or in a browser too.
+
+#### 4. Play with someone on another machine
+
+Give both players the same room name in the same project. In the Inspector, uncheck **Local Discovery** and fill in **Room Name**. Or set the name from code, which turns Local Discovery off:
 
 ```csharp
 transport.roomName = "race";
@@ -238,57 +254,58 @@ transport.roomName = "race";
 networkManager.StartClient();
 ```
 
-A PurrTransport saved before Local Discovery existed keeps its Room Name until you check the box. If the Inspector
-shows no **Local Discovery**, update Lion or set room names as above.
+A PurrTransport saved before Local Discovery existed keeps its Room Name until you check the box. If the Inspector shows no **Local Discovery**, update Lion or set room names as above.
 
-#### How the sample's game code works
+#### 5. End the match
 
-In `SprintRace.cs`, the clock is already running when the first player joins, and the race waits for both players
-before it accepts a step. Each `[Command]` uses the caller's `[Sender]` to select the lane, so a button can't choose
-another player's score.
+Store the winner in simulated state and call `Match.Finish()`. It ends the match for everyone. `View(verified: true, ...)` presents the result once the local simulation has applied the relay's closed tick.
 
-To end a game, store the winner in simulated state and call `Match.Finish()`. `View(verified: true, ...)` presents
-the result once the local simulation has applied the relay's closed tick. Competitive rewards still need independent
-validation.
+Competitive rewards still need independent validation.
 
-### Good to know
+### How the sample's game code works
 
-* **Late arrivals** appear once the relay has their first input, even when that input is neutral. Give objects an
-  owner to read that player's keys. Objects with no owner read neutral input.
-* **Leaving.** `networkManager.StopClient()` or `Session.Leave()` takes just this machine out. A disconnected player
-  must call `StartClient()` to return, from the same manager and process.
-* **Ending the match.** `Session.End()` has no effect in Consensus, and when called from a button the Console says so.
-  `Match.Finish()` in simulated code ends the match for everyone.
-* **When the room closes.** When the last player leaves on purpose, the room closes at once and its name is free
-  again. Stopping Play Mode and quitting the game count as leaving. A player whose connection was lost can still
-  return, so a room they left empty keeps running for up to two minutes, or until the match ends.
+In `SprintRace.cs`, the clock is already running when the first player joins. The race waits for both players before it accepts a step.
+
+Each `[Command]` uses the caller's `[Sender]` to select the lane, so a button can't choose another player's score.
+
+### Details
+
+* **Tick rate.** A room runs at the **Tick Rate** of the NetworkManager on the machine that creates it, up to 120. Everyone who joins runs at the room's rate ([The tick rate](settings.md#the-tick-rate)). The sample plays at 60 Hz.
+* **Region.** With **Auto (best region)**, the room opens near its creator.
+* **Late arrivals** appear once the relay has their first input, even when that input is neutral.
+* **Owners.** Give objects an owner to read that player's keys. Objects with no owner read neutral input.
+* **Leaving.** `networkManager.StopClient()` or `Session.Leave()` takes only this machine out. A disconnected player must call `StartClient()` to return, from the same manager and process.
+* **`Session.End()` has no effect in Consensus.** When you call it from a button, the Console tells you. Use `Match.Finish()` in simulated code.
+* **When the room closes.** When the last player leaves on purpose, the room closes at once and its name is free again. Stopping Play Mode and quitting the game count as leaving. A room left empty by a lost connection keeps running for up to two minutes, or until the match ends, so the player can return.
 * **Connections.** Native players try UDP and browsers try WebRTC. Both can fall back to secure WebSockets.
-* **When to keep Player Hosted.** Keep **Player Hosted** for games that rely on a player server, server RPCs, server
-  authenticators or `NetworkIdentity` replication. Consensus shares simulated state only through the agreed inputs.
+* **When to keep Player Hosted.** Keep it for games that rely on a player server, server RPCs, server authenticators or `NetworkIdentity` replication. Consensus shares simulated state only through the agreed inputs.
 
 ### When a room won't open
 
-* **Missing Hosting Mode.** Lion 1.26 still runs Player Hosted games. To use Consensus, update Lion as described
-  above. If an earlier beta shows a separate **PurrLay URL**, check that it points to
-  `https://purrtransport.purrservers.com/`.
-* **Missing project.** Check the active Editor and Player Builds links. A public `transport.projectKey` override takes
-  precedence over them. Keep private credentials out of the game.
-* **Unregistered build.** Sign in under **Tools → PurrNet → PurrBackend** as a project member. Creating a room in Play
-  Mode registers a missing simulation ID, and building a player registers the simulation when a scene includes a hosted
-  transport. Both send metadata only. Joining a room, or running an exported player, can't register a build.
-* **Room name in use.** A project runs one room per name. Join the running room with `StartClient()`, or set another
-  Room Name. A room closes when its last player leaves, but after a crash or a lost connection it stays for two
-  minutes. Everyone who opens the scene shares its saved Room Name, so teammates testing in one project each need
-  their own name, or **Local Discovery**, which never uses a name twice.
-* **No room found.** Local Discovery looks for a host started on this machine, or by a build this machine made, in the
-  same project and Hosting Mode. Start the host, or set the host's Room Name to join a room hosted elsewhere. With a
-  direct local Master Server address, set Room Name.
-* **Join refused.** Check the room code and the project, rebuild after a change to simulated code or a scene, and run
-  the same build on both machines. A restarted app loses its private seat token. A room that everyone left has closed:
-  create it again with `StartHost()`.
+* **Missing Hosting Mode.** Lion 1.26 still runs Player Hosted games. To use Consensus, update Lion as described above. If an earlier beta shows a separate **PurrLay URL**, check that it points to `https://purrtransport.purrservers.com/`.
+* **Missing project.** Check the active Editor and Player Builds links. A public `transport.projectKey` override takes precedence over them. Keep private credentials out of the game.
+* **Unregistered build.** Sign in under **Tools → PurrNet → PurrBackend** as a project member.
+  * Creating a room in Play Mode registers a missing simulation ID.
+  * Building a player registers the simulation when a scene includes a hosted transport.
+  * Both send metadata only. Joining a room, or running an exported player, can't register a build.
+* **Room name in use.** A project runs one room per name.
+  * Join the running room with `StartClient()`, or set another Room Name.
+  * A room closes when its last player leaves. After a crash or a lost connection it stays for two minutes.
+  * Everyone who opens the scene shares its saved Room Name. Teammates testing in one project each need their own name, or **Local Discovery**, which never uses a name twice.
+* **No room found.** Local Discovery looks for a host started on this machine, or by a build this machine made, in the same project and Hosting Mode.
+  * Start the host, or set the host's Room Name to join a room hosted elsewhere.
+  * With a direct local Master Server address, set Room Name.
+* **Join refused.** Check the room code and the project.
+  * Rebuild after a change to simulated code or a scene, and run the same build on both machines.
+  * A restarted app loses its private seat token.
+  * A room that everyone left has closed. Create it again with `StartHost()`.
 
-For the relay itself, linking projects and picking a region, see
-[PurrRelay with PurrTransport](https://purrnet.dev/docs/systems-and-modules/transports/purr-transport) in the PurrNet
-docs.
+For the relay itself, linking projects and picking a region, see [PurrRelay with PurrTransport](https://purrnet.dev/docs/systems-and-modules/transports/purr-transport) in the PurrNet docs.
 {% endtab %}
 {% endtabs %}
+
+## Next
+
+* [Host, join and leave](where-a-match-is-played.md): a whole menu, and the connection's status.
+* [Match settings](settings.md): the tick rate and the player limit.
+* [When the host leaves](where-a-match-is-played/when-the-host-leaves.md): how Player Hosted rooms differ.

@@ -1,16 +1,11 @@
 ---
-description: Check a shot against the 2D world as the shooter saw it, by keeping a short history of the bodies that can be shot.
+description: Make a 2D shot hit when it was on target on the shooter's screen, even with network delay.
 ---
 
-# Hitting what a player saw
+# Lag compensation: hit what a player saw
 
-Because of the network's delay, a player always aims at where the others were a moment ago. As in
-[3D](../physics/hitting-what-a-player-saw.md), you can check a shot against that moment: keep a short history of the
-bodies that can be shot, and cast the shot in the world as its owner saw it. Bodies with no history stay solid where
-they are, so a shot can't pass through walls.
-
-It takes three steps: set how far back the history goes, mark the bodies that can be shot as rewound, and cast the
-shot in the rewound world from the shooter's simulated code.
+Make a shot count when it was on target on the shooter's screen. Because of network delay, a player always sees the others
+where they were a moment ago. You can check the shot against that moment.
 
 {% tabs %}
 {% tab title="Unreal" %}
@@ -19,6 +14,15 @@ shot in the rewound world from the shooter's simulated code.
 {% endhint %}
 {% endtab %}
 {% endtabs %}
+
+## Rewind a shot
+
+It takes three steps:
+
+1. Set how many seconds of history to keep.
+2. Turn on **Rewind** for each body that can be shot.
+3. Cast the shot in the rewound world, from the shooter's simulated code. Simulated code is part of the match and runs the
+   same on every machine.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -40,12 +44,11 @@ public class Gunner : SimulatedIdentity
 }
 ```
 
-- `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second of history.
-- Tick **Rewind** on each `PurrRigidbody2D` that can be shot, or set `rb.rewind = true` in simulated code.
-- Inside an owned object's `[Simulate]` or `[Command]` method, `PurrPhysics2D.Rewind(out var world)` uses the owning
-  player's view time, and `PurrPhysics2D.Rewind(time, out var world)` uses one your input carries.
-- The rewound `world` asks `Raycast`, `Linecast`, `CircleCast`, `BoxCast`, `CapsuleCast` and their `All` forms, and
-  `OverlapPoint`, `OverlapCircle`, `OverlapBox` and their `All` forms, just as `Physics2D` does.
+1. `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second of history.
+2. Tick **Rewind** on each `PurrRigidbody2D` that can be shot. You can also set `rb.rewind = true` in simulated code.
+3. `PurrPhysics2D.Rewind(out var world)` gives the world as the shooter saw it. It returns false if that is too long ago.
+
+The shooter is the *owner* of this object, the player whose input moves it.
 {% endtab %}
 {% tab title="Godot" %}
 {% code title="gunner.gd" %}
@@ -70,10 +73,11 @@ func _fire(_delta: float) -> void:
 ```
 {% endcode %}
 
-- Set **Project Settings > Cheetah > Max Rewind** to the number of seconds to keep.
-- Tick **Rewind** in the Inspector of each `SimulatedRigidBody2D`, `SimulatedAnimatableBody2D` or
-  `SimulatedCharacterBody2D` that can be shot, or set `rewind = true` in its code.
-- `Simulated.rewind_2d()` is `null` where the view time is too long ago.
+1. Set **Project Settings > Cheetah > Max Rewind** to the number of seconds to keep.
+2. Tick **Rewind** in the Inspector of each body that can be shot. You can also set `rewind = true` in its code. It works
+   on `SimulatedRigidBody2D`, `SimulatedAnimatableBody2D` and `SimulatedCharacterBody2D`.
+3. `Simulated.rewind_2d()` gives the world as the shooter saw it. It is `null` if that is too long ago, or if **Max
+   Rewind** is 0.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Gunner.cs" %}
@@ -95,10 +99,11 @@ public partial class Gunner : SimulatedRigidBody2D
 ```
 {% endcode %}
 
-- `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second of history.
-- Tick **Rewind** in the Inspector of each body that can be shot, or set `Rewind = true` in its code.
-- `Simulated.Rewind2D()` gives a space that casts at the owner's view time. Where that is too long ago, it meets
-  nothing.
+1. `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second of history.
+2. Tick **Rewind** in the Inspector of each body that can be shot. You can also set `Rewind = true` in its code.
+3. `Simulated.Rewind2D()` gives the world as the shooter saw it. If that is too long ago, the ray hits nothing.
+
+The shooter is the *owner* of this node, the player whose input moves it.
 {% endtab %}
 {% tab title="Three.js" %}
 ```ts
@@ -115,13 +120,29 @@ export class Gunner extends Simulated {
 }
 ```
 
-- `purr({ maxRewind: 0.5 })` in your Vite config keeps half a second of history.
-- Give each body that can be shot `rewind: true`.
-- Pass `rewind: true` to the query.
+1. Set `purr({ maxRewind: 0.5 })` in your Vite config to keep half a second of history.
+2. Give each body that can be shot `rewind: true`.
+3. Pass `rewind: true` to the query, as above.
+{% endtab %}
+{% endtabs %}
+
+## Details
+
+- Bodies without **Rewind** stay solid where they are now. A shot still can't pass through walls.
+
+{% tabs %}
+{% tab title="Unity" %}
+- Call `PurrPhysics2D.Rewind(out var world)` in a `[Simulate]` or `[Command]` method of an owned object. It uses the
+  owner's view time.
+- To use a time your input carries, call `PurrPhysics2D.Rewind(time, out var world)`.
+- The rewound `world` has these queries, which work as on `Physics2D`:
+  - `Raycast`, `Linecast`, `CircleCast`, `BoxCast`, `CapsuleCast` and their `All` forms;
+  - `OverlapPoint`, `OverlapCircle`, `OverlapBox` and their `All` forms.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [A game's settings](../../multiplayer/settings.md) for the other match-wide settings.
-- [Queries and raycasts](queries.md) for everything a query can ask.
+- [Raycasts and queries](queries.md) for everything a query can ask.
+- [A game's settings](../../multiplayer/settings.md) for the other settings of the whole match.
+- [Lag compensation in 3D](../physics/hitting-what-a-player-saw.md).

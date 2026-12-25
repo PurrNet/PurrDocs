@@ -1,14 +1,10 @@
 ---
-description: Make 2D platforms that bodies jump up through from below and stand on from above, with drop-through, the same on every machine.
+description: Make 2D platforms that bodies jump up through from below and stand on from above.
 ---
 
 # One-way platforms
 
-A one-way platform lets a body jump up through it from below, and stands it on top when it comes down. A body that
-stops while inside the platform falls back through it.
-
-What a touch was let through belongs to the match, so a rollback in the middle of a jump plays it again exactly the
-same way. The platform also moves and turns with its body.
+Make a platform that players jump up through from below and land on from above.
 
 {% tabs %}
 {% tab title="Unreal" %}
@@ -18,27 +14,19 @@ same way. The platform also moves and turns with its body.
 {% endtab %}
 {% endtabs %}
 
+## Make a one-way platform
+
 {% tabs %}
 {% tab title="Unity" %}
-## A Platform Effector 2D
+1. Add a `PlatformEffector2D` to the platform's object, as in any Unity project.
+2. On the platform's collider, tick **Used By Effector**.
 
-A `PlatformEffector2D` makes the colliders on its object that are **Used By Effector** a one-way platform in the match,
-as in Unity. Its settings:
+A collider beside it that isn't **Used By Effector** is solid from every side, as in Unity. The build points this out, in
+case you didn't mean it.
 
-| In the Inspector | In the match |
-|---|---|
-| **Surface Arc** | The directions, about the platform's up, from which a body stands on it |
-| **Use One Way** | Off, the platform is solid from every side |
-| **Rotational Offset** | Turns the platform's up counterclockwise, as Unity does: 90 is one-way from its left |
-| **Use Side Friction**, **Use Side Bounce**, **Side Arc** | Each off, as in Unity's default: a body against the platform's sides within the Side Arc has no friction or bounce there, so it slides down a side rather than clinging to it |
-| **Use One Way Grouping**, **Collider Mask** | Not read, and reported where it would matter ([Bodies and colliders](bodies-and-colliders.md#not-carried-yet)) |
+## Drop down through a platform
 
-A collider beside the effector that isn't **Used By Effector** is solid from every side, in the match as in Unity. The
-build points this out on the object, in case it was meant to be one-way.
-
-## Dropping through
-
-The platform's own class turns it by its **Rotational Offset**, which is how Unity does drop-through:
+Turn the platform's one-way side around with its **Rotational Offset**, as you do in Unity. Put this script on the platform:
 
 ```csharp
 public struct DropThrough : IEvent { }
@@ -54,37 +42,63 @@ public class Ledge : SimulatedIdentity
 }
 ```
 
-- Read, `rotationalOffset` gives what the Inspector set or what the code has set since. `+=` and the other operators
-  work.
-- Turning it wakes and resets contacts for bodies already resting on the platform, so they fall through on the next
-  step.
-- Only the object's own effector can be turned (its `GetComponent`, or a field it keeps that in). Turn another
-  object's by calling a method of its class.
-- The build checks that each object of the class has a `PlatformEffector2D` that's on, with its collider Used By
-  Effector. The effector's other settings stay as the Inspector has them.
+- `DropThrough` and `Held` are events of your own. `[On<DropThrough>]` runs `Drop` when that event is sent.
+- 180 makes the platform one-way from above, so what stands on it falls through on the next step.
+- 0 makes it one-way from below again.
 
-## Good to know
+A platform can only turn its own effector. To turn another object's, call a method of its class.
 
-- **A touch a one-way platform lets through sends nothing.** Unity sends `OnCollisionEnter2D` with `collision.enabled`
-  false as a body passes up through a platform. The match has no touch there, so a body that jumps up through a
-  platform and lands hears `OnCollisionEnter2D` once, as it lands.
-- **A one-way platform decides by the touch's direction alone.** A body coming down tilted onto a platform's corner,
-  where the touch faces outside the Surface Arc, is let through.
+## Effector settings
+
+| In the Inspector | What it does in the match |
+|---|---|
+| **Surface Arc** | The directions, around the platform's up, from which a body stands on it |
+| **Use One Way** | When off, the platform is solid from every side |
+| **Rotational Offset** | Turns the platform's up counterclockwise. 90 is one-way from its left |
+| **Use Side Friction**, **Use Side Bounce**, **Side Arc** | When friction and bounce are off (Unity's default), a body against a side within the **Side Arc** has none there. It slides down instead of clinging |
+| **Use One Way Grouping**, **Collider Mask** | Not read. You get a warning where it would matter ([Limits](bodies-and-colliders.md#limits)) |
+
+## Details
+
+- **Reading the offset:** `rotationalOffset` gives the Inspector's value, or what your code set since. `+=` and the other
+  operators work.
+- **The build checks** that each object of a class like `Ledge` has a `PlatformEffector2D` that is on, and a collider that
+  is **Used By Effector**.
+- **The effector's other settings** can't be changed from code. They stay as the Inspector has them.
+- **You hear one touch, on landing.** Unity also sends `OnCollisionEnter2D` with `collision.enabled` false as a body
+  passes up through a platform. The match sends nothing there.
+- **Only the touch's direction counts.** A body that lands tilted on a platform's corner can fall through, if the touch
+  faces outside the **Surface Arc**.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-## One Way Collision
+Tick **One Way Collision** on a `CollisionShape2D`, a `CollisionPolygon2D` or a tile's polygon.
 
-Tick **One Way Collision** on a `CollisionShape2D`, a `CollisionPolygon2D` or a tile's polygon. The shape is solid from
-its node's -Y (against its direction, as Godot 4.7 has it), and lets bodies through from below and from the sides.
+The shape is solid from its node's -Y side, which is its top, as in Godot 4.7. Bodies pass through it from below and from
+the sides. So do a [character's](character.md) moves and queries.
+{% endtab %}
+{% tab title="Three.js" %}
+This section has no one-way platform for Three.js.
+{% endtab %}
+{% endtabs %}
 
-A character's moves and queries pass through one-way shapes just as bodies do. **One Way Collision Margin** isn't read:
-the match's physics keeps a touch apart in its own way.
+{% tabs %}
+{% tab title="Godot / Godot C#" %}
+## Details
 
-On a `TileMapLayer`, whole-square one-way tiles are merged along a row only ([differences](differences.md)).
+- **One Way Collision Margin** isn't read. The match's physics keeps touches apart in its own way.
+- On a `TileMapLayer`, one-way tiles that fill their whole square are merged along a row only.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C#" %}
+- A body that stops inside the platform falls back through it.
+- The platform can move and turn with its body.
+- A rollback in the middle of a jump replays it exactly the same way.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
 - [Characters](character.md) for a platformer character that uses these platforms.
-- [Layers](layers.md) for choosing what meets what.
+- [Layers](layers.md) to choose what meets what.

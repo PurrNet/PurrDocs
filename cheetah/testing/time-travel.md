@@ -1,40 +1,34 @@
 ---
-description: Record a Cheetah match, show an earlier tick, replay a recording while checking every tick comes out the same, and continue from the past.
+description: Record a match, go back to an earlier moment, and check that a replay comes out the same.
 ---
 
-# Recording, replaying and going back in time
+# Record, replay and go back in time
 
-On the machine that runs the match, Cheetah can record every tick. With that recording you can pause the match, step
-it one tick at a time, show the world as it was at an earlier tick, and continue playing from there. You can also
-replay a recording while Cheetah checks that each tick comes out the same: the world after each replayed tick must
-have the same hash it had when it was played.
+You can pause a match, go back to an earlier moment and continue from there. You can also save a recording and replay it. While it replays, Cheetah checks that every tick comes out the same.
 
-In a test, that gives you two things. A replay check proves your match is deterministic from start to finish. And
-showing a tick lets you read the world's hash at an exact tick, which is how two machines are compared in
-[Testing with two machines](two-machines.md).
+A *tick* is a fixed step of the match's time.
 
-{% hint style="info" %}
-Time travel controls only this machine. A guest inspecting an earlier tick can fall behind while the host keeps
-playing. To pause gameplay for everyone, use the [match's time scale](../simulated-code/time-scale.md) instead.
-{% endhint %}
-
-## In the editor
+## Go back in time while you play
 
 {% tabs %}
 {% tab title="Unity" %}
-The editor's window for it is **Tools > PurrNet Cheetah > Time Travel**. A test does the same through `PurrRunner`.
+Open **Tools > PurrNet Cheetah > Time Travel** and press Play.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-The debugger's **Time Travel** tab pauses the match, steps it, drags it back and goes on from an earlier tick, and
-saves or opens a recording. Its **Cheetah** tab shows where each tick's time goes, at your script's lines. A test does
-the same from code.
+Press Play and open the debugger's **Time Travel** tab. You can pause the match, step it, drag it back and continue from an earlier tick. You can also save or open a recording.
+
+The **Cheetah** tab beside it shows where each tick's time goes, at your script's lines.
 {% endtab %}
 {% tab title="Three.js" %}
-A test does it through `sim`, the `Simulation` that `Simulation.load` returned.
+Call these on `sim`, the `Simulation` that `Simulation.load` returned:
+
+1. `sim.setTimeTravel(10)` keeps the last ten seconds.
+2. `sim.pause()` stops at the latest tick.
+3. `sim.showTick(tick)` shows an earlier one.
+4. `sim.continueFromHere()` plays on from the tick shown, or `sim.resume()` returns to the latest.
 {% endtab %}
 {% tab title="Unreal" %}
-Open **Tools > Cheetah Time Travel** (in the menu's **PurrNet** section) and press Play in a level with simulated Actors. The window shows the
-tick the match is at, and a slider you drag to show an earlier one. Its buttons:
+Open **Tools > Cheetah Time Travel** (in the menu's **PurrNet** section), and press Play in a level with simulated Actors. The window shows the match's tick, and a slider you drag to show an earlier one:
 
 | Button | What it does |
 |---|---|
@@ -45,21 +39,19 @@ tick the match is at, and a slider you drag to show an earlier one. Its buttons:
 | **Open Recording...** | replays a `.purrrec` file and checks that this build gives the same results |
 | **Back to the Match** | closes the recording and returns to the paused match |
 
-**Keep** sets how many seconds of the match are kept to go back through, from 0 (time travel off) to 120. It is also
-**Editor Preferences > Plugins > PurrNet Cheetah > Time Travel > Keep Seconds**, 10 to start with, and is your own
-setting, not the project's.
+**Keep** sets how many seconds you can go back, from 0 (time travel off) to 120. It starts at 10. It is also in **Editor Preferences > Plugins > PurrNet Cheetah > Time Travel > Keep Seconds**, and applies only to you, not to the project.
 
-While the match plays, a value you change in a simulated Actor's **Details**, or a move with the viewport's handles,
-is changed in the match too.
-
-From C++, the same calls are on the game instance's `UPurrMatch` subsystem.
+While the match plays, you can change a value in a simulated Actor's **Details**, or move it with the viewport's handles. The match changes too.
 {% endtab %}
 {% endtabs %}
 
-## A replay test
+{% hint style="info" %}
+Pausing here stops only what this machine shows. If other players are connected, the match goes on behind it, and resuming shows its latest tick. To pause the game for everyone, use the [match's time scale](../simulated-code/time-scale.md).
+{% endhint %}
 
-This test plays for a while, takes the recording, and notes the world's hash after the last tick. Then it replays the
-recording, shows that same tick again, and checks that no tick came out differently and that the hash matches.
+## Test that a match replays the same
+
+A replay test shows that your match gives the same result every time. The test plays for a while, saves the recording and notes the last tick's *hash*, a short number made from the whole world. Then it replays the recording and checks that every tick matches.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -119,6 +111,8 @@ public class ReplayTests
 {% endcode %}
 {% endtab %}
 {% tab title="Godot" %}
+From a node in the game:
+
 ```gdscript
 Purr.set_time_travel(10.0)                   # once the match runs: keep the last ten seconds, which pausing needs
 # ... play something ...
@@ -194,8 +188,7 @@ sim.resume();
 ```
 {% endtab %}
 {% tab title="Unreal" %}
-Unreal has no call that gives the recording as bytes or the world's hash at a tick, so a replay test goes through a
-file and reads what the replay found:
+Unreal can't give you the recording as bytes, or the world's hash at a tick. So the test saves a file, and reads what the replay found:
 
 ```cpp
 UPurrMatch* Match = GetGameInstance()->GetSubsystem<UPurrMatch>();
@@ -218,18 +211,17 @@ Match->EndReplay();                          // back to the match, paused where 
 Match->SetPaused(false);
 ```
 
-Each call but `KeepTicks` and `EndReplay` returns `false` when it can't be done.
+Every call except `KeepTicks` and `EndReplay` returns `false` when it can't be done.
 {% endtab %}
 {% endtabs %}
 
+If `differs` isn't 0, it is the first tick that came out differently. [Find a desync](desync-check.md) helps you find the field.
+
 {% tabs %}
 {% tab title="Godot / Godot C#" %}
-### In a Godot test script
+### In a test script
 
-In a native `SceneTree` test of either a GDScript or a C# game, call `Session.set_time_travel(60.0)` after startup.
-This forwards to `set_time_travel` on the same runner you get from `root.get_node("Purr")`. Play several ticks, then
-call `_check(await replay_matches(), "replayed the same match")` before the final exit check. This helper checks a solo
-recording against the same build:
+This function does the same in a `SceneTree` test, for a GDScript or a C# game. It checks a solo recording against the same build:
 
 ```gdscript
 func replay_matches() -> bool:
@@ -254,21 +246,98 @@ func replay_matches() -> bool:
 		and result.checked == last and result.differs == 0 and result.unreadable == 0
 		and result.hash == played and played != "0000000000000000")
 ```
+
+1. After startup, call `Session.set_time_travel(60.0)`. It sets time travel on the runner you get from `root.get_node("Purr")`.
+2. Play several ticks.
+3. Before the final exit check, call `_check(await replay_matches(), "replayed the same match")`.
 {% endtab %}
 {% endtabs %}
 
-## What is kept, and the calls
+## Choose how much to keep
 
 {% tabs %}
 {% tab title="Unity" %}
-What is kept is set on the runner:
+Set these on the runner. If the match is already running, call `KeepTicks()` afterwards to apply them:
 
-- **`timeTravel`**: `PurrTimeTravel.Editor` (what a new runner has), `EditorAndPlayers` (built players too, so a
-  tester's recording comes with a bug report) or `Off`.
-- **`keepSeconds`** (10): how many seconds of the latest ticks show at once. Earlier ones are made again from the
-  recording's start, which takes longer.
-- **`KeepTicks()`** applies the two after you change them while the match runs. A match that wasn't recorded is
-  recorded from then on.
+* **`timeTravel`**: `PurrTimeTravel.Editor` (the default), `EditorAndPlayers` or `Off`. With `EditorAndPlayers`, built players record too, so a tester can send a recording with a bug report.
+* **`keepSeconds`** (10): how many seconds of the latest ticks show at once. Earlier ticks are made again from the recording's start, which takes longer.
+
+If the match wasn't being recorded, recording begins at `KeepTicks()`.
+{% endtab %}
+{% tab title="Godot" %}
+`Purr.set_time_travel(seconds)` sets how many seconds of the latest ticks are kept. 0 keeps none. Call it once the match runs. Pausing needs it.
+{% endtab %}
+{% tab title="Godot C#" %}
+`Session.SetTimeTravel(seconds)` sets how many seconds of the latest ticks are kept. 0 keeps none. Call it once the match runs. Pausing needs it.
+{% endtab %}
+{% tab title="Three.js" %}
+`sim.setTimeTravel(seconds)` sets how many seconds of the latest ticks are kept. 0 keeps none. To keep them from the first tick, pass `timeTravel: { keepSeconds: 10 }` to `Simulation.load`.
+{% endtab %}
+{% tab title="Unreal" %}
+`KeepTicks(Seconds)` sets how many seconds of the latest ticks are kept, and records the match. 0 keeps none. In the editor, the window's **Keep** setting does it for you.
+{% endtab %}
+{% endtabs %}
+
+## Continue from an earlier tick
+
+Continuing makes the tick you're showing the present. The later ticks are gone, for every player.
+
+{% tabs %}
+{% tab title="Unity" %}
+Call `runner.ContinueFromHere()`.
+{% endtab %}
+{% tab title="Godot" %}
+Call `Purr.continue_from_here()` on the host.
+{% endtab %}
+{% tab title="Godot C#" %}
+Call `Session.ContinueFromHere()`.
+{% endtab %}
+{% tab title="Three.js" %}
+Call `sim.continueFromHere()`.
+{% endtab %}
+{% tab title="Unreal" %}
+Press **Continue From Here**, or call `ContinueFromHere()` on `UPurrMatch`.
+{% endtab %}
+{% endtabs %}
+
+When the host continues, guests get the new world and start a new history from there.
+
+The server keeps counting the ticks it already ran. So the *verified* tick, the last one the server confirmed, can be ahead of the last tick in the history, even in a solo test. To pick a tick, use the history's own range.
+
+### Test it on one machine
+
+Record a solo match from its start, and use a part with no player input or commands:
+
+1. Pause at history tick 295. Show tick 270, wait for it, and save its hash. The hash must not be zero.
+2. Show tick 175, wait for it, and continue from there. Check that the old later ticks are gone.
+3. When the history reaches 295 again, pause and compare the hash at 270. With the same inputs and no edits in between, it should match.
+
+The server can now report verified tick 415, because it also ran the 120 ticks you dropped.
+
+### Test it on two machines
+
+In a race, for example:
+
+1. Have the host go back to before the finish and continue.
+2. Wait until the connected guest shows the unfinished race, then finish again.
+3. Check that each machine shows one trophy, even if its verified handler has run twice.
+4. Rejoin from a fresh client. Check the trophy in the match's state, and don't wait for a past event.
+
+If both machines see the whole world, compare hashes at the same history tick after the jump, once both have confirmed it. If players see different things, compare the public result, and check each player's private fields separately.
+
+## Compare two machines
+
+The same hash at the same tick means both machines have the same world. [Test with two machines](two-machines.md) has the full examples. Three rules:
+
+* Compare only **the same verified tick of the same full world**.
+* A hash of zero proves nothing. Pause and select a tick that both machines kept before you read the hash.
+* If you [hide state from players](../multiplayer/hiding-state.md), their worlds differ. Compare the public fields instead, and check separately that private data stays hidden.
+
+## Every call
+
+{% tabs %}
+{% tab title="Unity" %}
+On `PurrRunner`:
 
 | Call | What it does |
 |---|---|
@@ -280,10 +349,9 @@ What is kept is set on the runner:
 | `Replay(bytes)`, `ReplayFile(path)` | shows a recording from its first tick, paused; the match waits |
 | `EndReplay()` | back to the match, paused where it was |
 
-Each call except `Recording()` and `EndReplay()` returns `false` when it can't be done. `travel.why` says why the match
-can't pause, and `travel.refused` why the last recording wasn't taken.
+Every call except `Recording()` and `EndReplay()` returns `false` when it can't be done. `travel.why` says why the match can't pause. `travel.refused` says why the last recording wasn't accepted.
 
-`runner.travel` (a `PurrTravel`) says where it is, as of the last call or frame:
+`runner.travel` (a `PurrTravel`) says where you are, as of the last call or frame:
 
 | Field | What it is |
 |---|---|
@@ -295,11 +363,10 @@ can't pause, and `travel.refused` why the last recording wasn't taken.
 | `differs` | ...the first tick whose world wasn't the recording's, 0 for none. `expected` and `got` are its two hashes |
 | `unreadable` | ...the first tick this build couldn't replay, 0 for none |
 | `otherBuild` | the recording is from a build with other simulation code (1) or other data (2, whose ticks aren't checked) |
+
+`background` is 1 while the match goes on for other players behind a paused view.
 {% endtab %}
 {% tab title="Godot" %}
-`Purr.set_time_travel(seconds)` sets how many seconds of the latest ticks are kept, 0 for none. Call it once the match
-runs, as pausing needs it.
-
 | Call | What it does |
 |---|---|
 | `Purr.pause()`, `Purr.resume()` | pauses and resumes solo play or replay. With other machines connected, freezes this machine's view while the match continues |
@@ -310,15 +377,11 @@ runs, as pausing needs it.
 | `Purr.replay(bytes)` | shows a recording from its first tick, paused; the match waits |
 | `Purr.end_replay()` | back to the match, paused where it was |
 
-Each call except `recording()` and `end_replay()` returns `false` when it can't be done.
+Every call except `recording()` and `end_replay()` returns `false` when it can't be done.
 
-For a shared gameplay pause, set `Match.time_scale = 0` in simulation. Ticks and commands keep running, so an undo
-command can restore a move from the match's history while paused.
+To pause the game for every player, set `Match.time_scale = 0` in simulated code. Ticks and commands keep running, so an undo command can still restore a move from the match's history.
 {% endtab %}
 {% tab title="Godot C#" %}
-`Session.SetTimeTravel(seconds)` sets how many seconds of the latest ticks are kept, 0 for none. Call it once the match
-runs, as pausing needs it.
-
 | Call | What it does |
 |---|---|
 | `Session.Pause()`, `Session.Resume()` | stops the match at its latest tick, and lets it go on. While a recording shows: stops and plays it |
@@ -329,14 +392,16 @@ runs, as pausing needs it.
 | `Session.Replay(bytes)` | shows a recording from its first tick, paused; the match waits |
 | `Session.EndReplay()` | back to the match, paused where it was |
 
-Each call except `Recording()` and `EndReplay()` returns `false` when it can't be done.
+Every call except `Recording()` and `EndReplay()` returns `false` when it can't be done. A GDScript test calls these on GDScript's `Session`, [with GDScript names](pressing-keys.md#test-a-c-game-from-gdscript).
 
-`Session.Travel()` (a `TravelInfo`) says where it is: `State`, `First`, `Kept`, `Last`, `Shown`, `Paused`,
-`Replaying`, `Hash` (the selected snapshot), and while replaying `Checked`, `Differs` (with `Expected` and `Got`),
-`Unreadable` and `OtherBuild`. `Why` says why the match can't pause, and `Refused` why the last recording wasn't taken.
+`Session.Travel()` (a `TravelInfo`) says where you are:
 
-In a GDScript test, the same calls are on GDScript's `Session` with GDScript names (see
-[Pressing keys and reading the match](pressing-keys.md)).
+* `State`, `First`, `Kept`, `Last`, `Shown`, `Paused` and `Replaying`
+* `Hash`: the hash of the selected tick
+* `Background`: true while the match goes on for other players behind a paused view
+* while replaying: `Checked`, `Differs` (with `Expected` and `Got`), `Unreadable` and `OtherBuild`
+* `Why`: why the match can't pause
+* `Refused`: why the last recording wasn't accepted
 {% endtab %}
 {% tab title="Three.js" %}
 | Call | What it does |
@@ -350,20 +415,23 @@ In a GDScript test, the same calls are on GDScript's `Session` with GDScript nam
 | `sim.replay(bytes)` | shows a recording from its first tick, paused; the match waits |
 | `sim.endReplay()` | back to the match, paused where it was |
 
-`Simulation.load` also takes `timeTravel: { keepSeconds: 10 }` as an option, to keep ticks from the first one.
+Every call that returns a `boolean` returns `false` when it can't be done.
 
-Each call that returns a `boolean` returns `false` when it can't be done. `sim.travel` says where it is: `state`
-(`"off"`, `"none"`, `"live"`, `"paused"` or `"replay"`), `first`, `kept`, `last`, `shown`, `hash` (the selected
-snapshot), and while replaying `checked`, `differs` (with `expected` and `got`), `unreadable` and `otherBuild`. `why`
-says why the match can't pause, and `refused` why the last recording wasn't taken.
+`sim.travel` says where you are:
 
-After `sim.showTick(tick)` succeeds, you can read `sim.travel.shown` and `sim.travel.hash` immediately. But fields on
-objects returned by `sim.entities(...)` still describe the previous frame. Keep the match paused and let the page run
-its next `sim.frame()` before checking those fields. If your test drives the frame loop itself, call `sim.frame()`
-once. In a browser test, waiting only for `sim.travel.shown === tick` can return before the page displays the selected
-state.
+* `state`: `"off"`, `"none"`, `"live"`, `"paused"` or `"replay"`
+* `first`, `kept`, `last` and `shown`
+* `hash`: the hash of the selected tick
+* `background`: true while the match goes on for other players behind a paused view
+* while replaying: `checked`, `differs` (with `expected` and `got`), `unreadable` and `otherBuild`
+* `why`: why the match can't pause
+* `refused`: why the last recording wasn't accepted
+
+**Wait a frame before you read objects.** After `sim.showTick(tick)`, `sim.travel.shown` and `sim.travel.hash` are right at once. But the objects from `sim.entities(...)` still show the previous frame. Keep the match paused and let the page run its next `sim.frame()`. If your test drives the frame loop, call `sim.frame()` once. Waiting only for `sim.travel.shown === tick` can be too early.
 {% endtab %}
 {% tab title="Unreal" %}
+These are C++ calls on the game instance's `UPurrMatch` subsystem. They have no Blueprint nodes.
+
 | Call on `UPurrMatch` | What it does |
 |---|---|
 | `KeepTicks(Seconds)` | keeps the last `Seconds` of ticks to show again, and records the match. 0 for none |
@@ -375,18 +443,21 @@ state.
 | `Replay(File, Why)` | shows a recording; `Why` says why it can't |
 | `EndReplay()` | back to the match |
 
-`GetTravel()` (an `FPurrTravel`) says where it is: `State` (`Off`, `None`, `Live`, `Paused` or `Replay`), `First`,
-`Kept`, `Last`, `Shown`, `TickRate`, `bPlaying`, `bBackground`, and while replaying `Differs` (with `Expected` and
-`Got`), `Unreadable` and `OtherBuild` (1: the recording's simulation code was other; 2: its data too, so nothing is
-checked). `Why` says why the match can't pause, and `Refused` why the last recording wasn't taken. These are C++ calls;
-they have no Blueprint nodes.
+`GetTravel()` (an `FPurrTravel`) says where you are:
+
+* `State`: `Off`, `None`, `Live`, `Paused` or `Replay`
+* `First`, `Kept`, `Last`, `Shown`, `TickRate` and `bPlaying`
+* `bBackground`: true while the match goes on for other players behind a paused view. The window says so too.
+* while replaying: `Differs` (with `Expected` and `Got`) and `Unreadable`
+* `OtherBuild`: 1 when the recording's simulation code was different, 2 when its data was too, so nothing is checked
+* `Why`: why the match can't pause
+* `Refused`: why the last recording wasn't accepted
 {% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Godot / Godot C#" %}
-In a native GDScript test, `root.get_node("Purr").travel()` returns this dictionary. The Godot web export currently
-returns an empty dictionary.
+In a GDScript test, `root.get_node("Purr").travel()` returns this dictionary. In a Godot web export, it is currently empty.
 
 | `Purr.travel()` keys | Meaning |
 |---|---|
@@ -404,93 +475,26 @@ returns an empty dictionary.
 {% endtab %}
 {% endtabs %}
 
-## Comparing hashes across machines
-
-A world's hash is a quick way to check that two machines agree, but only under the right conditions:
-
-- Compare hashes only for **the same verified tick of the same full world**.
-- With visibility filtering (see [Hiding state from players](../multiplayer/hiding-state.md)), the server holds
-  private state and each player can have a different world. Compare the public fields that should agree instead, and
-  check separately that private data stays hidden.
-- **A zero live hash is not evidence of agreement.** Pause and select a tick kept by both machines before reading the
-  hash.
-
-[Testing with two machines](two-machines.md) shows full examples.
-
-## Continue from an earlier tick
-
-Continuing cuts off the later history and resumes play from the selected world.
-
-The server keeps counting the ticks it has already processed, so the verified tick can be ahead of the latest tick in
-the history, even in a solo test. Use the history's own range when selecting a snapshot.
-
-When the host continues from an earlier tick, guests receive the replacement world and start a new history there. If
-both machines see the whole world, compare hashes at the same history tick after the jump, once both machines have
-confirmed it.
-
-### Testing it on one machine
-
-To test this without exporting a recording, start a solo match with history enabled from the start, and use a section
-with no player input or commands:
-
-1. Pause at history tick 295. Show tick 270, wait for that snapshot and save its nonzero hash.
-2. Show tick 175, wait for it to appear, and continue from there. Check that the old future is gone.
-3. When the history reaches 295 again, pause and compare the hash at 270. With identical inputs and no intervening
-   edits it should match. The server can now report verified tick 415, because it also processed the 120 discarded
-   ticks.
-
-### Testing it with two machines
-
-For a two-peer race test, have the host cut back to before the finish. Wait for the connected guest to show the
-unfinished race before finishing again. Check that each peer shows one trophy, even if its verified handler has run
-twice. Rejoin from a fresh client and check the trophy in the match's state, without waiting for a past event. If the
-players have different visibility, compare the public result and check each player's private fields separately.
-
-## Pausing with other machines in the match
-
-With players on other machines in the match, pausing stops only what this machine shows. The match goes on behind it,
-and resuming shows its latest tick.
-
 {% tabs %}
 {% tab title="Unity" %}
-While it does, `background` is 1.
-{% endtab %}
-{% tab title="Godot / Three.js" %}
-While it does, `background` is true.
-{% endtab %}
-{% tab title="Godot C#" %}
-While it does, `Background` is true.
-{% endtab %}
-{% tab title="Unreal" %}
-While it does, `bBackground` is true, and the window says the match keeps running for the others.
-{% endtab %}
-{% endtabs %}
+## Events you see twice
 
-{% tabs %}
-{% tab title="Unity" %}
-## Counting events while travelling
+In a live match, a confirmed event isn't repeated. Playing a recording delivers its events again, to both `[On<T>, Local]` and `[On<T>, Local, Verified]` handlers. So if you hear a joint break live and then replay it, each handler has run twice for it.
 
-In a live match, network rollback won't repeat a confirmed event. Playing a recording deliberately delivers events again,
-to both `[On<T>, Local]` and `[On<T>, Local, Verified]` handlers. If you hear a joint break live and then play through
-it once, each handler can count two calls for the same break.
+* `ShowTick` can also deliver events when you return to a tick. Staying on that tick doesn't repeat them.
+* A jump can skip the events between two ticks.
+* `ShowTick` and `ContinueFromHere` don't rewind `[Local]` fields on a Unity object.
 
-`ShowTick` can also deliver events when you revisit a tick. Holding the same tick on screen doesn't repeat them, and a
-jump can skip the events between the two ticks. Neither `ShowTick` nor `ContinueFromHere` rewinds `[Local]` fields on a
-Unity object. For a count that follows the world you see, increment a simulated field in the simulated event handler
-and read it in `[View]`.
+For a count that follows the world you see, add to a simulated field in the simulated event handler, and read it in `[View]`.
 {% endtab %}
-{% endtabs %}
-
-{% tabs %}
 {% tab title="Godot" %}
-## Changing a script while playing
+## Change a script while playing
 
-Save a simulated script while the game runs, and the running match goes on with the new code, keeping its state. A
-field you just added can be read by plain scripts after the next Play.
+Save a simulated script while the game runs. The match goes on with the new code and keeps its state. Plain scripts can read a field you added after the next Play.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [Testing with two machines](two-machines.md)
-- [Saving and restoring the match](checkpoints.md)
+* [Test with two machines](two-machines.md)
+* [Save and restore the match](checkpoints.md)

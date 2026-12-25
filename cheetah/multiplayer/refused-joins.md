@@ -1,20 +1,18 @@
 ---
-description: Why a host turns a joiner away, the sentence the joiner reads, and what to do about each one.
+description: Show players why a join was refused, and find what to do about each message.
 ---
 
-# When a join is refused
+# Fix a refused join
 
-Two machines can only play one match when their builds of the game are the same simulation: the same simulated code,
-scenes, settings and assets, built the same way. When they aren't, the host turns the joiner away, and the joiner reads
-one sentence that names what differs and what to do about it.
+Everyone in a match needs the same build of the game: the same simulated code, scenes, settings and assets. If a joiner's build differs, the host refuses the join, and the joiner reads a message that starts with `Different simulation:`.
 
-Most of the time, this happens because you changed a script and pressed Play on one machine while the other still runs
-the build you made before. Building again fixes it.
+**The usual fix:** build the game again, and run that build on every machine. Most of the time, you changed a script and pressed Play on one machine while the other still runs an older build.
 
-## Show the message
+If that doesn't help, read the message. It names what differs, and [Find your message](#find-your-message) says what to do.
 
-The game hears a refused join as a disconnect with the reason "wrong build", and the message is that sentence. A join
-panel can show it:
+## Show the message to players
+
+A refused join is a disconnect with the reason "wrong build". Show its message in your join panel:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -36,8 +34,9 @@ public class JoinPanel : MonoBehaviour
 }
 ```
 
-`PurrRunner.current.message` says it too (the demo's panel shows it). A simulated class hears it in a static method,
-`[On<Events.Disconnected>, Local] static void Gone(Events.Disconnected gone)`, with `gone.reason` and `gone.message`.
+`PurrRunner.current.message` holds the same text.
+
+A simulated class hears it in a static method, `[On<Events.Disconnected>, Local] static void Gone(Events.Disconnected gone)`, with `gone.reason` and `gone.message`.
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -71,8 +70,7 @@ public partial class JoinPanel : Control
 }
 ```
 
-A simulated class hears it in a static method,
-`[On<Events.Disconnected>, Local] static void Gone(Events.Disconnected gone)`, with `gone.Reason` and `gone.Message`.
+A simulated class hears it in a static method, `[On<Events.Disconnected>, Local] static void Gone(Events.Disconnected gone)`, with `gone.Reason` and `gone.Message`.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -88,50 +86,9 @@ Session.onDisconnected(({ reason, message }) => {
 {% endtab %}
 {% endtabs %}
 
-The host's log mentions it once for each machine it turned away. It is a warning, not an error: the joiner's build is
-no fault of the host's, and the host's match goes on.
+## Find your message
 
-```
-purr: a join was refused: the joiner's build of the game is not this one
-```
-
-## Other reasons a join is refused
-
-A match also turns a joiner away for reasons that have nothing to do with the build. Each comes with a message to
-show:
-
-{% tabs %}
-{% tab title="Unity / Godot C#" %}
-| Reason | What happened |
-|---|---|
-| `WrongBuild` | The builds differ: the rest of this page |
-| `Full` | No player's place is left, or a dedicated server has no space left |
-| `Closed` | The host closed the match to new players |
-| `Denied` | The host didn't accept who this player is: see [Who may join a match](who-may-join.md) |
-{% endtab %}
-
-{% tab title="Godot" %}
-| Reason | What happened |
-|---|---|
-| `WRONG_BUILD` | The builds differ: the rest of this page |
-| `FULL` | No player's place is left, or a dedicated server has no space left |
-| `CLOSED` | The host closed the match to new players |
-| `DENIED` | The host didn't accept who this player is: see [Who may join a match](who-may-join.md) |
-{% endtab %}
-
-{% tab title="Three.js" %}
-| Reason | What happened |
-|---|---|
-| `"wrong-build"` | The builds differ: the rest of this page |
-| `"full"` | No player's place is left, or a dedicated server has no space left |
-| `"closed"` | The host closed the match to new players |
-| `"denied"` | The host didn't accept who this player is: see [Who may join a match](who-may-join.md) |
-{% endtab %}
-{% endtabs %}
-
-## What the joiner reads
-
-The joiner reads the first of these that is true:
+The joiner reads the first of these that is true. The names and versions in your message will differ.
 
 | It says | What happened | What to do |
 |---|---|---|
@@ -146,42 +103,79 @@ The joiner reads the first of these that is true:
 | `Different simulation: the builds were given different --define symbols (here: STEAM). Build both with the same --define symbols.` | A symbol was given to one build's C code and not the other's | Use the same symbols for both |
 | `Different simulation: the host's build of the game is not this machine's. Build both from the same sources with the same purr.` | Nothing more specific could be told | Build both from the same sources with one purr |
 
-A debug build and a release build are the same simulation: the build mode isn't part of what a match checks, unless
-simulated code reads `DEBUG` (the row above). If the two builds ever compute something differently in a way no build
-check can tell, the check of the world every tick finds it.
-
-## In your engine
+## Check your engine's settings
 
 {% tabs %}
 {% tab title="Unity" %}
-* **Which purr.** **Project Settings > PurrNet Cheetah** names the editor's.
-* **The game's code.** A scene you changed and didn't save counts. The editor's Play uses the scenes as the editor shows
-  them, while a player build uses them as they are saved. Save the scenes and build the player again, or play both in
-  editors of the same project.
-* **An asset.** The editor exports a `MeshCollider`'s mesh and a `TerrainCollider`'s terrain as it builds. On two
-  machines, use the same project and the same Unity version, so each imports the models the same way.
-* **`DEBUG`.** The editor's Play and a Development Build are debug builds. A player built without Development Build is
-  a release build. `#if DEBUG` in a simulated script is what reads it.
-* **A development build.** In a game with simulated `[Dev]` code ([Cheats and developer tools](../simulated-code/developer-tools.md)),
-  which a normal player doesn't have, a Development Build and a player built without it differ. The joiner reads
+* **Which purr.** **Project Settings > PurrNet Cheetah** names the one the editor uses.
+* **Unsaved scenes.** The editor's Play uses the scenes as the editor shows them. A player build uses them as they are saved. Save the scenes and build the player again, or play both in editors of the same project.
+* **Assets.** The editor exports a `MeshCollider`'s mesh and a `TerrainCollider`'s terrain as it builds. On two machines, use the same project and the same Unity version, so each imports the models the same way.
+* **`DEBUG`.** The editor's Play and a Development Build are debug builds. A player built without Development Build is a release build. `#if DEBUG` in a simulated script reads it.
+* **Development builds.** A game can have simulated `[Dev]` code that a normal player doesn't have ([Cheats and developer tools](../simulated-code/developer-tools.md)). A Development Build and a player built without it then differ. Tick **Development Build** for the player, or build both without it. The joiner reads:
   `Different simulation: the host runs a development build and this machine a release build, and the game has code only a development build has. Build both the same way (Unity's editor always plays a development build).`
-  Tick **Development Build** for the player, or build both without it.
-* **A dedicated server** is only joined by the kind of build picked in its build window (built players or the editor's
-  Play). The other kind reads
+* **Dedicated servers.** Only the kind of build picked in the server's build window can join: built players or the editor's Play. The other kind reads:
   `Different simulation: the server's build of the game is not this machine's. Build both from the same sources with the same purr.`
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
 * **`DEBUG`.** The editor's Play is a debug build, and an exported game is a release build.
-* **A dedicated server** is only joined by the kind of build picked under "Joined by" in its build dialog. The other
-  kind reads
+* **Dedicated servers.** Only the kind of build picked under "Joined by" in the server's build dialog can join. The other kind reads:
   `Different simulation: the server's build of the game is not this machine's. Build both from the same sources with the same purr.`
 {% endtab %}
 
 {% tab title="Three.js" %}
 * **`DEBUG`.** By default, `vite dev` serves a debug build and `vite build` makes a distribution build.
-* **A dedicated server** built with `--release` is joined by `vite build`'s pages, and one built without it by
-  `vite dev`'s. The other kind reads
+* **Dedicated servers.** Pages from `vite build` join a server built with `--release`. Pages from `vite dev` join one built without it. The other kind reads:
   `Different simulation: the server's build of the game is not this machine's. Build both from the same sources with the same purr.`
 {% endtab %}
 {% endtabs %}
+
+## Other reasons a join is refused
+
+A match can also refuse a joiner whose build is right. Each reason comes with a message to show:
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+| Reason | What happened |
+|---|---|
+| `Full` | No player's place is left, or a dedicated server has no space left |
+| `Closed` | The host closed the match to new players |
+| `Denied` | The host didn't accept who this player is. See [Choose who can join](who-may-join.md) |
+
+A build that differs is `WrongBuild`.
+{% endtab %}
+
+{% tab title="Godot" %}
+| Reason | What happened |
+|---|---|
+| `FULL` | No player's place is left, or a dedicated server has no space left |
+| `CLOSED` | The host closed the match to new players |
+| `DENIED` | The host didn't accept who this player is. See [Choose who can join](who-may-join.md) |
+
+A build that differs is `WRONG_BUILD`.
+{% endtab %}
+
+{% tab title="Three.js" %}
+| Reason | What happened |
+|---|---|
+| `"full"` | No player's place is left, or a dedicated server has no space left |
+| `"closed"` | The host closed the match to new players |
+| `"denied"` | The host didn't accept who this player is. See [Choose who can join](who-may-join.md) |
+
+A build that differs is `"wrong-build"`.
+{% endtab %}
+{% endtabs %}
+
+[Show why a join failed](who-may-join.md#show-why-a-join-failed) lists every reason a player can be disconnected.
+
+## Details
+
+**What the host sees.** The host's match goes on. Its log has one warning for each machine it turned away:
+
+```
+purr: a join was refused: the joiner's build of the game is not this one
+```
+
+**Debug and release builds can play together.** The build mode isn't part of what a match checks, unless simulated code reads `DEBUG`.
+
+**Differences no build check can find.** If two builds ever compute something differently, the check of the world every tick finds it.
