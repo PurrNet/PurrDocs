@@ -8,7 +8,7 @@ PurrNet Cheetah runs a deterministic multiplayer simulation independently of you
 
 ## Connect a native game loop
 
-Start with the [C API in embed.h](https://github.com/PurrNet/Cheetah/blob/dev/platform/include/purr/embed.h) and the [view reader implementation guide](https://github.com/PurrNet/Cheetah/blob/dev/notes/embed-view.md#usage). These links require access to the Cheetah repository.
+Start with the [C API in embed.h](https://github.com/PurrNet/Cheetah/blob/dev/platform/include/purr/embed.h) and the [view reader implementation guide](https://github.com/PurrNet/Cheetah/blob/dev/docs/embed-view.md#usage). These links require access to the Cheetah repository.
 
 1. **Load the match.** Check that `purr_embed_abi()` matches `PURR_EMBED_ABI`. Pass your compiled game in a `purr_embed_desc` to `purr_embed_create`. Read the component layout with `purr_embed_schema`.
 2. **Advance one frame.** Fill a `purr_embed_input` with the current device state. Call `purr_embed_frame` once per frame with elapsed time in seconds and the viewport dimensions.

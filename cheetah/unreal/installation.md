@@ -14,7 +14,7 @@ Cheetah for Unreal is a plugin you put in your project's `Plugins` folder. Unrea
 ## Add the plugin
 
 1. Close the editor. Next to your `.uproject`, create a `Plugins` folder if there isn't one.
-2. Download the [Cheetah plugin ZIP](https://github.com/PurrNet/Cheetah-Unreal/archive/refs/heads/main.zip), extract it into `Plugins` and rename the `Cheetah-Unreal-main` folder to `Purr`. Check that you now have `Plugins/Purr/Purr.uplugin`.
+2. Download the [Cheetah plugin ZIP](https://github.com/PurrNet/Cheetah/releases/latest/download/purr-unreal-plugin.zip) and extract it into `Plugins`. Check that you now have `Plugins/Purr/Purr.uplugin`.
 3. Open the project and accept the prompt to rebuild the modules.
 4. Under **Edit > Plugins**, check that **PurrNet Cheetah** is enabled. Restart the editor if it asks you to.
 
