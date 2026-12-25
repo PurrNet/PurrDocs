@@ -1,3 +1,11 @@
+---
+description: Connect Unity projects that use PurrNet Lion to UniTask, Dissonance or Cozy Weather.
+---
+
 # 💡 Integrations
 
-This will be the docs for integrations both made by the PurrNet team or individuals sharing their works. This will be integrations for external tools.
+These pages show how to use PurrNet Lion with other tools. Some integrations are made by the PurrNet team, and others by people sharing their work.
+
+* [UniTask](unitask.md)
+* [Dissonance](dissonance.md)
+* [Cozy Weather](cozy-weather.md)

@@ -1,3 +1,7 @@
+---
+description: Maintain the legacy Lobby System addon for PurrNet Lion. Start new lobbies with PurrLobby.
+---
+
 # Lobby System
 
 {% hint style="warning" %}

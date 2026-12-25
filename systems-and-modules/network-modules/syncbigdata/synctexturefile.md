@@ -1,3 +1,7 @@
+---
+description: Share an avatar texture from a file and update the image when it arrives.
+---
+
 # SyncTextureFile
 
 

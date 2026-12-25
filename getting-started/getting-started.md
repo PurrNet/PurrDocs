@@ -15,7 +15,7 @@ So first, make sure to [get Lion installed](installation-setup.md).
 
 1. After you have Lion in your project, simply create a new Object in your scene and call it something like "Network" or "Network Manager".
 2. To this object, you first add the "[Network Manager](../systems-and-modules/network-manager/)" component of Lion.
-3. Populate the Network Rules field (Recommended: Unsafe) This will cause the Network Manager to fully unfold.
+3. Populate the [Network Rules](../systems-and-modules/network-manager/network-rules.md) field. Use **Unsafe** only for prototypes with players you trust. Choose **ServerStrict** when the server decides gameplay outcomes. The Network Manager then fully unfolds.
 4. Populate the Network Prefabs field (Recommended: Just click the "New" button)
 
 And that's it! Try it now! Start your Unity editor and watch the network manager light up with both the server and client. This means that you are now running as [Host](../terminology/host.md).

@@ -1,5 +1,6 @@
 ---
 icon: cube
+description: PurrNet Lion rewinds colliders so the server can check a shot against the positions the shooter saw.
 ---
 
 # Collider Rollback

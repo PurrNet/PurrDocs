@@ -42,6 +42,10 @@ https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0
 
 Upgrade by changing the tag, then read the changelog entries between your old and new version.
 
+## PurrNet Cheetah
+
+This page is about PurrNet Lion, the Unity library. [PurrNet Cheetah](../cheetah/README.md) was released on 25 December 2026 and is at version 0.x, so a new version can still change its API. Pin the version you build with, and read the [release notes](https://github.com/PurrNet/Cheetah/releases) before you upgrade. Its Unreal Engine integration is the youngest, and names in it may still change.
+
 ## Testing
 
 PurrNet's automated tests run on GitHub Actions, and every run is public:

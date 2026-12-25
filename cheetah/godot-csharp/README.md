@@ -1,10 +1,13 @@
 ---
-description: What Cheetah needs with C# in Godot's .NET build, and what is special about it there.
+title: "Rollback netcode for Godot in C#: PurrNet Cheetah"
+description: Free rollback netcode for Godot in C#. What Cheetah needs in Godot's .NET build, and what is special about it there.
 ---
 
 # About Cheetah for Godot C#
 
-In Godot's .NET build, you write the match in C#, with scenes, nodes and the Inspector as usual. A class is part of the match when it derives from `SimulatedIdentity` (or one of the simulated Godot body base classes) instead of `Node3D`.
+PurrNet Cheetah is a free, MIT-licensed addon that adds rollback netcode to Godot. Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
+
+You write the match in C#, in Godot's .NET build, with scenes, nodes and the Inspector as usual. A class is part of the match when it derives from `SimulatedIdentity` (or one of the simulated Godot body base classes) instead of `Node3D`.
 
 New here? [Install Cheetah](installation.md), then make [your first game](../getting-started/your-first-game.md).
 
@@ -36,4 +39,13 @@ To write your game in GDScript, pick **Godot** in the engine picker and see [Abo
 
 ## Connecting players
 
-Cheetah needs no other networking library. Players connect through rooms on PurrNet's relay, your own network, or a dedicated server ([Host, join and leave](../multiplayer/where-a-match-is-played.md)).
+Cheetah needs no other networking library. Players connect with a room code through PurrNet's free relay, on your own network or on a dedicated server ([Host, join and leave](../multiplayer/where-a-match-is-played.md)).
+
+## Is it the right pick?
+
+Cheetah suits games where players act on the same world and it has to feel responsive: fighting games, shooters, sports and physics games. Before you start, know that:
+
+* only the code and objects that are part of the match are rolled back
+* the match uses Cheetah's own physics, not Godot's ([Differences from your engine](../world/physics/differences.md))
+
+[Is it right for your game?](../README.md#is-it-right-for-your-game) says more.

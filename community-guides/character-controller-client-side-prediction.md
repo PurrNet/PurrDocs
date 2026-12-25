@@ -10,8 +10,6 @@ While PurrDiction's main flagship feature is supporting `Rigidbody` controllers 
 
 Before we begin, it's highly recommended to read through the [PurrDiction](../client-side-prediction/) docs to get a better understanding of how the system works.
 
-For further reading, you should also check out a series of articles on [Client Side Prediction](client-side-prediction.md) by Neotime, which provides a far more in-depth look at Client Side Prediction principles.
-
 This guide will assume you have a basic understanding of how PurrDiction works, as well as a basic understanding of PurrNet.
 
 ## Getting Started

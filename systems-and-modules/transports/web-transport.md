@@ -1,6 +1,6 @@
 # Web Transport
 
-The web transport handles connections through web, which is handled differently and doesn't work with the UDP transport.
+The web transport connects players over WebSockets, so it works in Unity WebGL builds. Browsers can't open UDP connections, so they can't join a server that uses only the UDP transport. To let desktop and browser players into the same game, run both behind the [Composite Transport](composite-transport.md).
 
 ### Parameters
 

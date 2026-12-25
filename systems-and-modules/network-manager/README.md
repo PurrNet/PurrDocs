@@ -1,5 +1,6 @@
 ---
 icon: brain
+description: PurrNet Lion's NetworkManager connects players. Add it to choose transports, prefabs and permissions.
 ---
 
 # Network Manager

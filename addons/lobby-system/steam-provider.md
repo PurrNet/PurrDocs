@@ -1,3 +1,7 @@
+---
+description: Maintain the Steam provider of the legacy Lobby System addon. Start new lobbies with PurrLobby.
+---
+
 # Steam Provider
 
 This provider is built by the PurrNet team, and is a simple yet effective implementation for Steamworks.net, allowing you to easily create and close lobbies, invite friends or join by code.

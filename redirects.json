@@ -45,5 +45,15 @@
   "services/stats-and-leaderboards": "services/backend/stats-and-leaderboards",
   "cheetah/getting-started": "cheetah/getting-started/your-first-game",
   "cheetah/simulated-code": "cheetah/simulated-code/simulated-scripts",
-  "cheetah/world": "cheetah/world/scenes"
+  "cheetah/world": "cheetah/world/scenes",
+  "community-guides/client-side-prediction": "client-side-prediction",
+  "guides/installation-setup": "getting-started/installation-setup",
+  "guides/setting-up-a-server": "game-server-hosting",
+  "guides/test-with-friends/in-build": "guides/test-with-friends",
+  "guides/test-with-friends/in-unity": "guides/test-with-friends",
+  "plug-n-play-components/purrvoice-voice-chat": "tools/purrvoice-voice-chat",
+  "systems-and-modules/client-side-prediction": "client-side-prediction",
+  "systems-and-modules/network-manager/transports": "systems-and-modules/transports",
+  "tools/client-side-prediction/installation": "client-side-prediction/installation",
+  "tools/host-migration": "systems-and-modules/host-migration"
 }

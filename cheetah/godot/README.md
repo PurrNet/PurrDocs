@@ -1,10 +1,13 @@
 ---
-description: What Cheetah needs in Godot with GDScript, what is special about it there, and a sample game.
+title: "Rollback netcode for Godot 4 (GDScript): PurrNet Cheetah"
+description: Free rollback netcode for Godot 4 in GDScript. What Cheetah needs, what is special about it there, and a sample game.
 ---
 
 # About Cheetah for Godot
 
-In Godot, you write the match in GDScript, with scenes, nodes and the Inspector as usual. A script is part of the match when it extends `SimulatedIdentity` (or one of the simulated bodies) instead of `Node3D`.
+PurrNet Cheetah is a free, MIT-licensed addon that adds rollback netcode to Godot 4.4 and newer. Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
+
+You write the match in GDScript, with scenes, nodes and the Inspector as usual. A script is part of the match when it extends `SimulatedIdentity` (or one of the simulated bodies) instead of `Node3D`.
 
 New here? [Install Cheetah](installation.md), then make [your first game](../getting-started/your-first-game.md).
 
@@ -30,7 +33,16 @@ Godot 4.4 or newer.
 
 ## Connecting players
 
-Cheetah needs no other networking library. Players connect through rooms on PurrNet's relay, your own network, or a dedicated server ([Host, join and leave](../multiplayer/where-a-match-is-played.md)).
+Cheetah needs no other networking library. Players connect with a room code through PurrNet's free relay, on your own network or on a dedicated server ([Host, join and leave](../multiplayer/where-a-match-is-played.md)).
+
+## Is it the right pick?
+
+Cheetah suits games where players act on the same world and it has to feel responsive: fighting games, shooters, sports and physics games. Before you start, know that:
+
+* only the code and objects that are part of the match are rolled back
+* the match uses Cheetah's own physics, not Godot's ([Differences from your engine](../world/physics/differences.md))
+
+[Is it right for your game?](../README.md#is-it-right-for-your-game) says more.
 
 ## A sample game
 

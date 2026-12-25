@@ -1,3 +1,7 @@
+---
+description: Write a lobby provider for the legacy Lobby System addon. Start new lobbies with PurrLobby.
+---
+
 # Making your own provider
 
 Making your own provider is a simple process, but the "difficulty" of the task will be mostly determined by the provider you work with.
