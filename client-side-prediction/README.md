@@ -2,7 +2,7 @@
 icon: crystal-ball
 ---
 
-# PurrDiction
+# PurrDiction for PurrNet Lion
 
 PurrDiction is PurrNet Lion's client-side prediction addon. It lets the controlling client simulate input immediately while the server runs the authoritative simulation. When a verified server frame arrives, the client restores the verified state, replays newer inputs, and smooths any visible correction.
 

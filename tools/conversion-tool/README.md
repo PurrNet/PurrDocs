@@ -1,11 +1,11 @@
 ---
-description: Automate converting your project from other networking libraries to PurrNet.
+description: Automate converting your project from other networking libraries to PurrNet Lion.
 icon: wand-magic-sparkles
 ---
 
 # Conversion Tool
 
-Switching networking solutions mid-project is painful. The PurrNet Conversion Tool takes care of the heavy lifting for you, converting your code, prefabs, and scenes from other networking systems to PurrNet.
+Switching networking solutions mid-project is painful. The PurrNet Conversion Tool takes care of the heavy lifting for you, converting your code, prefabs, and scenes from other networking systems to PurrNet Lion.
 
 It works through a recipe system where each source networking library has its own set of mappings and conversion logic. Right now, **FishNet** is supported out of the box, with more converters coming.
 
@@ -43,7 +43,7 @@ Or add it directly to your `Packages/manifest.json`:
 
 ### Requirements
 
-You need [PurrNet](https://github.com/PurrNet/PurrNet) installed in your project. The source networking library you're converting from (e.g. FishNet) also needs to be present, since the tool reads its components during prefab and scene conversion.
+You need [PurrNet Lion](https://github.com/PurrNet/PurrNet) (the **PurrNet** package) installed in your project. The source networking library you're converting from (e.g. FishNet) also needs to be present, since the tool reads its components during prefab and scene conversion.
 
 ## How to use it
 

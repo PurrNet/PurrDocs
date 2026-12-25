@@ -5,7 +5,7 @@ PurrNet is free and open source under the [MIT license](https://github.com/PurrN
 ## What’s free in production?
 
 * [PurrRelay](../systems-and-modules/transports/purr-transport.md) connects players without port forwarding. Link your project for unlimited players and relay traffic.
-* [PurrVoice](../tools/purrvoice-voice-chat/README.md) adds voice chat over your existing PurrNet connection.
+* [PurrVoice](../tools/purrvoice-voice-chat/README.md) adds voice chat over your existing PurrNet Lion connection.
 * [PurrBackend](../services/backend/getting-started.md) provides player accounts, cloud saves, inventory, leaderboards and cloud code.
 
 You can use all three in development and production with no subscription, usage charges or cap on how many players your game can reach. See [Free Stuff Fridays](https://purrnet.dev/free) for setup guides and new releases.

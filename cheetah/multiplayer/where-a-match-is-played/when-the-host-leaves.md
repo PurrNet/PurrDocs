@@ -6,6 +6,8 @@ description: Turn on host migration so another player takes the match over when 
 
 When one player's machine hosts the match and that player leaves, the match ends for everyone. Each player hears `ServerLeft`. Turn on **host migration** to let another player's machine take the match over instead.
 
+This is part of Cheetah. The separate [Host Migration package](../../../systems-and-modules/host-migration/README.md) is for PurrNet Lion, and a Cheetah match doesn't need it.
+
 You don't need this in a [Consensus](../consensus.md) room, which is the default kind of relay room. There, no player is the host.
 
 ## Turn it on

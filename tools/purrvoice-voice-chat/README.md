@@ -2,13 +2,13 @@
 icon: microphone-lines
 ---
 
-# PurrVoice (Voice chat)
+# PurrVoice for PurrNet Lion
 
-PurrVoice is an open-source voice chat package for PurrNet under the MIT license. It’s free in development and production.
+PurrVoice is an open-source voice chat package for [PurrNet Lion](../../cheetah/README.md#cheetah-and-lion) under the MIT license. It’s free in development and production.
 
 {% embed url="https://youtu.be/UgyLE4M4MXc" %}
 
-PurrVoice sends audio over your game’s existing PurrNet connection.
+PurrVoice sends audio over your game’s existing Lion connection.
 
 [Add a `PurrVoicePlayer` to your player prefab](getting-started.md), choose a microphone input and configure audio playback.
 
@@ -29,7 +29,7 @@ Under the hood it takes care of the microphone, Opus encoding, sending the audio
 ## Requirements
 
 * Unity 2022.3 or newer
-* [PurrNet](https://github.com/PurrNet/PurrNet). We recommend 1.23.0-beta.19 or newer, as older versions can only find receiver filters in the Network Assets on your NetworkManager, and not in scene scoped ones.
+* [PurrNet Lion](https://github.com/PurrNet/PurrNet) (the **PurrNet** package). We recommend 1.23.0-beta.19 or newer, as older versions can only find receiver filters in the Network Assets on your NetworkManager, and not in scene scoped ones.
 
 If you want to use FMOD or Wwise, you'll also need the [FMOD for Unity](https://www.fmod.com/unity) integration (`com.fmod.unity`) or the [Wwise Unity integration](https://www.audiokinetic.com/en/products/wwise/). If you have PurrPipes in your project, you can also send voice through a network pipe, see [Quality & bandwidth](quality-and-bandwidth.md#purrpipes). None of these are required, and the code for them simply isn't compiled when they're missing.
 

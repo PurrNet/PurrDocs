@@ -1,6 +1,6 @@
 # Overview
 
-PurrDiction runs a tick-based simulation alongside PurrNet. The client stays ahead using locally available input, while the server produces the authoritative timeline. Verified server frames periodically bring the client back to a known state before it replays any newer local ticks.
+PurrDiction runs a tick-based simulation alongside PurrNet Lion. The client stays ahead using locally available input, while the server produces the authoritative timeline. Verified server frames periodically bring the client back to a known state before it replays any newer local ticks.
 
 ## Core pieces
 
@@ -50,7 +50,7 @@ Sustained packet loss can outpace the delta stream: if frames keep getting lost,
 
 ## What PurrDiction does not do
 
-PurrDiction is not a replacement for PurrNet's Network Identities, RPCs, visibility, ownership, or security rules. Predicted gameplay uses its own identities and state pipeline, but the Prediction Manager itself is networked through PurrNet and can deliberately bridge to normal networked objects when needed.
+PurrDiction is not a replacement for Lion's Network Identities, RPCs, visibility, ownership, or security rules. Predicted gameplay uses its own identities and state pipeline, but the Prediction Manager itself is networked through Lion and can deliberately bridge to normal networked objects when needed.
 
 Prediction also does not guarantee that arbitrary Unity code is deterministic. Unity physics can be rolled back and replayed, but exact results may still diverge across platforms or physics configurations. Reconciliation is what keeps those simulations aligned.
 

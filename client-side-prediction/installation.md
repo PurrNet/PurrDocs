@@ -1,6 +1,6 @@
 # Installation and setup
 
-PurrDiction is an addon to PurrNet. Install a compatible PurrNet version first; PurrDiction's package does not declare PurrNet as an automatic UPM dependency.
+PurrDiction is an addon to PurrNet Lion. Install a compatible version of Lion (the **PurrNet** package) first; PurrDiction's package does not declare it as an automatic UPM dependency.
 
 ## Supported Unity versions
 

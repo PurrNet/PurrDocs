@@ -88,10 +88,12 @@ PurrNet has two networking libraries:
 | **What it does** | Runs your gameplay as one match, the same on every machine | Syncs the objects and values you choose |
 | **What you write** | Ordinary gameplay code in simulated classes | `NetworkIdentity` classes with RPCs and SyncVars |
 | **Prediction and rollback** | Done for you, for the whole match | Not included. [PurrDiction](../client-side-prediction/README.md) adds it to the objects you write it for |
+| **Host migration** | [Built in](multiplayer/where-a-match-is-played/when-the-host-leaves.md), off until you turn it on | A separate package, [Host Migration for PurrNet Lion](../systems-and-modules/host-migration/README.md) |
+| **Add-ons** | None of its own. In Unity, you can use Lion's [beside the match](#standalone-or-with-lion) | PurrDiction, [PurrVoice](../tools/purrvoice-voice-chat/README.md), [PurrLobby](../tools/purrlobby/README.md) and Host Migration |
 | **Engines** | Unity, Godot, Three.js and Unreal | Unity |
 | **Good for** | Players acting on the same world: action, physics, many units | Social, turn-based or slower games, and chat, lobbies and inventories |
 
-Lion was known simply as PurrNet for a long time, so its package, menus and code still say `PurrNet`. In these docs, **Lion** means that library, and **PurrNet** means the whole family, including the relay both use.
+Lion was known simply as PurrNet for a long time, so its package, menus and code still say `PurrNet`. In these docs, **Lion** means that library, and **PurrNet** means the whole family, including the relay both use. An add-on made for Lion says so on its page.
 
 ### Standalone or with Lion
 
@@ -101,7 +103,7 @@ is the same in both.
 * **Standalone**: Cheetah on its own. It connects the players itself, with room codes on PurrNet's relay, on your own
   network or through a dedicated server. In Godot, Three.js and Unreal, Cheetah always works this way.
 * **With Lion** (Unity only): Lion's `NetworkManager` connects the players, and Cheetah's match runs over that
-  connection. Your Lion transport, lobby, RPCs and SyncVars keep working beside the match.
+  connection. Your Lion transport, lobby, voice chat, RPCs and SyncVars keep working beside the match.
 
 Start standalone for a new game. Choose Lion if your project already uses it, or if you want its RPCs and SyncVars
 beside the match. You can add it later.

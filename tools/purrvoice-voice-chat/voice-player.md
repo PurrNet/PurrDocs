@@ -4,7 +4,7 @@ icon: sliders
 
 # Voice Player
 
-The `PurrVoicePlayer` is the main component of PurrVoice, and the only one you need on your player. It inherits from `NetworkIdentity`, so on top of the voice settings below you'll also find the usual PurrNet identity settings.
+The `PurrVoicePlayer` is the main component of PurrVoice, and the only one you need on your player. It inherits from `NetworkIdentity`, so on top of the voice settings below you'll also find the usual Lion identity settings.
 
 Settings marked as *locked* can't be changed while the object is spawned, so set those on the prefab.
 

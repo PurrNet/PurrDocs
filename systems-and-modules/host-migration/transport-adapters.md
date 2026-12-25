@@ -72,7 +72,7 @@ You have to implement:
 
 And you can override:
 
-* `PreparePromotion(...)` and `PrepareTransfer(...)`: coroutines that run before PurrNet is called. This is where you bind a port, claim a room or wait for the new host's route. If it turns out another player won, report that with `HostMigrationPreparationResult.SucceedWithResolvedPromotedPlayer(...)`.
+* `PreparePromotion(...)` and `PrepareTransfer(...)`: coroutines that run before Lion is called. This is where you bind a port, claim a room or wait for the new host's route. If it turns out another player won, report that with `HostMigrationPreparationResult.SucceedWithResolvedPromotedPlayer(...)`.
 * `TryGetAdvertisedTransportTarget`: a route the healthy host shares with all clients.
 * `PrepareHostHandoff` and `PrepareHostHandoffAuthorization`: checks before a [graceful handoff](graceful-handoff.md), and a private authorization for the new host.
 * `CancelPreparation`: clean up when a migration is cancelled.

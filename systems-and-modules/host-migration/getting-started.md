@@ -4,7 +4,7 @@ icon: flag-checkered
 
 # Getting started
 
-Here we'll add host migration to an existing scene. You'll need a scene with a PurrNet `NetworkManager` already set up. If you don't have that yet, start with the [Minimal Setup](../../getting-started/getting-started.md).
+Here we'll add host migration to an existing scene. You'll need a scene with a PurrNet Lion `NetworkManager` already set up. If you don't have that yet, start with the [Minimal Setup](../../getting-started/getting-started.md).
 
 ## 1. Add the orchestrator
 

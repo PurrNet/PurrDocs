@@ -72,7 +72,7 @@ Players only keep their `PlayerID` when **Share Player Cookies With Peers** is e
 
 ## State continuity
 
-The new host can only keep what its own client had. When it takes over, PurrNet turns its current world into the authoritative one, and the other players reconnect and receive it as if they were joining.
+The new host can only keep what its own client had. When it takes over, Lion turns its current world into the authoritative one, and the other players reconnect and receive it as if they were joining.
 
 That means anything the new host never received is lost, like:
 
@@ -140,6 +140,6 @@ A migration can fail when:
 * The client disconnected before it received the player list or knew who the host was
 * There's nobody that can become the new host
 * The transport adapter can't prepare a route
-* PurrNet can't promote or reconnect within **Migration Timeout Seconds**
+* Lion can't promote or reconnect within **Migration Timeout Seconds**
 
 After a graceful handoff has been committed, clients keep trying past the timeout, since the old host is gone either way.

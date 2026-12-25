@@ -4,7 +4,7 @@ icon: flag-checkered
 
 # Getting started
 
-Here we'll set up a player prefab that can talk and listen. You'll need a scene with a PurrNet `NetworkManager` and a `PlayerSpawner` already set up. If you don't have that yet, start with the [Minimal Setup](../../getting-started/getting-started.md).
+Here we'll set up a player prefab that can talk and listen. You'll need a scene with a PurrNet Lion `NetworkManager` and a `PlayerSpawner` already set up. If you don't have that yet, start with the [Minimal Setup](../../getting-started/getting-started.md).
 
 ## 1. Add the voice player
 
