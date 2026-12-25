@@ -1,5 +1,6 @@
 ---
 icon: phone-flip
+description: An RPC in PurrNet Lion calls a method on another machine. Use one to ask the server for a shot.
 ---
 
 # Remote Procedure Calls

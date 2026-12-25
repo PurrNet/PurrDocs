@@ -1,10 +1,13 @@
 ---
-description: What Cheetah needs in Unity, what is special about it there, and the samples that come with it.
+title: "Rollback netcode for Unity: PurrNet Cheetah"
+description: Free rollback netcode for Unity 6 in C#. What Cheetah needs, what is special about it there, and the samples that come with it.
 ---
 
 # About Cheetah for Unity
 
-In Unity, you write the match in C#, with prefabs, scenes and the Inspector as usual. A script is part of the match when its class derives from `SimulatedIdentity` instead of `MonoBehaviour`.
+PurrNet Cheetah is a free, MIT-licensed package that adds rollback netcode to Unity 6 and newer. Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
+
+You write the match in C#, with prefabs, scenes and the Inspector as usual. A script is part of the match when its class derives from `SimulatedIdentity` instead of `MonoBehaviour`.
 
 New here? [Install Cheetah](installation.md), then make [your first game](../getting-started/your-first-game.md).
 
@@ -27,11 +30,21 @@ New here? [Install Cheetah](installation.md), then make [your first game](../get
 
 ## Connecting players
 
-* **Standalone**: Cheetah connects the players itself, through relay rooms, your own network or a dedicated server.
+* **Standalone**: Cheetah connects the players itself, with a room code through PurrNet's free relay, on your own network or on a dedicated server.
 * **With Lion**: when Lion's `NetworkManager` is in the scene, Cheetah uses its connection. You keep your transport and lobby. Your `NetworkIdentity` objects, RPCs and SyncVars share the connection.
 * **Consensus**: with PurrTransport's **Consensus** hosting mode, every player is a client and the relay runs the clock. The person who made the room can leave ([Consensus rooms](../multiplayer/consensus.md)).
 
 [Host, join and leave](../multiplayer/where-a-match-is-played.md) compares them.
+
+## Is it the right pick?
+
+Cheetah suits games where players act on the same world and it has to feel responsive: fighting games, shooters, sports and physics games. Before you start, know that:
+
+* only the code and objects that are part of the match are rolled back
+* the match uses Cheetah's own physics, not Unity's ([Differences from your engine](../world/physics/differences.md))
+* if you would rather sync the objects and values you choose, [PurrNet Lion](../README.md#cheetah-and-lion) may be simpler
+
+[Is it right for your game?](../README.md#is-it-right-for-your-game) says more.
 
 ## Samples
 

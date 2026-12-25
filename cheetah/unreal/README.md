@@ -1,10 +1,13 @@
 ---
-description: What works in PurrNet Cheetah for Unreal Engine 5.8, what it doesn't do yet, and how Cheetah maps onto Actors, UPROPERTYs and Blueprints.
+title: "Rollback netcode for Unreal Engine 5.8: PurrNet Cheetah"
+description: Free rollback netcode for Unreal Engine 5.8 in C++ and Blueprints. What works, what it doesn't do yet, and how Cheetah maps onto Actors, UPROPERTYs and Blueprints.
 ---
 
 # About Cheetah for Unreal
 
-With Cheetah, your game's C++ and Blueprints run as a multiplayer match. You write ordinary Actors and mark the parts that belong to the match. Levels, Blueprints, the Details panel, meshes and your HUD stay the Unreal you know.
+PurrNet Cheetah is a free, MIT-licensed plugin that adds rollback netcode to Unreal Engine 5.8. It is early: see [what works](#what-works) and [what it doesn't do yet](#what-it-doesnt-do-yet). Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
+
+Your game's C++ and Blueprints run as a multiplayer match. You write ordinary Actors and mark the parts that belong to the match. Levels, Blueprints, the Details panel, meshes and your HUD stay the Unreal you know.
 
 New here? [Install Cheetah](installation.md), then make [your first game](../getting-started/your-first-game.md).
 
