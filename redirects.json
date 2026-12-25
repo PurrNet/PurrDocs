@@ -42,5 +42,8 @@
   "services/sign-in/steam": "services/backend/sign-in/steam",
   "services/sign-in/twitch": "services/backend/sign-in/twitch",
   "services/sign-in/your-own-openid": "services/backend/sign-in/your-own-openid",
-  "services/stats-and-leaderboards": "services/backend/stats-and-leaderboards"
+  "services/stats-and-leaderboards": "services/backend/stats-and-leaderboards",
+  "cheetah/getting-started": "cheetah/getting-started/your-first-game",
+  "cheetah/simulated-code": "cheetah/simulated-code/simulated-scripts",
+  "cheetah/world": "cheetah/world/scenes"
 }
