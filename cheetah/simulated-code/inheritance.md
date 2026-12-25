@@ -462,13 +462,12 @@ In plain C#, use `UnityEngine.Object.FindObjectsByType<Pickup>(FindObjectsSortMo
 - **Order.** An override may repeat the same mark with an order of its own. Another mark is an error. `SIMULATE(After = APickup::Spin)` runs after every class's `Spin`.
 - **C++ rules.** `Super::Spin()` and `APickup::Spin()` run that class's own version. `final`, `PURE_VIRTUAL(...)` and `= 0` mean what they do in C++. `Cast<T>` tests which class an Actor is.
 
+- **Blueprints.** A Blueprint of a simulated C++ class works, and so does a child Blueprint of a Blueprint. A child's event runs after its parent's. See [Blueprints](../unreal/blueprints.md).
+- **Override a C++ method in a Blueprint.** Make the method a `BlueprintNativeEvent`, as anywhere in Unreal. Its graph runs in the match for that Blueprint's Actors, and its **Parent** node is the C++ body.
+- **Interfaces.** When classes with no base in common all do the same thing, such as being hurt, use an interface. `Cast<IDamageable>(Touch.Other)` works in simulated code. Keep one in a field as a `UPROPERTY() TScriptInterface<IDamageable>`.
+
 {% hint style="info" %}
-Not available in Unreal yet:
-
-- A Blueprint graph that overrides a C++ virtual method.
-- Two methods with the same name (overloads) where one is part of the match.
-
-A Blueprint of a simulated C++ class works, and so does a child Blueprint of a Blueprint. A child's event runs after its parent's. See [Blueprints](../unreal/blueprints.md).
+Not available in Unreal yet: two methods with the same name (overloads) where one is part of the match.
 {% endhint %}
 {% endtab %}
 {% endtabs %}

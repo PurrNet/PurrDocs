@@ -27,6 +27,25 @@ Next, make [your first game](../getting-started/your-first-game.md).
 
 The rest of this page is for later. Read it when you need it.
 
+## Install from OpenUPM instead
+
+With [OpenUPM](https://openupm.com/packages/dev.purrnet.cheetah/), you don't need git. New versions of Cheetah also show in the Package Manager window, with an **Update** button.
+
+1. Open **Edit > Project Settings > Package Manager**.
+2. Under **Scoped Registries**, press **+** and fill in:
+
+| Field | Value |
+|---|---|
+| **Name** | `OpenUPM` |
+| **URL** | `https://package.openupm.com` |
+| **Scope(s)** | `dev.purrnet` |
+
+3. Press **Save**.
+4. Open **Window > Package Manager** and choose **My Registries**.
+5. Select **PurrNet Cheetah** and press **Install**.
+
+If you already installed Cheetah from the git URL, remove it from the Package Manager first.
+
 ## Standalone or with Lion
 
 [PurrNet Lion](../README.md#cheetah-and-lion) is PurrNet's other Unity library, with the `NetworkManager`, RPCs and SyncVars. Cheetah works without it.

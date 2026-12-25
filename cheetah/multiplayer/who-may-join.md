@@ -174,6 +174,49 @@ Tabs on the same origin normally share `localStorage`, so they send the same ID 
 
 An invite URL with `?join=` starts the join during `Simulation.load`. Set the password and register `Session.onDisconnected` before loading, and don't call `Session.join`.
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "MatchAuthenticator.h"
+#include "Misc/ConfigCacheIni.h"
+#include "RoomPassword.generated.h"
+
+UCLASS()
+class URoomPassword : public UMatchAuthenticator
+{
+	GENERATED_BODY()
+
+public:
+	static inline FString Password;    // your menu sets it: the room's on the host, the one typed on a joining machine
+
+	// On the machine that joins: its own id, a space and the password
+	virtual void GetClientPayload_Implementation() override
+	{
+		FString Id;
+		if (!GConfig->GetString(TEXT("Player"), TEXT("Id"), Id, GGameUserSettingsIni))
+		{
+			Id = FGuid::NewGuid().ToString();
+			GConfig->SetString(TEXT("Player"), TEXT("Id"), *Id, GGameUserSettingsIni);
+			GConfig->Flush(false, GGameUserSettingsIni);
+		}
+		SendPayload(Id + TEXT(" ") + Password);
+	}
+
+	// On the machine that hosts: the player's game, with the password they gave the room
+	virtual void ValidateClientPayload_Implementation(const FString& Payload, FJoiningPlayer Player) override
+	{
+		FString Id, Typed;
+		const bool bKnows = Payload.Split(TEXT(" "), &Id, &Typed) && !Id.IsEmpty() && Typed.Equals(Password);    // == ignores case
+		if (bKnows) Accept(Player, Id);
+		else Deny(Player, TEXT("Wrong password."));
+	}
+};
+```
+
+Name the class in **Project Settings > Plugins > PurrNet Cheetah > Authenticator**. In a Blueprint, make a class under **Match Authenticator** instead, with the events **Get Client Payload** and **Validate Client Payload**.
+{% endtab %}
 {% endtabs %}
 
 Your menu sets the password: the room's on the host, and the typed one on a joining machine. It travels encrypted, to the host alone.
@@ -321,6 +364,50 @@ export class LoginAuth extends MatchAuthenticator<string> {
 
 If `getClientPayload` throws, the player reads the error's message. You turn this check on in `vite.config.ts`, as above.
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GenericPlatform/GenericPlatformHttp.h"
+#include "HttpModule.h"
+#include "Interfaces/IHttpResponse.h"
+#include "Internationalization/Regex.h"
+#include "MatchAuthenticator.h"
+#include "SteamAuth.generated.h"
+
+UCLASS()
+class USteamAuth : public UMatchAuthenticator
+{
+	GENERATED_BODY()
+
+	// On the machine that joins
+	virtual void GetClientPayload_Implementation() override
+	{
+		SteamTickets::ForWebApi(TEXT("mygame"), [this](const FString& Ticket) { SendPayload(Ticket); });
+	}
+
+	// On the machine that hosts
+	virtual void ValidateClientPayload_Implementation(const FString& Ticket, FJoiningPlayer Player) override
+	{
+		const FString Key = FPlatformMisc::GetEnvironmentVariable(TEXT("STEAM_KEY"));
+		auto Request = FHttpModule::Get().CreateRequest();
+		Request->SetURL(FString::Printf(TEXT("https://api.steampowered.com/ISteamUserAuth/AuthenticateUserTicket/v1/")
+			TEXT("?key=%s&appid=480&identity=mygame&ticket=%s"), *Key, *FGenericPlatformHttp::UrlEncode(Ticket)));
+		Request->OnProcessRequestComplete().BindWeakLambda(this, [this, Player](FHttpRequestPtr, FHttpResponsePtr Answer, bool bAnswered)
+		{
+			FRegexMatcher Id(FRegexPattern(TEXT("\"steamid\":\\s*\"(\\d+)\"")), bAnswered ? Answer->GetContentAsString() : FString());
+			if (Id.FindNext()) Accept(Player, Id.GetCaptureGroup(1));
+			else Deny(Player, TEXT("Steam didn't recognise you."));
+		});
+		Request->ProcessRequest();
+	}
+};
+```
+
+* Add `"HTTP"` to the modules in your `.Build.cs`.
+* `SteamTickets::ForWebApi` is a function you write. With Unreal's Online Subsystem Steam plugin, it calls `GetLinkedAccountAuthToken(0, TEXT("WebAPI:mygame"), ...)` of the subsystem's `GetIdentityInterface()`. Its delegate gets the ticket in `TokenString`.
+{% endtab %}
 {% endtabs %}
 
 {% hint style="warning" %}
@@ -422,6 +509,39 @@ Session.onDisconnected(({ reason, message }) => {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
+#include "PurrMatch.h"
+#include "MenuWidget.generated.h"
+
+UCLASS()
+class UMenuWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Why;
+
+	virtual void NativeConstruct() override
+	{
+		Super::NativeConstruct();
+		GetGameInstance()->GetSubsystem<UPurrMatch>()->OnDisconnected.AddUniqueDynamic(this, &UMenuWidget::Gone);
+	}
+
+	UFUNCTION()
+	void Gone(EPurrDisconnectReason Reason, const FString& Message)
+	{
+		if (Reason == EPurrDisconnectReason::Denied) Why->SetText(FText::FromString(Message));    // "Steam didn't recognise you."
+	}
+};
+```
+
+In a Blueprint, get the **Purr Match** subsystem and use **Bind Event to On Disconnected**.
+{% endtab %}
 {% endtabs %}
 
 These are the reasons you can hear:
@@ -470,6 +590,20 @@ These are the reasons you can hear:
 | `"full"` | The match is full |
 | `"closed"` | The host closed the match to new players |
 | `"denied"` | The check refused the player. `message` is what it said |
+{% endtab %}
+{% tab title="Unreal" %}
+| Reason | What happened |
+|---|---|
+| `Left` | This machine left |
+| `TimedOut` | The host never answered, or stopped. `Message` gives the address and what to check |
+| `WrongBuild` | The host runs another build of the game. `Message` says what differs |
+| `ServerLeft` | The host left |
+| `Failed` | The match couldn't start or be found |
+| `Ended` | The match ended for everyone |
+| `Kicked`, `Banned` | The host removed this player. `Message` is what it said |
+| `Full` | The match is full |
+| `Closed` | The host closed the match to new players |
+| `Denied` | The check refused the player. `Message` is what it said |
 {% endtab %}
 {% endtabs %}
 
@@ -524,10 +658,11 @@ The program is Node (about 90 MB) with your module as one file. `npx purr-server
 {% endtab %}
 
 {% tab title="Unreal" %}
-{% hint style="info" %}
-In Unreal, a match your game hosts checks who joins, but a dedicated server can't run the authenticator yet. The names
-may still change.
-{% endhint %}
+* **For packaged games,** the program is your project, packaged with no level in it (about 350 MB). Unreal builds it while the editor goes on, and says when it's done.
+* **For Play in the Editor,** the server starts your editor's own program with no window. It runs on this machine only.
+* **What your check can use.** It runs in your game's own Game Instance with no level open, so subsystems, HTTP requests and timers work. An asset is there if your class names it in its code or defaults.
+* **To read its log in a Shipping build,** set `bUseLoggingInShipping = true;` in your `.Target.cs`.
+* **For a Linux server built on Windows,** Unreal needs to package for Linux. Install Epic's [cross-compile toolchain](https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-requirements-for-unreal-engine), and Linux in the launcher's options for your engine. Start that server once before you ship it, because the build can't try it on Windows.
 {% endtab %}
 {% endtabs %}
 

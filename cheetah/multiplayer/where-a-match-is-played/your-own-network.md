@@ -120,6 +120,16 @@ Browsers always meet through a relay, so a page can't listen on a port. To test 
 
 [Testing your game](../../testing/README.md) shows how to open the room, join it and check both players. For a local [dedicated server](dedicated-servers.md), request one match with `CODE/0` and share the resulting `sim.status.room` with the other players.
 {% endtab %}
+{% tab title="Unreal" %}
+Get `UPurrMatch` from the Game Instance: `GetGameInstance()->GetSubsystem<UPurrMatch>()`.
+
+* **On the host**, call `Match->Open(9000)`. It listens on that port.
+* **On the other machine**, call `Match->ConnectTo(TEXT("192.168.1.20"), 9000)`, with the host's address.
+
+The port is 7777 if you leave it out. On one machine, use the address `127.0.0.1`.
+
+`Open` also opens a room on the relay, so others can still join with its code. If a join fails, `OnDisconnected` says why.
+{% endtab %}
 {% endtabs %}
 
 ## Over the internet

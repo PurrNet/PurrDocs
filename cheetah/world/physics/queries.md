@@ -122,6 +122,33 @@ export class Stomper extends Simulated {
 * `mask: 1` looks only at layer 1. See [Layers](layers.md).
 * `@after(Stages.Physics)` asks after the physics step, so it reads what this tick's step made.
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Stomper.h" %}
+```cpp
+UCLASS()
+class AStomper : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() bool bGrounded = false;
+	UPROPERTY() bool bStomped = false;
+
+	SIMULATE() void Look()
+	{
+		FHitResult Hit;
+		const FVector At = GetActorLocation();
+		bGrounded = Match::LineTrace(Hit, At, At - FVector(0, 0, 110), this, ECC_WorldStatic);
+		if (bGrounded && Cast<ACrate>(Hit.GetActor()))
+			bStomped = true;
+	}
+};
+```
+{% endcode %}
+
+* `Match::LineTrace` stops at the first body that blocks the channel, and fills an `FHitResult`.
+* `Hit.GetActor()` is null for scenery.
+* The Actor you give is passed by. To pass by several, write `{this, Shield}` or give an array.
+{% endtab %}
 {% endtabs %}
 
 ## Find what is near
@@ -252,6 +279,42 @@ You can also set a `CollisionMask`, and `Exclude = new Godot.Collections.Array<R
 * `inside(sensor)` gives every entity in a trigger's shapes now.
 
 The shape is a `BoxCollider`, a `SphereCollider` or a `CapsuleCollider`.
+{% endtab %}
+{% tab title="Unreal" %}
+{% code title="Bomb.h" %}
+```cpp
+UCLASS()
+class ABomb : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() TArray<TObjectPtr<ACrate>> Near;
+
+	SIMULATE() void Explode()
+	{
+		Match::SphereOverlapActors(Near, GetActorLocation(), 300, this);
+		for (ACrate* Crate : Near)
+			Crate->Body->AddImpulse((Crate->GetActorLocation() - GetActorLocation()).GetSafeNormal() * 800, true);
+		Destroy();
+	}
+};
+```
+{% endcode %}
+
+The type of the array decides what it finds: here, crates only. There are three of these: `SphereOverlapActors`, `BoxOverlapActors` and `CapsuleOverlapActors`.
+
+## Sweep a shape
+
+`Match::SphereTrace`, `BoxTrace` and `CapsuleTrace` move a shape along a path and give the first hit.
+
+## Find everything along a path
+
+Each trace has a `Multi` form, which also gives what only overlaps on the way. The `ForObjects` form looks for kinds of object instead of a channel. You can use both together.
+
+## Choose what a trace meets
+
+* The channel is `ECC_Visibility` if you name none. The **Pawn** preset ignores it. To hit characters, trace by `ECC_Pawn` or for the object.
+* Write the channel out, as in `ECC_Pawn` or `ECC_GameTraceChannel1`. The build works out what blocks it.
 {% endtab %}
 {% endtabs %}
 
@@ -404,6 +467,13 @@ A hit has these members:
 * `part`: the collider it met, where the body has a second one
 * `point` and `normal`
 * `fraction`: how far along the way it is
+{% endtab %}
+{% tab title="Unreal" %}
+**A trace that starts inside a shape** passes that shape by.
+
+**In a Blueprint**, use the nodes under **Cheetah > Match > Traces**, such as **Match Line Trace By Channel** and **Match Sphere Overlap Actors**.
+
+**Unreal's own traces ask a different world.** `LineTraceSingleByChannel` asks this machine's world, not the match's. Its nodes give an error in a simulated graph.
 {% endtab %}
 {% endtabs %}
 

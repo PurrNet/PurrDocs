@@ -47,6 +47,95 @@ export const Spirit = defineEntity({
 * `mask` is the layers it meets, as bits. The default, `-1`, meets every layer.
 * Two bodies meet where **each** one's mask has the other's layer.
 {% endtab %}
+{% tab title="Unreal" %}
+Use Unreal's own collision settings. Collision Presets work as they are.
+
+* **The layer** is a component's **Object Type**.
+* **What it meets** is its **Collision Responses**.
+
+Two bodies stop each other where each blocks the other's type. Your project's own object and trace channels work too, the first 16 of them.
+
+A component set to **Query Only** never stops a body, whatever it answers.
+
+## Change a layer during the match
+
+Call the Purr Body in simulated code. When this ghost's health runs out, it passes the living by:
+
+{% code title="Ghost.h" %}
+```cpp
+UCLASS()
+class AGhost : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrBodyComponent> Body;
+	UPROPERTY() int32 Health = 3;
+
+	SIMULATE() void Die()
+	{
+		if (Health <= 0)
+			Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // passes the living by
+	}
+};
+```
+{% endcode %}
+
+* `SetCollisionResponseToChannel`, `SetCollisionResponseToAllChannels` and `SetCollisionObjectType` change every collision component of the Actor.
+* The responses are `ECR_Block`, `ECR_Overlap` and `ECR_Ignore`.
+
+## Turn a collider off
+
+Call `SetCollisionEnabled` on a collision component that your class has in a `UPROPERTY`:
+
+{% code title="Vault.h" %}
+```cpp
+#include "Components/BoxComponent.h"
+
+UCLASS()
+class AVault : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Door;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Grate;
+	UPROPERTY() bool bLocked = true;
+
+	SIMULATE() void Watch()
+	{
+		Door->SetCollisionEnabled(bLocked ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	}
+};
+
+UCLASS()
+class AAlarm : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere) TObjectPtr<AVault> Vault;
+	UPROPERTY() bool bRings = false;
+
+	SIMULATE() void Listen()
+	{
+		if (bRings && Vault && !Vault->Grate->IsCollisionEnabled())
+			Vault->Grate->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);   // another Actor's
+	}
+};
+```
+{% endcode %}
+
+| Setting | What it does |
+|---|---|
+| `NoCollision` | Nothing meets it, and no trace finds it |
+| `QueryOnly` | Stops nothing. Traces and overlaps still find it |
+| `PhysicsOnly` | Stops bodies. No trace finds it |
+| `QueryAndPhysics` | Does both |
+
+It changes in the physics step of the tick that sets it. In a Blueprint, use the component's **Set Collision Enabled** node.
+
+A component that is off weighs nothing while another one of the Actor is solid. To keep the Actor's mass, set the Purr Body's **Mass**.
+
+To turn the whole Actor off, write `SetActorEnableCollision(false)`.
+{% endtab %}
 {% endtabs %}
 
 {% tabs %}

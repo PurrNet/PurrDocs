@@ -11,15 +11,6 @@ Making a 2D game? Read [2D physics](../physics-2d/README.md) instead.
 {% tabs %}
 {% tab title="Unreal" %}
 Start with [Physics in Unreal](../../unreal/physics.md). It has the components and the code for Unreal.
-
-{% hint style="info" %}
-3D physics is only partly available in Unreal so far.
-
-* **These work:** bodies, simple collision, scenery, Landscapes, a level's Physics Constraints, touches, line and sphere traces, and sphere and box overlaps.
-* **These aren't built yet:** complex collision on simulated Actors, and a Landscape's holes.
-
-The names of the Unreal parts may still change.
-{% endhint %}
 {% endtab %}
 {% endtabs %}
 
@@ -82,6 +73,14 @@ export class Level extends Simulated {
 * `Level` spawns the floor and the crate once, when the match starts.
 
 `@purrnet/three` moves each entity's model from its body every frame.
+{% endtab %}
+{% tab title="Unreal" %}
+1. Give a simulated Actor some collision: a Box, Sphere or Capsule Collision, or a Static Mesh with simple collision.
+2. Add a **Purr Body** to it. That is what lets the physics move it.
+3. Put it above a floor in your level. Any mesh that blocks is scenery, so the floor needs nothing.
+4. Press **Play**. The crate falls and lands.
+
+Leave **Simulate Physics** off on the components of a simulated Actor.
 {% endtab %}
 {% endtabs %}
 
@@ -167,6 +166,36 @@ The crate above already does this, in `CrateState`:
 * The `body` parameter is the crate's own body.
 * Setting `body.impulse` pushes it upward, on every tick while `wantsToJump` is true.
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Crate.h" %}
+```cpp
+UCLASS()
+class ACrate : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrBodyComponent> Body;
+	UPROPERTY() bool bWantsToJump = false;
+
+	ACrate()
+	{
+		UBoxComponent* Box = CreateDefaultSubobject<UBoxComponent>(TEXT("Box"));
+		Box->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+		RootComponent = Box;
+		Body = CreateDefaultSubobject<UPurrBodyComponent>(TEXT("Body"));
+	}
+
+	SIMULATE() void Jump()
+	{
+		if (bWantsToJump)
+			Body->AddImpulse(FVector(0, 0, 500), true);   // true: a change of its speed, whatever it weighs
+	}
+};
+```
+{% endcode %}
+
+With `true`, the impulse is a change of speed, whatever the body weighs. Units are Unreal's: centimeters and kilograms.
+{% endtab %}
 {% endtabs %}
 
 Push the body, or set the body's own position or speed. Don't move the object's transform: the physics writes the transform after each step, so your change would be lost.
@@ -207,6 +236,9 @@ A body's place and speed are part of the match, like any simulated field. A snap
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 Godot's own physics never moves a simulated body. The runner freezes rigid bodies and updates the nodes' transforms from the match.
+{% endtab %}
+{% tab title="Unreal" %}
+Unreal's Chaos can give different results on two machines, so the match doesn't use it. It steps Box3D over the same collision.
 {% endtab %}
 {% endtabs %}
 

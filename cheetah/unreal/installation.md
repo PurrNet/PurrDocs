@@ -28,6 +28,16 @@ Cheetah is installed. Now make [your first game](../getting-started/your-first-g
 
 As the editor opens, a notification says **Downloading purr, which builds the game**. `purr` is the program that builds your match. You can keep working while it downloads. If you press Play too early, Play waits for it.
 
+## Stay on one version
+
+To stay on one release until you choose to upgrade, take the plugin of that release's tag instead of the ZIP. This example uses `v0.48.0`:
+
+```sh
+git clone --depth 1 --branch v0.48.0 https://github.com/PurrNet/Cheetah-Unreal.git Plugins/Purr
+```
+
+To move to a newer version, see [Upgrade Cheetah](../getting-started/upgrading.md).
+
 ## Install with git instead
 
 Run this in your project's folder, in place of steps 2 and 3:
@@ -109,9 +119,8 @@ Not available in Unreal yet:
 
 * Packaged games for Android, iOS and consoles.
 * Several platforms in one cook, and DLC.
-* World Partition: only what is loaded with the level is read.
 
-Mac and Linux packages are written for but not yet tried.
+Packages are for Windows and Linux, x64. Mac packages are written for but not yet tried.
 {% endhint %}
 
 ## If something goes wrong

@@ -74,6 +74,32 @@ public partial class Arena : SimulatedIdentity
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/GameplayStatics.h"
+#include "Simulated.h"
+#include "Arena.generated.h"
+
+UCLASS()
+class AArena : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	// The level again: everything in it is where the level has it, and each player gets a body again
+	COMMAND(WithSender) void Restart(FPlayerID Sender) { UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this))); }
+
+	// The next level, by its name
+	COMMAND(WithSender) void Next(FPlayerID Sender) { UGameplayStatics::OpenLevel(this, TEXT("Level2")); }
+};
+```
+
+In a simulated graph, use **Open Level (by Name)** or **Open Level (by Object Reference)**.
+
+A packaged game has only the levels you list. Add each one to **Project Settings > Packaging > List of maps to include in a packaged build**.
+{% endtab %}
 {% endtabs %}
 
 ## What a load does
@@ -179,6 +205,40 @@ public partial class Score : SimulatedIdentity
 
 Only a node at the top of its scene can be kept, a direct child of the scene's root. Whatever is under it is kept with it.
 {% endtab %}
+{% tab title="Unreal" %}
+`Match::Keep(this)` keeps an Actor when another level opens. In a Blueprint, the node is **Match Keep**.
+
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Score.generated.h"
+
+UCLASS()
+class AScore : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 Points = 0;
+	UPROPERTY() bool bKept = false;
+
+	ON(EarlySpawned) void Setup()
+	{
+		for (AScore* Other : Match::FindAll<AScore>())
+		{
+			if (Other == this || !Other->bKept) continue;
+			Destroy(); // The next level's copy: the kept one is there
+			return;
+		}
+		bKept = true;
+		Match::Keep(this);
+	}
+};
+```
+
+What is attached to a kept Actor is kept with it. You can't keep an Actor that is attached to another one: keep its parent, or detach it first.
+{% endtab %}
 {% endtabs %}
 
 An object you keep doesn't hear the players join again.
@@ -208,6 +268,32 @@ Players don't join again for these scenes. Their objects find the players with `
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 Godot has one current scene, so a change always replaces it. For a part of a level that comes and goes, instantiate a `PackedScene` and free it when you are done. See [Spawning, owners and finding objects](../simulated-code/spawning.md).
+{% endtab %}
+{% tab title="Unreal" %}
+`LoadStreamLevel` adds a level beside the current one, and `UnloadStreamLevel` removes it. Nobody joins again for these.
+
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/GameplayStatics.h"
+#include "Simulated.h"
+#include "Shop.generated.h"
+
+UCLASS()
+class AShop : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	COMMAND(WithSender) void Open(FPlayerID Sender) { UGameplayStatics::LoadStreamLevel(this, TEXT("ShopFloor"), true, false, FLatentActionInfo()); }
+
+	COMMAND(WithSender) void Close(FPlayerID Sender) { UGameplayStatics::UnloadStreamLevel(this, TEXT("ShopFloor"), FLatentActionInfo(), false); }
+};
+```
+
+* The level needs nothing in the **Levels** panel.
+* Unreal loads it in the background, and its Actors show once it has. The match doesn't wait for that.
+* Opening another level removes every level loaded this way.
 {% endtab %}
 {% endtabs %}
 
@@ -243,6 +329,35 @@ See [Timers and waiting](../simulated-code/waiting-and-timers.md) for coroutines
 The change happens at the end of the *tick* that asks for it (a fixed step of the match's time). The rest of your function still runs, in the old scene.
 
 The new scene's nodes hear `spawned` as they arrive. At the start of the next tick, they hear each player joining. Put what follows a load in those handlers.
+{% endtab %}
+{% tab title="Unreal" %}
+The match has the whole level at the end of the tick that asked for it. Wait one tick, and its Actors are there:
+
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/GameplayStatics.h"
+#include "Simulated.h"
+#include "Door.generated.h"
+
+UCLASS()
+class ADoor : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	COMMAND(WithSender) void Enter(FPlayerID Sender) { Travel(); }
+
+	FMatchTask Travel()
+	{
+		UGameplayStatics::LoadStreamLevel(this, TEXT("Cellar"), true, false, FLatentActionInfo());
+		co_await Match::NextTick();
+		// Cellar's Actors are there from here
+	}
+};
+```
+
+In a simulated graph, what you wire after **Load Stream Level** or **Unload Stream Level** runs once it is done.
 {% endtab %}
 {% endtabs %}
 
@@ -339,6 +454,38 @@ You can keep the path in a field, compare it, and pass it to `ChangeSceneToFile`
 
 `CurrentScene` itself, its children and its other members give an error in simulated code, because they are local (only on this machine). To find a scene's nodes, use `FindAll<T>()`.
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/LevelStreaming.h"
+#include "Kismet/GameplayStatics.h"
+#include "Simulated.h"
+#include "Waves.generated.h"
+
+UCLASS()
+class AWaves : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 Wave = 0;
+
+	SIMULATE() void Spawning()
+	{
+		if (UGameplayStatics::GetCurrentLevelName(this) != TEXT("Arena")) return;
+		if (UGameplayStatics::GetStreamingLevel(this, TEXT("Shop"))->IsLevelLoaded()) return;    // the shop is open beside the arena
+		Wave = 1 + int32(Match::TimeSinceLevelLoad() / 30);                                      // a wave each 30 seconds of this level
+	}
+};
+```
+
+* `GetCurrentLevelName(this)` is the level the match last opened.
+* `Match::TimeSinceLevelLoad()` is the match's time since then.
+* `GetStreamingLevel(...)->IsLevelLoaded()` tells you whether a level is loaded beside it. Its other members, such as `IsLevelVisible`, are only for this machine: read them in `Tick`.
+
+To find what a level holds, use `Match::FindAll<T>()`.
+{% endtab %}
 {% endtabs %}
 
 ## Details
@@ -369,6 +516,11 @@ Use its path (`"res://level_2.tscn"`), or a `PackedScene`: an `[Export]` field s
 * A path written in the code that isn't a scene of the project stops the build.
 * A path worked out while the game runs must be a scene of the project with a simulated node in it. Its root can't be a simulated node: that is a scene for code to instantiate. Any other path prints an error and changes nothing.
 * `ReloadCurrentScene()` loads the scene the match last changed to. At first, that is the main scene.
+{% endtab %}
+{% tab title="Unreal" %}
+Use the level's name in the Content Browser, `TEXT("Level2")`, or its path, `TEXT("/Game/Maps/Level2")`.
+
+Write the name in the call itself. The build puts each level your simulated code names into the match, so it has to know them all. If the game chooses between levels, write one call for each.
 {% endtab %}
 {% endtabs %}
 
@@ -455,6 +607,16 @@ Each of these is an error that tells you what to write instead:
 **A scene change in local code.** It gives an error in a view (`[View]`, `View(() => ...)`) and in a local handler (`[On<T>, Local]`). It would change the scene on one machine only. Change it in simulated code, or call a `[Command]` that does.
 
 **A scene change in plain C#**, such as a menu, is allowed and changes only this machine. If it is one of the match's scenes, the Output says once that the copy is local and shows nothing of the match.
+{% endtab %}
+{% tab title="Unreal" %}
+| Error | Why | What to do |
+|---|---|---|
+| PUE0002 | The level's name is worked out while the game runs | Write the name in the call, one call per level |
+| PUE0006 | Local code (`Tick`, `BeginPlay`, an `ON(..., Local)` method or a `VIEW_CALL()`) opens or streams a level | Do it in a `SIMULATE` or `ON` method, or send a command that does |
+
+A name that isn't a level of the project stops the build.
+
+A level opened by code that isn't simulated, such as a menu widget or the Game Mode, opens only on this machine and leaves the match.
 {% endtab %}
 {% endtabs %}
 

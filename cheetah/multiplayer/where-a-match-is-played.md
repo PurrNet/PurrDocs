@@ -4,7 +4,7 @@ description: Open a room, let other players join with its code, and leave it, wi
 
 # Host, join and leave
 
-One player opens a room. The game shows a room code. Other players type that code and join the same match. You do all of this with `Session`, from your menu's buttons.
+One player opens a room. The game shows a room code. Other players type that code and join the same match. You do all of this from your menu's buttons.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -115,6 +115,43 @@ requestAnimationFrame(show);
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
+#include "PurrMatch.h"
+#include "LobbyWidget.generated.h"
+
+UCLASS()
+class ULobbyWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Room;
+
+	UPurrMatch* Match() const { return GetGameInstance()->GetSubsystem<UPurrMatch>(); }
+
+public:
+	UFUNCTION(BlueprintCallable) void Host() { Match()->Open(); }                                // others can join, by the room code shown below
+	UFUNCTION(BlueprintCallable) void JoinRoom(const FString& Code) { Match()->Join(Code); }     // join the match with that code
+	UFUNCTION(BlueprintCallable) void Direct(const FString& Address) { Match()->ConnectTo(Address); }    // join a machine at that address, like "192.168.1.20"
+	UFUNCTION(BlueprintCallable) void Leave() { Match()->Leave(); }                              // leave it
+	UFUNCTION(BlueprintCallable) void Alone() { Match()->Start(FString()); }                     // a match of this machine's own again, as Play starts one
+
+	virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override
+	{
+		Super::NativeTick(Geometry, DeltaTime);
+		Room->SetText(FText::FromString(Match()->GetRoom()));    // what others join with
+	}
+};
+```
+
+* The calls are on `UPurrMatch`, a subsystem of the Game Instance. In a Blueprint, they are the **Purr Match** subsystem's nodes **Open**, **Join**, **Connect To**, **Leave** and **Start**.
+* A C++ widget needs Unreal's UI module. Add `PublicDependencyModuleNames.Add("UMG");` to your game module's `Build.cs`.
+{% endtab %}
 {% endtabs %}
 
 To try it, run the same build of the game twice:
@@ -186,6 +223,16 @@ A join call that succeeded can still be waiting for the host. See [Following the
 {% tab title="Three.js" %}
 A page joins by room code. If you start a join yourself, call `await Simulation.load(game)` before `Session.join(code)`.
 {% endtab %}
+{% tab title="Unreal" %}
+**From a menu level.** `Open` and `Join` also work in a level with no simulated Actors. They wait for the level your menu opens next, and its match starts in that room:
+
+1. Call `Match()->Open()`.
+2. Call `UGameplayStatics::OpenLevel(this, TEXT("Arena"))`.
+
+`Leave` takes the first call back.
+
+**To test without a menu:** in **Project Settings > Plugins > PurrNet Cheetah**, under **Testing**, tick **Editor** in **Start Server Flags** and **Standalone Game** in **Start Client Flags**. Press Play, then pick **Standalone Game** in the menu beside it. Both windows are in one match. Clear the flags before you release.
+{% endtab %}
 {% endtabs %}
 
 ## Following the connection
@@ -255,6 +302,12 @@ During [host migration](where-a-match-is-played/when-the-host-leaves.md), the ne
 
 **To test this cleanup,** wait, with a deadline, for the callback and for the old player to disappear from `sim.entities(...)`. To check that the match itself processed the departure, watch for the player's removal on another connected page before you close the first browser.
 {% endtab %}
+{% tab title="Unreal" %}
+* `GetState()` is `Offline`, `Connecting` or `Connected`.
+* `IsServer()` says whether this machine runs the match. A guest is `Connected`, with `IsServer()` false.
+
+After `Leave` or a refused join, this machine is `Offline` and the Actors stay where they were. Keep the menu outside the match, so it can show the message and let the player try again. To play alone again, call `Start(FString())`.
+{% endtab %}
 {% endtabs %}
 
 To show players why they were disconnected, see [Show why a join failed](who-may-join.md#show-why-a-join-failed).
@@ -296,6 +349,20 @@ These calls are made on the host. In a [Consensus](consensus.md) room, no player
 | `Session.close()` | Nobody new can join. Players already in the match stay |
 | `Session.end()` | Ends the match for everyone |
 {% endtab %}
+{% tab title="Unreal" %}
+| On `UPurrMatch` | What it does |
+|---|---|
+| `KickPlayer(Player, Reason)` | Removes a player. They hear `Kicked` and your reason |
+| `KickAll(Reason)` | Removes every player on another machine |
+| `BanPlayer(Player, Reason)` | Removes a player and keeps them out for the rest of the match |
+| `UnbanPlayer(Player)` | Lets a banned player join again |
+| `Close()` | Nobody new can join. Players already in the match stay |
+| `EndMatch()` | Ends the match for everyone |
+
+`Player` is an `FPlayerID`, such as an Actor's `OwnerId`.
+
+On a machine that doesn't run the match, these do nothing. They return `false`, and the Output Log says why.
+{% endtab %}
 {% endtabs %}
 
 ## Set how many can play
@@ -317,6 +384,9 @@ If the game has an assembly `Settings` attribute, set `maxPlayers` there instead
 
 {% tab title="Three.js" %}
 Set `purr({ maxPlayers: 8 })` in `vite.config.ts`.
+{% endtab %}
+{% tab title="Unreal" %}
+Set **Project Settings > Plugins > PurrNet Cheetah > Max Players**. The default is 16.
 {% endtab %}
 {% endtabs %}
 

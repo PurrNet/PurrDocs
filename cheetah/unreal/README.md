@@ -1,5 +1,5 @@
 ---
-description: What works in PurrNet Cheetah for Unreal Engine 5.8, what isn't built yet, and how Cheetah maps onto Actors, UPROPERTYs and Blueprints.
+description: What works in PurrNet Cheetah for Unreal Engine 5.8, what it doesn't do yet, and how Cheetah maps onto Actors, UPROPERTYs and Blueprints.
 ---
 
 # About Cheetah for Unreal
@@ -98,32 +98,33 @@ When it finds one, Play stops. The **Output Log** shows the file, the line and w
 
 Cheetah for Unreal is early. It is younger than Cheetah for Unity and Godot, and the names you write (the marks, `Match::`, the Blueprint nodes) may still change.
 
-* **Code:** C++ classes, simulated components and Blueprints, with their fields, events and commands.
+* **Code:** C++ classes, simulated components and Blueprints, with their fields, events, commands and interfaces.
 * **Input:** keyboard, mouse, gamepad, touch, Enhanced Input actions, and input your own code works out.
-* **Movement:** Actors move smoothly between ticks, parented ones too.
-* **Waiting:** methods that wait with `co_await`, and a Blueprint's Delay nodes.
-* **Physics:** bodies, simple collision, the level's scenery and Landscapes, Physics Constraints, touches, traces and overlaps. There is a character movement component with Unreal's names.
-* **Playing together:** hosting, joining by a room code and leaving, through PurrNet's relay. Joining by address, a dedicated server built from the editor, and a check of who may join.
-* **Editing during Play:** save C++ or compile a Blueprint, and the match goes on in the new code.
+* **Movement:** Actors move smoothly between ticks, attached ones too.
+* **Waiting:** methods that wait with `co_await`, timers, and a Blueprint's Delay nodes and Timelines.
+* **Physics:** bodies, collision, the level's scenery and Landscapes, Physics Constraints and their motors, touches, traces and overlaps. There is a character movement component with Unreal's names, and it pushes what it walks into.
+* **World:** animation that affects the match, behavior trees, navigation, procedural geometry and endless worlds.
+* **Levels:** one match goes on from level to level.
+* **Time:** pause and slow motion for everyone.
+* **Playing together:** rooms on PurrNet's relay, joining by address, dedicated servers, and a check of who may join.
+* **Saving:** save a match to disk and load it back.
+* **Editing during Play:** save C++ or compile a Blueprint, and the match goes on in the new code. With [Shared Play](../multiplayer/shared-play.md), other players' editors can take the change too.
 * **Tools:** the **Cheetah Time Travel** window, the desync check, and the developer console in Unreal's own console.
-* **Packaging:** Windows games, with a match for each level.
+* **Packaging:** games for Windows and Linux, x64.
 
-The editor runs on Windows, Linux or Mac.
+## What it doesn't do yet
 
-## What isn't built yet
+* **2D physics.** Hold 3D bodies in a plane instead, with **Project Settings > Physics > Default Degrees of Freedom** or a Purr Body's **Plane**.
+* **`ACharacter`.** Put its mesh and Animation Blueprint on a simulated Actor with a Purr Character Movement. That one walks, jumps, falls and crouches. It doesn't swim or fly.
+* **Split screen.** There is one local player per machine.
+* **Joining from another gameplay level.** A player joins from the level the match plays, or from a menu level.
+* **World Partition streaming.** The whole level is in the match.
+* **Some C++ in simulated code:** pointers to values, `TOptional`, `TFunction`, and templates of your own.
+* **Motion Matching and Linked Anim Layers** in the match.
+* **Packages for Android, iOS and consoles.** Mac is written for but not yet tried.
+* **A Blueprint version of the Arena sample.**
 
-* One match that goes on from level to level. Opening another level ends the match and starts that level's.
-* 2D physics, animation that affects the match, behavior trees, procedural geometry and endless worlds.
-* A View lambda, which C++ can't run, and a view call made from a Blueprint alone. Use local handlers and `VIEW_CALL()` methods.
-* Timers and Timelines. Wait with `co_await Match::Wait` in C++, or with Delay in a Blueprint.
-* A Blueprint graph that overrides a C++ virtual method.
-* Complex collision on simulated Actors, a Landscape's holes, and a character that pushes bodies.
-* Linking a PurrNet project from the editor, inspectors and file templates.
-* Other players' machines taking in code you change while you play.
-* Packaged games for Android, iOS and consoles. Mac and Linux packages are written for but not yet tried.
-* A Blueprint version of the Arena sample.
-
-Each page of these docs says what is and isn't there yet for Unreal.
+Each page of these docs says what differs in Unreal.
 
 ## Next
 

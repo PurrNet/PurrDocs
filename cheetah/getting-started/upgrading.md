@@ -45,11 +45,29 @@ The next build downloads the new `purr` and writes `src/game` again.
 If you set `PURR_COMMAND` or `purr({ purr })`, update it to the matching version, or take it out so the plugin uses its own.
 {% endhint %}
 {% endtab %}
+{% tab title="Unreal" %}
+1. Close the editor.
+2. Delete `Plugins/Purr`.
+3. Extract [the new version's ZIP](https://github.com/PurrNet/Cheetah/releases/latest/download/purr-unreal-plugin.zip) into `Plugins`, in its place.
+4. Open the project and let Unreal rebuild the modules. The editor downloads the new `purr`.
+
+Don't extract the new plugin over the old one. Files the new version no longer has would stay behind, and Unreal compiles them too.
+
+If you installed the plugin from **Tools > PurrNet > PurrNet Packages**, press **Update** there instead. Restart Unreal when it asks.
+
+{% hint style="warning" %}
+If you set **Purr Path** or `PURR_COMMAND`, update it to the matching version, or clear it so the plugin uses its own.
+{% endhint %}
+{% endtab %}
 {% endtabs %}
 
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
 ## Move from PurrNet Simulation (0.15 and older)
 
 Cheetah used to be called PurrNet Simulation. If your project still uses that name, you change a few names by hand, once.
+{% endtab %}
+{% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -149,5 +167,9 @@ Each version of `purr` is kept in its own folder under your local application da
 {% tab title="Three.js" %}
 * [Use a purr of your own](../three-js/installation.md#use-a-purr-of-your-own)
 * [What the build writes](../three-js/installation.md#what-the-build-writes)
+{% endtab %}
+{% tab title="Unreal" %}
+* [Install the plugin](../unreal/installation.md)
+* [Use your own purr](../unreal/installation.md#use-your-own-purr)
 {% endtab %}
 {% endtabs %}

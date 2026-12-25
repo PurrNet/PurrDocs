@@ -153,6 +153,9 @@ export class Aim extends Input {
 | `devices.gamepad.leftStick`, `rightStick`, `leftTrigger`, `rightTrigger`, `buttonSouth` and the rest, `dpad.up`, `connected` | The first gamepad, by the standard mapping |
 | `devices.pointer.position`, `delta`, `press`, `touch` | The mouse or the first finger, and whether it is a touch |
 {% endtab %}
+{% tab title="Unreal" %}
+In Unreal, simulated code reads the devices itself, with `Input::`. See [Input in Unreal](../../unreal/input.md). For values that your own code works out, see the next section.
+{% endtab %}
 {% endtabs %}
 
 {% tabs %}
@@ -345,6 +348,78 @@ requestAnimationFrame(frame);
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+Say what the input holds, in a `USTRUCT` that derives from `FMatchInput`:
+
+{% code title="Pilot.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Pilot.generated.h"
+
+USTRUCT(BlueprintType)
+struct FPilotInput : public FMatchInput
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite, meta = (Absolute)) float Yaw = 0;            // where they face: a guess keeps it
+	UPROPERTY(BlueprintReadWrite) FVector2D Move = FVector2D::ZeroVector;
+	UPROPERTY(BlueprintReadWrite, meta = (DontExtrapolate)) bool bJump = false;    // a guess lets go of it at once
+};
+
+UCLASS()
+class APilot : public ASimulatedActor
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere) float Speed = 500;
+	UPROPERTY() int32 Jumps = 0;
+	FVector2D Stick = FVector2D::ZeroVector;                                   // no UPROPERTY: this machine's own
+
+	virtual void Tick(float DeltaSeconds) override;                            // plain Unreal, every frame
+
+	SIMULATE(WithOwner) void Fly(const FPilotInput& In);                       // the owner's, on every machine
+};
+```
+{% endcode %}
+
+`Tick` fills it and hands it over each frame. `Fly` runs with it once a tick:
+
+{% code title="Pilot.cpp" %}
+```cpp
+#include "Pilot.h"
+
+#include "GameFramework/PlayerController.h"
+
+void APilot::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!IsOwner() || !Player) return;
+	const FVector2D Wants(Player->IsInputKeyDown(EKeys::W) - Player->IsInputKeyDown(EKeys::S), Player->IsInputKeyDown(EKeys::D) - Player->IsInputKeyDown(EKeys::A));
+	Stick = FMath::Vector2DInterpTo(Stick, Wants, DeltaSeconds, 8);
+	FPilotInput In;
+	In.Yaw = Player->GetControlRotation().Yaw;
+	In.Move = Stick;
+	In.bJump = Player->IsInputKeyDown(EKeys::SpaceBar);
+	Session::SetInput(In);
+}
+
+void APilot::Fly(const FPilotInput& In)
+{
+	const FRotator Facing(0, In.Yaw, 0);
+	AddActorWorldOffset(Facing.RotateVector(FVector(In.Move.X, In.Move.Y, 0)) * Speed * Match::DeltaTime());
+	SetActorRotation(Facing);
+	if (In.bJump) Jumps++;
+}
+```
+{% endcode %}
+
+In a Blueprint, use **Set Input** in Event Tick, and the event **Simulated Tick (Pilot Input)**.
+{% endtab %}
 {% endtabs %}
 
 {% tabs %}
@@ -431,6 +506,9 @@ Give the input a sample method as [above](#fill-it-from-the-devices), and set it
 {% tab title="Godot" %}
 Read the devices in the plain script that calls `Purr.set_input`. Your simulated code can also read the Input Map beside the input.
 {% endtab %}
+{% tab title="Unreal" %}
+Set your input with `Session::SetInput`. Your simulated code can also read the devices beside it.
+{% endtab %}
 {% endtabs %}
 
 {% tabs %}
@@ -468,6 +546,13 @@ Write the marks in the input's `_init`.
 | Ordinary | Keeps the value for 0.15 seconds, then goes back to the default, as if the player let go | Movement, most buttons |
 | `@absolute` | Keeps the value until a new one arrives | Where or which: the direction a player faces, a point in the world, the chosen weapon |
 | `@dontExtrapolate` | Goes back to the default at once | A one-tick action, such as a jump |
+{% endtab %}
+{% tab title="Unreal" %}
+| Field | The guess | Use it for |
+|---|---|---|
+| Ordinary | Keeps the value for 0.15 seconds, then goes back to the default, as if the player let go | Movement, most buttons |
+| `meta = (Absolute)` | Keeps the value until a new one arrives | Where or which: the direction a player faces, a point in the world, the chosen weapon |
+| `meta = (DontExtrapolate)` | Goes back to the default at once | A one-tick action, such as a jump |
 {% endtab %}
 {% endtabs %}
 

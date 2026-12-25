@@ -40,9 +40,7 @@ To be asked again after choosing **Always in this project**, delete `node_module
 {% endtab %}
 
 {% tab title="Unreal" %}
-{% hint style="info" %}
-In Unreal, saved C++ and compiled graphs go into the match on the machine that saves them. Other machines in the match don't take the build in yet.
-{% endhint %}
+Saved C++ and compiled Blueprint graphs are both shared. The question is a notification over the Unreal editor. It can be behind the game's window. To be asked again after choosing **Always in this project**, delete `Saved/Purr/TakeHostEdits.txt`.
 {% endtab %}
 {% endtabs %}
 

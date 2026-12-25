@@ -167,6 +167,45 @@ You don't need to do anything. `@purrnet/three` moves each entity's model from i
 
 For everything else that runs only on this machine, see [Showing the match on screen](../../simulated-code/views.md).
 {% endtab %}
+{% tab title="Unreal" %}
+## Read a body from a HUD or Tick
+
+Read the Actor's place as usual. You get the match's values as the frame shows them, between two ticks. A *tick* is a fixed step of the match's time.
+
+`Tick` can't ask a Purr Body its speed. Copy the speed into a `UPROPERTY` in simulated code, and read that field.
+
+## Use Unreal's own collision
+
+The match makes its own collision from your components. Unreal's stays on your simulated Actors too, for what isn't part of the match: your own `LineTraceSingleByChannel`, `OnComponentBeginOverlap`, `OnClicked`, a ragdoll, or a Character that isn't simulated.
+
+Unreal moves that collision with each Actor, which costs time. If your game only asks the match, turn it off for all simulated Actors in **Project Settings > Plugins > PurrNet Cheetah > Unreal Collision**. Your own traces, overlaps and clicks then pass through them. The match doesn't change.
+
+To keep one Actor's, turn it on again in its `BeginPlay`:
+
+{% code title="Statue.h" %}
+```cpp
+UCLASS()
+class AStatue : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Mesh;
+
+	AStatue()
+	{
+		Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+		Mesh->SetupAttachment(RootComponent);
+	}
+
+	virtual void BeginPlay() override
+	{
+		Super::BeginPlay();
+		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);      // this machine's clicks and traces meet it
+	}
+};
+```
+{% endcode %}
+{% endtab %}
 {% endtabs %}
 
 ## Next

@@ -473,7 +473,7 @@ Start with one machine. It is enough for most of a game's rules. Use two for wha
 {% tabs %}
 {% tab title="Unreal" %}
 {% hint style="info" %}
-Some of these tools aren't in Unreal yet. You have the desync check, recordings, replays and the **Cheetah Time Travel** window. You can't save a checkpoint, read the world's hash from a test, or have Cheetah start a second machine for you.
+In Unreal, a test can't start a second machine for you. Start two processes of the project yourself, as [Test with two machines](two-machines.md) shows.
 {% endhint %}
 {% endtab %}
 {% endtabs %}

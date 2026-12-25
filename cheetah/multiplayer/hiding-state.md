@@ -110,6 +110,36 @@ export class SpyAgent extends Simulated {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+UCLASS()
+class USecretIntel : public USimulatedComponent
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 VaultCode = 0;
+};
+
+UCLASS()
+class ASpyAgent : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() TObjectPtr<USecretIntel> Intel;
+
+	ASpyAgent()
+	{
+		Intel = CreateDefaultSubobject<USecretIntel>(TEXT("Intel"));
+	}
+
+	ON(Spawned) void Begin()
+	{
+		Visibility::Set<USecretIntel>(this, FAudience::Only(OwnerId));   // only the owner receives the intel
+		Intel->VaultCode = 7331;
+	}
+};
+```
+{% endtab %}
 {% endtabs %}
 
 These are the audiences you can use:
@@ -131,6 +161,18 @@ These are the audiences you can use:
 * `Audience.from(players)`: a list of players.
 
 `add`, `remove` and `contains` change and read an audience you made.
+{% endtab %}
+{% tab title="Unreal" %}
+| Audience | Who sees it |
+|---|---|
+| `FAudience::All()` | Everyone |
+| `FAudience::None()` | Nobody |
+| `FAudience::Only(Player)` | One player |
+| `FAudience::From(Players)` | A list of players |
+
+`Add`, `Remove` and `Contains` change and read an audience you made. `Visibility::Reset<USecretIntel>(this)` shows the part again to whoever sees the Actor.
+
+In a Blueprint, use **Match Set Component Visibility** and **Audience Only**.
 {% endtab %}
 {% endtabs %}
 
@@ -228,6 +270,21 @@ A player hosting the match sees the full state.
 * For a HUD only the owner should see, check `entity.isOwner` as well.
 * If a score can become public, wait for the game's publication flag before showing another player's score.
 * If even an empty object should stay off other screens, such as a ballot box, create it in the first accepted vote command. Hide the whole entity with `Visibility.setGroup` and `Audience.none`, and keep the public tally on a separate entity.
+{% endtab %}
+{% tab title="Unreal" %}
+```cpp
+void AIntelHud::DrawHUD()
+{
+	if (const USecretIntel* Intel = Agent ? Agent->TryGetComponent<USecretIntel>() : nullptr)
+	{
+		DrawText(FString::FromInt(Intel->VaultCode), FLinearColor::White, 20, 20);
+	}
+}
+```
+
+`TryGetComponent` gives null while the part is hidden. `FindComponentByClass` finds it either way, so don't use that. In a Blueprint, the node is **Try Get Component**.
+
+The player who hosts has every part. If the host shouldn't see it on screen either, ask `Agent->IsOwner()` too.
 {% endtab %}
 {% endtabs %}
 
@@ -342,6 +399,29 @@ export class Vault extends Simulated {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+UCLASS()
+class AVault : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() FVisibilityGroup Clues;
+
+	ON(Spawned) void Begin()
+	{
+		Clues = Visibility::CreateGroup(FAudience::None());            // nobody sees the clues yet
+		AVaultClue* Clue = Match::Spawn<AVaultClue>(GetActorLocation());
+		Clue->Code = 7331;
+		Visibility::Set(Clue, Clues);
+	}
+
+	COMMAND(WithSender) void Unlock(FPlayerID Sender) { Visibility::Set(Clues, FAudience::Only(Sender)); }
+
+	COMMAND(WithSender) void Lock(FPlayerID Sender) { Visibility::Set(Clues, FAudience::None()); }
+};
+```
+{% endtab %}
 {% endtabs %}
 
 Each clue hears when this machine starts or stops receiving it. The handler runs only on this machine, so use it for a sound or an effect:
@@ -416,6 +496,22 @@ export class VaultClue extends Simulated {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+UCLASS()
+class AVaultClue : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 Code = 0;
+	UPROPERTY(EditAnywhere) TObjectPtr<USoundBase> Found;
+	UPROPERTY(EditAnywhere) TObjectPtr<USoundBase> Lost;
+
+	ON(Shown, Local) UFUNCTION() void Appear() { UGameplayStatics::PlaySoundAtLocation(this, Found, GetActorLocation()); }   // this machine starts receiving it
+	ON(Hidden, Local) UFUNCTION() void Vanish() { UGameplayStatics::PlaySoundAtLocation(this, Lost, GetActorLocation()); }   // ...and stops
+};
+```
+{% endtab %}
 {% endtabs %}
 
 * A part of an object can use a group too, in place of an `Audience`.
@@ -432,6 +528,18 @@ export class VaultClue extends Simulated {
 
 {% tab title="Three.js" %}
 `Visibility.destroyGroup(group)` destroys a group.
+{% endtab %}
+{% tab title="Unreal" %}
+* Destroy a group with `Visibility::DestroyGroup(Group)`.
+* Give a part a group with `Visibility::Set<USecretIntel>(this, Clues)`.
+
+**For Actors already in the level:**
+
+1. A manager creates the group in `ON(EarlySpawned)`: `Clues = Visibility::CreateGroup(FAudience::None());`
+2. Give each clue a reference to the manager in Details.
+3. In the clue's `ON(Spawned)`, call `Visibility::Set(this, Manager->Clues);`
+
+An Actor of the level that this machine may not see isn't drawn or ticked. It comes back in its place when it's shown.
 {% endtab %}
 {% endtabs %}
 
@@ -540,6 +648,33 @@ export class Dossier extends Simulated {
 }
 ```
 {% endcode %}
+{% endtab %}
+{% tab title="Unreal" %}
+```cpp
+UCLASS()
+class ADossier : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() TObjectPtr<USecretIntel> Intel;
+
+	ADossier()
+	{
+		Intel = CreateDefaultSubobject<USecretIntel>(TEXT("Intel"));
+	}
+
+	ON(Spawned) void Begin()
+	{
+		Visibility::Set<USecretIntel>(this, FAudience::None());
+		Intel->VaultCode = 1234;
+	}
+
+	COMMAND(WithOwnership) void Share()
+	{
+		Visibility::Set<USecretIntel>(this, FAudience::All());         // everyone receives the intel from now on
+	}
+};
+```
 {% endtab %}
 {% endtabs %}
 
@@ -683,6 +818,48 @@ export class Seat extends Simulated {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+UCLASS()
+class UHand : public USimulatedComponent
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 Card = 0;
+};
+
+UCLASS()
+class ASeat : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() TObjectPtr<UHand> Hand;
+	UPROPERTY() bool bChosen = false;
+
+	ASeat()
+	{
+		Hand = CreateDefaultSubobject<UHand>(TEXT("Hand"));
+	}
+
+	ON(Spawned) void Sit()
+	{
+		Visibility::Set<UHand>(this, FAudience::Only(OwnerId));    // the player in this seat alone
+	}
+
+	COMMAND(WithOwnership) void Choose(int32 Card)
+	{
+		if (bChosen || Card < 1 || Card > 52) return;
+		bChosen = true;
+		Hand->Card = Card;
+	}
+
+	COMMAND(WithOwnership) void Reveal()
+	{
+		Visibility::Set<UHand>(this, FAudience::All());            // everyone sees the card
+	}
+};
+```
+{% endtab %}
 {% endtabs %}
 
 The table keeps the turns, and shows its cards to whoever sat down:
@@ -815,6 +992,34 @@ export class Table extends Simulated {
 }
 ```
 {% endcode %}
+{% endtab %}
+{% tab title="Unreal" %}
+```cpp
+UCLASS()
+class ATable : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() TArray<FPlayerID> Seated;
+	UPROPERTY() int32 Turn = 0;                                     // whose turn: an index into Seated
+	UPROPERTY() FVisibilityGroup Cards;
+
+	ON(Spawned) void Open() { Cards = Visibility::CreateGroup(FAudience::None()); }
+
+	COMMAND(WithSender) void SitDown(FPlayerID Sender)
+	{
+		if (Seated.Contains(Sender)) return;
+		Seated.Add(Sender);
+		Visibility::Set(Cards, FAudience::From(Seated));            // the table's cards, for everyone seated
+	}
+
+	COMMAND(WithSender) void EndTurn(FPlayerID Sender)
+	{
+		if (Seated.Num() == 0 || Seated[Turn] != Sender) return;    // only the player whose turn it is
+		Turn = (Turn + 1) % Seated.Num();
+	}
+};
+```
 {% endtab %}
 {% endtabs %}
 
@@ -1019,7 +1224,11 @@ A guest can predict an async handler, but the server never sends its pending wai
 {% endtab %}
 {% endtabs %}
 
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
 ### Reading the correction counters
+{% endtab %}
+{% endtabs %}
 
 {% tabs %}
 {% tab title="Unity / Godot / Godot C#" %}

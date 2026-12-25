@@ -1,5 +1,5 @@
 ---
-description: Look up where the match's 3D physics behaves differently from Unity's or Godot's, and what isn't supported yet.
+description: Look up where the match's 3D physics behaves differently from Unity's, Godot's or Unreal's, and what isn't supported yet.
 ---
 
 # Differences from your engine
@@ -230,6 +230,19 @@ The names below are GDScript's.
 * **A `Generic6DOFJoint3D` can't both move and turn** on its free axes.
 * **These settings aren't read:** a cone-twist's Bias, Softness and Relaxation, and the ERP, restitution and damping of a 6DOF's limits. The match's joints have their own softness.
 * **A hinge motor's Max Impulse** is the most torque it gives.
+{% endtab %}
+{% tab title="Unreal" %}
+## The differences you may notice
+
+* **Chaos doesn't move a simulated body.** Its materials' combine modes, Raise Mass to Power and sub-stepping aren't there.
+* **A body weighs its size times its density.** An impulse copied from another project may need another number, the Purr Body's **Mass**, or `bVelChange`.
+* **An Actor with a Purr Body needs simple collision.** It doesn't collide by a mesh's triangles. A simulated Actor with no Purr Body does, but it doesn't carry what stands on it.
+* **A mesh with both simple and complex collision** is met by the simple one, by traces too.
+* **Two triggers don't sense each other.**
+* **A trace that starts inside a shape** passes it by.
+* **You change a body's collision responses on its Purr Body**, for all its components at once.
+* **Soft limits** of a Physics Constraint are hard ones.
+* **Physical materials painted on a Landscape** aren't used.
 {% endtab %}
 {% endtabs %}
 

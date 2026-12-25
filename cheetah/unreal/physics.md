@@ -188,7 +188,8 @@ Its Details have Unreal's settings:
 * It climbs steps up to Max Step Height. Ground steeper than Walkable Floor Angle is a wall.
 * It follows ground that drops by less than a step. Off a ledge, it falls.
 * It rides what it stands on: a lift that code moves, a disc that turns, a body the physics moves. Its Velocity is measured against that floor.
-* It pushes nothing by walking, and bodies that come at it are stopped.
+* It pushes the bodies it walks into, and presses down on the one it stands on. Set how hard under **Physics Interaction**, or untick **Enable Physics Interaction** to push nothing.
+* Bodies that come at it are stopped.
 * Without a capsule it walks through everything, and the Output Log warns you.
 
 ## Look for things: traces and overlaps
@@ -210,7 +211,8 @@ if (Match::LineTrace(Hit, FVector(300, 0, 1000), FVector(300, 0, -1000))) Top = 
 **Traces**
 
 * `Hit` has `ImpactPoint`, `ImpactNormal`, `Location`, `Distance` and `Time`. `Hit.GetActor()` is `nullptr` for scenery.
-* A trace passes by only the one Actor you give it. If it starts inside a shape, it doesn't meet that shape.
+* To pass by several Actors, write `{this, Shield}` or give an array.
+* If a trace starts inside a shape, it doesn't meet that shape.
 
 **Overlaps**
 
@@ -218,7 +220,9 @@ if (Match::LineTrace(Hit, FVector(300, 0, 1000), FVector(300, 0, -1000))) Top = 
 * It finds each Actor once, including those that only overlap. The order is the same on every machine, but isn't by distance.
 * Put the call on a line of its own. It can't be in a `while`'s condition.
 
-In a Blueprint, use **Match Line Trace** and **Match Sphere Trace** with Break Hit Result. For overlaps, use **Match Sphere Overlap Actors** and **Match Box Overlap Actors**, and choose their **Class** on the node.
+There are also `BoxTrace`, `CapsuleTrace` and `CapsuleOverlapActors`. Each trace has a `Multi` form, which also gives what only overlaps on the way, and a `ForObjects` form, which looks for kinds of object. See [Raycasts and queries](../world/physics/queries.md).
+
+In a Blueprint, use the nodes under **Cheetah > Match > Traces**, such as **Match Line Trace By Channel** and **Match Sphere Overlap Actors**.
 
 ## What the match collides with
 
@@ -230,14 +234,14 @@ You don't mark scenery. When you press Play, the match takes the level's collisi
 | A simulated Actor with collision and no Purr Body | A kinematic body that code moves, or a static one where its root isn't Movable |
 | Any other Actor's collision that blocks (meshes, instanced meshes, Blocking Volumes) | Static scenery |
 | Box, Sphere, Capsule and Convex shapes of simple collision | Used at the component's scale |
-| A mesh set to Use Complex Collision As Simple | Scenery that collides by its triangles |
-| A Landscape | Ground, with its collision's heights and its physical material |
+| A mesh set to Use Complex Collision As Simple | Its triangles, on scenery and on a simulated Actor with no Purr Body |
+| A Landscape | Ground, with its collision's heights and holes, and its physical material |
 | A physical material | Its Friction, Restitution and Density are the body's |
 | A Physics Constraint that holds a simulated Actor | A joint |
 
 **Object Type and channels.** Two shapes collide where each blocks the other. A shape that blocks nothing and overlaps something is a sensor: it reports touches and stops nothing.
 
-**Joints.** A Physics Constraint becomes a welded, hinged, sliding or ball joint, by which of its limits are free. Disable Collision and breaking go with it.
+**Joints.** A Physics Constraint becomes a welded, hinged, sliding or ball joint, by which of its limits are free. Disable Collision, motors and breaking go with it. Simulated code can also hold things and let go of them. See [Joints](../world/physics/joints.md).
 
 ## Details
 
@@ -268,16 +272,16 @@ Derive from `UPurrCharacterMovement` and override `NextVelocity` or `Move`. Or l
 * Mass is size times density. Unreal's own mass is lower for large objects. An impulse copied from another project may need **Mass** set, or `bVelChange`.
 * If a component of the Actor has Simulate Physics on, it is turned off when the match shows the Actor, so the two don't fight.
 
-{% hint style="info" %}
-Not available in Unreal yet:
+### What it doesn't do
 
-* Complex collision on simulated Actors (it works on scenery), a Landscape's holes and the physical materials painted on it, tapered capsules, and shapes changed while playing.
-* A Physics Constraint's motors, soft limits and swings that differ, and a constraint in a class that code spawns.
-* Multi traces, a body spawned at another scale than its class's, and teleporting a kinematic body.
-* Reading a body's speed in `Tick`: keep it in a `UPROPERTY` in simulated code, and read that.
-* For Purr Character Movement: swimming, flying, being turned by what it stands on, sliding down ground too steep to walk, pushing bodies, and `ACharacter` itself. Put its mesh and Anim Blueprint on a simulated Actor.
-* 2D physics.
-{% endhint %}
+* A Purr Body with only complex collision: it needs simple collision.
+* The physical materials painted on a Landscape.
+* A Physics Constraint's soft limits, which are held as hard ones, and swings that differ.
+* A body's speed in `Tick`: keep it in a `UPROPERTY` in simulated code, and read that.
+* Swimming, flying and root motion with Purr Character Movement, and `ACharacter` itself. Put its mesh and Anim Blueprint on a simulated Actor.
+* 2D physics. Hold 3D bodies in a plane, with a Purr Body's **Plane**.
+
+[Differences from your engine](../world/physics/differences.md) has more.
 
 ## If something falls through
 

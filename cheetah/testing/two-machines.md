@@ -15,7 +15,7 @@ Check three things:
 {% tabs %}
 {% tab title="Unreal" %}
 {% hint style="info" %}
-In Unreal, Cheetah can't start a second machine for you yet, or give a test the world's hash at a verified tick. So the third check isn't available.
+In Unreal, Cheetah can't start a second machine for you. For the third check, call `SetPaused(true)` and `ShowTick(Tick)` with the same verified tick on both machines. Then compare `GetTravel().Hash`.
 {% endhint %}
 
 ## Join two processes

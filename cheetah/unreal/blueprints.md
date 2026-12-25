@@ -58,7 +58,7 @@ A simulated graph has variables, math, flow (Branch, Sequence, Select, Switch, l
 * **Cheetah > Match**
   * Time and random: **Match Delta Time**, **Match Time**, **Match Tick**, **Match Random Integer**, **Match Random Float**.
   * Actors: **Match Spawn**, **Match Find All**.
-  * Collision: **Match Line Trace**, **Match Sphere Trace**, **Match Sphere Overlap Actors**, **Match Box Overlap Actors**.
+  * Collision: **Match Line Trace By Channel**, **Match Sphere Overlap Actors**, **Match Box Overlap Actors**.
 * **On the Actor itself**: **Give Ownership**, **Remove Ownership**, **Is Owner** and **Owner Id**.
 * **Cheetah > Input** ([Input in Unreal](input.md))
   * Keys: **Match Is Key Down**, **Match Was Key Just Pressed**, **Match Was Key Just Released**, **Match Input Axis**, **Match Input Axis 2D**.
@@ -88,7 +88,15 @@ The event node's Details have two ticks:
 * **With Owner** leaves out Actors that no player owns.
 * **Verified**, on a Local node, waits until the server has confirmed the event. Use it for a score or a kill feed.
 
+With no C++, make a Structure in the Content Browser. Wire its Make node to **Match Send To**, and hear it with **On S_Struck (Simulated)** or **(Local)**, where `S_Struck` is your Structure's name.
+
 [Events](../simulated-code/events.md) explains events for every engine.
+
+## Play an effect once
+
+To play a sound or an effect from a simulated graph, make a Custom Event with a **Match View Call** node right after it. Call the event from the simulated graph. The nodes after **Match View Call** run once on each machine, and can use every node Unreal has.
+
+To run a graph when a variable changes, use its event: **On Health Changed (Simulated)** or **(Local)**, for a variable called Health.
 
 ## Change the match from a button
 
@@ -127,7 +135,8 @@ Otherwise the node says what to change.
 **Delay**, **Delay Until Next Tick** and **Retriggerable Delay** wait in the match's time. They work in any simulated graph that an event begins.
 
 * As in Unreal, only what comes after the Delay waits. A Sequence's next pin, a loop's next turn and the rest of the tick go on at once.
-* To repeat something, wire back from after a Delay to before it. The match has no timers.
+* To repeat something, wire back from after a Delay to before it, or use **Set Timer by Event**.
+* **Timers and Timelines** count the match's time too. Leave a Timeline's **AutoPlay** off.
 * A Delay reached again while it's counting is ignored. A Retriggerable Delay starts over.
 * Values from nodes before the Delay stay as they were when the Delay was reached.
 
@@ -154,7 +163,6 @@ A node the match can't run stops the build. The node shows the error until the n
 | Instead of | Use |
 |---|---|
 | **Spawn Actor** | **Match Spawn**, so every machine has the Actor |
-| **Timers** (Set Timer by Event and the rest) | Delay, and wire back to it to repeat |
 | **Unreal's own random nodes**, which would roll differently on each machine | **Match Random Integer** or **Match Random Float** |
 | **Set Input** | Set it in Event Tick. A simulated graph reads the input from its **Simulated Tick** node |
 | **A local function** (playing a sound, a widget) | Set a variable in the simulated graph, and act on it in Event Tick |
@@ -180,14 +188,11 @@ These don't work in a simulated graph either:
 {% hint style="info" %}
 Not available in Blueprints yet:
 
-* Timelines and timers.
-* A Blueprint's own view call: a local function of the Blueprint that its simulated graph calls. A simulated graph can call a C++ `VIEW_CALL() UFUNCTION(BlueprintCallable)` method instead ([Showing the match on screen](../simulated-code/views.md)).
-* A graph that overrides a C++ virtual method.
-* Enums and structs made in the editor: use C++ ones. An event, too, is a C++ struct.
 * A command that takes an array of text, or a struct with text or an array in it.
 * A function's local container that starts with vectors, structs or Actors, and a Select that gives a struct other than a vector or a rotator.
-* A Blueprint's function called from C++, as C++ doesn't know the Blueprint.
 * A Blueprint version of the Arena sample.
+
+To let C++ call a Blueprint's graph, declare the method in C++ as a `BlueprintNativeEvent` or a `BlueprintImplementableEvent`.
 {% endhint %}
 
 ## Next

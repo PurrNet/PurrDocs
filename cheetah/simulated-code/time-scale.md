@@ -4,22 +4,8 @@ description: Read the match's time, and pause, slow down or finish the match on 
 
 # Pause, slow motion and the match clock
 
-{% tabs %}
-{% tab title="Unity / Godot / Godot C# / Three.js" %}
 The match has its own clock, on `Match`. Use it to move things at the same speed on every machine, and to pause the match or play it in slow motion for everyone.
-{% endtab %}
 
-{% tab title="Unreal" %}
-The match has its own clock, in the `Match` namespace. Use it to move things at the same speed on every machine.
-
-{% hint style="info" %}
-Not available in Unreal yet: pausing the match and slow motion. There are also no fixed-step or unscaled clocks. Unreal has the three clock values below.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity / Godot / Godot C# / Three.js" %}
 ## Pause and slow down the match
 
 Set the match's time scale:
@@ -31,8 +17,6 @@ Set the match's time scale:
 Change it in a [command](commands.md), which is how a button changes the match. The command runs on the same *tick* (a fixed step of the match's time) on every machine, so everyone pauses at the same moment.
 
 This object has three commands: pause, half speed and resume. It also copies every clock value into a field each tick, so you can watch them change:
-{% endtab %}
-{% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -196,6 +180,52 @@ export class MatchClock extends Simulated {
 }
 ```
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="MatchClock.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "MatchClock.generated.h"
+
+UCLASS()
+class AMatchClock : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() float Step = 0;
+	UPROPERTY() float FixedStep = 0;
+	UPROPERTY() float Now = 0;
+	UPROPERTY() float FixedNow = 0;
+	UPROPERTY() float UnscaledStep = 0;
+	UPROPERTY() float UnscaledNow = 0;
+	UPROPERTY() float RawDt = 0;
+	UPROPERTY() float RawT = 0;
+	UPROPERTY() float Scale = 1;
+	UPROPERTY() int32 Ticks = 0;
+
+	COMMAND(WithSender) void Pause(FPlayerID Sender) { Match::SetTimeScale(0); }
+	COMMAND(WithSender) void Slow(FPlayerID Sender) { Match::SetTimeScale(0.5f); }
+	COMMAND(WithSender) void Resume(FPlayerID Sender) { Match::SetTimeScale(1); }
+
+	SIMULATE() void Sample()
+	{
+		Step = Match::DeltaTime();
+		FixedStep = Match::FixedDeltaTime();
+		Now = Match::Time();
+		FixedNow = Match::FixedTime();
+		UnscaledStep = Match::UnscaledDeltaTime();
+		UnscaledNow = Match::UnscaledTime();
+		Scale = Match::TimeScale();
+		Ticks = Match::Tick();
+		RawDt = Match::Dt();
+		RawT = Match::T();
+	}
+};
+```
+{% endcode %}
+{% endtab %}
 {% endtabs %}
 
 {% tabs %}
@@ -289,10 +319,95 @@ public void Close()
 
 The match goes on, so the player can still be hit while the menu is open. `InputManager` here is your own script. It holds the [class Unity generates from your input actions](../world/input/keys-and-buttons.md#the-input-systems-actions).
 {% endtab %}
+{% tab title="Unreal" %}
+## Make a pause menu
+
+With this menu, any player can press Escape. The match stops on every machine, and every machine shows the panel.
+
+1. Put this simulated Actor in the level:
+
+{% code title="MatchPause.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "MatchPause.generated.h"
+
+UCLASS()
+class AMatchPause : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(BlueprintReadOnly) bool bPaused = false;
+
+	COMMAND(WithSender) void SetPaused(FPlayerID Sender, bool bPause)
+	{
+		bPaused = bPause;
+		Match::SetTimeScale(bPause ? 0 : 1);
+	}
+};
+```
+{% endcode %}
+
+2. Use this class as the level's Player Controller, and set its **Panel Class**:
+
+{% code title="PausePlayer.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "MatchPause.h"
+#include "PausePlayer.generated.h"
+
+UCLASS()
+class APausePlayer : public APlayerController
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly) TSubclassOf<UUserWidget> PanelClass;
+	UPROPERTY() TObjectPtr<UUserWidget> Panel;
+	UPROPERTY() TObjectPtr<AMatchPause> Held;
+
+public:
+	virtual void BeginPlay() override
+	{
+		Super::BeginPlay();
+		for (TActorIterator<AMatchPause> It(GetWorld()); It; ++It) Held = *It;
+		Panel = CreateWidget(this, PanelClass);
+	}
+
+	virtual void Tick(float DeltaSeconds) override
+	{
+		Super::Tick(DeltaSeconds);
+		if (!Held || !Panel) return;
+		if (WasInputKeyJustPressed(EKeys::Escape)) Held->SendCommand<&AMatchPause::SetPaused>(!Held->bPaused);
+		if (Held->bPaused == Panel->IsInViewport()) return;
+		if (Held->bPaused) Panel->AddToViewport();
+		else Panel->RemoveFromParent();
+		SetShowMouseCursor(Held->bPaused);
+	}
+
+	UFUNCTION(BlueprintCallable) void Resume() { Held->SendCommand<&AMatchPause::SetPaused>(false); }    // the panel's Resume button
+};
+```
+{% endcode %}
+
+3. Have the panel's Resume button call `Resume`.
+
+Anything that moves by `Match::DeltaTime()` now stops, and so does physics. Key presses still arrive. To skip what a player shouldn't do while paused, start the `SIMULATE()` method with `if (Match::TimeScale() == 0) return;`.
+
+To let only some players pause, check `Sender` in the command.
+
+{% hint style="info" %}
+Escape ends Play in the editor. Choose another key there, or change the editor's in **Editor Preferences > Keyboard Shortcuts > Stop**.
+{% endhint %}
+{% endtab %}
 {% endtabs %}
 
-{% tabs %}
-{% tab title="Unity / Godot / Godot C# / Three.js" %}
 ## What a pause does
 
 While the scale is `0`:
@@ -305,8 +420,6 @@ While the scale is `0`:
 An integer countdown that subtracts one each tick keeps counting, because it doesn't use the delta. Check for a pause yourself before you count down.
 
 For example, take a lift that carries two crates. Handle resume and reset first. Then return if the scale is zero, before you count down the lift timer or move either crate. Do the same check in any crate that moves in its own tick method.
-{% endtab %}
-{% endtabs %}
 
 ## Clock members
 
@@ -397,15 +510,24 @@ void ABullet::Fly()
 }
 ```
 
-The clock has three functions, for simulated code (code that is part of the match):
+These are all of them, for simulated code (code that is part of the match):
 
 | Member | Type | Meaning |
 |---|---|---|
-| `Match::DeltaTime()` | `float` | Length of a *tick*, a fixed step of the match's time, in seconds |
-| `Match::Time()` | `float` | Seconds since the match began |
-| `Match::Tick()` | `int32` | Ticks since the match began |
+| `Match::DeltaTime()` | `float` | Tick length times the time scale (0 while paused; whole step length in physics touch handlers) |
+| `Match::FixedDeltaTime()` | `float` | Length of a tick (and fixed step) in seconds, whatever the time scale is |
+| `Match::Time()` | `float` | Match time in seconds, scaled by the time scale (`FixedTime()` in physics touch handlers) |
+| `Match::FixedTime()` | `float` | Match time at the last fixed step in seconds |
+| `Match::UnscaledDeltaTime()` | `float` | Unscaled tick length in seconds |
+| `Match::UnscaledTime()` | `float` | Unscaled match time in seconds |
+| `Match::TimeScale()`, `Match::SetTimeScale(Scale)` | `float` | The match's time scale (`0` pauses, `1` is full speed, `0..1` slows; `1` when never set) |
+| `Match::Tick()` | `int32` | Current tick number, counting from `0` |
+| `Match::Dt()` | `float` | Raw length of a tick in seconds (unscaled) |
+| `Match::T()` | `float` | Raw seconds since the match started (unscaled) |
 
-In a simulated Blueprint graph, use the **Match Delta Time**, **Match Time** and **Match Tick** nodes, under **Cheetah > Match**.
+`Match::TimeSinceLevelLoad()` is the match's time since its level last changed. See [Restarting, the next level, and scenes side by side](../world/scene-loads.md).
+
+In a simulated Blueprint graph, use the nodes under **Cheetah > Match**, such as **Match Delta Time** and **Match Set Time Scale**. `Dt` and `T` are only in C++.
 
 Local code runs only on this machine, such as `Tick` or a constructor. There, these functions give their default value and an error in the Output Log. In `Tick`, use Unreal's own `DeltaSeconds`.
 {% endtab %}
@@ -435,6 +557,11 @@ Scaled time stretches in slow motion. Some things shouldn't stretch, such as slo
 
 You can only read these in a game whose simulated code sets the time scale. In any other game they give an error: use the regular delta and time, which are the same there.
 {% endtab %}
+{% tab title="Unreal" %}
+## Time real seconds in slow motion
+
+Scaled time stretches in slow motion. Some things shouldn't stretch, such as slow motion that lasts three real seconds. For those, add up `Match::UnscaledDeltaTime()` or compare against `Match::UnscaledTime()`.
+{% endtab %}
 {% endtabs %}
 
 {% tabs %}
@@ -442,6 +569,58 @@ You can only read these in a game whose simulated code sets the time scale. In a
 ## Finish a match
 
 When someone wins, store the result in simulated fields and call `Match.Finish()`. This tick is then the match's last one.
+{% endtab %}
+{% tab title="Unreal" %}
+## Finish a match
+
+When someone wins, store the result and call `Match::Finish()`. This tick is then the match's last one.
+
+Put the result in a `USTRUCT` that derives from `FMatchResult`. This race ends when someone has done three laps:
+
+{% code title="Racer.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Racer.generated.h"
+
+USTRUCT(BlueprintType)
+struct FRaceResult : public FMatchResult
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadWrite) FPlayerID Winner;
+	UPROPERTY(BlueprintReadWrite) TMap<FPlayerID, int32> Laps;
+};
+
+USTRUCT() struct FLapDone : public FMatchEvent { GENERATED_BODY() };  // Your finish line sends it to the racer
+
+UCLASS()
+class ARacer : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 Lap = 0;
+
+	ON(LapDone) void CountLap()
+	{
+		Lap++;
+		Match::Result<FRaceResult>().Laps.Add(OwnerId, Lap);     // The standings, as the match goes on
+		if (Lap < 3 || Match::Result<FRaceResult>().Winner != FPlayerID()) return;
+		Match::Result<FRaceResult>().Winner = OwnerId;
+		Match::Finish();                                         // This tick is the match's last
+	}
+};
+```
+{% endcode %}
+
+* **Read the result anywhere.** A widget calls `Match::Result<FRaceResult>()` too, during the match and after it, until this machine's next match starts.
+* **The rest of the tick still runs.** Later code can still count a score or change the winner.
+* **The match ends for everyone**, the host too, with the disconnect reason `Ended`. The host first waits until every player has the last tick, a second at the most.
+* **For a rematch**, don't finish right away. Set a round-over flag, stop taking gameplay input, and finish when you're ready to close the session.
+* **Before you grant rewards**, check the result yourself. A player who hosts runs the match on their own machine.
+
+In a Blueprint, use **Set Match Result** in a simulated graph, and **Get Match Result** in any graph.
 {% endtab %}
 {% endtabs %}
 
@@ -518,20 +697,19 @@ A game split across shards can't use `Match.Finish()`.
 {% tab title="Godot C#" %}
 - **`Godot.Time.*` in simulated code gives an error** (`PCS0588`). It is the machine's own clock. Read `Match.*` instead.
 {% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity / Godot / Godot C# / Three.js" %}
-- **The time scale is part of the match.** It is rolled back and replayed like any simulated field, and kept in snapshots.
-- **It costs nothing until you use it.** The match tracks scaled and unscaled time only if some simulated code in your game sets the scale.
-- **A guest may overshoot a pause.** A guest may have predicted movement past the tick of the pause. What it shows can then ease back over several frames. To test that motion stopped, check the simulated position at verified ticks. To test smoothing, measure the displayed position separately.
+{% tab title="Unreal" %}
+- **Unreal's own time dilation is separate.** The match never reads `SetGlobalTimeDilation` or `SetGamePaused`. In simulated code they give an error, and so does `GetWorldDeltaSeconds` (PUE0002). It says which `Match::` call to write.
+- **What only shows goes on.** Animations, particles, sound and `Tick` keep running while the match is paused. To make them follow it, keep `Match::TimeScale()` in a field from a `SIMULATE()` method.
+- **At half speed, physics steps every other tick**, a full step long.
 {% endtab %}
 {% endtabs %}
 
+- **The time scale is part of the match.** It is rolled back and replayed like any simulated field, and kept in snapshots.
+- **It costs nothing until you use it.** The match tracks scaled and unscaled time only if some simulated code in your game sets the scale.
+- **A guest may overshoot a pause.** A guest may have predicted movement past the tick of the pause. What it shows can then ease back over several frames. To test that motion stopped, check the simulated position at verified ticks. To test smoothing, measure the displayed position separately.
+
 - **A stalled host can lose match time.** The server runs at most eight ticks per update, in solo play too. At 60 ticks per second, a 600 ms stall makes about 36 ticks due. The host runs eight and can discard the other 28. If only a guest stalls, the host keeps running and the guest can catch up. When you test a stall, measure movement against match ticks, not real time.
 
-{% tabs %}
-{% tab title="Unity / Godot / Godot C# / Three.js" %}
 ### Limits on the scale
 
 The scale goes from `0` to `1`:
@@ -539,8 +717,6 @@ The scale goes from `0` to `1`:
 - **Written in the code as a constant**, a negative value, `NaN` or a value above `1` gives an error when you build.
 - **While the game runs**, a value below `0`, `NaN` or a value above `100` is ignored, and the scale stays as it was.
 - **While the game runs**, a value between `1` and `100` becomes `1` for now. Going faster would need more than one fixed physics step per tick.
-{% endtab %}
-{% endtabs %}
 
 ## Next
 

@@ -75,7 +75,7 @@ If your game is mostly menus and turns, or players rarely affect each other, [Pu
 | [Godot](godot/README.md) | GDScript | Supported |
 | [Godot C#](godot-csharp/README.md) | C# with Godot's .NET build | Supported |
 | [Three.js](three-js/README.md) | TypeScript, built with Vite | Supported |
-| [Unreal](unreal/README.md) | C++ and Blueprints | Early: matches run on Play, but parts of the editor integration aren't built yet |
+| [Unreal](unreal/README.md) | C++ and Blueprints | Early: most of Cheetah works, and [this page](unreal/README.md#what-it-doesnt-do-yet) lists what doesn't yet |
 
 You can also [connect an engine of your own](custom-engine.md).
 

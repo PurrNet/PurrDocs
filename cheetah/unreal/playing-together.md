@@ -210,6 +210,13 @@ Match->ConnectTo(TEXT("203.0.113.5/0"), 7777);   // match 0: the server makes on
 ```
 
 * A server is for one level: the one open when you built it. A game joins it while that level plays.
+* You can also build it from a command line:
+
+```powershell
+UnrealEditor-Cmd.exe <project>.uproject -run=PurrServer -Map=/Game/Maps/Arena -Out=<path/to/server> [-Play] [-Linux]
+```
+
+* If your project has an authenticator, the build puts it beside the server, as `<server>.authenticator` and, for packaged games, `<server>.auth`. Copy them along with the server.
 * **For Packaged Games** is a release build, and **For Play in the Editor** a development one. Only games built the same way can join. For others, `OnDisconnected` says why.
 * A level with no simulated Actor has no match to build a server for. The Output Log says so.
 
@@ -235,14 +242,20 @@ Match->ConnectTo(TEXT("203.0.113.5/0"), 7777);   // match 0: the server makes on
 
 `Start(Folder)` and `Stop()` start and end the match by hand, for a test or a tool. The editor's Play does this for you. After `Stop`, the Actors that showed the match stay, and no longer follow it.
 
-{% hint style="info" %}
-Not available in Unreal yet:
+### Link your PurrNet project
 
-* Linking a PurrNet project from the editor: paste its key in Project Settings.
-* A transport of your own for the host.
-* Your authenticator on a dedicated server, which has no Unreal to run it. Building the server warns of this. Start it with `--authenticator "<command>"`, a program of yours that checks who joins, or with `--anonymous`.
-* One server for several levels, and building a server from the command line.
-* One match that goes on when the level changes: opening another level ends the match.
+Linking registers each build you package with your project on purrnet.dev.
+
+1. Extract [the PurrNet plugin's ZIP](https://github.com/PurrNet/Cheetah/releases/latest/download/purrnet-unreal-plugin.zip) into `Plugins`, beside `Plugins/Purr`.
+2. Open the editor again.
+3. Sign in under **Tools > PurrNet > PurrNet Packages**.
+
+### Change level during a match
+
+Call `UGameplayStatics::OpenLevel` in simulated code, and the match goes on in the new level on every machine. In a menu's own code, it opens a level on that machine only. See [Load, restart and change levels](../world/scene-loads.md).
+
+{% hint style="info" %}
+Not available in Unreal yet: a transport of your own for the host, and one dedicated server for several levels.
 {% endhint %}
 
 ## Next

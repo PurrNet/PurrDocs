@@ -103,6 +103,31 @@ export class Controls extends Input {
 The fields can be numbers, booleans, vectors and the like. Text, lists, maps and sets give an error (`PTS0001`). [Your own input type](your-own-input.md) covers input classes in full.
 {% endtab %}
 {% tab title="Unreal" %}
+{% code title="Turret.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Turret.generated.h"
+
+UCLASS()
+class ATurret : public ASimulatedActor
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere) float Speed = 90;
+
+	SIMULATE(WithOwner) void Turn()                      // reads the owner's keys, mouse and camera
+	{
+		const float Way = Input::IsKeyDown(EKeys::D) - Input::IsKeyDown(EKeys::A);
+		AddActorWorldRotation(FRotator(0, Way * Speed * Match::DeltaTime(), 0));
+	}
+};
+```
+{% endcode %}
+
 Unreal has its own page: [Input in Unreal](../../unreal/input.md). It shows keys, axes, Enhanced Input actions and input of your own. The ideas on this page apply there too.
 {% endtab %}
 {% endtabs %}
@@ -187,6 +212,38 @@ export class Spawner extends Simulated {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="TurretSpawner.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Turret.h"
+#include "TurretSpawner.generated.h"
+
+UCLASS()
+class ATurretSpawner : public ASimulatedActor
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere) TSubclassOf<ATurret> TurretClass;
+
+	ON(PlayerJoined) void AddPlayer(FPlayerID Player)
+	{
+		for (ATurret* Theirs : Match::FindAll<ATurret>())
+		{
+			if (Theirs->OwnerId == Player) return;       // they came back, and still have it
+		}
+
+		ATurret* Turret = Match::Spawn(TurretClass, GetActorLocation(), FRotator::ZeroRotator);
+		Turret->GiveOwnership(Player);                   // their input turns it
+	}
+};
+```
+{% endcode %}
+{% endtab %}
 {% endtabs %}
 
 See [Spawning, owners and finding objects](../../simulated-code/spawning.md) for more.
@@ -220,6 +277,9 @@ A view method is a `[View]` method, or an unmarked `_Process`.
 {% endtab %}
 {% tab title="Three.js" %}
 A view method is a `@view` method.
+{% endtab %}
+{% tab title="Unreal" %}
+A view method is `Tick`, a method marked `ON(Event, Local)`, or a `VIEW_CALL()` method.
 {% endtab %}
 {% endtabs %}
 

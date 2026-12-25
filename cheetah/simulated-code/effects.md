@@ -186,7 +186,7 @@ void ACannon::ShowFlash(FVector At, FRotator Facing)      // any Unreal C++
 
 {% tab title="Unreal" %}
 {% hint style="info" %}
-Unreal has no View lambda, because C++ can't run one from simulated code. A Blueprint's own view call isn't available yet either. Start an effect from a `VIEW_CALL()` method or a [local handler](views.md#hear-an-event-on-this-machine).
+Unreal has no View lambda, because C++ can't run one from simulated code. Start an effect from a `VIEW_CALL()` method or a [local handler](views.md#hear-an-event-on-this-machine). In a Blueprint, use a Custom Event with a **Match View Call** node right after it.
 {% endhint %}
 {% endtab %}
 {% endtabs %}

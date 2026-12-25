@@ -231,13 +231,51 @@ You can also call an `async` method without `await`. It runs on its own while th
 
 A method that waits can be an `ON` method, such as `ON(Lit) FMatchTask Burn(const FLit& Lit);`, or a helper that your simulated code calls.
 
-To wait for a condition, write a loop: `while (!bReady) co_await Match::NextTick();`.
+To wait for a condition, write `co_await Match::WaitUntil([this] { return bReady; });`. It asks once a tick. `WaitWhile` waits as long as the condition is true.
 
 In a Blueprint, use **Delay**, **Delay Until Next Tick** or **Retriggerable Delay**. They count the match's time in any simulated graph. See [Blueprints](../unreal/blueprints.md).
 
-{% hint style="info" %}
-Not available in Unreal yet: timers and Timelines, in C++ and in Blueprints. Use a method that waits, or a Delay node, instead.
-{% endhint %}
+### Use a timer
+
+`GetWorldTimerManager()` in simulated code is the match's. A timer you set there counts the match's time, and is rolled back with it:
+
+{% code title="Turret.h" %}
+```cpp
+UCLASS()
+class ATurret : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() FTimerHandle Aiming;
+	UPROPERTY() int32 Shots = 0;
+
+	ON(Spawned) void Begin() { GetWorldTimerManager().SetTimer(Aiming, this, &ATurret::Shoot, 0.5f, true); }
+
+	void Shoot()
+	{
+		Shots++;
+		if (Shots == 6) GetWorldTimerManager().ClearTimer(Aiming);
+	}
+};
+```
+{% endcode %}
+
+- `SetTimerForNextTick`, `PauseTimer`, `UnPauseTimer`, `IsTimerActive` and `GetTimerRemaining` work too.
+- A timer calls a method of its own class that takes nothing. A lambda gives an error.
+- In a Blueprint, use **Set Timer by Event** or **Set Timer by Function Name**.
+- `SetLifeSpan(3)` destroys the Actor after three seconds of the match.
+
+### Use a Timeline
+
+A Blueprint's **Timeline** can play in the match, so a door is as far open for every player:
+
+1. In your simulated Blueprint's Event Graph, choose **Add Timeline** and draw its tracks as usual.
+2. Wire a simulated event, such as **On Spawned (Simulated)**, to its **Play**.
+3. Wire its **Update** to what it moves. **Update**, **Finished** and event tracks run in the match.
+
+Leave **AutoPlay** off. A Timeline with it on plays on each machine by itself, and can't change the match.
+
+C++ has no Timelines in simulated code. Keep a time in a variable, and read a curve at it.
 {% endtab %}
 {% endtabs %}
 
@@ -499,7 +537,6 @@ Each error names what to write instead.
 | An `FMatchTask` method that never waits | An ordinary method |
 | `co_await Other->Fine();`, or keeping another Actor's task | `Other->Fine();` on a line of its own. The task belongs to that Actor |
 | A value taken from `co_await` | Put the result in a `UPROPERTY`, and read it once the task is done |
-| `Match::WaitUntil`, which doesn't exist | `while (!bReady) co_await Match::NextTick();` |
 {% endtab %}
 {% endtabs %}
 

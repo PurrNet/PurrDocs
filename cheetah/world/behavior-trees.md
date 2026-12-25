@@ -189,6 +189,49 @@ export class Guard extends Simulated {
 }
 ```
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Guard.h" %}
+```cpp
+UCLASS()
+class AGuard : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() float StunTimer = 0;
+	UPROPERTY() bool bSeesPlayer = false;
+	UPROPERTY() int32 AlertLevel = 0;
+
+	SIMULATE() void Think() { Brain.Run(this); }
+
+	EBehaviorStatus HandleStunned()
+	{
+		if (StunTimer <= 0) return EBehaviorStatus::Failure;
+		StunTimer -= Match::DeltaTime();
+		return EBehaviorStatus::Success;
+	}
+
+	EBehaviorStatus See() { return bSeesPlayer ? EBehaviorStatus::Success : EBehaviorStatus::Failure; }
+
+	EBehaviorStatus Chase()
+	{
+		AlertLevel++;
+		return EBehaviorStatus::Success;
+	}
+
+	EBehaviorStatus Patrol()
+	{
+		// walk along the waypoints...
+		return EBehaviorStatus::Success;
+	}
+
+	static inline const TBehaviorTree<AGuard> Brain = TBehaviorTree<AGuard>::Selector(
+		&AGuard::HandleStunned,
+		TBehaviorTree<AGuard>::Sequence(&AGuard::See, &AGuard::Chase),
+		TBehaviorTree<AGuard>::Cooldown(10, &AGuard::Patrol));
+};
+```
+{% endcode %}
+{% endtab %}
 {% endtabs %}
 
 * You declare the tree once, as a static field of the class.
@@ -236,6 +279,13 @@ Brain.Reset(this);
 ```ts
 Guard.brain.reset(this);
 ```
+{% endtab %}
+{% tab title="Unreal" %}
+```cpp
+Brain.Reset(this);
+```
+
+Give it another guard to start that one over.
 {% endtab %}
 {% endtabs %}
 
@@ -286,6 +336,23 @@ A step answers `BehaviorTree.Status.SUCCESS`, `FAILURE` or `RUNNING`. `BehaviorS
 | `BehaviorTree.leaf<T>(fn)` | A step that is a static function: `(agent: T) => BehaviorStatus` |
 
 Declare the tree as a `static readonly` field of the class. `repeat`, `cooldown` and `wait` take whole numbers written as constants.
+{% endtab %}
+{% tab title="Unreal" %}
+| Node | What it does |
+|---|---|
+| `Selector(Children...)` | Tries the children in order until one succeeds or is running |
+| `Sequence(Children...)` | Runs the children in order until one fails or is running |
+| `Inverter(Child)` | Turns success into failure, and failure into success |
+| `Succeeder(Child)` | Succeeds whatever the child answered. Running stays running |
+| `Repeat(Count, Child)` | Runs the child `Count` times, at most once a tick (`0` repeats forever). Fails at its first failure |
+| `Cooldown(Ticks, Child)` | Runs the child. Once it has finished, fails without running it for `Ticks` ticks |
+| `Wait(Ticks)` | Is running for `Ticks` ticks, then succeeds |
+| `&AGuard::Method` | A step: a method of the class with no parameters that returns `EBehaviorStatus` |
+
+* They are static methods of `TBehaviorTree<AGuard>`.
+* Declare the tree as a `static inline const` of the class, below the methods it names.
+* `Repeat`, `Cooldown` and `Wait` take whole numbers written as constants.
+* Unreal's own Behavior Tree asset runs on this machine only. It isn't part of the match.
 {% endtab %}
 {% endtabs %}
 

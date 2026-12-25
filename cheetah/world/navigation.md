@@ -171,11 +171,56 @@ export class Walker extends Simulated {
 }
 ```
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Walker.h" %}
+```cpp
+UCLASS()
+class AWalker : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() FMatchNavMesh Nav;
+	UPROPERTY() FVector Goal = FVector(800, 800, 0);
+	UPROPERTY() FVector NextCorner = FVector::ZeroVector;
+	UPROPERTY() bool bBlocked = false;
+
+	ON(EarlySpawned) void BuildNav()
+	{
+		FMatchMesh Ground;
+		Ground.AddGrid(FVector::ZeroVector, FVector2D(2000, 2000), FIntPoint(8, 8));
+		Nav = FMatchNavMesh::FromMesh(Ground);                   // built and ready
+	}
+
+	SIMULATE() void Walk()
+	{
+		TArray<FVector> Corners;
+		const EPathStatus Status = Nav.FindPath(GetActorLocation(), Goal, Corners);
+		NextCorner = GetActorLocation();
+		if (Status != EPathStatus::Invalid)
+		{
+			for (const FVector& Corner : Corners)
+			{
+				if (FVector::Dist(GetActorLocation(), Corner) <= 1) continue;
+				NextCorner = Corner;
+				break;
+			}
+		}
+
+		FVector Stop, OnGround;
+		bBlocked = Nav.Raycast(GetActorLocation(), Goal, Stop);
+		if (Nav.Nearest(Goal, OnGround) >= 0) Goal = OnGround;
+	}
+};
+```
+{% endcode %}
+
+The mesh is an `FMatchNavMesh`, built over an `FMatchMesh`. Z is up, and lengths are in centimeters.
+{% endtab %}
 {% endtabs %}
 
 It does four things:
 
-1. It makes the ground from code: 20 by 20, in 8 by 8 cells. See [Procedural geometry](geometry.md) for other shapes.
+1. It makes the ground from code: 20 by 20 meters, in 8 by 8 cells. See [Procedural geometry](geometry.md) for other shapes.
 2. It builds a navigation mesh from the ground and keeps it in a field.
 3. It asks for a path, and takes the first corner it hasn't reached yet.
 4. It checks whether the straight line to the goal is blocked, and moves the goal onto walkable ground.
@@ -327,6 +372,43 @@ export class MazeNav extends Simulated {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="MazeNav.h" %}
+```cpp
+UCLASS()
+class AMazeNav : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() FMatchNavMesh Nav;
+	UPROPERTY() bool bReached = false;
+	UPROPERTY() int32 Turns = 0;
+
+	ON(EarlySpawned) void BuildNav()
+	{
+		FMatchMesh Floor;
+		for (int32 Y = 0; Y < 5; Y++)
+		{
+			for (int32 X = 0; X < 5; X++)
+			{
+				if (X == 2 && Y != 4) continue;                  // a wall along X = 2, with a gap at the far end
+				Floor.AddGrid(FVector(X * 100 + 50, Y * 100 + 50, 0), FVector2D(100, 100), FIntPoint(1, 1));   // a tile of a meter
+			}
+		}
+		Nav = FMatchNavMesh::FromMesh(Floor);
+	}
+
+	// From one side of the wall to the other: Complete, around the wall through the gap
+	SIMULATE() void Plan()
+	{
+		TArray<FVector> Corners;
+		bReached = Nav.FindPath(FVector(50, 50, 0), FVector(450, 50, 0), Corners) == EPathStatus::Complete;
+		Turns = Corners.Num();
+	}
+};
+```
+{% endcode %}
+{% endtab %}
 {% endtabs %}
 
 You don't need to weld the tiles (merge their shared points). A navigation mesh joins triangles wherever their corners meet.
@@ -376,6 +458,14 @@ this.nav.findPath(from, to, roadsOnly);
 
 The mask comes last.
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+const int32 RoadsOnly = 1 << 0;
+Nav.FindPath(From, To, Corners, RoadsOnly);
+```
+
+The mask comes last.
+{% endtab %}
 {% endtabs %}
 
 * **If the goal is in an area the mask leaves out**, it is moved to the nearest allowed triangle. The path is `Complete` up to that border.
@@ -414,11 +504,22 @@ The mask comes last.
 | `nav.triangleCount()` | How many triangles it has |
 | `nav.build()` | Builds it again after you change its lists (`true` when the triangles are valid) |
 {% endtab %}
+{% tab title="Unreal" %}
+| Call | Gives |
+|---|---|
+| `FMatchNavMesh::FromMesh(Mesh)` | A navigation mesh built from an `FMatchMesh`, ready to query |
+| `Nav.FindPath(From, To, Corners)` | The path's corners in `Corners`, and an `EPathStatus`: `Complete`; `Partial`, as near as it gets; or `Invalid` |
+| `Nav.Nearest(Point, OnSurface)` | The index of the nearest walkable triangle (`-1` if there is none), and the nearest walkable point |
+| `Nav.Raycast(From, To, Hit)` | `true` when the walk leaves the walkable surface, and `Hit`, where it leaves |
+| `Nav.TriangleCount()` | How many triangles it has |
+
+In a Blueprint, they are the nodes under **Cheetah > Match > Navigation**.
+{% endtab %}
 {% endtabs %}
 
 ## Details
 
-* Up is +Y, and the triangles must face up.
+* Up is +Y (+Z in Unreal), and the triangles must face up.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -426,6 +527,10 @@ The mask comes last.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 * This isn't Godot's `NavigationRegion3D` or `NavigationAgent3D`.
+{% endtab %}
+{% tab title="Unreal" %}
+* This isn't Unreal's Nav Mesh Bounds Volume, or an AI Controller's **Move To**. Those run on this machine only.
+* Only triangles that face up are walked on. So a box is walked on its top.
 {% endtab %}
 {% endtabs %}
 

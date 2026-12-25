@@ -250,11 +250,13 @@ You can use these types as fields, as locals and in your `USTRUCT`s:
 
 | Collection | What works |
 |---|---|
-| `TArray<T>` | `Num`, `IsEmpty`, `Contains`, `Find` and `IndexOfByKey` (`INDEX_NONE` where it isn't there), `Last`, `IsValidIndex`, `Add`, `Push`, `Emplace`, `AddUnique`, `Insert(Item, Index)`, `Append` (a `TArray`, or `{1, 2}`), `Remove` (every one), `RemoveSingle` (the first), `RemoveAt`, `Swap`, `SetNum`, `Empty`, `Reset`, `[Index]`, and `for` over it |
-| `TMap<K, V>` | `Num`, `IsEmpty`, `Contains`, `[Key]`, `Find`, `FindRef`, `FindOrAdd`, `FindChecked`, `Add(Key, Value)`, `Add(Key)`, `Emplace`, `Remove`, `Empty`, `Reset`, `GenerateKeyArray(Out)`, `GenerateValueArray(Out)`, and `for (auto& Pair : Map)` or `for (auto& [Key, Value] : Map)` |
-| `TSet<T>` | `Num`, `IsEmpty`, `Contains`, `Add`, `Remove`, `Empty`, `Reset`, and `for (const auto& Item : Set)` |
+| `TArray<T>` | `Num`, `IsEmpty`, `IsValidIndex`, `[I]`, `Last`, `Top`, `Add`, `AddUnique`, `AddDefaulted`, `Emplace`, `Push`, `Pop`, `Insert`, `Append`, `+=`, `Remove`, `RemoveSingle`, `RemoveAt`, `RemoveAtSwap`, `RemoveAll`, `Empty`, `Reset`, `Init`, `SetNum`, `Swap`, `Contains`, `Find`, `FindLast`, `FindByKey`, `FindByPredicate`, `IndexOfByPredicate`, `ContainsByPredicate`, `FilterByPredicate`, `Sort`, `StableSort`, `==`, `for (T& One : Items)` |
+| `TMap<K, V>` | `Num`, `IsEmpty`, `Contains`, `Add`, `Emplace`, `[Key]`, `Find`, `FindRef`, `FindChecked`, `FindOrAdd`, `FindKey`, `Remove`, `RemoveAndCopyValue`, `Append`, `Empty`, `Reset`, `GetKeys`, `GenerateKeyArray`, `GenerateValueArray`, `KeySort`, `ValueSort`, `FilterByPredicate`, `CreateIterator`, `for (auto& [Key, Value] : Map)` |
+| `TSet<K>` | `Num`, `IsEmpty`, `Contains`, `Add`, `Remove`, `Empty`, `Reset`, `Union`, `Intersect`, `Difference`, `SymmetricDifference`, `Includes`, `Append`, `Array`, `Sort`, `for (K One : Set)` |
+| `Algo::` | `AllOf`, `AnyOf`, `NoneOf`, `CountIf`, `Find`, `FindBy`, `IndexOf`, `MinElementBy`, `MaxElementBy`, `Accumulate`, `TransformAccumulate`, `Transform`, `CopyIf`, `ForEach`, `Sort`, `SortBy`, `Reverse` and their like |
 
-- **A key of a map or an item of a set is** a whole number, an `FString`, an enum, an `FPlayerID` or a pointer to a simulated Actor.
+- **A lambda** is one you write there, a function, or a field: `Algo::SortBy(Slots, &FSlot::Weight)`.
+- **A key of a map or an item of a set is** a whole number, an `FString`, an enum, an `FPlayerID`, an `FIntPoint`, an `FIntVector` or a pointer to a simulated Actor.
 - **Starting values** come from the initializer or the Details panel: `TMap<FString, int32> Scores = { {TEXT("ann"), 5}, {TEXT("bo"), 2} };`.
 - **You can change a struct's fields in place**: `Stats.FindOrAdd(2).Rounds.Add(5);` or `Rows[1].Books.AddUnique(1);`. A reference works too: `FBagStats& Row = Rows[At];`.
 
@@ -326,9 +328,11 @@ You can't write to them there. To change the match, send a [command](commands.md
 {% endtab %}
 
 {% tab title="Unreal" %}
-{% hint style="info" %}
-Not available in Unreal yet: sorting. `TArray::Sort` and `TMap::KeySort` give an error in simulated code. Keep things in the order you add them, or pick the one you want with a loop.
-{% endhint %}
+**Sorting gives the same order on every machine, and is stable:** equal elements keep their order. `Sort` and `StableSort` are the same here.
+
+Text sorts as an `FString` does in Unreal, which ignores case: `"apple"` comes before `"Banana"`.
+
+To go through a map by key, call `KeySort` first.
 {% endtab %}
 {% endtabs %}
 
@@ -559,7 +563,7 @@ For comparers, see [Comparers](../godot-csharp/linq.md#comparers).
 | You write | Why | Write instead |
 |---|---|---|
 | `TMap<float, int32>`, a map keyed by a struct, `TSet<FVector>` | A key has to be the same on every machine | A whole number, `FString`, an enum, `FPlayerID` or an Actor pointer |
-| `Scores.KeySort(...)`, `Books.Sort()`, `Scores.CreateIterator()`, `Seen.FindOrAdd(3)` | Simulated code doesn't have them | The methods in the table above, or a `for` loop |
+| `Items.GetData()`, `Heapify`, `SetNumUninitialized` | The match plans its own memory | `Items[Index]`, `Sort`, `SetNum` |
 | `while (Scores.FindOrAdd(Key) < 5)`, `if (... && Books.AddUnique(3) == 0)`, `while (Books.Remove(3) > 0)` | A call that changes the collection needs a line of its own | Put it in a local before the line, or, for a `while`, in the loop with a `break` |
 | `for (const auto& Pair : Scores) Pair.Value = 1;` | A `const` pair can't be changed | `for (auto& Pair : Scores)` |
 | `Pair.Key = ...` | A key can't be changed in place | Remove the pair and add one |

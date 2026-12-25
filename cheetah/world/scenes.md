@@ -59,6 +59,15 @@ Call `GetTree().ReloadCurrentScene()` in a `[Command]` or any simulated method.
 
 Every node of the scene is created again where the scene puts it. What was spawned in it goes. Each player joins the new scene, and its spawner gives them a body.
 {% endtab %}
+{% tab title="Unreal" %}
+Open the level again in a [command](../simulated-code/commands.md) or any simulated method:
+
+```cpp
+UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
+```
+
+Every Actor of the level is made again where the level has it, and each player joins again. An Actor kept with `Match::Keep` stays.
+{% endtab %}
 {% endtabs %}
 
 [Load, restart and change levels](scene-loads.md) has the full example, and shows how to go to the next level.
@@ -133,6 +142,30 @@ public partial class Crate : SimulatedIdentity
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+USTRUCT()
+struct FRestarted : public FMatchEvent
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class ACrate : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() FVector Home = FVector::ZeroVector;
+
+	ON(EarlySpawned) void Setup() { Home = GetActorLocation(); }
+
+	ON(Restarted) void Again()
+	{
+		TeleportTo(Home, GetActorRotation());   // shown there at once
+	}
+};
+```
+{% endtab %}
 {% endtabs %}
 
 The code that ends the round sends the event to each one:
@@ -154,9 +187,14 @@ for crate in Simulated.find_all(Crate):
 foreach (var crate in FindAll<Crate>()) crate.Send(new Restarted());
 ```
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+for (ACrate* Crate : Match::FindAll<ACrate>()) Crate->Send(FRestarted{});
+```
+{% endtab %}
 {% endtabs %}
 
-The snap shows the object at its new place at once. Without it, the object glides there. See [Events](../simulated-code/events.md).
+The snap shows the object at its new place at once. Without it, the object glides there. In Unreal, `TeleportTo` does this. See [Events](../simulated-code/events.md).
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -171,6 +209,12 @@ If the object has a dynamic `PurrRigidbody`, clear its velocities and move `rb.p
     entity.Snap(); // shown there in the next frame, never at the old place first
 }
 ```
+{% endtab %}
+{% tab title="Unreal" %}
+If the Actor has a **Purr Body** that simulates, stop it too:
+
+* `Body->SetPhysicsLinearVelocity(FVector::ZeroVector)`
+* `Body->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector)`
 {% endtab %}
 {% endtabs %}
 
@@ -274,6 +318,32 @@ public partial class Hand : SimulatedIdentity
 * **`Reparent(parent, false)`** keeps its local position. Use it when you set a local position too, as `Take` does.
 * **`parent.AddChild(node)`** moves a node under `parent`. **`GetParent()`** reads where it is.
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+UCLASS()
+class AHand : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() TObjectPtr<ACrate> Held;
+
+	COMMAND(WithOwnership) void Take(ACrate* Crate)
+	{
+		if (!Crate || Held) return;
+		Held = Crate;
+		Crate->AttachToActor(this, FAttachmentTransformRules::SnapToTargetNotIncludingScale);   // on the hand...
+		Crate->SetActorRelativeLocation(FVector(100, 0, 100));                                  // ...here
+	}
+
+	COMMAND(WithOwnership) void Drop()
+	{
+		if (!Held) return;
+		Held->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);   // stays where it is in the level
+		Held = nullptr;
+	}
+};
+```
+{% endtab %}
 {% endtabs %}
 
 The object sits under its new parent on every machine. It moves with the parent, and is turned off while the parent is off.
@@ -284,6 +354,17 @@ Destroying a parent destroys what is under it. Call `SetParent(null)` first on a
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 A physics body can't be put under another node.
+{% endtab %}
+{% tab title="Unreal" %}
+The rule you pass decides where the Actor goes:
+
+| Rule | What it does |
+|---|---|
+| `KeepWorldTransform` | Keeps its place in the level |
+| `KeepRelativeTransform` | Uses its place as one on the parent |
+| The two `SnapToTarget` rules | Put it at the parent's own place |
+
+`GetAttachParentActor()`, `GetAttachedActors(Found)` and `IsAttachedTo(Other)` read who is attached to whom.
 {% endtab %}
 {% endtabs %}
 
@@ -444,6 +525,15 @@ To start a plain script over with each match, use a local handler of `Events.Con
 
 * The parent changes as the tick ends. Code later in the same tick still finds the node under its old parent.
 * Writing `Position` or `Quaternion` after `Reparent(parent)` gives an error (PCS0589) at the `Reparent`. The local position is worked out from the world position as the tick ends, which would undo what you wrote. Use `Reparent(parent, false)`.
+{% endtab %}
+{% tab title="Unreal" %}
+* **The parent changes as the tick ends.** Code later in the same tick still finds the Actor under its old parent.
+* **Set the place that fits the rule.** `SetActorRelativeLocation` after an attach with `KeepWorldTransform`, or `SetActorLocation` after one of the others, gives an error (PUE0010).
+* **Sockets and bones.** The match has no sockets, so a socket's or bone's name gives an error. Set the place with `SetActorRelativeLocation`, or attach only the mesh, in `Tick`.
+* **Destroying a parent** leaves what is on it where it is, as in Unreal. Destroy those Actors too if they should go with it.
+* **An Actor attached in the level's Outliner** starts the match attached.
+* **World Partition.** The whole level is in the match, whatever Unreal has streamed in. Its simulated Actors are always loaded.
+* **A menu level** with no simulated Actor starts no match. Call `Open()` or `Join(Code)` of `UPurrMatch` there, then open the game's level. The match starts in that room.
 {% endtab %}
 {% endtabs %}
 

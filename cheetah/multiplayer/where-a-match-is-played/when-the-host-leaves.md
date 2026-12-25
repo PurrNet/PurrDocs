@@ -34,6 +34,9 @@ Add `hostMigration: true` to the plugin's options in `vite.config.ts`:
 purr({ hostMigration: true })
 ```
 {% endtab %}
+{% tab title="Unreal" %}
+Turn on **Project Settings > Plugins > PurrNet Cheetah > Host Migration**.
+{% endtab %}
 {% endtabs %}
 
 ## What happens then
@@ -79,6 +82,9 @@ The new host starts a fresh time travel history at tick zero, so `sim.travel.fir
 
 {% tab title="Three.js" %}
 It works in relay rooms.
+{% endtab %}
+{% tab title="Unreal" %}
+It works in relay rooms. It doesn't work for a machine that joined with `ConnectTo`.
 {% endtab %}
 {% endtabs %}
 

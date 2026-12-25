@@ -84,6 +84,37 @@ Session.onDisconnected(({ reason, message }) => {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
+#include "PurrMatch.h"
+#include "JoinPanel.generated.h"
+
+UCLASS()
+class UJoinPanel : public UUserWidget
+{
+	GENERATED_BODY()
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Why;
+
+	virtual void NativeConstruct() override
+	{
+		Super::NativeConstruct();
+		GetGameInstance()->GetSubsystem<UPurrMatch>()->OnDisconnected.AddUniqueDynamic(this, &UJoinPanel::Gone);
+	}
+
+	UFUNCTION()
+	void Gone(EPurrDisconnectReason Reason, const FString& Message)
+	{
+		if (Reason == EPurrDisconnectReason::WrongBuild) Why->SetText(FText::FromString(Message));    // "Different simulation: ..."
+	}
+};
+```
+{% endtab %}
 {% endtabs %}
 
 ## Find your message
@@ -128,6 +159,12 @@ The joiner reads the first of these that is true. The names and versions in your
 * **Dedicated servers.** Pages from `vite build` join a server built with `--release`. Pages from `vite dev` join one built without it. The other kind reads:
   `Different simulation: the server's build of the game is not this machine's. Build both from the same sources with the same purr.`
 {% endtab %}
+{% tab title="Unreal" %}
+* **Save the level.** The editor's Play uses the level as it shows it. A packaged game uses it as it was saved. So a level you changed and didn't save counts as a difference.
+* **A second machine started with `-game`** runs the build of the level's last Play. Press Play again after a change.
+* **[Dev commands](../simulated-code/developer-tools.md).** The editor's Play has them and a packaged game doesn't. If your game has one, the two can't play together, and the joiner reads: `Different simulation: the host runs a development build and this machine a release build, and the game has code only a development build has.`
+* **A [dedicated server](where-a-match-is-played/dedicated-servers.md)** takes only the kind of build its menu entry named: packaged games, or Play in the editor.
+{% endtab %}
 {% endtabs %}
 
 ## Other reasons a join is refused
@@ -163,6 +200,13 @@ A build that differs is `WRONG_BUILD`.
 | `"denied"` | The host didn't accept who this player is. See [Choose who can join](who-may-join.md) |
 
 A build that differs is `"wrong-build"`.
+{% endtab %}
+{% tab title="Unreal" %}
+| Reason | What happened |
+|---|---|
+| `Full` | No player's place is left, or a dedicated server has no room |
+| `Closed` | The host closed the match to new players |
+| `Denied` | The host didn't accept who this player is. See [Choose who can join](who-may-join.md) |
 {% endtab %}
 {% endtabs %}
 

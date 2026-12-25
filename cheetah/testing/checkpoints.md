@@ -6,14 +6,6 @@ description: Save the match in a test and load it again, so you can return to th
 
 A *checkpoint* is the host's world, saved as bytes. A test can save one, play on, and load it to return to the same state.
 
-{% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-Checkpoints aren't available in Unreal yet: the plugin can't save or load one. To return to an earlier state on this machine, use **Continue From Here** in the time travel window. See [Record, replay and go back in time](time-travel.md).
-{% endhint %}
-{% endtab %}
-{% endtabs %}
-
 ## Save and load
 
 {% tabs %}
@@ -50,6 +42,19 @@ const saved = sim.saveCheckpoint();          // null when it can't
 // ... the match goes on ...
 const restored = saved !== null && sim.loadCheckpoint(saved);
 ```
+{% endtab %}
+{% tab title="Unreal" %}
+```cpp
+TArray<uint8> Checkpoint;
+FString Said;
+bool bSaved = Match->SaveCheckpoint(Checkpoint, Said);      // Said says why where it's false
+// ... advance the match and mutate state ...
+bool bRestored = Match->LoadCheckpoint(Checkpoint, Said);
+```
+
+`Match` is the game instance's `UPurrMatch`. Each call returns `false` when it can't be done, and the text says why.
+
+The level's Actors show the saved match from the next frame. To keep a checkpoint on disk, see [Saving the match to disk](../simulated-code/saved-data.md#saving-the-match-to-disk).
 {% endtab %}
 {% endtabs %}
 

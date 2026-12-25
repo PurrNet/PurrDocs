@@ -107,6 +107,34 @@ export class Marksman extends Simulated {
 * **Bodies:** give each body that can be shot `rewind: true`.
 * **Shot:** pass `rewind: true` to the query. It looks at the world at the owner's view time.
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Shooter.h" %}
+```cpp
+// Project Settings > Plugins > PurrNet Cheetah > Max Rewind: 0.5
+UCLASS()
+class AShooter : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() bool bHitAny = false;
+
+	SIMULATE(WithOwner) void Fire()
+	{
+		if (!Input::WasKeyJustPressed(EKeys::F)) return;
+		FMatchRewind Past;
+		if (!Match::Rewind(Past)) return;     // too long ago
+		FHitResult Hit;
+		const FVector From = GetActorLocation();
+		bHitAny = Past.LineTrace(Hit, From, From + GetActorForwardVector() * 5000, this, ECC_Pawn);
+	}
+};
+```
+{% endcode %}
+
+* **History:** **Project Settings > Plugins > PurrNet Cheetah > Max Rewind** is how many seconds to keep. 0 keeps none.
+* **Bodies:** tick **Rewind** on the Purr Body of what can be shot. For a character with a Purr Character Movement, add a Purr Body with its **Type** set to **Kinematic**.
+* **Shot:** `Match::Rewind(Past)` is false if that moment is too long ago.
+{% endtab %}
 {% endtabs %}
 
 ## Details
@@ -131,6 +159,10 @@ export class Marksman extends Simulated {
 {% endtab %}
 {% tab title="Three.js" %}
 * **These queries take `rewind: true`:** `raycast`, `raycastAll`, `cast`, `castAll` and `overlap`.
+{% endtab %}
+{% tab title="Unreal" %}
+* **`Past` has every trace and overlap that `Match` has.**
+* **In a Blueprint**, use **Match Rewind**, and wire its **Past** to a **Match Line Trace By Channel**.
 {% endtab %}
 {% endtabs %}
 

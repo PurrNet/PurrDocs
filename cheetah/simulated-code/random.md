@@ -108,8 +108,6 @@ export class Wanderer extends Simulated {
 {% endtab %}
 
 {% tab title="Unreal" %}
-Unreal's units are centimeters and Z is up, so the spot is on X and Y:
-
 ```cpp
 UCLASS()
 class AWanderer : public ASimulatedActor

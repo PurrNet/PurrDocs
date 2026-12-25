@@ -66,14 +66,18 @@ Give the project's key as the page loads the game:
 Simulation.load(game, { projectKey: "..." })
 ```
 {% endtab %}
+{% tab title="Unreal" %}
+1. Make a free project on [purrnet.dev](https://purrnet.dev).
+2. Paste its key in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
+3. Extract [the PurrNet plugin's ZIP](https://github.com/PurrNet/Cheetah/releases/latest/download/purrnet-unreal-plugin.zip) into `Plugins`, beside `Plugins/Purr`, and open the editor again.
+4. Sign in under **Tools > PurrNet > PurrNet Packages**. Packaging then registers each build with your project.
+{% endtab %}
 {% endtabs %}
 
 {% tabs %}
 {% tab title="Unreal" %}
 {% hint style="info" %}
-Opening, joining and leaving rooms through the relay with your project key works in Unreal, and so does joining by
-address. Linking a project from the editor isn't available in Unreal yet, and neither is carrying the match on a
-transport your game already has.
+The match can't run on a transport your game already has yet. Use PurrNet's relay, or join by address.
 {% endhint %}
 {% endtab %}
 {% endtabs %}
@@ -101,6 +105,9 @@ Give `Session.open` (C# `Session.Open`) a port. The room then also listens on th
 
 {% tab title="Three.js" %}
 Browsers always meet through a relay. For tests on your own machine, you can run a relay locally: see [Your own network](your-own-network.md).
+{% endtab %}
+{% tab title="Unreal" %}
+`Open()` also listens on port 7777. A player on the same network calls `ConnectTo(TEXT("192.168.1.20"))` with the host's address. On the same machine, use `TEXT("127.0.0.1")`.
 {% endtab %}
 {% endtabs %}
 

@@ -274,6 +274,76 @@ export class WorldStreamer extends Simulated {
 ```
 {% endcode %}
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="WorldStreamer.h" %}
+```cpp
+UCLASS()
+class AIslet : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() FMatchChunk Chunk;
+};
+
+UCLASS()
+class AExplorer : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrChunkViewerComponent> Viewer;
+
+	AExplorer()
+	{
+		Viewer = CreateDefaultSubobject<UPurrChunkViewerComponent>(TEXT("Viewer"));   // #include "PurrChunkViewer.h"
+		Viewer->Radius = FIntVector(2, 2, 1);                    // two chunks to each side, one up and down
+	}
+};
+
+UCLASS()
+class AWorldStreamer : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	ON(EarlySpawned) void Configure()
+	{
+		Chunks::SetSize(1600);                                   // a chunk's side, in centimeters
+		Chunks::SetLinger(60);                                   // ticks a chunk stays after everybody has left it
+	}
+
+	ON(PlayerJoined) void Join(FPlayerID Player)
+	{
+		for (AExplorer* Theirs : Match::FindAll<AExplorer>())
+		{
+			if (Theirs->OwnerId == Player) return;               // they came back, and still have it
+		}
+
+		AExplorer* One = Match::Spawn<AExplorer>(FVector::ZeroVector);
+		One->GiveOwnership(Player);                              // whose chunks its viewer keeps
+	}
+
+	ON(ChunkLoading) void Fill(const FChunkLoading& Loading)
+	{
+		if (Loading.Chunk.At.Z != 0) return;
+		AIslet* Islet = Match::Spawn<AIslet>(Loading.Chunk.Center());
+		Islet->Chunk = Loading.Chunk;
+		Chunks::Attach(Islet, Loading.Chunk);                    // sent only to players near the chunk
+	}
+
+	ON(ChunkUnloading) void Empty(const FChunkUnloading& Unloading)
+	{
+		for (AIslet* Islet : Match::FindAll<AIslet>())
+		{
+			if (Islet->Chunk.Key() == Unloading.Chunk.Key()) Islet->Destroy();
+		}
+	}
+};
+```
+{% endcode %}
+
+Put one `WorldStreamer` in the level. You can also add a **Purr Chunk Viewer** in a Blueprint, and set its **Radius** and **Dimension** in its Details. It keeps chunks for the player who owns its Actor.
+
+In a graph, the events are **Match Event Chunk Loading** and **Chunk Unloading**.
+{% endtab %}
 {% endtabs %}
 
 Whatever you spawn into a chunk when it loads, remove when it unloads. Putting something in a chunk only decides who it is sent to. It isn't destroyed when the chunk goes.
@@ -505,6 +575,16 @@ Attaching covers that one entity only. If a nested sign has a simulated identity
 | `chunk.unloading` | Whether it is going |
 | `Chunks.chunkAt(position, Chunks.size)` | The place on the grid of the chunk a point is in |
 {% endtab %}
+{% tab title="Unreal" %}
+| Member | What it is |
+|---|---|
+| `Chunk.At` | Its place on the grid of chunks (`FIntVector`) |
+| `Chunk.Center()` | Its middle, in the world |
+| `Chunk.Dimension` | Its dimension |
+| `Chunk.Key()` | Text that names it, to save and load it by |
+| `Chunk.Group`, `Chunk.Audience` | Its visibility group, and the players near it this tick (see [Hide information from players](../multiplayer/hiding-state.md)) |
+| `Chunks::ChunkAt(Location)` | The place on the grid of the chunk a point is in |
+{% endtab %}
 {% endtabs %}
 
 A chunk's place is the world position divided by the chunk size, rounded down. With 16 m chunks, chunk (0, 0, 0) covers `[0, 16)` on each axis and has its center at (8, 8, 8). At X = -0.1 m you are in column -1, and at X = 16 m in column 1.
@@ -527,6 +607,10 @@ A chunk's place is the world position divided by the chunk size, rounded down. W
 * **`Chunks.removeViewer(entity)`** stops it.
 * **`spawn({ ..., inChunk: chunk })`** puts a new entity in a chunk.
 * **`Chunks.attach(entity, chunk)`** puts one that already exists there.
+{% endtab %}
+{% tab title="Unreal" %}
+* **`UPurrChunkViewerComponent`** makes its Actor a viewer. In simulated code, `Viewer->Radius` sets how far its player is sent chunks, and `Viewer->Dimension = 1` moves the player to another dimension.
+* **`Chunks::Attach(Actor, Chunk)`** puts an Actor in a chunk. Call it right after the spawn, or later.
 {% endtab %}
 {% endtabs %}
 

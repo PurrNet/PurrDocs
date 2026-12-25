@@ -354,9 +354,43 @@ For example, an undo button can keep a gear's grid cell, and find the gear at th
 {% endtab %}
 
 {% tab title="Unreal" %}
-{% hint style="info" %}
-Not available in Unreal yet: saving the match itself to disk and loading it back.
-{% endhint %}
+## Saving the match to disk
+
+To let players continue a match later, save a *checkpoint*. It holds the match's world, its tick and the player who saved it. Local fields are not in it.
+
+`SaveCheckpoint` gives it as bytes. Put them in a `USaveGame`:
+
+{% code title="PauseMenu.cpp" %}
+```cpp
+UCLASS()
+class UMatchSave : public USaveGame { GENERATED_BODY() public: UPROPERTY() TArray<uint8> Match; };
+
+// In a widget. Match is GetGameInstance()->GetSubsystem<UPurrMatch>()
+void UPauseMenu::Save()
+{
+	UMatchSave* File = NewObject<UMatchSave>();
+	FString Message;
+	if (Match->SaveCheckpoint(File->Match, Message)) UGameplayStatics::SaveGameToSlot(File, TEXT("Continue"), 0);
+	else Line->SetText(FText::FromString(Message));             // why it can't be
+}
+
+void UPauseMenu::Continue()
+{
+	const UMatchSave* File = Cast<UMatchSave>(UGameplayStatics::LoadGameFromSlot(TEXT("Continue"), 0));
+	FString Message;
+	if (File && !Match->LoadCheckpoint(File->Match, Message)) Line->SetText(FText::FromString(Message));
+}
+```
+{% endcode %}
+
+In a Blueprint, use **Save Checkpoint** and **Load Checkpoint** of Purr Match.
+
+- **From a menu**, open the level first, and load once `Match->IsRunning()`. If the saved match is in another level, that level opens by itself.
+- **Only the machine that runs the match's server can save it.** The others play on.
+- **Loading ends the match for the others.** Open the room again, and they join it with its new code.
+- **A few frames pass** until the Actors show what was loaded. Wait for the state you expect before you send a command.
+- **After a code change**, fields are matched by name, and some may start again. `Message` says what was dropped. Keep the last save until a new one is written.
+- **A player number can go to somebody else.** Only the player who saved is known to be the same person. See [Test that nobody gets a second character](../testing/checkpoints.md#test-that-nobody-gets-a-second-character).
 {% endtab %}
 {% endtabs %}
 

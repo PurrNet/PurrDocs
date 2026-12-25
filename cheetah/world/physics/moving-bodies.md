@@ -50,6 +50,23 @@ Take the body as a parameter of a state class's method, such as `jump(body: Phys
 * `impulse` or `force` to push it
 * `angularImpulse` or `torque` to turn it
 {% endtab %}
+{% tab title="Unreal" %}
+Call the Actor's **Purr Body** in simulated code:
+
+| To | Call |
+|---|---|
+| Push once | `AddImpulse(Impulse, bVelChange)` |
+| Turn once | `AddAngularImpulseInRadians(Impulse, bVelChange)` |
+| Push for this tick | `AddForce(Force)` |
+| Turn for this tick | `AddTorqueInRadians(Torque)` |
+| Push at a point, which also turns the body | `AddImpulseAtLocation(Impulse, Location)`, `AddForceAtLocation(Force, Location)` |
+
+* With `bVelChange`, an impulse is a change of speed, whatever the body weighs.
+* Call a force each tick it pushes.
+* The [crate on the physics overview](README.md#push-it-from-code) is an example.
+
+In a Blueprint, they are nodes of the Purr Body.
+{% endtab %}
 {% endtabs %}
 
 ## Set a body's speed
@@ -66,6 +83,50 @@ On a rigid body, set `LinearVelocity` to move it and `AngularVelocity` to turn i
 {% endtab %}
 {% tab title="Three.js" %}
 Set the body's `velocity` to move it and `angularVelocity` to turn it. You can also read both.
+{% endtab %}
+{% tab title="Unreal" %}
+Call `SetPhysicsLinearVelocity` to move the body, in centimeters a second. Call `SetPhysicsAngularVelocityInDegrees` or `SetPhysicsAngularVelocityInRadians` to turn it. In simulated code, you can also read both with the `Get` functions.
+
+`Tick` can't ask a body its speed. Keep it in a `UPROPERTY` from simulated code, and read that.
+
+## Make a moving platform
+
+Use a kinematic body: a Purr Body with its **Type** set to **Kinematic**. Call `AddActorWorldOffset` or `SetActorLocation` in a `SIMULATE` method. The body goes there over the physics step. It carries a character that stands on it, and pushes what is in its way.
+
+A platform needs simple collision to carry what stands on it.
+
+## Push bodies away from a blast
+
+`AddRadialImpulse` pushes a body away from a point:
+
+{% code title="Barrel.h" %}
+```cpp
+UCLASS()
+class ABarrel : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere) float Strength = 60000;     // kilogram centimeters a second: 600 newton seconds
+	UPROPERTY(EditAnywhere) float Radius = 600;
+	UPROPERTY() bool bLit = false;
+
+	SIMULATE() void Explode()
+	{
+		if (!bLit) return;
+		TArray<ASimulatedActor*> Near;
+		Match::SphereOverlapActors(Near, GetActorLocation(), Radius, this);
+		for (ASimulatedActor* Each : Near)
+			if (UPurrBodyComponent* Hit = Each->FindComponentByClass<UPurrBodyComponent>())
+				Hit->AddRadialImpulse(GetActorLocation(), Radius, Strength, RIF_Linear);
+		Destroy();
+	}
+};
+```
+{% endcode %}
+
+* `RIF_Linear` is weaker the farther the body is. `RIF_Constant` is as strong everywhere in the radius.
+* `AddRadialForce` does the same for one tick. With a strength under 0, it pulls, like a black hole.
+* `SetCenterOfMass`, or **Center Of Mass Offset** in the Details, moves where the weight is. Lower it, and a car tips over less.
 {% endtab %}
 {% endtabs %}
 

@@ -115,6 +115,44 @@ export class Purse extends Simulated {
 * `Physics3D.Touched` is sent when two colliders start touching. `e.trigger` is true if one is a trigger.
 * `Physics3D.Hit` is sent when two bodies meet fast. `e.speed` tells you how fast.
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Wallet.h" %}
+```cpp
+UCLASS()
+class ACoin : public ASimulatedActor
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class AWallet : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 Coins = 0;
+	UPROPERTY() int32 Health = 100;
+
+	ON(Touched) void Collect(const FTouched& Touch)
+	{
+		if (Cast<ACoin>(Touch.Other))
+			Coins += 1;
+	}
+
+	ON(Hit) void Bump(const FHit& Hit)
+	{
+		if (Hit.Speed > 800)
+			Health -= 10;
+	}
+};
+```
+{% endcode %}
+
+* `Touch.Other` is the Actor it touched. It is null for scenery, or for an Actor that is gone.
+* `Touch.bSensor` is true where one of the two is a trigger.
+* `ON(Hit)` runs for two bodies that meet faster than 1 m a second. It also gives `ImpactPoint`, `ImpactNormal` and `Speed`, in centimeters a second.
+
+In a Blueprint, use **On Touched (Simulated)** and **On Hit (Simulated)**.
+{% endtab %}
 {% endtabs %}
 
 This code is *simulated*: it runs on every machine as part of the match, so it can change the match.
@@ -143,6 +181,9 @@ Mark a method with `[On<Events.Parted>]`. It runs when a contact or an area over
 {% endtab %}
 {% tab title="Three.js" %}
 Mark a method with `@on(Physics3D.Parted)`. It runs when two colliders stop touching.
+{% endtab %}
+{% tab title="Unreal" %}
+Mark a method with `ON(Parted)`. It takes a `const FParted&`, with the same `Other` and `bSensor`. In a Blueprint, use **On Parted (Simulated)**.
 {% endtab %}
 {% endtabs %}
 
@@ -180,6 +221,15 @@ Mark the method `[On<Events.Touched>, Local]`. In a local handler you can check 
 {% endtab %}
 {% tab title="Three.js" %}
 Mark the method `@on(Physics3D.Touched) @local`.
+{% endtab %}
+{% tab title="Unreal" %}
+Add `Local` to the mark, and make the method a `UFUNCTION()`: `ON(Touched, Local) UFUNCTION()`. It runs on this machine only.
+
+## If you hear no touch
+
+* **Two triggers don't sense each other.** One of the two has to block something.
+* **A component that also blocks** needs **Generate Overlap Events** on to hear what it overlaps.
+* **Unreal's own Begin Overlap and Event Hit** run on this machine only. Use the simulated events for the match.
 {% endtab %}
 {% endtabs %}
 

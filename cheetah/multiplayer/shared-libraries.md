@@ -8,14 +8,6 @@ Put rules that several games share, such as a combat formula or a scoring system
 
 You call the library from your simulated code, in your usual language. The game compiles it together with your code, so you write no binding scripts. Libraries are `.purr` files.
 
-{% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-Not available in Unreal yet. Shared simulation libraries haven't been started for Unreal.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
-
 ## Add a library
 
 This example shares a folder named `combat`, which sits beside your game projects.
@@ -38,6 +30,9 @@ In `res://purr.packages`, write `../combat`.
 
 {% tab title="Three.js" %}
 In `purr.packages` at the project root, write `../combat`.
+{% endtab %}
+{% tab title="Unreal" %}
+In `purr.packages`, beside your `.uproject`, write `../combat`.
 {% endtab %}
 {% endtabs %}
 
@@ -62,6 +57,9 @@ Put them under `res://`, outside hidden folders, `addons`, `bin` and `obj`. A fo
 
 {% tab title="Three.js" %}
 Put them under the Vite project root, outside hidden folders, `node_modules`, `dist`, `build` and the configured output. A folder with its own `purr.packages` is a separate package, so list it in the root's `purr.packages`.
+{% endtab %}
+{% tab title="Unreal" %}
+Put them beside your C++, anywhere in a module's folder under `Source`.
 {% endtab %}
 {% endtabs %}
 
@@ -121,6 +119,18 @@ stats: Combat.Stats = new Combat.Stats();
 }
 ```
 {% endtab %}
+{% tab title="Unreal" %}
+```cpp
+// At the top of the file
+#include "Combat.purr.h"
+
+// In a simulated method
+FCombatStats Stats = Combat::CreateStats(100);
+Stats.health -= Combat::CalculateDamage(10, Stats.armor);
+```
+
+In a Blueprint, the library's structs and enums are types like any other, and each function is a node under the library's name.
+{% endtab %}
 {% endtabs %}
 
 Call these functions from simulated code. Views can read the results.
@@ -148,6 +158,13 @@ On a build machine, import the project first with `godot --headless --import`. C
 
 {% tab title="Three.js" %}
 Keep the Vite dev server running while you edit. It updates `src/purr.generated.d.ts` for your editor. Run Vite or the dedicated server builder before you run `tsc` on its own.
+{% endtab %}
+{% tab title="Unreal" %}
+The plugin writes a header for each namespace, such as `Combat.purr.h`. It does this when you save the library, when you open the editor, and before Unreal's own build.
+
+* Commit these headers with your project.
+* New types reach your C++ by Live Coding or a build, as with any new header.
+* On a machine with no editor, run `purr unreal --shared <project folder>` before you build.
 {% endtab %}
 {% endtabs %}
 

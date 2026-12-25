@@ -711,9 +711,42 @@ for (AArena* Arena : TActorRange<AArena>(GetWorld())) Arena->SendCommand<&AArena
 
 {% tabs %}
 {% tab title="Unreal" %}
-{% hint style="info" %}
-Not available in Unreal yet: changing an Actor's parent in the match. An Actor attached to another in the level starts where it is, attached to nothing in the match.
-{% endhint %}
+Attach an Actor to another, and it moves with that Actor. Here a rider climbs onto its seat as soon as it is spawned:
+
+{% code title="Rider.h" %}
+```cpp
+UCLASS()
+class ASeat : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 Riders = 0;
+};
+
+UCLASS()
+class ARider : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere) TObjectPtr<ASeat> Seat;
+
+	ON(Spawned) void Mount()
+	{
+		if (!Seat) return;
+		AttachToActor(Seat, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		SetActorRelativeLocation(FVector(0, 0, 100));        // on the seat, from now on
+	}
+};
+```
+{% endcode %}
+
+- The parent changes at the end of the tick.
+- `KeepWorldTransform` keeps the Actor's place in the level. `KeepRelativeTransform` uses its place as one on the parent. The two `SnapToTarget` rules put it at the parent's own place.
+- To take it off again, call `DetachFromActor(FDetachmentTransformRules::KeepWorldTransform)`.
+- An Actor whose Purr Body simulates physics isn't carried. Call `SetSimulatePhysics(false)` before you attach it.
+- The match has no sockets. Attach a mesh to one in `Tick`.
+
+[Scenes and levels](../world/scenes.md) has more about parents.
 {% endtab %}
 {% tab title="Unity" %}
 Change an object's parent, and it moves with that parent. Here a rider climbs onto its seat as soon as it is spawned:
@@ -824,9 +857,28 @@ On screen, an object glides from one tick's position to the next. That looks rig
 
 {% tabs %}
 {% tab title="Unreal" %}
-{% hint style="info" %}
-Not available in Unreal yet: snapping an Actor that teleports, so it doesn't glide.
-{% endhint %}
+Call `TeleportTo(Location, Rotation)`. The Actor appears at its new place at once:
+
+{% code title="Crate.h" %}
+```cpp
+UCLASS()
+class ACrate : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere) FVector Home = FVector::ZeroVector;
+
+	SIMULATE() void Fall()
+	{
+		if (GetActorLocation().Z > -1000) return;
+		TeleportTo(Home, GetActorRotation());
+	}
+};
+```
+{% endcode %}
+
+- To move another Actor, call `Other->TeleportTo(...)`.
+- An Actor with a Purr Body arrives without pushing what is between, and keeps its speed.
 {% endtab %}
 {% tab title="Unity" %}
 Move the object, then snap it in the same tick. It appears at its new place at once:

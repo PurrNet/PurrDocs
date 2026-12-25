@@ -52,6 +52,13 @@ Then spawn it in simulated code. `spawn` takes the entity's place and any field 
 
 The [crate on the physics overview](README.md#make-a-crate-that-falls-and-lands) is a complete example.
 {% endtab %}
+{% tab title="Unreal" %}
+1. Give a simulated Actor some collision.
+2. Choose **Add > Purr Body**, or make a `UPurrBodyComponent` in the constructor.
+3. Set its **Type**: **Dynamic** or **Kinematic**.
+
+A simulated Actor with collision and no Purr Body is kinematic, or static where its root is Static.
+{% endtab %}
 {% endtabs %}
 
 ## Choose a shape
@@ -71,6 +78,11 @@ Add more `CollisionShape3D` children to the body. A concave shape or a height ma
 {% tab title="Three.js" %}
 The colliders are `BoxCollider`, `SphereCollider`, `CapsuleCollider` and `HullCollider`. A static body can also use `MeshCollider`. For a second collider, add one more part and place it with its `offset`.
 {% endtab %}
+{% tab title="Unreal" %}
+Use Box, Sphere and Capsule Collision components, or a Static Mesh's simple collision.
+
+A mesh set to **Use Complex Collision As Simple** collides by its triangles. That works on scenery, and on a simulated Actor with no Purr Body.
+{% endtab %}
 {% endtabs %}
 
 ## Let bodies pass through
@@ -86,6 +98,9 @@ Use an area with a script that extends `SimulatedArea3D`.
 {% endtab %}
 {% tab title="Three.js" %}
 Set the collider's `trigger`.
+{% endtab %}
+{% tab title="Unreal" %}
+A component that blocks no kind of object is a trigger. Set its **Collision Responses** to **Overlap**.
 {% endtab %}
 {% endtabs %}
 
@@ -105,6 +120,12 @@ In simulated C# code, `Position` and `GlobalPosition` on a physics body both rea
 `Position` is relative to the parent in two other cases: on a node without a body, and in ordinary Godot view code, even on a body.
 
 Don't use `Reparent` or `AddChild` to move a physics body node, or to put a node under one. It gives an error (PGC0007), because a body's place belongs to its body.
+{% endtab %}
+{% tab title="Unreal" %}
+Call the Purr Body, never the component it moves. `SetActorLocation` works too:
+
+* A **dynamic** body is put there at once.
+* A **kinematic** body goes there over the physics step, and pushes what is in its way.
 {% endtab %}
 {% endtabs %}
 
@@ -276,6 +297,23 @@ A collider has these options:
 | PTS0002 | Call `defineEntity` once, as a top-level `const` |
 | PTS0004 | A game has `Physics3D` or `Physics2D`, not both |
 | PTS0008 | An entity has at most one `Physics3D.Body` |
+{% endtab %}
+{% tab title="Unreal" %}
+| In the editor | In the match |
+|---|---|
+| A Purr Body, its **Type** Dynamic or Kinematic | The body, with its Mass (0: what its shapes weigh), Gravity Scale, damping, Use CCD and locks |
+| A simulated Actor with collision and no Purr Body | A kinematic body, or a static one where its root is Static |
+| Box, Sphere, Capsule and convex collision, at the component's scale | The same shapes |
+| Collision Presets: the Object Type and what it blocks | What meets what (see [Layers](layers.md)) |
+| A component that blocks no kind of object | A trigger |
+| A Physical Material's Friction, Restitution and Density | The shape's |
+| A mesh set to **Use Complex Collision As Simple** | Its triangles, on scenery and on a simulated Actor with no Purr Body |
+| A Landscape | The ground its collision has, its holes too |
+
+The build warns you about what would be fallen through:
+
+* **A mesh that blocks and has no simple collision.** Add some in the Static Mesh Editor, with **Collision > Add Box Simplified Collision**.
+* **A Purr Body with no collision.**
 {% endtab %}
 {% endtabs %}
 

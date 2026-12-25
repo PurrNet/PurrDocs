@@ -8,19 +8,6 @@ Make a player or an NPC that moves exactly as its input says, and doesn't tumble
 
 A character is a capsule, or a similar simple shape, that your code walks. It climbs slopes and steps, slides along walls, and knows when it stands on the ground.
 
-{% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-Characters are only partly available in Unreal so far. You use a component with Unreal's names.
-
-* **These work:** walking, steps, slopes, jumping, falling, crouching and platforms that move.
-* **This isn't built yet:** pushing.
-
-The names may still change. See [Physics in Unreal](../../unreal/physics.md).
-{% endhint %}
-{% endtab %}
-{% endtabs %}
-
 ## Make a character that walks
 
 {% tabs %}
@@ -149,6 +136,40 @@ export const Hero = defineEntity({
 * `controller.move` moves the character by a distance in meters, so the speed is multiplied by the length of a tick.
 * You add gravity yourself: `fall` grows each tick, and starts again when the character is on the ground.
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Walker.h" %}
+```cpp
+UCLASS()
+class AWalker : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrCharacterMovement> Movement;
+	UPROPERTY(EditDefaultsOnly) TObjectPtr<UInputAction> MoveAction;
+	UPROPERTY(EditDefaultsOnly) TObjectPtr<UInputAction> JumpAction;
+
+	AWalker()
+	{
+		UCapsuleComponent* Capsule = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Capsule"));
+		Capsule->SetCollisionProfileName(TEXT("Pawn"));
+		RootComponent = Capsule;
+		Movement = CreateDefaultSubobject<UPurrCharacterMovement>(TEXT("Movement"));
+	}
+
+	SIMULATE(WithOwner) void Walk()
+	{
+		const FVector2D Way = Input::Axis2D(MoveAction);
+		Movement->AddMovementInput(FVector(Way.Y, Way.X, 0));
+		if (Input::Triggered(JumpAction)) Movement->Jump();
+	}
+};
+```
+{% endcode %}
+
+In a Blueprint, choose **Add > Purr Character Movement** and use its nodes. The Actor's root must be a Capsule Collision.
+
+[Physics in Unreal](../../unreal/physics.md#make-a-character-that-walks) lists every function and setting.
+{% endtab %}
 {% endtabs %}
 
 ## Set slopes and steps
@@ -175,6 +196,20 @@ Set these in `defineEntity`, or change them in simulated code:
 * `slopeLimit`: the steepest ground it climbs, in degrees.
 * `stepOffset`: the highest step it climbs.
 * `skinWidth`: the gap it keeps from what it touches.
+{% endtab %}
+{% tab title="Unreal" %}
+Set these on the **Purr Character Movement**:
+
+* **Walkable Floor Angle:** the steepest ground it climbs.
+* **Max Step Height:** the highest step it climbs.
+
+## Ride a lift and push crates
+
+A character goes where the lift it stands on goes. A lift is a kinematic body whose method calls `AddActorWorldOffset`.
+
+It also pushes the bodies it walks into, and presses down on the one it stands on. A crate of 40 kg goes ahead of it, and one of 200 kg slows it down. A crate too heavy for the force stays where it is.
+
+Change this under **Physics Interaction** in its Details. To push nothing, untick **Enable Physics Interaction**.
 {% endtab %}
 {% endtabs %}
 
@@ -413,6 +448,21 @@ Move it with one of these:
 * `controller.simpleMove(speed)` moves it at `speed` meters per second, with gravity. It returns whether it is on the ground.
 
 After a move, read `isGrounded`, `velocity` and `collisionFlags`.
+{% endtab %}
+{% tab title="Unreal" %}
+* **Read:** `Velocity`, `IsMovingOnGround()`, `IsFalling()` and `IsCrouching()`.
+* **Do:** `AddMovementInput`, `Jump`, `Crouch`, `UnCrouch`, `Launch` and `StopMovement`.
+* **Hear:** `ON(Landed)` runs when it lands, with how fast it fell.
+
+## Write a movement of your own
+
+Derive from `UPurrCharacterMovement` and override `NextVelocity` or `Move`.
+
+Or move the capsule yourself. `Match::MoveCapsule(Motion, 45, 45)` takes it as far along `Motion` as it can go, up steps of 45 cm and slopes of 45 degrees. It says what it met: `bFloor`, `bCeiling` or `bSide`.
+
+{% hint style="info" %}
+Purr Character Movement doesn't swim, fly or use root motion. `ACharacter` itself isn't simulated: put its Skeletal Mesh and Animation Blueprint on a simulated Actor. See [Animation](../animation.md).
+{% endhint %}
 {% endtab %}
 {% endtabs %}
 

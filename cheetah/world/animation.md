@@ -186,6 +186,50 @@ export const AutomatonEntity = defineEntity({
 
 Spawn the entity with `AutomatonEntity.spawn({ automaton: {} })`.
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Automaton.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "PurrAnimator.h"
+#include "Simulated.h"
+#include "Automaton.generated.h"
+
+USTRUCT() struct FSwingHit : public FMatchEvent { GENERATED_BODY() };
+
+UCLASS()
+class AAutomaton : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrAnimatorComponent> Animator;
+	UPROPERTY() float MoveSpeed = 0;
+	UPROPERTY() bool bSwingQueued = false;
+	UPROPERTY() bool bIdle = false;
+	UPROPERTY() int32 SwingHits = 0;
+
+	AAutomaton() { Animator = CreateDefaultSubobject<UPurrAnimatorComponent>(TEXT("Animator")); }
+
+	COMMAND(WithSender) void Swing(FPlayerID Sender) { bSwingQueued = true; }
+
+	SIMULATE() void Drive()
+	{
+		Animator->SetFloat(TEXT("Speed"), MoveSpeed);    // the Animation Blueprint's own variables, by name
+		if (bSwingQueued)
+		{
+			Animator->SetTrigger(TEXT("Swing"));     // a bool of its that one transition takes
+			bSwingQueued = false;
+		}
+		bIdle = Animator->GetCurrentAnimatorStateInfo().IsName(TEXT("Idle"));
+	}
+
+	// An Anim Notify on the Swing animation named SwingHit
+	ON(SwingHit) void OnSwingHit(const FSwingHit& Hit) { SwingHits++; }
+};
+```
+{% endcode %}
+{% endtab %}
 {% endtabs %}
 
 * **The animator runs inside the match.** You set its parameters and read its state in simulated code, the code every machine runs.
@@ -221,6 +265,14 @@ Godot's own playback is turned off for these nodes, and the bones follow the mat
 3. To use clips from a `.glb` or `.gltf` file, put `clips: "./knight.glb"` on the controller and `clip: "Swing"` on the state.
 
 The bones of the Three.js model follow the match.
+{% endtab %}
+{% tab title="Unreal" %}
+1. Give the Actor a **Skeletal Mesh** component, with your **Animation Blueprint** as its **Anim Class**.
+2. Add a **Purr Animator** component beside it, in the Blueprint's **Components** panel or with `CreateDefaultSubobject`.
+
+The match plays the Animation Blueprint's **AnimGraph**: its state machines, blend spaces, layers and transitions. Its **Event Graph** doesn't run. Set the variables your graph reads from simulated code instead.
+
+A transition's rule can compare the Animation Blueprint's own variables, or how far its state has played. If the match can't play a node or a rule, you get an error on that node. It says what to draw instead.
 {% endtab %}
 {% endtabs %}
 
@@ -271,6 +323,22 @@ Take `PurrAnimator` as a parameter of a `@simulate`, `@on` or `@command` method.
 * **State**: `getCurrentStateInfo`, `getNextStateInfo`, `getTransitionInfo`, `isInTransition`.
 * **Playback**: `play`, `crossFade` and the layer weights.
 {% endtab %}
+{% tab title="Unreal" %}
+Use the Animation Blueprint's own variables, by name:
+
+* **Set them:** `SetFloat`, `SetBool`, `SetInteger` (for an enum too), `SetTrigger`, `ResetTrigger`.
+* **Change state:** `Play`, `CrossFade` and the layer weights.
+* **Read the state:** `GetCurrentAnimatorStateInfo`, `GetNextAnimatorStateInfo`, `GetAnimatorTransitionInfo`, `IsInTransition`.
+* **Find a bone or a socket:** `GetSocketLocation(TEXT("hand_r"))` is where the match has it this tick. Use it for a hit, or for what a hand throws.
+
+In a simulated graph, they are the nodes under **Cheetah > Animator**.
+
+A name that the Animation Blueprint doesn't have gives an error at your line (PUE0018), with the names it does have.
+
+**Root motion** moves the Actor in the match when the Animation Blueprint's **Root Motion Mode** is **Root Motion from Everything**. To change it as the game runs, call `Animator->SetApplyRootMotion(...)`.
+
+**From `Tick` or a HUD**, you can read the animator with the same functions, but not change it. Send a [command](../simulated-code/commands.md) for that.
+{% endtab %}
 {% endtabs %}
 
 ## Do something at a moment of a clip
@@ -302,6 +370,15 @@ The event's float, int and string go into the struct's one field of each kind.
 
 An event can also carry a `float`, an `int` and a `string`.
 {% endtab %}
+{% tab title="Unreal" %}
+1. Add a **New Notify** to the animation.
+2. Name it as one of your events, without the `F`: `SwingHit` for `FSwingHit`.
+3. Write an `ON(SwingHit)` method on that Actor. It runs when the match crosses the notify.
+
+* A notify of a class with fields fills the event's fields of the same names.
+* A notify state sends the event as it starts.
+* A notify that means nothing to the match, such as **Play Sound**, runs on this machine only.
+{% endtab %}
 {% endtabs %}
 
 ## Bones, time and pausing
@@ -310,6 +387,16 @@ An event can also carry a `float`, an `int` and a `string`.
 * **Pausing.** Animations follow the match's time scale. A time scale of `0` freezes animations and clip events on every machine. See [Pause, slow motion and the match clock](../simulated-code/time-scale.md).
 
 ## Details
+
+{% tabs %}
+{% tab title="Unreal" %}
+### Hit shapes and montages
+
+* **Hit shapes.** The bodies of the mesh's **Physics Asset** follow the match's bones. A trace meets the arm where it is, and `Hit.BoneName` says which bone it met.
+* **Montages.** A montage you play on the mesh from local code shows over the match's pose, in its **Slot**. It changes nothing in the match.
+* **Not read by the match:** Motion Matching and Linked Anim Layers.
+{% endtab %}
+{% endtabs %}
 
 ### When exactly a clip event fires
 

@@ -132,13 +132,51 @@ export class Island extends Simulated {
 }
 ```
 {% endtab %}
+{% tab title="Unreal" %}
+{% code title="Island.h" %}
+```cpp
+UCLASS()
+class AIsland : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() int32 Triangles = 0;
+	UPROPERTY() FVector Middle = FVector::ZeroVector;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrBodyComponent> Body;
+
+	AIsland() { Body = CreateDefaultSubobject<UPurrBodyComponent>(TEXT("Body")); }
+
+	ON(Spawned) void Build()
+	{
+		TArray<float> Heights;
+		for (int32 Y = 0; Y <= 8; Y++)
+		{
+			for (int32 X = 0; X <= 8; X++) Heights.Add(25 * (X + Y));
+		}
+
+		FMatchMesh Mesh;
+		Mesh.AddGrid(FVector::ZeroVector, FVector2D(1600, 1600), FIntPoint(8, 8), Heights);
+		Mesh.AddCylinder(FVector(0, 0, 200), 150, 200, 8);
+		Mesh.Weld(0.1f);
+		Mesh.RecalculateNormals();
+
+		Triangles = Mesh.TriangleCount();
+		Middle = Mesh.GetBounds().GetCenter();
+		Body->SetMesh(Mesh);
+	}
+};
+```
+{% endcode %}
+
+The mesh is an `FMatchMesh`. Z is up, and lengths are in centimeters.
+{% endtab %}
 {% endtabs %}
 
 It does this:
 
-1. It fills a list of heights, one per corner of the grid. A grid of 8 by 8 cells has 9 by 9 corners. The list goes a row along x, then the next row along z.
+1. It fills a list of heights, one per corner of the grid. A grid of 8 by 8 cells has 9 by 9 corners. The list goes a row along x, then the next row along z (along Y in Unreal).
 2. It adds the grid and the cylinder to one mesh.
-3. It welds the mesh: points closer than 0.001 are merged.
+3. It welds the mesh: points closer than 0.001 (0.1 cm in Unreal) are merged.
 4. It works out the normals.
 5. It gives the mesh to a mesh collider.
 
@@ -170,6 +208,11 @@ Only a `StaticBody3D` collides with a mesh. To spawn pieces of ground:
 {% tab title="Three.js" %}
 Call `PurrMeshCollider.set(entity, mesh)`. For your own lists, call `set(entity, vertices, indices)`. `PurrMeshCollider.clear(entity)` removes the shape.
 {% endtab %}
+{% tab title="Unreal" %}
+Give the Actor a **Purr Body**, and call `Body->SetMesh(Mesh)` on it from simulated code (code that is part of the match). You can also call `SetMesh(Vertices, Indices)`. The body is Static from then on.
+
+`Body->ClearMesh()` removes the shape.
+{% endtab %}
 {% endtabs %}
 
 * Set the collider again whenever the mesh changes.
@@ -179,7 +222,7 @@ See [Physics](physics/README.md) for bodies and colliders in general.
 
 ## Let AI walk over the mesh
 
-Give the mesh to `Navigation.NavMesh`. [Navigation](navigation.md) shows how.
+Give the mesh to `Navigation.NavMesh` (`FMatchNavMesh` in Unreal). [Navigation](navigation.md) shows how.
 
 ## All the calls
 
@@ -236,6 +279,22 @@ Give the mesh to `Navigation.NavMesh`. [Navigation](navigation.md) shows how.
 | `clear()` | Empties every list |
 | `vertices`, `normals`, `uvs`, `indices` | Its lists, three indices per triangle |
 {% endtab %}
+{% tab title="Unreal" %}
+| Member | What it does |
+|---|---|
+| `AddBox(Center, Size)`, `AddSphere(Center, Radius, Segments, Rings)`, `AddCylinder(Center, Radius, Height, Segments)`, `AddGrid(Center, Size, Cells, Heights)` | Add a shape (returns `false`, and adds nothing, for a size below zero or too many segments) |
+| `Append(Other)` | Adds another mesh's triangles |
+| `Transform(Offset, Rotation, Scale)` | Moves, turns and scales every vertex |
+| `Weld(Tolerance)` | Merges vertices closer than `Tolerance`, and returns how many were removed |
+| `FlipWinding()` | Turns every triangle and normal over |
+| `RecalculateNormals()`, `RecalculateTangents()` | Work out the normals, and the tangents from the UVs |
+| `TriangleCount()`, `GetBounds()` (an `FBox`), `IsValid()` | Describe the mesh |
+| `Clear()` | Empties every list |
+| `Vertices`, `Normals`, `Tangents`, `UVs`, `Indices` | Its lists, three indices per triangle |
+| `GetTriangles()` | The indices in the order Unreal draws them, for local code |
+
+In a Blueprint, they are the nodes under **Cheetah > Match > Mesh**.
+{% endtab %}
 {% endtabs %}
 
 ## Details
@@ -277,6 +336,13 @@ Godot draws the clockwise side as the front. To draw the mesh, read each triangl
 {% endtab %}
 {% tab title="Godot C#" %}
 Godot draws the clockwise side as the front. To draw the mesh, read each triangle's indices backwards, or call `FlipWinding()` on a copy.
+{% endtab %}
+{% tab title="Unreal" %}
+Unreal draws the clockwise side as the front. To draw the mesh, give `GetTriangles()` to what draws it. This is a Procedural Mesh Component, in `Tick`:
+
+```cpp
+Mesh->CreateMeshSection(0, Ground.Vertices, Ground.GetTriangles(), Ground.Normals, Ground.UVs, {}, {}, false);   // a Procedural Mesh Component, in Tick
+```
 {% endtab %}
 {% endtabs %}
 

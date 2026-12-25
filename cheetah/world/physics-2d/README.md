@@ -10,7 +10,12 @@ networking code for them.
 {% tabs %}
 {% tab title="Unreal" %}
 {% hint style="info" %}
-2D physics isn't available in Unreal yet: work on it hasn't started.
+2D physics isn't available in Unreal. Make a 2D game with 3D bodies held in a plane:
+
+* Set **Project Settings > Physics > Default Degrees of Freedom**, or a Purr Body's **Plane**.
+* The collision of Paper2D sprites works with it.
+
+Start with [Physics in Unreal](../../unreal/physics.md).
 {% endhint %}
 {% endtab %}
 {% endtabs %}

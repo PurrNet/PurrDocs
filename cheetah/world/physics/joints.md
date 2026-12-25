@@ -142,6 +142,36 @@ export class Hall extends Simulated {
 * `breakForce` is how hard a pull it takes. The default, 0, never breaks.
 * `@on(Physics3D.JointBroke)` runs the method when the joint breaks, on every machine.
 {% endtab %}
+{% tab title="Unreal" %}
+1. Put a **Physics Constraint Actor** in the level, or add the component to an Actor.
+2. Set its two Actors. An end you leave empty is held to the world.
+3. Free one **Angular Limit** and lock the rest. That makes a hinge.
+4. Turn on **Linear Breakable** or **Angular Breakable**, and set how much it holds.
+
+Both Actors hear it break:
+
+{% code title="Chain.h" %}
+```cpp
+UCLASS()
+class AChain : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrBodyComponent> Body;
+	UPROPERTY() bool bSnapped = false;
+	UPROPERTY() float Held = 0;
+
+	ON(ConstraintBroken) void Snap(const FConstraintBroken& Broken)
+	{
+		bSnapped = true;
+		Held = Broken.Force.Size();
+	}
+};
+```
+{% endcode %}
+
+`Broken` has the `Other` Actor (null for the world), and the `Force` and `Torque` it was held by. In a Blueprint, use **On Constraint Broken (Simulated)**.
+{% endtab %}
 {% endtabs %}
 
 The bodies start where your scene has them, and a joint's angle is 0 there. When a joint breaks, it still holds for that physics step. From the next step, it holds nothing.
@@ -480,6 +510,66 @@ Each joint takes these options. Angles are in radians.
 * its own limits
 * its spring: `hertz` and `dampingRatio`
 * its motor: `enableMotor`, `motorSpeed`, and `maxMotorTorque` or `maxMotorForce`
+{% endtab %}
+{% tab title="Unreal" %}
+## Choose a joint
+
+What a Physics Constraint's limits leave free decides which joint it is:
+
+| Free or limited | The joint |
+|---|---|
+| Nothing | A weld |
+| One Angular Limit | A hinge |
+| One Linear Limit | A slider |
+| All three Angular Limits | A ball joint. Its swings are a round cone of 90 degrees at most |
+| Everything | None. The two only pass through each other |
+
+The match has no joint for other mixes, such as two swings that differ or a slide with a turn. It tells you when it meets one. A soft limit is held as a hard one.
+
+**Disable Collision** lets the two bodies pass through each other.
+
+## Drive a joint with a motor
+
+* A **Position Target** pulls by its **Strength**.
+* A **Velocity Target** pulls by its **Damping**.
+* **Max Force** is the most it uses. 0 is no limit.
+
+For example, a door that opens itself is a hinge about Z: Swing 1 is free, and the rest is locked. Set its Angular Motor to **Twist and Swing**, turn on Swing's Target Orientation, and set a yaw of 90 as the target.
+
+## Hold and let go from code
+
+Simulated code can hold things and drop them. This winch grabs a load:
+
+{% code title="Winch.h" %}
+```cpp
+UCLASS()
+class AWinch : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Hook;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPhysicsConstraintComponent> Rope;   // #include "PhysicsEngine/PhysicsConstraintComponent.h"
+	UPROPERTY() TObjectPtr<AChain> Load;
+
+	COMMAND(WithOwnership) void Grab()
+	{
+		if (!Load) return;
+		Rope->SetWorldLocation((GetActorLocation() + Load->GetActorLocation()) / 2);
+		Rope->SetConstrainedComponents(Cast<UPrimitiveComponent>(Load->GetRootComponent()), NAME_None, Hook, NAME_None);
+		Rope->SetLinearBreakable(true, 5000000);
+	}
+
+	COMMAND(WithOwnership) void Drop() { Rope->BreakConstraint(); }
+};
+```
+{% endcode %}
+
+* `SetConstrainedComponents` holds two Actors as they are at that line, from where the constraint is.
+* `SetAngularSwing1Limit`, `SetAngularVelocityTarget` and `SetAngularDriveParams` change limits and motors.
+* `GetCurrentSwing1`, `GetConstraintForce` and `IsBroken` read it. `GetConstraintForce` is the force times a tick's length.
+* Before code drives a hinge, call `SetAngularDriveMode(EAngularDriveMode::TwistAndSwing)`. Unreal's default, SLERP, turns only a ball joint.
+
+Read angles and forces in simulated code. Unreal's own physics holds nothing here, so its `OnConstraintBroken` never comes.
 {% endtab %}
 {% endtabs %}
 

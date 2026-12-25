@@ -870,9 +870,34 @@ export class Forge extends Simulated {
 {% endtab %}
 
 {% tab title="Unreal" %}
-{% hint style="info" %}
-Field-change handlers aren't available in Unreal yet.
-{% endhint %}
+{% code title="Forge.h" %}
+```cpp
+UCLASS()
+class AForge : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() float Heat = 0;
+	UPROPERTY() int32 Transitions = 0;
+	UPROPERTY(EditAnywhere) TObjectPtr<USoundBase> OverheatSound;
+
+	ON_CHANGED(Heat) void Count(float Was)
+	{
+		if (Heat > Was) Transitions++;
+	}
+
+	ON_CHANGED(Heat, Local, Verified) UFUNCTION() void Warn(float Was, float Now)
+	{
+		if (Now >= 100 && Was < 100) UGameplayStatics::PlaySoundAtLocation(this, OverheatSound, GetActorLocation());
+	}
+};
+```
+{% endcode %}
+
+* `Count` runs in the match. `Warn` is local, and runs once the server has confirmed the change.
+* The handler takes nothing, what the field was, or what it was and what it is now.
+* The field can hold a number, a `bool`, an enum, a vector, a rotation, a color, an `FPlayerID`, a pointer to a simulated Actor, or a `USTRUCT` of those.
+* In a Blueprint, use **On Heat Changed (Simulated)** or **(Local)**. There is one for each variable.
 {% endtab %}
 {% endtabs %}
 
@@ -898,9 +923,44 @@ If you place a model yourself from a match field, mark the field as a position o
 {% endtab %}
 
 {% tab title="Unreal" %}
-{% hint style="info" %}
-Marking your own position and rotation fields, and snapping, aren't available in Unreal yet.
-{% endhint %}
+If you place a model yourself from a match field, mark the field as a position or a rotation. Here the match tracks the tip of a crane, and a child called Hook follows it every frame:
+
+{% code title="Crane.h" %}
+```cpp
+UCLASS()
+class ACrane : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(meta = (Position)) FVector Tip = FVector::ZeroVector;
+	UPROPERTY(meta = (Rotation)) FQuat Turn = FQuat::Identity;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Hook;
+
+	ACrane()
+	{
+		Hook = CreateDefaultSubobject<USceneComponent>(TEXT("Hook"));
+		Hook->SetupAttachment(RootComponent);
+	}
+
+	virtual void Tick(float DeltaSeconds) override
+	{
+		Super::Tick(DeltaSeconds);
+		Hook->SetRelativeLocationAndRotation(Tip, Turn);
+	}
+};
+```
+{% endcode %}
+
+* **Position**: an `FVector`, an `FVector2D` or a `float`.
+* **Rotation**: an `FQuat`. It takes the shorter way around.
+* **Read the field directly each frame.** Smoothing of your own would make the hook lag.
+* **Only the mark counts.** The field's name has no effect.
+
+After a wrong prediction, the match is right at once. On screen, the hook starts where you last saw it and eases to the right place. This takes at most a fraction of a second, and less on a fast connection.
+
+For a teleport, call `TeleportTo` in the match, so it doesn't ease. See [Teleporting](spawning.md#teleporting).
+
+To make every correction softer or sharper on this machine, call `SetCorrectionSmoothing` on `UPurrMatch`. `1` is the default, `2` takes twice as long, and `0` jumps at once.
 {% endtab %}
 {% endtabs %}
 
@@ -1121,14 +1181,15 @@ Inside the lambda, a line that changes the match is an error. A line that calls 
 {% endtab %}
 
 {% tab title="Unreal" %}
-### What Unreal doesn't have yet
+### No View lambda
 
-* The View lambda, and a Blueprint's own view call.
-* Field-change handlers.
-* Marked position and rotation fields, and snapping.
-* Static views.
+C++ can't run a lambda from a method that only the match runs. Write a `VIEW_CALL()` method instead, and call it from the match. In a Blueprint, it is a Custom Event with a **Match View Call** node right after it.
 
-`Tick`, local and verified handlers (each with a Blueprint node) and `VIEW_CALL()` methods cover what you show.
+### Show many Actors from one place
+
+To show many Actors at once, loop over them in any `Tick`, a HUD or a subsystem. `for (TActorIterator<AKnight> It(GetWorld()); It; ++It)` finds each knight this machine shows.
+
+For thousands of them, `UPurrMatch::CopyTo` reads one field of them all in one call. In a Blueprint, use **Copy Match Field**.
 {% endtab %}
 {% endtabs %}
 

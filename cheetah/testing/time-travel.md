@@ -188,7 +188,7 @@ sim.resume();
 ```
 {% endtab %}
 {% tab title="Unreal" %}
-Unreal can't give you the recording as bytes, or the world's hash at a tick. So the test saves a file, and reads what the replay found:
+The test saves the recording to a file, and reads what the replay found. `GetTravel().Hash` is the hash of the world shown:
 
 ```cpp
 UPurrMatch* Match = GetGameInstance()->GetSubsystem<UPurrMatch>();
