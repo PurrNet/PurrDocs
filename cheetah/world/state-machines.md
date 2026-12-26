@@ -378,7 +378,9 @@ Don't play a sound in an enter. Enter is part of the match, and the match can re
 * **Once, after the server has confirmed the change:** the same handler, marked verified. Use it for things you can't take back, such as a death screen. See [Reacting when a field changes](../simulated-code/views.md#reacting-when-a-field-changes).
 * **Every frame:** read the state in a [view](../simulated-code/views.md#update-the-ui-every-frame), like any other field.
 
-A restart doesn't change the field, so the handler isn't called. To play an effect on each restart too, call a [view call](../simulated-code/views.md#reuse-an-effect-from-several-places) from the state's enter.
+{% hint style="warning" %}
+The handler isn't called for the state an object spawns in, or when you restart a state, because the field didn't change. To play an effect then too, call a [view call](../simulated-code/views.md#reuse-an-effect-from-several-places) from the state's enter instead.
+{% endhint %}
 
 Local code can't ask the machine for the ticks in a state. Copy them to a field in simulated code, and read that field.
 
@@ -456,6 +458,8 @@ In PurrDiction, each state is a `PredictedStateNode` component. In Cheetah, the 
 | `machine.Next()`, `machine.Previous()` | Set the field to the state you want |
 | The state's own data struct | Fields of the class |
 | The list of states in the Inspector | The machine's `.State(...)` lines |
+
+`ViewEnter` also runs for the first state. `[OnChanged]` doesn't: call a `[ViewCall]` method from that state's `enter:`.
 {% endtab %}
 {% endtabs %}
 
