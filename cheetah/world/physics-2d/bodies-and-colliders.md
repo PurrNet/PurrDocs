@@ -383,7 +383,7 @@ you can also put `UnityOnlyPhysics` on the object to keep its physics in Unity o
 | A `PolygonCollider2D` no wider anywhere than a centimeter | Box2D makes nothing of it, so it's left out. Give it a path around some room |
 | An `EdgeCollider2D`'s **Use Adjacent Start Point** or **End Point** | Not read: a body sliding off an end can catch on its corner. Turn them off |
 
-### Bodies
+### Body limits
 
 | You have | What happens, and what to do |
 |---|---|
