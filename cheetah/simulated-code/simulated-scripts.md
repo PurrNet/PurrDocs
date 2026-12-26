@@ -11,6 +11,8 @@ For everything else (the HUD, the camera, sounds), keep writing ordinary scripts
 {% tabs %}
 {% tab title="Unity" %}
 A simulated class is a class that derives from `SimulatedIdentity`.
+
+{% embed url="https://youtu.be/RF0q_7ZyyyI" when="available" %}
 {% endtab %}
 {% tab title="Godot" %}
 A simulated class is a script that extends `SimulatedIdentity`, or one of the simulated bodies.
