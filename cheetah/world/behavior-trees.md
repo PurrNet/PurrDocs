@@ -362,5 +362,6 @@ Each entity has its own place in the tree: the running step, its waits and its c
 
 ## Next
 
+* [State machines](state-machines.md): one set of methods for each state, for simpler objects.
 * [Navigation](navigation.md): find a path for the patrol and the chase.
 * [Random numbers](../simulated-code/random.md): random choices that are the same on every machine.
