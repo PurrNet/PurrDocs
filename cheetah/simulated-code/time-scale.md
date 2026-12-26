@@ -285,7 +285,7 @@ public class PauseMenu : MonoBehaviour
 Anything that moves by `Match.deltaTime` now stops, and so does physics. Key presses still arrive, so skip what a player shouldn't do while paused:
 
 ```csharp
-[Simulate, With<Owner>]
+[Simulate]
 void OnTick()
 {
     if (Match.timeScale == 0f) return;                  // paused

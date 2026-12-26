@@ -70,7 +70,7 @@ public class Hero : SimulatedIdentity
 
     void OnFire(InputAction.CallbackContext context) => shots++;
 
-    [Simulate, With<Owner>]
+    [Simulate]
     void OnTick()
     {
         dir = move.ReadValue<Vector2>();
@@ -81,7 +81,6 @@ public class Hero : SimulatedIdentity
 
 * **Find your actions in `Awake`**, as in any Unity script.
 * **Subscribe in `[On<Events.Spawned>]`** when the handler changes the match. The handler then runs in the tick, at most once per tick. Use a method of the class or a lambda.
-* **Mark at least one simulated method `[With<Owner>]`.** The callbacks then run only on objects a player owns.
 
 You can read `IsPressed`, `WasPressedThisFrame`, `WasReleasedThisFrame`, `WasPerformedThisFrame`, `triggered`, `IsInProgress`, and `ReadValue` as a `float`, `int`, `Vector2` or `Vector3`. "This frame" means this tick.
 

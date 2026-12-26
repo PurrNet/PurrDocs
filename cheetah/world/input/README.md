@@ -136,7 +136,7 @@ Unreal has its own page: [Input in Unreal](../../unreal/input.md). It shows keys
 
 Each object has an *owner*: the player whose input it reads. Every machine runs the same line for the object, and every machine reads that same player's keys.
 
-An object nobody owns reads **the host's** input.
+An object nobody owns reads **the host's** input. To skip those objects in C#, mark the method `[Simulate, With<Owner>]`.
 
 ## Give an object to a player
 
