@@ -121,7 +121,13 @@ Without PurrLobby, your server does the same over HTTP with `Authorization: Bear
 - `POST <reportUrl>` with `{ "state": "running", "address": "...", "port": 7777 }` once it takes players, and `{ "state": "stopped" }` when it ends. The first address is final: a different one later is refused (`address_already_set`).
 - `POST <reportUrl path>/verify` with `{ "playerId", "connectionToken" }` for each player who connects. Let them in only when the answer is `valid`.
 - `POST <reportUrl path>/result` with `{ "resultId", "winningTeam" }` for a match.
-- A lobby's server can open a socket at `/ws/game-servers/<gameId>` to hear kicks: `{ "type": "kicked", "playerIds": [...] }`. Answer `{ "type": "ping" }` with `{ "type": "pong" }`.
+- Keep a WebSocket open at `/ws/game-servers/<gameId>` while the game runs, and answer `{ "type": "ping" }` with `{ "type": "pong" }`. It shows PurrNet that the server is still there. A lobby's server also hears kicks on it: `{ "type": "kicked", "playerIds": [...] }`. If it drops, connect again. Close code 4001 means the game is over.
+
+### Servers that crash or are killed
+
+When a server crashes, or you stop it in your provider's panel, PurrNet notices that its socket is gone. After about 2 minutes the game ends with `server_lost`, and the match or lobby is free again. PurrNet also calls your function with `"stop"`, in case the server is still running.
+
+PurrLobby opens the socket for you. For match servers, build with PurrLobby 2.0.0-beta.5 or newer. A server that never opened the socket isn't checked this way. Its game ends when its time is up (**Minutes a server may run**).
 
 ### Drop-in games
 
@@ -212,7 +218,7 @@ Anyone with the key can offer a server to your players. Keep it out of your game
 
 **Limits.** These servers run anyway, so only two limits apply: the games one player may start in an hour, and how many minutes a game may last. At most 200 servers can be connected per scope.
 
-**If a server crashes,** the game it was running ends as soon as the server is back, and its lobby can start a new one.
+**If a server crashes,** the game it was running ends as soon as the server is back, or [after about 2 minutes](#servers-that-crash-or-are-killed), and its lobby can start a new one.
 
 Without PurrLobby, your server does the same over a WebSocket at `wss://purrnet.dev/ws/always-on-servers`, with `Authorization: Bearer <key>`:
 
