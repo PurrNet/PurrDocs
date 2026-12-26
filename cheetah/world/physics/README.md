@@ -20,6 +20,8 @@ A **body** is an object the physics knows about. Its **colliders** give it a sha
 
 {% tabs %}
 {% tab title="Unity" %}
+{% embed url="https://youtu.be/1JigD9rcuPI" when="available" %}
+
 1. Make a floor: any object with a collider and no `PurrRigidbody`. It is static scenery, so it needs nothing else.
 2. Make a cube above it. It already has a `BoxCollider`.
 3. On the cube, choose **Add Component > PurrNet Cheetah > Purr Rigidbody**.
