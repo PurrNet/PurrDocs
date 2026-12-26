@@ -16,7 +16,7 @@ Values that belong to your studio rather than to one game or one player: news, a
 
 ## Writing it
 
-On the dashboard: any project → **Backend** → **Shared data**. Enter the scope, then add, edit or delete values (name, and the value as JSON). What you save reaches every game of your account. Only the account's owner can edit it: a project member can't, because it reaches all of the owner's projects.
+On the dashboard: any project → **Backend** → **Shared data**. Pick the scope, then add, edit or delete values (name, and the value as JSON). What you save reaches every game of your account. Only the account's owner can edit it: a project member can't, because it reaches all of the owner's projects.
 
 From your own tooling, with an admin key (editor only in Unity):
 

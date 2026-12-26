@@ -24,7 +24,7 @@ The same catalog drives **seasons and battle passes** and **trades** between pla
 
 ## On the dashboard
 
-Your project → **Backend** → **Inventory**. Enter the scope and press **Open**: start with `staging`, so what you try never touches live players, and set up your live scope (`production` by default) the same way when you are ready. Each [scope](README.md#scopes) has its own catalog. Only the project's owner sees and changes it.
+Your project → **Backend** → **Inventory**. Pick the scope: start with `staging`, so what you try never touches live players, and set up your live scope (`production` by default) the same way when you are ready. Each [scope](README.md#scopes) has its own catalog. Only the project's owner sees and changes it.
 
 The page has a tab per kind of entry:
 

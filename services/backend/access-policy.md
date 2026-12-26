@@ -36,7 +36,7 @@ A hidden (`private.*`) value is answered `not_found` and left out of lists, exac
 
 ## Your own policy
 
-On the dashboard: your project → **Backend** → **Player access policy**. Enter the scope and **Open**, edit the rules in the form, **Save**. Each field in the form explains itself, and **Show JSON** shows the same policy as JSON for your own tooling. Only the project's owner can see and change it.
+On the dashboard: your project → **Backend** → **Player access policy**. Pick the scope, edit the rules in the form, **Save**. Each field in the form explains itself, and **Show JSON** shows the same policy as JSON for your own tooling. Only the project's owner can see and change it.
 
 A policy has a section for data and one for files. Each has a `default` (what a player may do with a name no rule matches) and `rules`, checked from top to bottom: **the first rule that matches decides**.
 

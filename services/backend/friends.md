@@ -80,7 +80,7 @@ Friends are two-way by default. To change that, or to keep friends to your serve
 "friends": { "mode": "both", "player": "write" }
 ```
 
-- **On the dashboard:** your project → **Backend** → **Player access policy**. Enter the scope and **Open**, set **Friends** → **Mode** and **Player access**, then **Save**. See [Your own policy](access-policy.md#your-own-policy).
+- **On the dashboard:** your project → **Backend** → **Player access policy**. Pick the scope, set **Friends** → **Mode** and **Player access**, then **Save**. See [Your own policy](access-policy.md#your-own-policy).
 - **From your own tooling**, with the admin key (in Unity, an editor script):
 
 ```csharp
