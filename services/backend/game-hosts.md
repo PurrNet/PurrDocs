@@ -12,7 +12,7 @@ When a lobby's host presses start, or matchmaking forms a match, those players n
 | **My own servers** | A dedicated server that your cloud function starts for each game | a cloud function, your server build |
 | **Always-on servers** | On a dedicated server you keep running, which waits for its next game | your server build, a key |
 
-You choose per [scope](README.md#scopes) on the dashboard: **Lobbies** page, **Where games run**. Only the project's owner sees that setting.
+You choose per [scope](README.md#scopes) on the dashboard: **Lobbies** page, **Game Host**. Only the project's owner sees that setting.
 
 ## Starting a lobby's game
 
@@ -79,7 +79,7 @@ public static async Task<object> GameHost(FunctionContext ctx, GameHostCall call
 }
 ```
 
-Put the function's name in **Where games run**, then press **Save and test**. That starts a real server with no lobby and stops it again, and tells you what went wrong if it fails.
+Put the function's name in **Game Host** on the **Lobbies** page, then press **Save and test**. That starts a real server with no lobby and stops it again, and tells you what went wrong if it fails.
 
 **What the function gets**
 
@@ -123,15 +123,15 @@ Without PurrLobby, your server does the same over HTTP with `Authorization: Bear
 - `POST <reportUrl path>/result` with `{ "resultId", "winningTeam" }` for a match.
 - A lobby's server can open a socket at `/ws/game-servers/<gameId>` to hear kicks: `{ "type": "kicked", "playerIds": [...] }`. Answer `{ "type": "ping" }` with `{ "type": "pong" }`.
 
-### A server for every new room
+### Drop-in games
 
-In a drop-in game, players don't ready up: they search for a room, and whoever finds none gets a new one. Turn on **Start a server as soon as a lobby is created** in **Where games run**, and creating the lobby starts its server too. Nobody presses start.
+In a drop-in game, players don't ready up: they search for a room, and whoever finds none gets a new one. Turn on **Start a server as soon as a lobby is created** in the **Game Host** settings, and creating the lobby starts its server too. Nobody presses start.
 
 1. The player searches (`ListAsync` or `QuickJoinAsync`) and finds no free room.
 2. They create a public lobby. PurrNet calls your function at once, and the lobby already has a game that is `"starting"`.
 3. When the server is up, everyone in the lobby gets the address in `onGameChanged`. Players who find the room later get it when they join.
 
-PurrLobby 2.0 does step 3 for you: its lobby screen takes players straight into the game. If the server can't be had, they stay in the lobby and can ready up as usual.
+PurrLobby 2.0 does step 3 for you: its lobby screen takes players straight into the game. If no server is available, they stay in the lobby and can ready up as usual.
 
 Every new lobby starts a server, private ones too, even if nobody ends up playing. Each one counts toward the limits below, including the games one player may start in an hour. A lobby is still created when a limit refuses its server.
 
@@ -149,9 +149,9 @@ A server costs you money, so every limit is checked before your function is call
 
 A running server counts toward server hours with all the minutes it may still run, so the hours limit is never passed, and it gives the rest back when it ends. By default a server is stopped 2 minutes after its lobby is gone. Turn that off for games whose players leave the lobby once they are playing.
 
-### When no server can be had
+### Player host fallback
 
-Your function can fail, or a limit can be reached. By default the lobby's start is refused, and a match ends so its players can search again. Turn on **If no server can be had, let a player host** and they play over the PurrNet relay instead:
+Your function can fail, or a limit can be reached. By default the lobby's start is refused, and a match ends so its players can search again. Turn on **Let a player host if no server is available** and they play over the PurrNet relay instead:
 
 - **Lobby:** the lobby's host hosts the game. Players see a normal relay game, not a failed one.
 - **Casual match:** PurrNet picks the player closest to the relay as the host.
@@ -160,14 +160,18 @@ Two kinds of match always need a server: competitive ones, because a player's ma
 
 If your function accepted the start but the server doesn't come up within 3 minutes, a casual match falls back too. A lobby's game ends with `start_timeout`, and the host can start it again.
 
-A server is never left running: if a stop fails, PurrNet keeps asking your function for about a day. The dashboard lists the scope's recent servers and why each one ended, and how much of each limit is used.
+### Servers stuck on "stopping"
 
-**A server that stays on "stopping"** is one your function failed to stop. It holds its place in your limits until it is stopped. The dashboard shows the error your function gave and when PurrNet asks again: after 15 seconds at first, then after longer waits, up to an hour. Two buttons in that row save you the wait:
+The dashboard lists your recent servers, why each one ended, and how much of each limit is used. A server stays on "stopping" when your function fails to stop it, and it counts as a running server until it stops.
 
-- **Try again now**, after you fixed the function. PurrNet asks the function that is saved in **Where games run** now.
-- **It's not running, clear it**, when your provider shows that no server is running. The server gives its place back and its hours stop counting.
+PurrNet retries for about a day. The first retry comes after 15 seconds, and the wait grows to an hour. The dashboard shows the error and the time of the next retry. You can also:
 
-Your function must answer `"stop"` with success for a server that is already gone or never started.
+- **Retry stop:** calls your function again right away. Use it after you fix the function.
+- **Mark as stopped:** removes the server from your running servers. Use it only when your provider shows that the server isn't running.
+
+Your function should return success for `"stop"` even if the server is already gone or never started.
+
+### Server hours
 
 PurrNet counts a server's hours from start to stop. Your provider's bill can differ: it may charge for idle machines, larger ones or traffic.
 
@@ -175,7 +179,7 @@ PurrNet counts a server's hours from start to stop. Your provider's bill can dif
 
 Keep your game servers running wherever you like: a rented machine, your own hardware, a PC under your desk. Each one connects to PurrNet and waits. When a game starts, PurrNet hands it to a server that is waiting, and players join at once. There is no cloud function, and nothing is started or stopped for a game.
 
-1. On the dashboard's **Lobbies** page, under **Where games run**, choose **Always-on servers** and press **Make a key**. It is shown once.
+1. On the dashboard's **Lobbies** page, under **Game Host**, choose **Always-on servers** and press **Make a key**. It is shown once.
 2. Build your game as a [Dedicated Server build](#the-server-build), with [PurrLobby](../../tools/purrlobby/README.md) 2.0.0-beta.4 or newer.
 3. Start it with that key and the port players reach, and open that UDP port in the machine's firewall. With Docker, for example:
 
@@ -204,7 +208,7 @@ Anyone with the key can offer a server to your players. Keep it out of your game
 
 **Which server is picked.** Only one that waits, and only one with the players' build (their [lobby compatibility](lobbies.md)), so you can run two versions side by side during an update. A match prefers a server of its own region, then one without a region.
 
-**When every server is in use,** starting a game is refused with `no_server_waiting`. Turn on **If every server is in use, let a player host** and they play over the PurrNet relay instead, with the same rules as [above](#when-no-server-can-be-had). A server that takes a game and doesn't say it is ready within a minute loses it, and the lobby's host can start again.
+**When every server is in use,** starting a game is refused with `no_server_waiting`. Turn on **Let a player host if no server is available** and they play over the PurrNet relay instead, with the same rules as [above](#player-host-fallback). A server that takes a game and doesn't say it is ready within a minute loses it, and the lobby's host can start again.
 
 **Limits.** These servers run anyway, so only two limits apply: the games one player may start in an hour, and how many minutes a game may last. At most 200 servers can be connected per scope.
 

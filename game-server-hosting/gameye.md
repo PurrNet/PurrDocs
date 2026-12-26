@@ -183,7 +183,7 @@ public static class GameyeHost
 }
 ```
 
-**4. The dashboard.** On **Backend → Cloud code**, add `api.sandbox-gameye.gameye.net` to **Allowed hosts** and your token to **Secrets** as `GameyeToken`. Then enter `gameHost` in **Lobbies → Where games run** and press **Save and test**, which starts a real server and stops it again.
+**4. The dashboard.** On **Backend → Cloud code**, add `api.sandbox-gameye.gameye.net` to **Allowed hosts** and your token to **Secrets** as `GameyeToken`. Then enter `gameHost` in **Lobbies → Game Host** and press **Save and test**, which starts a real server and stops it again.
 
 ## Notes
 
