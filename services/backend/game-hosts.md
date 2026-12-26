@@ -162,6 +162,13 @@ If your function accepted the start but the server doesn't come up within 3 minu
 
 A server is never left running: if a stop fails, PurrNet keeps asking your function for about a day. The dashboard lists the scope's recent servers and why each one ended, and how much of each limit is used.
 
+**A server that stays on "stopping"** is one your function failed to stop. It holds its place in your limits until it is stopped. The dashboard shows the error your function gave and when PurrNet asks again: after 15 seconds at first, then after longer waits, up to an hour. Two buttons in that row save you the wait:
+
+- **Try again now**, after you fixed the function. PurrNet asks the function that is saved in **Where games run** now.
+- **It's not running, clear it**, when your provider shows that no server is running. The server gives its place back and its hours stop counting.
+
+Your function must answer `"stop"` with success for a server that is already gone or never started.
+
 PurrNet counts a server's hours from start to stop. Your provider's bill can differ: it may charge for idle machines, larger ones or traffic.
 
 ## Always-on servers
