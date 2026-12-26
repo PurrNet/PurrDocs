@@ -70,6 +70,8 @@ Every request names a scope (`X-Purr-Scope`, `production` by default). Each scop
 
 In Unity, the scope is the **Scope** field in **Tools → PurrNet → PurrServices**, set separately for builds and for the editor profile. A key acts only inside its own project and the scope it is sent with.
 
+On the dashboard, the **Scope** dropdown lists the scopes your project uses, and your pick stays selected on every page of the project. For a scope that is not in the list yet, choose **Other scope…** and type its name.
+
 ## Where it is
 
 The backend has its own address, set in PurrServices as the `PurrServices.backendUrl` application constant. Point it at a backend on your machine for testing with `PurrServicesSettings.OverrideForThisRun(backendUrl: "http://127.0.0.1:47613")` in a build. Plain HTTP is accepted only for your own machine.
