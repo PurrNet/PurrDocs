@@ -347,6 +347,7 @@
   * [Animation that affects gameplay](cheetah/world/animation.md)
   * [Navigation](cheetah/world/navigation.md)
   * [Behavior trees](cheetah/world/behavior-trees.md)
+  * [State machines](cheetah/world/state-machines.md)
   * [Procedural geometry](cheetah/world/geometry.md)
   * [Endless worlds](cheetah/world/endless-worlds.md)
   * [Timers and waiting](cheetah/simulated-code/waiting-and-timers.md)
