@@ -12,6 +12,8 @@ When a player joins, make their object and give it to them. They become its *own
 
 {% tabs %}
 {% tab title="Unity" %}
+{% embed url="https://youtu.be/1V-UXE8Xg5U" when="available" %}
+
 **Without code**, use the **Player Spawner** component:
 
 1. Put a simulated class on your player prefab.
