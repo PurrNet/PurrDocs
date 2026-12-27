@@ -46,6 +46,15 @@ public class Arena : SimulatedIdentity
 - `GiveOwnership` makes the player its owner.
 {% endtab %}
 {% tab title="Godot" %}
+**Without code**, use the **PurrPlayerSpawner3D** node (**PurrPlayerSpawner2D** in a 2D game):
+
+1. Put a simulated script on the root of your player scene.
+2. Add the node to your main scene.
+3. Drag the player scene into its **Player Scene**. You can also add **Spawn Points**, such as `Marker3D` nodes, which it uses in turn.
+4. A player's node goes when they leave. To keep it, turn off **Despawn On Leave**.
+
+**With code**, write your own spawner:
+
 {% code title="arena.gd" %}
 ```gdscript
 class_name Arena
@@ -74,6 +83,15 @@ func _on_player_joined(player: int) -> void:
 - `give_ownership` makes the player its owner.
 {% endtab %}
 {% tab title="Godot C#" %}
+**Without code**, use the **PurrPlayerSpawner3D** node (**PurrPlayerSpawner2D** in a 2D game):
+
+1. Put a simulated script on the root of your player scene.
+2. Add the node to your main scene.
+3. Drag the player scene into its **Player Scene**. You can also add **Spawn Points**, such as `Marker3D` nodes, which it uses in turn.
+4. A player's node goes when they leave. To keep it, turn off **Despawn On Leave**.
+
+**With code**, write your own spawner:
+
 {% code title="Arena.cs" %}
 ```csharp
 public partial class Arena : SimulatedIdentity
@@ -122,7 +140,9 @@ export class Arena extends Simulated {
 - `spawn` takes the new object's fields, its position and its owner, all in one call.
 {% endtab %}
 {% tab title="Unreal" %}
-This is the arena of the Unreal sample:
+**Without code**, put a **Purr Player Spawner** in the level and set its **Player Class**. Players appear at its **Spawn Points** in turn, or at the level's Player Starts if it has none.
+
+**With code**, write your own spawner. This is the arena of the Unreal sample:
 
 {% code title="Arena.cpp" %}
 ```cpp
