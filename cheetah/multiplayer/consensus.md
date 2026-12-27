@@ -260,7 +260,7 @@ A PurrTransport saved before Local Discovery existed keeps its Room Name until y
 
 Store the winner in simulated state and call `Match.Finish()`. It ends the match for everyone. `View(verified: true, ...)` presents the result once the local simulation has applied the relay's closed tick.
 
-Before you grant competitive rewards, have your server [check who won](ranked-matches.md).
+Before you grant competitive rewards, have your server [check the match](check-match.md).
 
 ### How the sample's game code works
 
@@ -306,7 +306,8 @@ For the relay itself, linking projects and picking a region, see [PurrRelay with
 
 ## Next
 
-* [Ranked matches, checked by purrnet.dev](ranked-matches.md): choose who plays, and find out who won without trusting a player's machine.
+* [Check a finished match](check-match.md): find out who won without trusting a player's machine.
+* [Ranked matches: choose who plays](ranked-matches.md): a pass for each account your matchmaker put together.
 * [Host, join and leave](where-a-match-is-played.md): a whole menu, and the connection's status.
 * [Match settings](settings.md): the tick rate and the player limit.
 * [When the host leaves](where-a-match-is-played/when-the-host-leaves.md): how Player Hosted rooms differ.

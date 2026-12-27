@@ -568,7 +568,7 @@ Scaled time stretches in slow motion. Some things shouldn't stretch, such as slo
 {% tab title="Unity / Godot C#" %}
 ## Finish a match
 
-When someone wins, store the result in simulated fields and call `Match.Finish()`. This tick is then the match's last one.
+When someone wins, store the result in simulated fields and call `Match.Finish()`. This tick is then the match's last one. To let your server read who won, put it in [the match's result](match-result.md).
 {% endtab %}
 {% tab title="Unreal" %}
 ## Finish a match
@@ -618,7 +618,7 @@ public:
 * **The rest of the tick still runs.** Later code can still count a score or change the winner.
 * **The match ends for everyone**, the host too, with the disconnect reason `Ended`. The host first waits until every player has the last tick, a second at the most.
 * **For a rematch**, don't finish right away. Set a round-over flag, stop taking gameplay input, and finish when you're ready to close the session.
-* **Before you grant rewards**, check the result yourself. A player who hosts runs the match on their own machine. [Your server can find out](../multiplayer/ranked-matches.md) who won a Consensus match.
+* **Before you grant rewards**, check the result yourself. A player who hosts runs the match on their own machine. [Your server can find out](../multiplayer/check-match.md) who won a Consensus match.
 
 In a Blueprint, use **Set Match Result** in a simulated graph, and **Get Match Result** in any graph.
 {% endtab %}
@@ -678,7 +678,7 @@ For a scoreboard or a rematch, don't finish right away:
 2. Keep the match running while players look at the result.
 3. Call `Finish()` when you're ready to close the session.
 
-**A predicted finish can be undone.** Keep the rule that finishes the match in simulated code, and show the result from [view code](views.md). Validate a competitive result before you grant rewards: [your server can find out](../multiplayer/ranked-matches.md) who won a Consensus match.
+**A predicted finish can be undone.** Keep the rule that finishes the match in simulated code, and show the result from [view code](views.md). Validate a competitive result before you grant rewards: [your server can find out](../multiplayer/check-match.md) who won a Consensus match.
 
 A game split across shards can't use `Match.Finish()`.
 {% endtab %}
