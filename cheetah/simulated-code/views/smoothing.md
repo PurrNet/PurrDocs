@@ -118,7 +118,7 @@ Read the field directly each frame, as here. Smoothing of your own on top would 
 
 ## Teleport without easing
 
-Tell the match that it is a jump, so it shows at once. See [Teleporting](../spawning.md#teleporting).
+Tell the match that it is a jump, so it shows at once. See [Teleport](../spawning/teleporting.md).
 
 {% tabs %}
 {% tab title="Unity" %}

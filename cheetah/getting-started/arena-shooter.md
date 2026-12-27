@@ -1479,5 +1479,5 @@ It keeps the task in a `UPROPERTY() FMatchTask Rising`, so `Reset` can stop it w
 
 * [Test your game](../testing/README.md): play this arena in automated tests, which press keys and check what happened.
 * [Simulated scripts](../simulated-code/simulated-scripts.md): the rules the scripts above follow.
-* [Spawning and finding objects](../simulated-code/spawning.md): more on step 3.
+* [Spawning objects](../simulated-code/spawning.md): more on step 3.
 * [Showing the match on screen](../simulated-code/views.md): more on local code like the particles and the HUD.

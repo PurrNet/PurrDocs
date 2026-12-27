@@ -248,7 +248,7 @@ public:
 {% endtab %}
 {% endtabs %}
 
-See [Spawning and finding objects](../../simulated-code/spawning.md) for more.
+See [Spawning objects](../../simulated-code/spawning.md) for more.
 
 ## Input or a command
 
