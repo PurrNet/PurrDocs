@@ -296,6 +296,7 @@
     * [Camera, pointer and touch](cheetah/world/input/camera-and-pointer.md)
     * [Taps, holds and late input](cheetah/world/input/presses-and-holds.md)
     * [Your own input type](cheetah/world/input/your-own-input.md)
+    * [VR: a headset and hands](cheetah/world/input/vr.md)
   * [Input in Unreal](cheetah/unreal/input.md)
   * [Spawning and finding objects](cheetah/simulated-code/spawning.md)
   * [Ownership](cheetah/simulated-code/ownership.md)
