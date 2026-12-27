@@ -79,7 +79,7 @@ Once the game has this attribute, it replaces **Project Settings > Cheetah**. A 
 | `shards` | Splits the world between several servers by position, for worlds too big for one. Needs `reach` | `false` |
 | `reach` | With `shards`, how far anything in the game can see or act, in world units | none |
 
-**Without the attribute**, the game takes its settings from **Project Settings > Cheetah**, as GDScript does: Max Players (16 unless you change it), Host Migration and Max Rewind. It then ticks 60 times a second.
+**Without the attribute**, the game takes its settings from **Project Settings > Cheetah**, as GDScript does: Max Players (16 unless you change it), Host Migration, Max Rewind and Prediction. It then ticks 60 times a second.
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -90,6 +90,7 @@ Open **Project Settings > Cheetah**:
 | **Max Players** | The most players in a match | `16` |
 | **Host Migration** | When the host leaves, another player's machine takes the match over | off |
 | **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
+| **Prediction** | How clients keep up. See [Prediction](#prediction) | **Rollback** |
 | **Correction Smoothing** | How softly objects move to their right place after a wrong guess. `2` takes twice as long, `0` jumps at once. Each player can have their own | `1` |
 | **Authenticator** | Who may join: the script of your `MatchAuthenticator` | anyone can join |
 | **Debug > Desync Check** | Runs each tick again to find what doesn't agree (see [Testing your game](../testing/README.md)). It shows when **Advanced Settings** is on | off |
@@ -185,6 +186,16 @@ You can choose another way with `prediction`:
 With `predictionRange`, objects farther away than the range show their last confirmed state.
 {% endtab %}
 
+{% tab title="Godot" %}
+You can choose another way in **Project Settings > Cheetah > Prediction**:
+
+| Value | What it does |
+|---|---|
+| **Rollback** | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
+| **Delay** | Never guesses. It delays input until it reaches the host in time |
+| **Owned** | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
+{% endtab %}
+
 {% tab title="Godot C#" %}
 You can choose another way with `prediction`:
 
@@ -213,6 +224,7 @@ To have less of it:
 {% tab title="Godot" %}
 To have less of it:
 
+* **Show others from confirmed ticks.** Set **Project Settings > Cheetah > Prediction** to **Owned**. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
 * **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `Simulated.dont_extrapolate`. Others then stop at once in a guess.
 * **Ease back more softly.** Set **Project Settings > Cheetah > Correction Smoothing** to `2`. They still go as far.
 {% endtab %}
@@ -238,6 +250,7 @@ The game's title is Godot's **Application > Config > Name**.
 
 * `cheetah/host_migration`
 * `cheetah/max_rewind`, in seconds
+* `cheetah/prediction`: `0` Rollback, `1` Delay, `2` Owned
 * `cheetah/correction_smoothing`
 * `cheetah/authenticator`
 * `cheetah/debug/desync_check`
