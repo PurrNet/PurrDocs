@@ -550,6 +550,9 @@ func _ready() -> void:
 	box.add_child(_code)
 	_button(box, "Host", func() -> void: Session.open())
 	_button(box, "Join", func() -> void: Session.join(_code.text.strip_edges()))
+	Session.room_changed.connect(func(room: String) -> void:
+		if room != "":
+			_line.text = "Room: " + room)
 	Session.disconnected.connect(func(_reason: Session.Reason, message: String) -> void: _line.text = message)
 
 
@@ -559,11 +562,6 @@ func _button(box: Control, text: String, pressed: Callable) -> void:
 	button.focus_mode = Control.FOCUS_NONE   # The arrow keys stay the cube's
 	button.pressed.connect(pressed)
 	box.add_child(button)
-
-
-func _process(_delta: float) -> void:
-	if Session.room != "":
-		_line.text = "Room: " + Session.room
 ```
 {% endcode %}
 
@@ -592,10 +590,20 @@ public partial class Menu : CanvasLayer
         box.AddChild(code);
         AddButton(box, "Host", () => Session.Open());
         AddButton(box, "Join", () => Session.Join(code.Text.StripEdges()));
+        Session.RoomChanged += Opened;
         Session.Disconnected += Gone;
     }
 
-    public override void _ExitTree() => Session.Disconnected -= Gone;
+    public override void _ExitTree()
+    {
+        Session.RoomChanged -= Opened;
+        Session.Disconnected -= Gone;
+    }
+
+    void Opened(string room)
+    {
+        if (room != "") line.Text = "Room: " + room;
+    }
 
     void Gone(DisconnectReason reason, string message) => line.Text = message;
 
@@ -604,11 +612,6 @@ public partial class Menu : CanvasLayer
         var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };   // The arrow keys stay the cube's
         button.Pressed += pressed;
         box.AddChild(button);
-    }
-
-    public override void _Process(double delta)
-    {
-        if (Session.Room != "") line.Text = "Room: " + Session.Room;
     }
 }
 ```
@@ -633,7 +636,7 @@ document.body.append(menu);
 Session.onDisconnected(({ reason, message }) => {
     line.textContent = message || (reason === "server-left" ? "The host left." : "Disconnected: " + reason);
 });
-setInterval(() => { if (Session.room !== "") line.textContent = "Room: " + Session.room; }, 250);
+Session.onRoomChanged(room => { if (room !== "") line.textContent = "Room: " + room; });
 
 function button(text: string, pressed: () => void): HTMLButtonElement {
     const b = document.createElement("button");
