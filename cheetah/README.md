@@ -111,7 +111,7 @@ beside the match. You can add it later.
 {% tabs %}
 {% tab title="Unity" %}
 [Installation for Unity](unity/installation.md) sets up either one. For how players then join, see
-[Standalone with Session](multiplayer/where-a-match-is-played.md#host-join-and-leave) or
+[Standalone with Session](multiplayer/where-a-match-is-played.md) or
 [With Lion's NetworkManager](multiplayer/where-a-match-is-played/with-networkmanager.md).
 
 [Consensus](multiplayer/consensus.md) is a way to play through the relay with no player acting as the server: every player is a client and the relay runs the clock. The **Consensus Sprint** sample is a two-player race that uses it.
