@@ -215,6 +215,7 @@ The first three pages cover what most games need.
 | Choose what collides with what | [Layers](layers.md) |
 | Walk a player or an NPC | [Characters](character.md) |
 | Hold bodies together with hinges, springs or ropes | [Joints](joints.md) |
+| Drive a car | [Cars](cars.md) |
 | Make shooting fair for players with network delay | [Lag compensation](hitting-what-a-player-saw.md) |
 | Read a body from a HUD or a camera, or use your engine's own physics | [Physics outside simulated code](plain-code.md) |
 | Compare the behavior with your engine's physics | [Differences from your engine](differences.md) |

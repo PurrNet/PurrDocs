@@ -333,6 +333,8 @@
     * [Layers](cheetah/world/physics/layers.md)
     * [Characters](cheetah/world/physics/character.md)
     * [Joints](cheetah/world/physics/joints.md)
+    * [Cars](cheetah/world/physics/cars.md)
+    * [Car wheels](cheetah/world/physics/wheels.md)
     * [Lag compensation: hit what a player saw](cheetah/world/physics/hitting-what-a-player-saw.md)
     * [Physics outside simulated code](cheetah/world/physics/plain-code.md)
     * [Differences from your engine](cheetah/world/physics/differences.md)
