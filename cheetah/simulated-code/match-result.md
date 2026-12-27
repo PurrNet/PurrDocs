@@ -4,7 +4,9 @@ description: Store who won and the scores in the match's result, then finish the
 
 # Finish a match and store its result
 
-A match says what it came to in its **result**: who won, the scores, the laps. Simulated code (code that is part of the match) fills it in as the match goes on, and then finishes the match. This race ends when someone has done three laps:
+The match **result** holds what matters once a match is over: the winner, the scores, the lap times. You choose what's in it.
+
+Fill it in from simulated code (code that is part of the match), then finish the match. In this example, a race ends when someone has done three laps:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -178,15 +180,18 @@ public:
 {% endtab %}
 {% endtabs %}
 
-* **A game has one result.** Put everything in it that means something once the match is over: players, numbers, text, enums, and lists and maps of them. Objects of the match are gone by then, so store their player instead.
-* **Set it in any tick.** What it holds as the last tick ends is the final result.
-* **Store facts, not rewards.** Who placed where is the match's to say. How many coins that gives is your server's.
-* **A match that never finishes** keeps the standings it had: the host left, or the room closed.
+* **You have one result per game.** It can hold players, numbers, text, enums, and lists and maps of these. It can't hold objects from the match, so store the player who owns the object instead.
+* **Simulated code can change it at any time.** Whatever it holds when the match ends is the final result.
+* **Store what happened, not the reward.** For example, store who came first. Let your server decide how many coins that's worth.
 
-Every machine can read the result during the match and after it, until its next match starts. A winner screen shows the same thing everywhere.
+If the match stops before it's finished, the result keeps its last values.
+
+## Show the winner
+
+Any script can read the result, during the match and after it. While the match is still going, two machines can briefly disagree. Once it's over, the result is the same on every machine, and it stays until the next match starts.
 
 ## Next
 
-* [Check a finished match](../multiplayer/check-match.md): have purrnet.dev tell your server the result before you grant a reward.
+* [Check a finished match](../multiplayer/check-match.md): find out who really won, before you give rewards.
 * [Pause, slow motion and the match clock](time-scale.md): what happens in the match's last tick.
 * [Showing the match on screen](views.md): show the result to the players.

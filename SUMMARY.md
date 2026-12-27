@@ -315,6 +315,8 @@
   * [Host and join in Unreal](cheetah/unreal/playing-together.md)
   * [Consensus rooms: no host](cheetah/multiplayer/consensus.md)
   * [Check a finished match](cheetah/multiplayer/check-match.md)
+    * [Check every match automatically](cheetah/multiplayer/check-every-match.md)
+    * [Run the check yourself](cheetah/multiplayer/run-checks-yourself.md)
   * [Ranked matches: choose who plays](cheetah/multiplayer/ranked-matches.md)
   * [Match settings](cheetah/multiplayer/settings.md)
   * [Choose who can join](cheetah/multiplayer/who-may-join.md)
