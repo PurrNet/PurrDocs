@@ -32,10 +32,15 @@ public class Lobby : MonoBehaviour
     public void Leave() => Session.Leave();                // leave it
     public void Alone() => Session.Start();                // a match of this machine's own again, as Play starts one
 
-    void Update()
+    void OnEnable()
     {
-        if (PurrRunner.current != null) room.text = PurrRunner.current.room;   // what others join with
+        Session.RoomChanged += Show;
+        Show(PurrRunner.current != null ? PurrRunner.current.room : "");   // it may be in a room already
     }
+
+    void OnDisable() => Session.RoomChanged -= Show;
+
+    void Show(string code) => room.text = code;            // what others join with
 }
 ```
 {% endtab %}
@@ -44,6 +49,11 @@ public class Lobby : MonoBehaviour
 {% code title="lobby.gd" %}
 ```gdscript
 extends Control
+
+
+func _ready() -> void:
+	Session.room_changed.connect(func(room: String) -> void:
+		($Room as Label).text = room)               # what others join with
 
 
 func _on_host_pressed() -> void:
@@ -64,10 +74,6 @@ func _on_leave_pressed() -> void:
 
 func _on_alone_pressed() -> void:
 	Session.start()                                 # a match of this machine's own again, as Play starts one
-
-
-func _process(_delta: float) -> void:
-	($Room as Label).text = Session.room            # what others join with
 ```
 {% endcode %}
 {% endtab %}
@@ -88,7 +94,10 @@ public partial class Lobby : Control
     public void Leave() => Session.Leave();                     // leave it
     public void Alone() => Session.Start();                     // a match of this machine's own again, as Play starts one
 
-    public override void _Process(double delta) => GetNode<Label>("Room").Text = Session.Room;   // what others join with
+    public override void _Ready() => Session.RoomChanged += Show;
+    public override void _ExitTree() => Session.RoomChanged -= Show;
+
+    void Show(string room) => GetNode<Label>("Room").Text = room;   // what others join with
 }
 ```
 {% endcode %}
@@ -107,11 +116,7 @@ document.querySelector("#join")!.addEventListener("click", () => Session.join(co
 document.querySelector("#leave")!.addEventListener("click", () => Session.leave());        // leave it
 document.querySelector("#alone")!.addEventListener("click", () => Session.start());        // a match of this page's own again
 
-function show() {
-    room.textContent = Session.room;               // what others join with
-    requestAnimationFrame(show);
-}
-requestAnimationFrame(show);
+Session.onRoomChanged(code => { room.textContent = code; });   // what others join with
 ```
 {% endcode %}
 {% endtab %}
@@ -134,18 +139,21 @@ class ULobbyWidget : public UUserWidget
 
 	UPurrMatch* Match() const { return GetGameInstance()->GetSubsystem<UPurrMatch>(); }
 
+	virtual void NativeConstruct() override
+	{
+		Super::NativeConstruct();
+		Match()->OnRoomChanged.AddUniqueDynamic(this, &ULobbyWidget::Show);
+		Show(Match()->GetRoom());    // it may be in a room already
+	}
+
+	UFUNCTION() void Show(const FString& Code) { Room->SetText(FText::FromString(Code)); }    // what others join with
+
 public:
 	UFUNCTION(BlueprintCallable) void Host() { Match()->Open(); }                                // others can join, by the room code shown below
 	UFUNCTION(BlueprintCallable) void JoinRoom(const FString& Code) { Match()->Join(Code); }     // join the match with that code
 	UFUNCTION(BlueprintCallable) void Direct(const FString& Address) { Match()->ConnectTo(Address); }    // join a machine at that address, like "192.168.1.20"
 	UFUNCTION(BlueprintCallable) void Leave() { Match()->Leave(); }                              // leave it
 	UFUNCTION(BlueprintCallable) void Alone() { Match()->Start(FString()); }                     // a match of this machine's own again, as Play starts one
-
-	virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override
-	{
-		Super::NativeTick(Geometry, DeltaTime);
-		Room->SetText(FText::FromString(Match()->GetRoom()));    // what others join with
-	}
 };
 ```
 
@@ -161,7 +169,7 @@ To try it, run the same build of the game twice:
 
 Good to know about these calls:
 
-* **The room is empty until the match is open.** Read it every frame, as the example does, not on the line after the call.
+* **The room is empty until the match is open.** Show it when it changes, as the example does, not on the line after the call.
 * **Rooms are on PurrNet's relay by default.** Players can be anywhere, and nobody forwards a port. [Ways to connect players](README.md) lists the other choices.
 * **You start in a match of your own.** When you press Play, nobody else is in it yet. The "alone" button starts one like that again.
 
@@ -217,7 +225,7 @@ Before you release, set both fields to **None** or remove the runner. Every play
 {% tab title="Godot / Godot C#" %}
 A guest can read the code it joined in `Session.room` (C# `Session.Room`) once it is connected, so the same label works on both sides. A solo match can have an empty code.
 
-A join call that succeeded can still be waiting for the host. See [Following the connection](#following-the-connection).
+`Session.join` returns `true` once the join is asked for, not once it worked. To wait for that, see [Know how a join went](#know-how-a-join-went).
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -229,11 +237,406 @@ A page joins by room code. If you start a join yourself, call `await Simulation.
 1. Call `Match()->Open()`.
 2. Call `UGameplayStatics::OpenLevel(this, TEXT("Arena"))`.
 
-`Leave` takes the first call back.
+`Leave` takes the first call back. To stay in the menu until this machine is in the match, name the level in the call instead: [Open a level from a menu](../world/scenes.md#open-a-level-from-a-menu).
 
 **To test without a menu:** in **Project Settings > Plugins > PurrNet Cheetah**, under **Testing**, tick **Editor** in **Start Server Flags** and **Standalone Game** in **Start Client Flags**. Press Play, then pick **Standalone Game** in the menu beside it. Both windows are in one match. Clear the flags before you release.
 {% endtab %}
 {% endtabs %}
+
+## Know how a join went
+
+Joining takes a moment, and can fail: the code has a typing mistake, or the match is full. To know how it went, wait for the call. Opening a match works the same way, and is done once others can join.
+
+{% tabs %}
+{% tab title="Unity" %}
+```csharp
+using PurrNet.Cheetah;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class JoinMenu : MonoBehaviour
+{
+    public InputField code;
+    public Text line;
+
+    public async void Join()
+    {
+        line.text = "Joining...";
+        var result = await Session.JoinAsync(code.text);
+        if (!result.ok) line.text = result.message;      // "No room with the code K7QF2M is running..."
+    }
+
+    public async void Host()
+    {
+        line.text = "Opening a room...";
+        var result = await Session.OpenAsync();
+        line.text = result.ok ? "Room: " + result.room : result.message;
+    }
+}
+```
+
+`Session.ConnectAsync(address)` does the same for an address. `Session.OpenAsync(7777)` opens a match on a port.
+
+In a menu scene of its own, name the level too: [Open the game in a menu](../world/scenes.md#open-the-game-in-a-menu). If the menu is in the match's own scene, a join that works loads that scene again, with a new menu in it. So write to the label only after a failure, as `Join` does here, or keep the menu with `DontDestroyOnLoad`.
+{% endtab %}
+
+{% tab title="Godot" %}
+{% code title="join_menu.gd" %}
+```gdscript
+extends Control
+
+
+func _on_join_pressed() -> void:
+	($Line as Label).text = "Joining..."
+	var result := await Session.join_async(($Code as LineEdit).text)
+	($Line as Label).text = "" if result.ok else result.message    # "No room with the code K7QF2M is running..."
+
+
+func _on_host_pressed() -> void:
+	($Line as Label).text = "Opening a room..."
+	var result := await Session.open_async()
+	($Line as Label).text = "Room: " + result.room if result.ok else result.message
+```
+{% endcode %}
+
+`Session.connect_to_async(address)` does the same for an address. `Session.open_async(7777)` opens a match on a port.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+{% code title="JoinMenu.cs" %}
+```csharp
+using Godot;
+using PurrNet.Cheetah;
+
+public partial class JoinMenu : Control
+{
+    LineEdit Code => GetNode<LineEdit>("Code");
+    Label Line => GetNode<Label>("Line");
+
+    public async void Join()
+    {
+        Line.Text = "Joining...";
+        var result = await Session.JoinAsync(Code.Text);
+        Line.Text = result.Ok ? "" : result.Message;     // "No room with the code K7QF2M is running..."
+    }
+
+    public async void Host()
+    {
+        Line.Text = "Opening a room...";
+        var result = await Session.OpenAsync();
+        Line.Text = result.Ok ? "Room: " + result.Room : result.Message;
+    }
+}
+```
+{% endcode %}
+
+`Session.ConnectToAsync(address)` does the same for an address. `Session.OpenAsync(7777)` opens a match on a port.
+{% endtab %}
+
+{% tab title="Three.js" %}
+{% code title="join_menu.ts" %}
+```ts
+import { Session } from "@purrnet/cheetah";
+
+const code = document.querySelector<HTMLInputElement>("#code")!;
+const line = document.querySelector("#line")!;
+
+document.querySelector("#join")!.addEventListener("click", async () => {
+    line.textContent = "Joining...";
+    const result = await Session.join(code.value);
+    line.textContent = result.ok ? "" : result.message;     // "No room with the code K7QF2M is running..."
+});
+
+document.querySelector("#host")!.addEventListener("click", async () => {
+    line.textContent = "Opening a room...";
+    const result = await Session.open();
+    line.textContent = result.ok ? "Room: " + result.room : result.message;
+});
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Unreal" %}
+{% code title="JoinWidget.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
+#include "PurrMatch.h"
+#include "JoinWidget.generated.h"
+
+UCLASS()
+class UJoinWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Line;
+
+	UPurrMatch* Match() const { return GetGameInstance()->GetSubsystem<UPurrMatch>(); }
+	void Say(const FString& Text) { Line->SetText(FText::FromString(Text)); }
+
+public:
+	UFUNCTION(BlueprintCallable) void Join(const FString& Code)
+	{
+		Say(TEXT("Joining..."));
+		Match()->Join(Code, FPurrSessionDone::CreateWeakLambda(this, [this](const FPurrSessionResult& Result)
+		{
+			Say(Result.bOk ? FString() : Result.Message);     // "No room with the code K7QF2M is running..."
+		}));
+	}
+
+	UFUNCTION(BlueprintCallable) void Host()
+	{
+		Say(TEXT("Opening a room..."));
+		Match()->Open(FPurrSessionDone::CreateWeakLambda(this, [this](const FPurrSessionResult& Result)
+		{
+			Say(Result.bOk ? TEXT("Room: ") + Result.Room : Result.Message);
+		}));
+	}
+};
+```
+{% endcode %}
+
+`ConnectTo` takes a callback too. In a Blueprint, use the nodes **Join Match**, **Open Match** and **Connect To Match**. They go on from **On Joined** (or **On Opened**) with the **Room**, or from **On Failed** with the **Message** and the **Reason**.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+| In the result | What it says |
+|---|---|
+| `ok` | `true` once this machine is in the match, or once others can join the one it opened |
+| `message` | Why it failed, in words to show the player |
+| `reason` | Why it failed, for code that acts on it: [the reasons](who-may-join.md#show-why-a-join-failed) |
+| `room` | The code others join with. Empty for a match without one |
+
+In Godot C#, they start with a capital: `result.Ok`.
+{% endtab %}
+
+{% tab title="Unreal" %}
+| In `FPurrSessionResult` | What it says |
+|---|---|
+| `bOk` | True once this machine is in the match, or once others can join the one it opened |
+| `Message` | Why it failed, in words to show the player |
+| `Reason` | Why it failed, for code that acts on it: [the reasons](who-may-join.md#show-why-a-join-failed) |
+| `Room` | The code others join with. Empty for a match without one |
+{% endtab %}
+{% endtabs %}
+
+* **A failed join is a result, not an exception.** So is an empty code.
+* **The last call wins.** If the player presses **Join** again before the first join is done, the first one ends with the reason "left".
+
+## Show who is in the match
+
+A menu or a HUD is a plain script, so the match's own [events](../simulated-code/events.md) don't reach it. `Session` tells it who joins and leaves, and lists who is there:
+
+{% tabs %}
+{% tab title="Unity" %}
+```csharp
+using PurrNet;
+using PurrNet.Cheetah;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class PlayerList : MonoBehaviour
+{
+    public Text line;
+
+    void OnEnable()
+    {
+        Session.Connected += Count;
+        Session.PlayerJoined += Joined;
+        Session.PlayerLeft += Left;
+        Count();
+    }
+
+    void OnDisable()
+    {
+        Session.Connected -= Count;
+        Session.PlayerJoined -= Joined;
+        Session.PlayerLeft -= Left;
+    }
+
+    void Count() => line.text = $"{Session.players.Count} playing";
+    void Joined(PlayerID player) => line.text = $"Player {player} joined, {Session.players.Count} playing";
+    void Left(PlayerID player) => line.text = $"Player {player} left, {Session.players.Count} playing";
+}
+```
+{% endtab %}
+
+{% tab title="Godot" %}
+{% code title="player_list.gd" %}
+```gdscript
+extends Label
+
+
+func _ready() -> void:
+	Session.connected.connect(func() -> void:
+		text = "%d playing" % Session.players.size())
+	Session.player_joined.connect(func(player: int) -> void:
+		text = "Player %d joined, %d playing" % [player, Session.players.size()])
+	Session.player_left.connect(func(player: int) -> void:
+		text = "Player %d left, %d playing" % [player, Session.players.size()])
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Godot C#" %}
+{% code title="PlayerList.cs" %}
+```csharp
+using Godot;
+using PurrNet.Cheetah;
+
+public partial class PlayerList : Label
+{
+    public override void _Ready()
+    {
+        Session.Connected += Count;
+        Session.PlayerJoined += Joined;
+        Session.PlayerLeft += Left;
+    }
+
+    public override void _ExitTree()
+    {
+        Session.Connected -= Count;
+        Session.PlayerJoined -= Joined;
+        Session.PlayerLeft -= Left;
+    }
+
+    void Count() => Text = $"{Session.Players.Count} playing";
+    void Joined(PlayerID player) => Text = $"Player {player} joined, {Session.Players.Count} playing";
+    void Left(PlayerID player) => Text = $"Player {player} left, {Session.Players.Count} playing";
+}
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Three.js" %}
+{% code title="player_list.ts" %}
+```ts
+import { Session } from "@purrnet/cheetah";
+
+const line = document.querySelector("#players")!;
+
+Session.onConnected(() => { line.textContent = `${Session.players.length} playing`; });
+Session.onPlayerJoined(player => { line.textContent = `Player ${player} joined, ${Session.players.length} playing`; });
+Session.onPlayerLeft(player => { line.textContent = `Player ${player} left, ${Session.players.length} playing`; });
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Unreal" %}
+{% code title="PlayerListWidget.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
+#include "PurrMatch.h"
+#include "PlayerListWidget.generated.h"
+
+UCLASS()
+class UPlayerListWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Line;
+
+	UPurrMatch* Match() const { return GetGameInstance()->GetSubsystem<UPurrMatch>(); }
+
+	virtual void NativeConstruct() override
+	{
+		Super::NativeConstruct();
+		Match()->OnConnected.AddUniqueDynamic(this, &UPlayerListWidget::Count);
+		Match()->OnPlayerJoined.AddUniqueDynamic(this, &UPlayerListWidget::Changed);
+		Match()->OnPlayerLeft.AddUniqueDynamic(this, &UPlayerListWidget::Changed);
+		Count();
+	}
+
+	UFUNCTION() void Changed(FPlayerID Player) { Count(); }
+	UFUNCTION() void Count()
+	{
+		Line->SetText(FText::FromString(FString::Printf(TEXT("%d playing"), Match()->GetPlayers().Num())));
+	}
+};
+```
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+`Session` tells a plain script all of this:
+
+{% tabs %}
+{% tab title="Unity" %}
+| Event | When |
+|---|---|
+| `Session.Connected` | This machine is in a match, one of its own too. Everyone there is in the list already |
+| `Session.PlayerJoined` | Another player joined, after this machine |
+| `Session.PlayerLeft` | Another player left |
+| `Session.RoomChanged` | The room's code came, or is empty because nobody can join any more |
+| `Session.HostChanged` | The host left, and another player's machine runs the match: `true` if it is this one |
+| `Session.Disconnected` | This machine left the match, was removed or couldn't join, and [why](who-may-join.md#show-why-a-join-failed) |
+| `Session.players` | The players in the match, this machine's too. Empty when it is in none |
+{% endtab %}
+
+{% tab title="Godot" %}
+| Event | When |
+|---|---|
+| `Session.connected` | This machine is in a match, one of its own too. Everyone there is in the list already |
+| `Session.player_joined` | Another player joined, after this machine |
+| `Session.player_left` | Another player left |
+| `Session.room_changed` | The room's code came, or is empty because nobody can join any more |
+| `Session.host_changed` | The host left, and another player's machine runs the match: `true` if it is this one |
+| `Session.disconnected` | This machine left the match, was removed or couldn't join, and [why](who-may-join.md#show-why-a-join-failed) |
+| `Session.players` | The players in the match, this machine's too. Empty when it is in none |
+{% endtab %}
+
+{% tab title="Godot C#" %}
+| Event | When |
+|---|---|
+| `Session.Connected` | This machine is in a match, one of its own too. Everyone there is in the list already |
+| `Session.PlayerJoined` | Another player joined, after this machine |
+| `Session.PlayerLeft` | Another player left |
+| `Session.RoomChanged` | The room's code came, or is empty because nobody can join any more |
+| `Session.HostChanged` | The host left, and another player's machine runs the match: `true` if it is this one |
+| `Session.Disconnected` | This machine left the match, was removed or couldn't join, and [why](who-may-join.md#show-why-a-join-failed) |
+| `Session.Players` | The players in the match, this machine's too. Empty when it is in none |
+{% endtab %}
+
+{% tab title="Three.js" %}
+| Event | When |
+|---|---|
+| `Session.onConnected(f)` | This machine is in a match, one of its own too. Everyone there is in the list already |
+| `Session.onPlayerJoined(f)` | Another player joined, after this machine |
+| `Session.onPlayerLeft(f)` | Another player left |
+| `Session.onRoomChanged(f)` | The room's code came, or is empty because nobody can join any more |
+| `Session.onHostChanged(f)` | The host left, and another player's machine runs the match: `true` if it is this one |
+| `Session.onDisconnected(f)` | This machine left the match, was removed or couldn't join, and [why](who-may-join.md#show-why-a-join-failed) |
+| `Session.players` | The players in the match, this machine's too. Empty when it is in none |
+
+Each `on...` returns a function that takes the listener off again.
+{% endtab %}
+
+{% tab title="Unreal" %}
+| Event | When |
+|---|---|
+| `OnConnected` | This machine is in a match, one of its own too. Everyone there is in the list already |
+| `OnPlayerJoined` | Another player joined, after this machine |
+| `OnPlayerLeft` | Another player left |
+| `OnRoomChanged` | The room's code came, or is empty because nobody can join any more |
+| `OnHostChanged` | The host left, and another player's machine runs the match: `true` if it is this one |
+| `OnDisconnected` | This machine left the match, was removed or couldn't join, and [why](who-may-join.md#show-why-a-join-failed) |
+| `GetPlayers()` | The players in the match, this machine's too. Empty when it is in none |
+
+They are on `UPurrMatch`. In a Blueprint, get the **Purr Match** subsystem and use **Bind Event to On Player Joined** and the others.
+{% endtab %}
+{% endtabs %}
+
+* **A player is told once the host has them,** so nobody is listed and taken back a moment later.
+* **A Consensus room has no host,** so nothing says that its host changed.
 
 ## Following the connection
 
@@ -268,7 +671,7 @@ Read `Purr.status` every frame. In C#, that is `GetNode<Node>("/root/Purr").Get(
 
 On a host, `open` tells you whether it accepts new players.
 
-**Show an invite.** Wait until `open` is true and `Session.room` (C# `Session.Room`) is not empty, because the host can be open before the room is ready. Hide the invite when the host closes the room. The address can stay visible until the last guest leaves.
+**Show an invite** when `Session.room_changed` (C# `Session.RoomChanged`) brings a code, because the host can be open before the room is ready. Hide the invite when the host closes the room. The address can stay visible until the last guest leaves.
 
 **Go back to solo.** `Session.leave()` (C# `Session.Leave()`) starts a new solo match for you, with you as host and the tick back at 0. Don't call start as well. The old room clears at once. Wait for `state` 2 and a nonzero `player` before you use the new player, because the new match can briefly show `state` 1.
 

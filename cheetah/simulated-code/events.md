@@ -623,6 +623,8 @@ In a Blueprint, the nodes are **On Damage (Local)** and so on. **Verified** and 
 
 ### From a HUD or other plain code
 
+To hear who joins and leaves from a menu or a HUD, use `Session`: [Show who is in the match](../multiplayer/where-a-match-is-played.md#show-who-is-in-the-match).
+
 {% tabs %}
 {% tab title="Unity" %}
 A plain script, such as a HUD or a sound player, can subscribe to events too:

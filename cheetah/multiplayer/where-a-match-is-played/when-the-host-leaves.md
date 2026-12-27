@@ -51,13 +51,15 @@ Another player's machine becomes the host. It continues from the last *verified*
 
 **How long it takes.** If the host leaves cleanly, or its transport reports the disconnect, the handover can start at once. If the host goes silent, the guests wait five seconds after its last message. Reconnecting to the new host takes some more time.
 
+**To know when it happens,** listen for the host changing. It says whether this machine is the new host: [Show who is in the match](../where-a-match-is-played.md#show-who-is-in-the-match).
+
 {% tabs %}
 {% tab title="Unity" %}
 On a Lion `NetworkManager`, your game calls nothing. The new host's manager starts as a host, and the other players' managers reconnect to it.
 {% endtab %}
 
 {% tab title="Three.js" %}
-Watch `sim.status.server` to see when this page takes over. It can become true while the state is still `"connecting"`. A successful handover doesn't call `Session.onDisconnected`.
+A successful handover calls `Session.onHostChanged`, not `Session.onDisconnected`. `sim.status.server` can become true a moment earlier, while the state is still `"connecting"`.
 
 The new host starts a fresh time travel history at tick zero, so `sim.travel.first` and `sim.travel.last` refer to that new history. A season clock you store in the simulated world carries on from its previous value.
 {% endtab %}

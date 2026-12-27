@@ -432,7 +432,7 @@ On a player host, `ValidateClientPayload` runs on the game's main thread, betwee
 
 ## Show why a join failed
 
-When a machine leaves a match, is removed from it or can't join it, your menu can show why:
+When a machine leaves a match, is removed from it or can't join it, your menu can show why. This hears all of them, whenever they happen. For the join you are making, you can also wait for the call: [Know how a join went](where-a-match-is-played.md#know-how-a-join-went).
 
 {% tabs %}
 {% tab title="Unity" %}

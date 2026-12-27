@@ -28,6 +28,8 @@ Both machines need the same build of the game.
 | `Leave()` | Leaves the match this machine is in |
 | `Close()` | Lets no more machines join. Those in the match stay |
 
+`Open`, `Join` and `ConnectTo` can also say how they went, through a callback or the Blueprint nodes **Open Match**, **Join Match** and **Connect To Match**: [Know how a join went](../multiplayer/where-a-match-is-played.md#know-how-a-join-went).
+
 The Arena sample's HUD has a button for each of the main ones. These are its handlers:
 
 {% code title="ArenaHud.cpp" %}
@@ -74,6 +76,8 @@ void AArenaHud::Leave()
 | `IsRunning()` | Whether a match runs here at all |
 | `GetTick()` | The ticks the match has run, predicted ones included |
 | `OnDisconnected` | An event: this machine left a match, was sent out of it, or failed to join one |
+| `OnConnected`, `OnRoomChanged`, `OnHostChanged` | Events: this machine is in a match, the room's code came or went, another machine became the host |
+| `OnPlayerJoined`, `OnPlayerLeft`, `GetPlayers()` | Events for the other players, and [the list of everyone in the match](../multiplayer/where-a-match-is-played.md#show-who-is-in-the-match) |
 
 The Arena shows them in its panel:
 
