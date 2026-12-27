@@ -448,7 +448,7 @@ An object may be destroyed, or start showing another entity, while its view wait
 
 **Unloading.** When a chunk unloads, the view stops waiting. If nothing else waits for the task, pending work is cancelled and a running worker stops at a safe point.
 
-Code after the `await` can't clean up the old view. The GameObject still holds the old `filter.mesh` until you replace it. Release it in `OnDisable`. See [Showing the match on screen](views.md).
+Code after the `await` can't clean up the old view. The GameObject still holds the old `filter.mesh` until you replace it. Release it in `OnDisable`. See [Reused GameObjects](../unity/reused-gameobjects.md).
 {% endtab %}
 
 {% tab title="Godot" %}

@@ -375,11 +375,11 @@ In a Blueprint, use the **Ticks In State** node.
 Don't play a sound in an enter. Enter is part of the match, and the match can replay a tick. Use one of these instead:
 
 * **Once, when the state changes:** a local field-change handler, like the one that plays the guard's alarm. It gets the old state and the new one. It runs once for each change, even if the tick is replayed.
-* **Once, after the server has confirmed the change:** the same handler, marked verified. Use it for things you can't take back, such as a death screen. See [Reacting when a field changes](../simulated-code/views.md#reacting-when-a-field-changes).
+* **Once, after the server has confirmed the change:** the same handler, marked verified. Use it for things you can't take back, such as a death screen. See [When a field changes](../simulated-code/views/field-changes.md).
 * **Every frame:** read the state in a [view](../simulated-code/views.md#update-the-ui-every-frame), like any other field.
 
 {% hint style="warning" %}
-The handler isn't called for the state an object spawns in, or when you restart a state, because the field didn't change. To play an effect then too, call a [view call](../simulated-code/views.md#reuse-an-effect-from-several-places) from the state's enter instead.
+The handler isn't called for the state an object spawns in, or when you restart a state, because the field didn't change. To play an effect then too, call a [view call](../simulated-code/views/reuse-an-effect.md) from the state's enter instead.
 {% endhint %}
 
 Local code can't ask the machine for the ticks in a state. Copy them to a field in simulated code, and read that field.

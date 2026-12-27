@@ -619,7 +619,7 @@ In a Blueprint, the nodes are **On Damage (Local)** and so on. **Verified** and 
 {% endtab %}
 {% endtabs %}
 
-[Showing the match on screen](views.md) has more on both kinds, and on reacting when a field changes.
+[Showing the match on screen](views.md) has more on both kinds. To react to a value instead, see [When a field changes](views/field-changes.md).
 
 ### From a HUD or other plain code
 
@@ -885,6 +885,6 @@ Keep the trophy in the match's state too. A player who joins late can then see i
 
 ## Next
 
-- [Showing the match on screen](views.md): local and verified handlers, and reacting when a field changes.
+- [Showing the match on screen](views.md): local and verified handlers.
 - [Effects and sounds](effects.md): particles and sounds made on each machine.
 - [Commands](commands.md): how a player's button press reaches the match.
