@@ -195,7 +195,7 @@ GDScript's `Session` has no desync or checkpoint methods, so call those on the r
 
 * **`Match.tick`** is C#'s `Match.Tick`.
 * **Send a `[Command]` from C#.** A GDScript `call` runs the method only on this machine. Add a plain C# node to the scene, with a method that calls the command, and let the test call that method.
-* **Check who owns a node** with `player.get("IsOwner")`. `player.get("OwnerId")` returns `null` even for an owned player, because Godot can't pass the C# `PlayerID` struct to GDScript. For the owner's number, use the C# helper in [Simulated scripts](../simulated-code/simulated-scripts.md).
+* **Check who owns a node** with `player.get("IsOwner")`. `player.get("OwnerId")` returns `null` even for an owned player, because Godot can't pass the C# `PlayerID` struct to GDScript. For the owner's number, use the C# helper in [Fix common errors](../simulated-code/simulated-scripts/errors.md).
 * **`purr.status.player`** is this machine's player, who may not be the owner.
 {% endtab %}
 {% endtabs %}
