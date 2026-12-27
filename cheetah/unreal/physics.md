@@ -183,6 +183,10 @@ Its Details have Unreal's settings:
 * **In the air**: **Gravity Scale**, **Air Control**, **Falling Lateral Friction**, **Braking Deceleration Falling**.
 * **Turning**: **Orient Rotation To Movement**, **Rotation Rate**.
 
+### Make a side scroller
+
+Tick **Constrain to Plane**. The character then keeps to the plane you placed it in, whatever pushes it. **Plane Constraint Normal** is the way that plane faces: (0, 1, 0) is the XZ plane, (1, 0, 0) the YZ plane.
+
 ### What it does on its own
 
 * It climbs steps up to Max Step Height. Ground steeper than Walkable Floor Angle is a wall.
@@ -279,7 +283,7 @@ Derive from `UPurrCharacterMovement` and override `NextVelocity` or `Move`. Or l
 * A Physics Constraint's soft limits, which are held as hard ones, and swings that differ.
 * A body's speed in `Tick`: keep it in a `UPROPERTY` in simulated code, and read that.
 * Swimming, flying and root motion with Purr Character Movement, and `ACharacter` itself. Put its mesh and Anim Blueprint on a simulated Actor.
-* 2D physics. Hold 3D bodies in a plane, with a Purr Body's **Plane**.
+* 2D physics. Hold 3D bodies in a plane with a Purr Body's **Plane**, and a character with [Constrain to Plane](#make-a-side-scroller).
 
 [Differences from your engine](../world/physics/differences.md) has more.
 
@@ -294,6 +298,7 @@ Look in the Output Log. It warns of:
 
 ## Next
 
+* [Cars](../world/physics/cars.md): suspension, tires and a handbrake.
 * [Input in Unreal](input.md): the keys and actions a character reads.
 * [Events](../simulated-code/events.md): what an `ON` method hears, and local handlers.
 * [Physics](../world/physics/README.md): the match's physics, explained for every engine.
