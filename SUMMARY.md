@@ -314,6 +314,7 @@
     * [When the host leaves](cheetah/multiplayer/where-a-match-is-played/when-the-host-leaves.md)
   * [Host and join in Unreal](cheetah/unreal/playing-together.md)
   * [Consensus rooms: no host](cheetah/multiplayer/consensus.md)
+  * [Ranked matches your server checks](cheetah/multiplayer/ranked-matches.md)
   * [Match settings](cheetah/multiplayer/settings.md)
   * [Choose who can join](cheetah/multiplayer/who-may-join.md)
   * [Fix a refused join](cheetah/multiplayer/refused-joins.md)

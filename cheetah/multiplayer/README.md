@@ -33,6 +33,7 @@ Before you release, [link a free PurrNet project](where-a-match-is-played/relay-
 
 ## Next
 
+* [Ranked matches your server checks](ranked-matches.md): choose who plays, and find out who won without trusting a player's machine.
 * [Host, join and leave](where-a-match-is-played.md): the calls your menu makes.
 * [Match settings](settings.md): the tick rate and the number of players.
 * [Choose who can join](who-may-join.md): check a Steam account, a login or a password.
