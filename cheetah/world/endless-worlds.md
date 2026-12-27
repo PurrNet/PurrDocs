@@ -146,7 +146,7 @@ func _watch() -> void:
 ```
 {% endcode %}
 
-Spawn an `Explorer` for each player and give it its owner, as [Spawning, owners and finding objects](../simulated-code/spawning.md) shows.
+Spawn an `Explorer` for each player and give it its owner, as [Spawning and finding objects](../simulated-code/spawning.md) shows.
 {% endtab %}
 {% tab title="Godot C#" %}
 The explorer and the island are two small simulated classes (classes that are part of the match):

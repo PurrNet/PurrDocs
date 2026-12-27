@@ -331,7 +331,7 @@ Every command must say who may send it. One that doesn't gives an error when you
 
 | Who | Use it for | Example |
 |---|---|---|
-| Only the owner of the object (see [Owners](spawning.md#owners)) | What a player does to their own things | Rename their racer |
+| Only the owner of the object (see [Ownership](ownership.md)) | What a player does to their own things | Rename their racer |
 | Any player, and you get the sender | Acting on something that isn't theirs yet | Claim a free racer |
 
 **Always check what you receive.** A cheater can send any command, with any values. That's why `Claim` checks that the racer is free, and `Rename` checks the length of the name.
@@ -698,6 +698,6 @@ The page and the match share TypeScript declarations. That's why lines that give
 
 ## Next
 
-- [Spawning, owners and finding objects](spawning.md#owners): who owns what, and how to hand objects over.
+- [Ownership](ownership.md): who owns what, and how to hand objects over.
 - [Events](events.md): tell other objects what happened.
 - [Showing the match on screen](views.md): read the match in a HUD.

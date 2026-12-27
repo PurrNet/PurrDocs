@@ -9,7 +9,7 @@ A scene with simulated objects in it is part of the match. *Simulated* means the
 {% tabs %}
 {% tab title="Three.js" %}
 {% hint style="info" %}
-This page is for the other engines. Three.js has no scene editor, and scenes aren't planned for it. A Three.js game spawns its entities in code (see [Spawning, owners and finding objects](../simulated-code/spawning.md)). It reads glTF files only for the meshes the simulation needs.
+This page is for the other engines. Three.js has no scene editor, and scenes aren't planned for it. A Three.js game spawns its entities in code (see [Spawning and finding objects](../simulated-code/spawning.md)). It reads glTF files only for the meshes the simulation needs.
 {% endhint %}
 {% endtab %}
 {% endtabs %}
@@ -553,7 +553,7 @@ To start a plain script over with each match, use a local handler of `Events.Con
 ### Other scenes
 
 * **A scene that simulated code changes to** (`change_scene_to_file`, `change_scene_to_packed`, `reload_current_scene`) is part of the match. It changes on every machine at the same tick, a fixed step of the match's time.
-* **A scene your simulated code instantiates** (a `PackedScene` set in the Inspector, or preloaded) is read too. Its root has the scene's values, and its nodes come with it when it spawns. See [Spawning, owners and finding objects](../simulated-code/spawning.md).
+* **A scene your simulated code instantiates** (a `PackedScene` set in the Inspector, or preloaded) is read too. Its root has the scene's values, and its nodes come with it when it spawns. See [Spawning and finding objects](../simulated-code/spawning.md).
 * **A `SimulatedComponent` child** of a simulated node adds its fields to that node's entity. That works in the main scene and in a scene that code instantiates.
 
 ### Parents
@@ -565,7 +565,7 @@ To start a plain script over with each match, use a local handler of `Events.Con
 ### Other scenes
 
 * **A scene that simulated code changes to** (`ChangeSceneToFile`, `ChangeSceneToPacked`, `ReloadCurrentScene`) is part of the match. It changes on every machine at the same tick, a fixed step of the match's time.
-* **A scene your simulated code instantiates** (a `PackedScene` set in the Inspector, or preloaded) is read too. Its root has the scene's values, and its nodes come with it when it spawns. See [Spawning, owners and finding objects](../simulated-code/spawning.md).
+* **A scene your simulated code instantiates** (a `PackedScene` set in the Inspector, or preloaded) is read too. Its root has the scene's values, and its nodes come with it when it spawns. See [Spawning and finding objects](../simulated-code/spawning.md).
 * **A `SimulatedComponent` child** of a simulated node adds its fields to that node's entity. That works in the main scene and in a scene that code instantiates.
 
 ### Parents
@@ -587,4 +587,4 @@ To start a plain script over with each match, use a local handler of `Events.Con
 ## Next
 
 * [Load, restart and change levels](scene-loads.md): load another scene from simulated code.
-* [Spawning, owners and finding objects](../simulated-code/spawning.md): objects created while the match runs.
+* [Spawning and finding objects](../simulated-code/spawning.md): objects created while the match runs.

@@ -437,7 +437,7 @@ A shared field must be something every machine can store and compare exactly:
 - Numbers (`int`, `float`, ...), `bool`, `string` (see [Text and numbers](text.md)) and enums, `[Flags]` ones too.
 - `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color` and Unity's other values, with their usual methods, and
   `Mathf`'s functions.
-- `PlayerID`, a player of the match (see [Spawning](spawning.md#owners)). Add `using PurrNet;`, even in a standalone
+- `PlayerID`, a player of the match (see [Ownership](ownership.md)). Add `using PurrNet;`, even in a standalone
   Unity project.
 - Another simulated object: a field of a simulated script's type, a `GameObject` or a `Transform`; a prefab (see
   [Spawning](spawning.md)); a `ScriptableObject` asset (see [ScriptableObjects](../unity/scriptable-objects.md)).
@@ -463,7 +463,7 @@ Plain C# sees only an array field's starting value. For a HUD that needs live el
 - Numbers (`int`, `float`, ...), `bool`, `string` and enums.
 - Godot's `Vector2`, `Vector3`, `Vector4`, `Vector2I`, `Vector3I`, `Quaternion`, `Basis`, `Color` and `Rect2`, with
   their usual methods, and `Mathf`'s functions.
-- `PlayerID` (see [Spawning](spawning.md#owners)), and another simulated node.
+- `PlayerID` (see [Ownership](ownership.md)), and another simulated node.
 - `List<T>`, arrays, `Dictionary<K, V>` and `HashSet<T>` of those (see [Lists, maps and sets](collections.md)), and
   LINQ over them ([LINQ](../godot-csharp/linq.md)).
 
@@ -487,7 +487,7 @@ example, `const gate: i32 = Math.floor(this.age / 120)` lets you use `gate % 2`.
   `UENUM`s.
 - `FVector`, `FVector2D`, `FRotator` and `FQuat`, with their usual methods, and `FMath`'s functions. The match holds a
   vector's parts as `float`: a 64-bit `FVector` rounds to 32 bits as it enters.
-- `FPlayerID`, a player of the match (see [Spawning](spawning.md#owners)).
+- `FPlayerID`, a player of the match (see [Ownership](ownership.md)).
 - A pointer to another simulated Actor (`TObjectPtr<AHero>` or `AHero*`), and a `TSubclassOf` of a simulated class,
   which says what to spawn (see [Spawning](spawning.md)).
 - `TArray`, `TMap` and `TSet` of those (see [Lists, maps and sets](collections.md)).
@@ -739,18 +739,18 @@ Add `@verified` to wait for confirmation. See [Events](events.md).
 
 ### Members every simulated object has
 
-[Owners](spawning.md#owners) explains the ones about owners.
+[Ownership](ownership.md) explains the ones about owners.
 
 {% tabs %}
 {% tab title="Unity" %}
-`owner`, `isOwner`, `entity`, `GiveOwnership(player)` and `RemoveOwnership()` (see [Spawning](spawning.md)).
+`owner`, `isOwner`, `entity`, `GiveOwnership(player)` and `RemoveOwnership()` (see [Ownership](ownership.md)).
 {% endtab %}
 {% tab title="Godot" %}
 Your own fields and functions need other names than these (Godot refuses a second `alive`, say):
 
 | Name | What it is |
 |---|---|
-| `owner_id` | The player who owns the node, or 0 for nobody ([Owners](spawning.md#owners)) |
+| `owner_id` | The player who owns the node, or 0 for nobody ([Ownership](ownership.md)) |
 | `is_owner` | Whether this machine's player owns it. For plain code and views |
 | `alive` | For plain code and views. A destroyed node is hidden first because a correction can bring it back. In simulated code, use `is_instance_valid(target)` to check for a nonempty reference |
 | `entity` | Which of the match's entities the node shows. Empty until the match makes it |
@@ -767,7 +767,7 @@ Your own fields and methods need other names than these:
 
 | Name | What it is |
 |---|---|
-| `OwnerId` | The player who owns the node, `default` for nobody ([Owners](spawning.md#owners)) |
+| `OwnerId` | The player who owns the node, `default` for nobody ([Ownership](ownership.md)) |
 | `IsOwner` | Whether this machine's player owns it. For plain code and views |
 | `Alive` | Whether the node is still in the match |
 | `Entity` | Which of the match's entities the node shows |
@@ -964,5 +964,5 @@ The Output Log says each of these at its line of C++, with what to write instead
 ## Next
 
 - [Player input](../world/input/README.md): read keys, buttons and sticks.
-- [Spawning, owners and finding objects](spawning.md): make an object for each player.
+- [Spawning and finding objects](spawning.md): make an object for each player.
 - [Showing the match on screen](views.md): animation, sound and UI.

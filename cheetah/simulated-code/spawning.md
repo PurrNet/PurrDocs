@@ -2,7 +2,7 @@
 description: Make an object for each player, remove it when they leave, give objects owners, find other objects, change parents and teleport.
 ---
 
-# Spawning, owners and finding objects
+# Spawning and finding objects
 
 Your simulated code can make and destroy objects while the game runs: a character for each player, a projectile, a pickup. You spawn an object once in your code, and it appears on every machine. *Simulated* means part of the match, the same on every machine.
 
@@ -19,7 +19,7 @@ When a player joins, make their object and give it to them. They become its *own
 1. Put a simulated class on your player prefab.
 2. Add the component to an object in the scene: **Add Component > PurrNet Cheetah > Player Spawner**.
 3. Set its **Player Prefab**. You can also add **Spawn Points**, which it uses in turn.
-4. Turn on **Despawn On Leave** to remove a player's object when they leave.
+4. A player's object goes when they leave. To keep it, turn off **Despawn On Leave**.
 
 **With code**, write your own spawner:
 
@@ -360,170 +360,7 @@ To play an explosion or a sound as the object goes, hear its destroyed event in 
 
 ## Owners
 
-Every simulated object can have an owner, one of the players in the match. The owner decides two things:
-
-- **Whose input the object reads.** An object with no owner reads the host's input. See [Input](../world/input/README.md).
-- **Who may send its owner-only commands.** See [Commands](commands.md).
-
-{% tabs %}
-{% tab title="Unity" %}
-| To | Write |
-|---|---|
-| Read the owner | `owner`, a `PlayerID`. It is `default` for nobody |
-| Change the owner, in simulated code | `GiveOwnership(player)`, `RemoveOwnership()` |
-| Ask "is this mine?", in a `[View]`, an `[On<T>, Local]` or plain C# | `isOwner` |
-
-`PlayerID` needs `using PurrNet;`, with or without Lion.
-{% endtab %}
-{% tab title="Godot" %}
-| To | Write |
-|---|---|
-| Read the owner | `owner_id`. It is 0 for nobody |
-| Change the owner, in simulated code | `give_ownership(player)`, `remove_ownership()` |
-| Ask "is this mine?", in a view or `_process` | `is_owner` |
-{% endtab %}
-{% tab title="Godot C#" %}
-| To | Write |
-|---|---|
-| Read the owner | `OwnerId`, a `PlayerID`. It is `default` for nobody |
-| Change the owner, in simulated code | `GiveOwnership(player)`, `RemoveOwnership()` |
-| Ask "is this mine?", in a `[View]`, an `[On<T>, Local]` or `_Process` | `IsOwner` |
-{% endtab %}
-{% tab title="Three.js" %}
-| To | Write |
-|---|---|
-| Read the owner | `owner`, a `PlayerID`. It is `noPlayer` for nobody |
-| Change the owner, in simulated code | `giveOwnership(player)`, `removeOwnership()` |
-| Ask "is this mine?", on the page or in an `@local` handler | `isOwner` |
-{% endtab %}
-{% tab title="Unreal" %}
-| To | Write |
-|---|---|
-| Read the owner | `OwnerId`, an `FPlayerID`. It is `FPlayerID()` for nobody |
-| Change the owner, in simulated code | `GiveOwnership(Player)`, `RemoveOwnership()` |
-| Ask "is this mine?", in `Tick`, a local handler or plain C++ | `IsOwner()` |
-
-`AActor` already has an `Owner` of its own, so Cheetah's is `OwnerId`.
-{% endtab %}
-{% endtabs %}
-
-"Is this mine?" has a different answer on each machine, so don't ask it in simulated code. Every machine runs that code and must get the same result. Compare the owner with a player there instead.
-
-To let a player take an object or hand it back, use a [command](commands.md).
-
-### Remember a player
-
-You can keep a player in a field and compare it later. Here a round remembers the first player who joined as its seeker:
-
-{% tabs %}
-{% tab title="Unity" %}
-```csharp
-using PurrNet;
-
-public class Round : SimulatedIdentity
-{
-    public PlayerID seeker;                              // the player who seeks
-    public bool hasSeeker;
-
-    [On<Events.PlayerJoined>]
-    void Join(Events.PlayerJoined e)
-    {
-        if (hasSeeker) return;
-        seeker = e.player;
-        hasSeeker = true;
-    }
-}
-```
-{% endtab %}
-{% tab title="Godot" %}
-{% code title="round.gd" %}
-```gdscript
-class_name Round
-extends SimulatedIdentity
-
-var seeker: int                                          # the player who seeks
-var has_seeker := false
-
-
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _on_player_joined)
-
-
-func _on_player_joined(player: int) -> void:
-	if not has_seeker:
-		seeker = player
-		has_seeker = true
-```
-{% endcode %}
-{% endtab %}
-{% tab title="Godot C#" %}
-{% code title="Round.cs" %}
-```csharp
-public partial class Round : SimulatedIdentity
-{
-    public PlayerID Seeker;                              // the player who seeks
-    public bool HasSeeker;
-
-    [On<Events.PlayerJoined>]
-    void Join(Events.PlayerJoined e)
-    {
-        if (HasSeeker) return;
-        Seeker = e.Player;
-        HasSeeker = true;
-    }
-}
-```
-{% endcode %}
-{% endtab %}
-{% tab title="Three.js" %}
-{% code title="round.ts" %}
-```ts
-import { Events, noPlayer, on, Simulated, type PlayerID } from "@purrnet/cheetah";
-
-export class Round extends Simulated {
-    static seeker: PlayerID = noPlayer;                  // the player who seeks
-    static hasSeeker = false;
-
-    @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
-        if (Round.hasSeeker) return;
-        Round.seeker = e.player;
-        Round.hasSeeker = true;
-    }
-}
-```
-{% endcode %}
-{% endtab %}
-{% tab title="Unreal" %}
-{% code title="Round.h" %}
-```cpp
-UCLASS()
-class ARound : public ASimulatedActor
-{
-	GENERATED_BODY()
-
-public:
-	UPROPERTY() FPlayerID Seeker;                        // the player who seeks
-	UPROPERTY() bool bHasSeeker = false;
-
-	ON(PlayerJoined) void Join(FPlayerID Player);
-};
-```
-{% endcode %}
-
-{% code title="Round.cpp" %}
-```cpp
-void ARound::Join(FPlayerID Player)
-{
-	if (bHasSeeker) return;
-	Seeker = Player;
-	bHasSeeker = true;
-}
-```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
-
-In simulated code, a player isn't a number to count with. For a seat or a color, keep a number field of your own.
+Every simulated object can have an owner: the player whose input moves it. [Ownership](ownership.md) shows how to give, take and check it, and what happens to an object's children.
 
 ## Find other objects
 
@@ -1020,42 +857,6 @@ You can pass the reference that `spawn` returns into another `spawn` right away.
 - **Starting values.** The new Actor starts with its class's values: its fields' initializers, what its constructor sets, and a Blueprint's Details.
 - **Empty class field.** An empty `TSubclassOf` spawns nothing and gives nullptr.
 - **`GetWorld()->SpawnActor`** gives an error in simulated code. Use `Match::Spawn`.
-{% endtab %}
-{% endtabs %}
-
-### More about owners and players
-
-A player is the same player on every machine, whether you get it from a join, a leave, an owner or a command's sender. Simulated code can store and compare players. Only local code may read a player's number, for example to show "Player 2" or pick a color.
-
-{% tabs %}
-{% tab title="Unity" %}
-- `isOwner` in simulated code gives an error (PCS0587). Compare `owner` with a player instead.
-- `sender.id`, a player's number, is only for a view or plain C# (PCS0586).
-- Cheetah supplies `PlayerID` in a standalone project. When PurrNet Lion is installed, Cheetah uses Lion's own type.
-{% endtab %}
-{% tab title="Godot" %}
-- Compare players with `==` and `!=`. For a seat or a color, keep a field such as `var slot: int`.
-- Plain scripts read `owner_id`, and fields that hold a player, as integers that start at 1. **0 means nobody.**
-- A field becomes a player field when you assign it a player, even if you declared it as an `int`. For example, assign the player from `player_joined` to `second`.
-- Start such a field at 0 (`var second := 0`), and wait for `board.second != 0` in a test. A negative value such as `-1` also means nobody and reads back as 0. A test for `board.second != -1` can then pass before the guest arrives.
-- `give_ownership` and `remove_ownership` are queued. In the same handler, `owner_id` can still be the previous owner.
-- To give a player two nodes, call `give_ownership` on each with the same player: `explorer.give_ownership(player)` and `compass.give_ownership(player)`.
-{% endtab %}
-{% tab title="Godot C#" %}
-- `IsOwner` in simulated code gives an error (PCS0587). Compare `OwnerId` with a player instead.
-- You can keep a player in a field or as a `Dictionary` key. Test for nobody with `== default`.
-- `PlayerID.Id`, a player's number, gives an error in simulated code (PCS0586).
-- Local code can read `player.Id`: a HUD, a `[View]`, an `[On<T>, Local]` or `View(() => ...)`. It is 1 for the first player and 0 for nobody. For example, in a `[View]`: `Badge.Text = IsOwner ? "You" : $"Player {OwnerId.Id}";`.
-{% endtab %}
-{% tab title="Three.js" %}
-- You can read `isOwner` in an instance `@local` event handler, with or without `@verified`.
-- In simulated code, compare `this.owner` with the command's sender to check who may act.
-{% endtab %}
-{% tab title="Unreal" %}
-- `IsOwner()` in simulated code gives an error. Compare `OwnerId` with a player instead.
-- Compare players with `==` and `!=`, and keep them in a `UPROPERTY`.
-- Local code can read a player's number, `Player.Number`, to show it.
-- `SIMULATE(WithOwner)` runs a method only for Actors that a player owns.
 {% endtab %}
 {% endtabs %}
 

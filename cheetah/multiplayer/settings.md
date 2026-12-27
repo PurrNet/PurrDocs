@@ -33,6 +33,7 @@ You set the tick rate in the Inspector instead. See [The tick rate](#the-tick-ra
 |---|---|---|
 | `maxPlayers` | The most players in a match, from 1 to 65536 | `16` |
 | `hostMigration` | When the host leaves, another player's machine takes the match over | `false` |
+| `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
 | `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
 | `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
 | `prediction` | How clients keep up. See [Prediction](#prediction) | `Prediction.Rollback` |
@@ -72,6 +73,7 @@ Once the game has this attribute, it replaces **Project Settings > Cheetah**. A 
 | `tickRate` | Ticks per second. `Match.DeltaTime` is one tick | 60 Hz |
 | `maxPlayers` | The most players in a match, from 1 to 65536 | `16` |
 | `hostMigration` | When the host leaves, another player's machine takes the match over | `false` |
+| `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
 | `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
 | `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
 | `prediction` | How clients keep up. See [Prediction](#prediction) | `Prediction.Rollback` |
@@ -79,7 +81,7 @@ Once the game has this attribute, it replaces **Project Settings > Cheetah**. A 
 | `shards` | Splits the world between several servers by position, for worlds too big for one. Needs `reach` | `false` |
 | `reach` | With `shards`, how far anything in the game can see or act, in world units | none |
 
-**Without the attribute**, the game takes its settings from **Project Settings > Cheetah**, as GDScript does: Max Players (16 unless you change it), Host Migration, Max Rewind and Prediction. It then ticks 60 times a second.
+**Without the attribute**, the game takes its settings from **Project Settings > Cheetah**, as GDScript does: Max Players (16 unless you change it), Host Migration, Propagate Ownership, Max Rewind and Prediction. It then ticks 60 times a second.
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -89,6 +91,7 @@ Open **Project Settings > Cheetah**:
 |---|---|---|
 | **Max Players** | The most players in a match | `16` |
 | **Host Migration** | When the host leaves, another player's machine takes the match over | off |
+| **Propagate Ownership** | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | on |
 | **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
 | **Prediction** | How clients keep up. See [Prediction](#prediction) | **Rollback** |
 | **Correction Smoothing** | How softly objects move to their right place after a wrong guess. `2` takes twice as long, `0` jumps at once. Each player can have their own | `1` |
@@ -115,6 +118,7 @@ export default defineConfig({
 | `tickRate` | Ticks per second. `Match.deltaTime` is one tick | `60` |
 | `maxPlayers` | The most players in a match | `16` |
 | `hostMigration` | When the host leaves, another player's machine takes the match over. It works in relay rooms | `false` |
+| `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
 | `authenticator` | Who may join: the module of your `MatchAuthenticator`, like `"./src/auth.ts"`. A dedicated server built with `purr-server` uses the same one | anyone can join |
 | `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
 | `title` | The game's name | the name in `package.json` |

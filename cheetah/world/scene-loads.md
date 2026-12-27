@@ -9,7 +9,7 @@ You can move everyone to another level, or start the same one again, with your e
 {% tabs %}
 {% tab title="Three.js" %}
 {% hint style="info" %}
-Not available in Three.js. A Three.js game has no scenes made in an editor, so there is none for the match to load. It spawns its entities in code. See [Spawning, owners and finding objects](../simulated-code/spawning.md).
+Not available in Three.js. A Three.js game has no scenes made in an editor, so there is none for the match to load. It spawns its entities in code. See [Spawning and finding objects](../simulated-code/spawning.md).
 {% endhint %}
 {% endtab %}
 {% endtabs %}
@@ -267,7 +267,7 @@ public class Shop : SimulatedIdentity
 Players don't join again for these scenes. Their objects find the players with `FindAll<Player>()`.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-Godot has one current scene, so a change always replaces it. For a part of a level that comes and goes, instantiate a `PackedScene` and free it when you are done. See [Spawning, owners and finding objects](../simulated-code/spawning.md).
+Godot has one current scene, so a change always replaces it. For a part of a level that comes and goes, instantiate a `PackedScene` and free it when you are done. See [Spawning and finding objects](../simulated-code/spawning.md).
 {% endtab %}
 {% tab title="Unreal" %}
 `LoadStreamLevel` adds a level beside the current one, and `UnloadStreamLevel` removes it. Nobody joins again for these.
