@@ -372,36 +372,36 @@ The rule you pass decides where the Actor goes:
 {% tab title="Unity" %}
 ## Open the game in a menu
 
-A menu is a scene with no simulated objects. Load a level from it as in any Unity game, and the match starts with that level:
+A menu is a scene with no simulated objects. Load a level from it as in any Unity game, and the match starts with that level. To play with others, name the level as you open or join a match:
 
 ```csharp
-using System.Collections;
 using UnityEngine.SceneManagement;
 
 public class TitleMenu : MonoBehaviour
 {
-    void Awake() => DontDestroyOnLoad(gameObject); // the coroutines go on once the menu's scene is gone
+    public UnityEngine.UI.Text line;
 
     public void Play() => SceneManager.LoadScene("Race"); // a match of this machine's own
 
-    public void Host() => StartCoroutine(Load(null));
-    public void Join(string code) => StartCoroutine(Load(code));
-
-    IEnumerator Load(string code)
+    public async void Host()
     {
-        yield return SceneManager.LoadSceneAsync("Race");
-        if (code == null) Session.Open(); // others can join
-        else Session.Join(code);          // the host's match, in place of this machine's own
-        Destroy(gameObject);
+        var result = await Session.OpenAsync(scene: "Race"); // others can join
+        if (!result.ok) line.text = result.message;
+    }
+
+    public async void Join(string code)
+    {
+        var result = await Session.JoinAsync(code, scene: "Race"); // the host's match
+        if (!result.ok) line.text = result.message;
     }
 }
 ```
 
 1. Put the menu first in **File > Build Profiles > Scene List**, and every level after it.
-2. Call `Session` once the level has loaded. Before the first level, there is no game to host or to join with.
-3. To go back to the menu, leave the match, then load the menu: `Session.Leave(); SceneManager.LoadScene("Menu");`. The next level it loads starts the next match.
+2. To go back to the menu, leave the match, then load the menu: `Session.Leave(); SceneManager.LoadScene("Menu");`. The next level it loads starts the next match. If you forget the `Leave`, the match goes on and loads its level again.
 
-If you forget the `Leave`, the match goes on and loads its level again.
+* **The menu stays until this machine is in the match.** Then the level loads and takes its place. If it fails, the player is still in the menu, and `result.message` says why.
+* **Players who join get the level the room was opened with,** whichever one their menu named.
 
 [Host, join and leave](../multiplayer/where-a-match-is-played.md) explains `Session`.
 
@@ -446,6 +446,53 @@ public class Lobby : MonoBehaviour
 The waiting room is then in the match: players who joined wait on the grid. Start the round by loading the race's scene from a `[Command]`, or with an event that every object hears.
 
 To move everyone from one level to the next, use a load in simulated code instead. See [Load, restart and change levels](scene-loads.md).
+{% endtab %}
+
+{% tab title="Unreal" %}
+## Open a level from a menu
+
+A menu is a level with no simulated Actor. Open a level from it as in any Unreal game, and the match starts with that level. To play with others, name the level as you open or join a match:
+
+{% code title="TitleWidget.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
+#include "Kismet/GameplayStatics.h"
+#include "PurrMatch.h"
+#include "TitleWidget.generated.h"
+
+UCLASS()
+class UTitleWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Line;
+
+	UPurrMatch* Match() const { return GetGameInstance()->GetSubsystem<UPurrMatch>(); }
+
+	FPurrSessionDone Say()
+	{
+		return FPurrSessionDone::CreateWeakLambda(this, [this](const FPurrSessionResult& Result)
+		{
+			if (!Result.bOk) Line->SetText(FText::FromString(Result.Message));
+		});
+	}
+
+public:
+	UFUNCTION(BlueprintCallable) void Play() { UGameplayStatics::OpenLevel(this, TEXT("Race")); }       // a match of this machine's own
+	UFUNCTION(BlueprintCallable) void Host() { Match()->Open(TEXT("Race"), Say()); }                    // others can join
+	UFUNCTION(BlueprintCallable) void Join(const FString& Code) { Match()->Join(Code, TEXT("Race"), Say()); }    // the host's match
+};
+```
+{% endcode %}
+
+In a Blueprint, set the **Level** pin of **Join Match**, **Open Match** or **Connect To Match**.
+
+* **The menu stays until this machine is in the match.** Then the level opens. If it fails, the player is still in the menu, and `Message` says why.
+* **To go back to the menu**, leave the match, then open the menu's level: `Match()->Leave()`, then `OpenLevel`.
 {% endtab %}
 {% endtabs %}
 
