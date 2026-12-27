@@ -10,7 +10,7 @@ You will make a small multiplayer game: each player gets a cube and moves it wit
 
 {% tabs %}
 {% tab title="Unity" %}
-Unity 6000.0 or newer, and [git](https://git-scm.com/downloads), which Unity uses to install packages.
+Unity 2022.3 or newer, and [git](https://git-scm.com/downloads), which Unity uses to install packages.
 
 {% embed url="https://youtu.be/omXKnPN6Cb8" when="available" %}
 {% endtab %}

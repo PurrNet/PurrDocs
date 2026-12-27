@@ -1,11 +1,11 @@
 ---
 title: "Rollback netcode for Unity: PurrNet Cheetah"
-description: Free rollback netcode for Unity 6 in C#. What Cheetah needs, what is special about it there, and the samples that come with it.
+description: Free rollback netcode for Unity in C#. What Cheetah needs, what is special about it there, and the samples that come with it.
 ---
 
 # About Cheetah for Unity
 
-PurrNet Cheetah is a free, MIT-licensed package that adds rollback netcode to Unity 6 and newer. Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
+PurrNet Cheetah is a free, MIT-licensed package that adds rollback netcode to Unity 2022.3 and newer. Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
 
 You write the match in C#, with prefabs, scenes and the Inspector as usual. A script is part of the match when its class derives from `SimulatedIdentity` instead of `MonoBehaviour`.
 
@@ -13,7 +13,7 @@ New here? [Install Cheetah](installation.md), then make [your first game](../get
 
 ## What you need
 
-* Unity 6000.0 or newer.
+* Unity 2022.3 or newer.
 * [git](https://git-scm.com/downloads), which Unity uses to install the package.
 * Optional: [PurrNet Lion](../README.md#cheetah-and-lion) 1.26 or newer (the **PurrNet** package), if you want its `NetworkManager` to connect the players.
 

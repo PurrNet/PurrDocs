@@ -16,7 +16,7 @@ It needs no account. The address is also an [MCP server](../../services/ai-assis
 
 ## Install Cheetah
 
-You need Unity 6000.0 or newer.
+You need Unity 2022.3 or newer. In 2022.3, the **File > Build Profiles** window these pages name is **File > Build Settings**.
 
 1. Install [git](https://git-scm.com/downloads), if you don't have it. Unity uses it to download the package.
 2. Open your project in Unity, then open **Window > Package Manager**.
@@ -98,10 +98,11 @@ You can also write the version in `Packages/manifest.json`, for example for a ba
 
 ## If you see CS8652 the first time
 
-The first time it opens, Cheetah writes `-langversion:preview` to `Assets/csc.rsp`, and beside each of your game's `.asmdef` files. Unity needs that line to compile generic attributes such as `[On<T>]`.
+The first time it opens, Cheetah writes a language version to `Assets/csc.rsp`, and beside each of your game's `.asmdef` files. Unity needs that line to compile generic attributes such as `[On<T>]`.
 
 If your scripts already use them, the log can repeat `CS8652: The feature 'generic attributes' is currently in Preview` and show `Tundra build failed`. Unity picks up the new files and recompiles in the same run. Wait for `Tundra build success`.
 
+* **In Unity 2022.3**, close the project and open it again if it stops on CS8652 the first time.
 * **If CS8652 stays**, check the `csc.rsp` of the assembly it names. Cheetah doesn't change a language version you set yourself.
 * **To avoid the messages in a fresh checkout**, commit the generated `csc.rsp` files with your scripts.
 * **If a script creates your project**, it can write these files before it starts Unity ([Test your game](../testing/README.md)).
