@@ -90,6 +90,7 @@ Open **Project Settings > Cheetah**:
 | **Max Players** | The most players in a match | `16` |
 | **Host Migration** | When the host leaves, another player's machine takes the match over | off |
 | **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
+| **Correction Smoothing** | How softly objects move to their right place after a wrong guess. `2` takes twice as long, `0` jumps at once. Each player can have their own | `1` |
 | **Authenticator** | Who may join: the script of your `MatchAuthenticator` | anyone can join |
 | **Debug > Desync Check** | Runs each tick again to find what doesn't agree (see [Testing your game](../testing/README.md)). It shows when **Advanced Settings** is on | off |
 
@@ -191,8 +192,29 @@ You can choose another way with `prediction`:
 |---|---|
 | `Prediction.Rollback` | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
 | `Prediction.Delay` | Never guesses. It delays input until it reaches the host in time |
+| `Prediction.Owned` | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
 
 With `predictionRange`, objects farther away than the range show their last confirmed state.
+{% endtab %}
+{% endtabs %}
+
+### Other players overshoot when they stop
+
+A client guesses that another player still holds what they last held, for up to 0.15 seconds. So when they let go, you see them go a little too far and ease back. Your own player never does this.
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+To have less of it:
+
+* **Show others from confirmed ticks.** Set `prediction = Prediction.Owned`. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
+* **Guess less.** Give your own input an [`Extrapolate` method](../world/input/your-own-input.md#write-your-own-guess).
+* **Ease back more softly.** Set **Correction Smoothing** to `2`. In Unity it's on the `PurrRunner`, under **Advanced Settings**. In Godot it's in **Project Settings > Cheetah**. They still go as far.
+{% endtab %}
+{% tab title="Godot" %}
+To have less of it:
+
+* **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `Simulated.dont_extrapolate`. Others then stop at once in a guess.
+* **Ease back more softly.** Set **Project Settings > Cheetah > Correction Smoothing** to `2`. They still go as far.
 {% endtab %}
 {% endtabs %}
 
@@ -216,6 +238,7 @@ The game's title is Godot's **Application > Config > Name**.
 
 * `cheetah/host_migration`
 * `cheetah/max_rewind`, in seconds
+* `cheetah/correction_smoothing`
 * `cheetah/authenticator`
 * `cheetah/debug/desync_check`
 {% endtab %}

@@ -558,6 +558,37 @@ Write the marks in the input's `_init`.
 
 This only applies while a guest guesses another player's input. Input never times out on the server.
 
+{% tabs %}
+{% tab title="Unity" %}
+### Write your own guess
+
+Add an `Extrapolate` method to the input. It runs on other players' input before each guessed tick, and never on real input. This one fades their movement out, so they [overshoot less when they stop](../../multiplayer/settings.md#other-players-overshoot-when-they-stop):
+
+```csharp
+void Extrapolate()
+{
+    move *= 0.7f;       // lower: less overshoot, but shown further behind
+}
+```
+
+It can only use the input's own fields.
+{% endtab %}
+{% tab title="Godot C#" %}
+### Write your own guess
+
+Add an `Extrapolate` method to the input. It runs on other players' input before each guessed tick, and never on real input. This one fades their movement out, so they [overshoot less when they stop](../../multiplayer/settings.md#other-players-overshoot-when-they-stop):
+
+```csharp
+public void Extrapolate()
+{
+    Move *= 0.7f;       // lower: less overshoot, but shown further behind
+}
+```
+
+It can only use the input's own fields.
+{% endtab %}
+{% endtabs %}
+
 For a held button, the wrong choice can show things that didn't happen. See [Taps, holds and late input](presses-and-holds.md).
 
 ## Details
