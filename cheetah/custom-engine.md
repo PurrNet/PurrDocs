@@ -24,6 +24,45 @@ Start with the [C API in embed.h](https://github.com/PurrNet/Cheetah/blob/dev/pl
 
 Follow the [TypeScript simulation API](https://github.com/PurrNet/Cheetah-Web/tree/main/packages/cheetah#simulation-and-loadoptions), and drive `Simulation` from your renderer.
 
+## Choose where matches run
+
+An online match runs in a [Consensus room](multiplayer/consensus.md) by default. No player hosts it, so it goes on when any of them leaves.
+
+* **While you develop a native game**, leave `project_key` out and call `purr_embed_consensus_registers(e, true)` right after `purr_embed_create`. You get temporary rooms for testing, with no project to create. Don't call it in a release.
+* **When you release**, link the game to a project, as shown in the next section.
+* **To run the match on a player's machine instead**, pass `--hosting player` in `argv` of `purr_embed_desc`, or `hosting: "player-hosted"` in `Simulation.load`. This needs no project.
+
+## Build what you release
+
+Link your game to a free PurrNet project when you build it. [Consensus rooms](multiplayer/consensus.md) of a project take only builds it knows.
+
+1. Create a project on [purrnet.dev](https://purrnet.dev) and copy its public key, which starts with `pk_pub_`.
+2. Give the same key to your game: `project_key` in `purr_embed_desc`, or `projectKey` in `Simulation.load`.
+3. On the project's **Relay** page, create a publisher token. Set `PURR_CONSENSUS_PUBLISHER_TOKEN` to it on the machine that builds. Keep it out of your game and your repository.
+4. Build with `--release` and `--project`:
+
+{% tabs %}
+{% tab title="Native engine" %}
+```sh
+purr unity game -o build --release --project pk_pub_...
+```
+
+`purr unity` is the build for every native engine. Add `--linux`, `--android`, `--ios` or `--web` to build for another system.
+{% endtab %}
+
+{% tab title="Browser engine" %}
+```sh
+purr web game -o src/game --release --project pk_pub_...
+```
+
+With `@purrnet/vite`, `npm run build` does this for you.
+{% endtab %}
+{% endtabs %}
+
+This registers the build and sends purrnet.dev the match's code and the data it reads. Your engine's code, your art and your source files are never sent. With it, you can watch a match again on purrnet.dev and have its result checked.
+
+Build this way again each time you change the simulation. If the build can't be registered, purr says why and exits with 1.
+
 ## Try a small example first
 
 1. **Collect input.** Map one action, such as a jump, to an input for the match.
