@@ -10,7 +10,7 @@ This object moves or turns when its player presses the keys:
 
 {% tabs %}
 {% tab title="Unity" %}
-{% embed url="https://youtu.be/3Hsm1thlMac" when="available" %}
+{% embed url="https://youtu.be/aBgGFdXmb5k" when="available" %}
 
 ```csharp
 public class Turret : SimulatedIdentity
