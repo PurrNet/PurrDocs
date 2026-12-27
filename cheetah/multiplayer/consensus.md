@@ -306,7 +306,7 @@ For the relay itself, linking projects and picking a region, see [PurrRelay with
 
 ## Next
 
-* [Ranked matches your server checks](ranked-matches.md): choose who plays, and find out who won without trusting a player's machine.
+* [Ranked matches, checked by purrnet.dev](ranked-matches.md): choose who plays, and find out who won without trusting a player's machine.
 * [Host, join and leave](where-a-match-is-played.md): a whole menu, and the connection's status.
 * [Match settings](settings.md): the tick rate and the player limit.
 * [When the host leaves](where-a-match-is-played/when-the-host-leaves.md): how Player Hosted rooms differ.

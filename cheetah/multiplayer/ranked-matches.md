@@ -2,7 +2,7 @@
 description: Make a match for the players you choose, and have purrnet.dev replay it to tell your server who really won.
 ---
 
-# Ranked matches your server checks
+# Ranked matches, checked by purrnet.dev
 
 In a ranked match, your own server says who plays and finds out who won. It makes the match for the accounts your matchmaker put together, and each player joins with a **pass** of their own.
 
@@ -276,7 +276,7 @@ Match->Join(Pass);
 {% endtab %}
 {% endtabs %}
 
-## Find out who won
+## Have purrnet.dev check who won
 
 A few seconds after a match is over, purrnet.dev can tell your server about it. Your server asks for a **check**, and hears again when that's done.
 
@@ -368,7 +368,7 @@ curl https://purrnet.dev/api/consensus/matches/$ID -H "Authorization: Bearer $PU
 
 `PUT { "url": "..." }` to `/api/consensus/webhook` sets the webhook. Its messages are signed as [Standard Webhooks](https://www.standardwebhooks.com) says, which has libraries for most languages. Their `type` is `match.ended`, `match.checked`, or `match.lost` for one that was played and of which nothing came. `data` is the match.
 
-## Check on your own machines
+## Optional: run the check yourself
 
 You can also run matches again yourself, and need nobody's word for a result. Your server then needs the simulation of each build you released, in a **replay file** (`.prw`).
 
