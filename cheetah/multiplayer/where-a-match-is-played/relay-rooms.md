@@ -47,32 +47,48 @@ Until you link your game to a PurrNet project, its rooms are only for testing:
 * A released game can't open or join Consensus rooms.
 * Player Hosted rooms go on PurrNet's shared test relay.
 
-Linking a project is free:
+Linking a project is free, and you do it from your engine:
 
 {% tabs %}
 {% tab title="Unity" %}
-Link the project in **Project Settings > PurrNet Cheetah**.
+1. Open **Edit > Project Settings > PurrNet Cheetah**.
+2. If you already have a project on purrnet.dev, press **Use Existing...** and choose it in **Your projects**. If you don't, press **Sign In & Link Free Project**, which makes one. Your browser opens if you need to sign in.
+3. **Project** now shows its name. Build your game again.
+
+If your scene has a NetworkManager with PurrTransport, link the project in the transport's Inspector instead, or in **Tools > PurrNet > PurrServices**.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
-Click **Sign In & Link Free Project** at the top of the Cheetah panel. It makes a project on purrnet.dev and links
-this one to it.
+1. Open the **Cheetah** panel at the bottom of the editor. The link is its first line.
+2. If you already have a project on purrnet.dev, press **Use Existing...** and choose it in **Your projects...**. If you don't, press **Sign In & Link Free Project**, which makes one. Your browser opens if you need to sign in.
+3. The line now says **Project:** and its name. Export your game again.
+
+You don't copy a key or change anything on purrnet.dev.
+
+**If the panel has no link**, your project is missing the `addons/purrnet` folder. Extract [the PurrNet addon's zip](https://github.com/PurrNet/Cheetah/releases/latest/download/purrnet-godot-addon.zip) into your project, so that `addons/purrnet` is beside `addons/purr`. Then choose **Project > Reload Current Project**.
 {% endtab %}
 
 {% tab title="Three.js" %}
-Give the project's key as the page loads the game:
+1. On [purrnet.dev](https://purrnet.dev), open your project, or make a free one. Copy its **public key** from its **API keys** page. It starts with `pk_pub_`.
+2. Give it to `Simulation.load`:
 
 ```ts
-Simulation.load(game, { projectKey: "..." })
+Simulation.load(game, { projectKey: "pk_pub_..." })
 ```
+
+3. Run `npm run dev` and open a room. The first time, it's refused with a link that signs you in. Sign in as a member of the project and open the room again.
+4. Run `npm run build` again.
 {% endtab %}
 {% tab title="Unreal" %}
-1. Make a free project on [purrnet.dev](https://purrnet.dev).
-2. Paste its key in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
+1. On [purrnet.dev](https://purrnet.dev), open your project, or make a free one. Copy its **public key** from its **API keys** page. It starts with `pk_pub_`.
+2. Paste it in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
 3. Extract [the PurrNet plugin's ZIP](https://github.com/PurrNet/Cheetah/releases/latest/download/purrnet-unreal-plugin.zip) into `Plugins`, beside `Plugins/Purr`, and open the editor again.
 4. Sign in under **Tools > PurrNet > PurrNet Packages**. Packaging then registers each build with your project.
+5. Package your game again.
 {% endtab %}
 {% endtabs %}
+
+A game you built before you linked it has no project, so build it again. The public key is safe in your game. Never put a secret key (`sk_`) there.
 
 {% tabs %}
 {% tab title="Unreal" %}

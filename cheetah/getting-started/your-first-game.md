@@ -692,10 +692,10 @@ This also works between two computers anywhere in the world. Both need the same 
 
 {% tabs %}
 {% tab title="Godot / Godot C#" %}
-For now, your rooms use a shared test relay. Before you release, link your PurrNet project at the top of the Cheetah panel.
+For now, your rooms use a shared test relay. Before you release, [link your PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) at the top of the **Cheetah** panel, at the bottom of the editor.
 {% endtab %}
 {% tab title="Three.js" %}
-For now, your rooms use a shared test relay. Before you release, give `Simulation.load` your PurrNet project's key (`projectKey`).
+For now, your rooms use a shared test relay. Before you release, [link your PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release): give `Simulation.load` its key (`projectKey`).
 {% endtab %}
 {% endtabs %}
 

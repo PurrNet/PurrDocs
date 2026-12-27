@@ -25,7 +25,7 @@ Godot 4.4 or newer.
 
 ## In the editor
 
-* **The Cheetah panel**, at the bottom, shows the progress of the `purr` download. It also lists mistakes in simulated scripts as you save them: double-click one to go to its line. At its top, you can sign in and link a PurrNet project.
+* **The Cheetah panel**, at the bottom, shows the progress of the `purr` download. It also lists mistakes in simulated scripts as you save them: double-click one to go to its line. At its top, you can sign in and [link a PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release).
 * **Project > Tools > Cheetah** can build, check, show the order your code runs in, and build a dedicated server.
 * **The debugger's Cheetah tabs** show where each tick's time goes, and let you go back in time.
 * **Settings** are in **Project Settings > Cheetah**. The tick rate is Godot's own physics ticks per second ([Match settings](../multiplayer/settings.md)).

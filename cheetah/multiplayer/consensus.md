@@ -66,11 +66,11 @@ While you work on the game, rooms need no linked project. A released game can't 
 
 {% tabs %}
 {% tab title="Unity" %}
-Use **Sign In & Link Free Project** in **Project Settings > PurrNet Cheetah**.
+Link a project in **Project Settings > PurrNet Cheetah** before you build.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
-Link a project at the top of the **Cheetah** panel before you export.
+Link a project at the top of the **Cheetah** panel, at the bottom of the editor, before you export.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -85,6 +85,8 @@ const sim = await Simulation.load(game, { projectKey: "pk_pub_..." });
 Before you package, copy the key from your project's page on [purrnet.dev](https://purrnet.dev). Paste it as **Project Key** in **Project Settings > Plugins > PurrNet Cheetah**.
 {% endtab %}
 {% endtabs %}
+
+[Link your project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) has the steps for each engine, and how to use a project you already have.
 
 ## Choose the hosting mode and region
 
@@ -137,7 +139,7 @@ When the last player leaves on purpose, the room closes at once. After a lost co
 {% tab title="Godot / Godot C#" %}
 ## When a room won't open
 
-* **No project.** Rooms without one work only while you play from the editor. Link one at the top of the Cheetah panel
+* **No project.** Rooms without one work only while you play from the editor. [Link one](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release)
   and export again. Rooms made with a project and rooms made without one are apart.
 * **Unregistered build.** A room takes only builds its project knows. Sign in at the top of the panel as a member of the
   project. Then opening a room in Play registers what you play, and an export registers what it carries.
