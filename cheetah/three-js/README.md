@@ -24,6 +24,20 @@ New here? [Install Cheetah](installation.md), then make [your first game](../get
 | `@purrnet/three` | Draws it with Three.js |
 | `@purrnet/vite` | The Vite plugin that builds the game |
 
+## Other web frameworks
+
+The match is the same code whatever draws it. Each of these has its own package and starter game:
+
+| Drawn with | Package | Starter game |
+|---|---|---|
+| Three.js | `@purrnet/three` | `npm create purr my-game` |
+| [React Three Fiber](react-three-fiber.md) | `@purrnet/r3f` | `npm create purr my-game -- --renderer r3f` |
+| [Babylon.js](babylon-js.md) | `@purrnet/babylon` | `npm create purr my-game -- --renderer babylon` |
+| [Phaser](phaser.md) (2D) | `@purrnet/phaser` | `npm create purr my-game -- --renderer phaser` |
+| [PixiJS](pixijs.md) (2D) | `@purrnet/pixi` | `npm create purr my-game -- --renderer pixi` |
+
+For another renderer, [use your own engine](../custom-engine.md#connect-a-browser-engine).
+
 ## Your code
 
 * **There is no scene editor.** Your code spawns the objects of the match, and the page draws a model for each.

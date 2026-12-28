@@ -40,7 +40,7 @@ Pick your engine at the top of the page first. Every page then shows only that e
 1. [Install Cheetah](godot-csharp/installation.md).
 {% endtab %}
 {% tab title="Three.js" %}
-1. [Install Cheetah](three-js/installation.md).
+1. [Install Cheetah](three-js/installation.md). It also works with [React Three Fiber](three-js/react-three-fiber.md), [Babylon.js](three-js/babylon-js.md), [Phaser](three-js/phaser.md) and [PixiJS](three-js/pixijs.md).
 {% endtab %}
 {% tab title="Unreal" %}
 1. [Install Cheetah](unreal/installation.md).
@@ -75,9 +75,13 @@ If your game is mostly menus and turns, or players rarely affect each other, [Pu
 | [Godot](godot/README.md) | GDScript | Supported |
 | [Godot C#](godot-csharp/README.md) | C# with Godot's .NET build | Supported |
 | [Three.js](three-js/README.md) | TypeScript, built with Vite | Supported |
+| [React Three Fiber](three-js/react-three-fiber.md) | TypeScript and React | Supported |
+| [Babylon.js](three-js/babylon-js.md) | TypeScript, built with Vite | Supported |
+| [Phaser](three-js/phaser.md) | TypeScript, built with Vite | Supported, for 2D games |
+| [PixiJS](three-js/pixijs.md) | TypeScript, built with Vite | Supported, for 2D games |
 | [Unreal](unreal/README.md) | C++ and Blueprints | Early: most of Cheetah works, and [this page](unreal/README.md#what-it-doesnt-do-yet) lists what doesn't yet |
 
-You can also [connect an engine of your own](custom-engine.md).
+For anything else, [connect your own engine](custom-engine.md).
 
 ## Cheetah and Lion
 
@@ -90,7 +94,7 @@ PurrNet has two networking libraries:
 | **Prediction and rollback** | Done for you, for the whole match | Not included. [PurrDiction](../client-side-prediction/README.md) adds it to the objects you write it for |
 | **Host migration** | [Built in](multiplayer/where-a-match-is-played/when-the-host-leaves.md), off until you turn it on | A separate package, [Host Migration for PurrNet Lion](../systems-and-modules/host-migration/README.md) |
 | **Add-ons** | None of its own. In Unity, you can use Lion's [beside the match](#standalone-or-with-lion) | PurrDiction, [PurrVoice](../tools/purrvoice-voice-chat/README.md), [PurrLobby](../tools/purrlobby/README.md) and Host Migration |
-| **Engines** | Unity, Godot, Three.js and Unreal | Unity |
+| **Engines** | Unity, Godot, Unreal, Three.js, React Three Fiber, Babylon.js, Phaser and PixiJS | Unity |
 | **Good for** | Players acting on the same world: action, physics, many units | Social, turn-based or slower games, and chat, lobbies and inventories |
 
 Lion was known simply as PurrNet for a long time, so its package, menus and code still say `PurrNet`. In these docs, **Lion** means that library, and **PurrNet** means the whole family, including the relay both use. An add-on made for Lion says so on its page.

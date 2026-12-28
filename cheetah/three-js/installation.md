@@ -32,11 +32,23 @@ Next, make [your first game](../getting-started/your-first-game.md).
 
 The rest of this page is for later. Read it when you need it.
 
+## Phaser, PixiJS, Babylon.js or React Three Fiber
+
+The starter game above uses Three.js. For another framework, add `--renderer`:
+
+| Drawn with | Package | Starter game |
+|---|---|---|
+| Three.js | `@purrnet/three` | `npm create purr my-game` |
+| [React Three Fiber](react-three-fiber.md) | `@purrnet/r3f` | `npm create purr my-game -- --renderer r3f` |
+| [Babylon.js](babylon-js.md) | `@purrnet/babylon` | `npm create purr my-game -- --renderer babylon` |
+| [Phaser](phaser.md) (2D) | `@purrnet/phaser` | `npm create purr my-game -- --renderer phaser` |
+| [PixiJS](pixijs.md) (2D) | `@purrnet/pixi` | `npm create purr my-game -- --renderer pixi` |
+
 ## Add Cheetah to a Vite project you have
 
 You need Node.js 24 here too.
 
-1. Install the packages:
+1. Install the packages. These are for Three.js, and the pages above have the ones for other frameworks:
 
 ```
 npm install @purrnet/cheetah @purrnet/three three
