@@ -501,12 +501,10 @@ The match starts when your `NetworkManager` does. With its standard settings, th
 
 Your cube appears in the middle. Move it with the arrow keys.
 
-If it doesn't, look in the Console: a mistake in a simulated script shows there, at its line. If there is none, nothing started a match. Check that the scene has the runner (or, with Lion, the `NetworkManager`) from step 4, and that its [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) are on.
+If it doesn't, look in the Console: a mistake in a simulated script shows there, at its line. If there is none, check that you added the runner in step 4.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 Press **F5**. After about a second, your cube appears in the middle. Move it with the arrow keys. You are now playing a match, alone for the moment.
-
-The project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) started that match, so you can test without a menu. A game that has its own menu turns them off.
 
 If the game doesn't start, look in the **Cheetah** panel. It lists mistakes in your scripts. Double-click one to open its line.
 {% endtab %}
@@ -515,8 +513,6 @@ Open the address `npm run dev` printed (`http://localhost:5173`). Your cube appe
 {% endtab %}
 {% tab title="Unreal" %}
 Press **Play**. After about a second, a runner is spawned for you at the `GameStart`, and WASD moves it.
-
-The project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) started that match, so you can test without a menu. A game that has its own menu turns them off.
 
 If it doesn't start, look in the Output Log: a mistake in your simulated code shows there, at its line.
 {% endtab %}
@@ -530,7 +526,7 @@ Now run two copies of the game and put them in the same match.
 {% tab title="Unity" %}
 {% tabs %}
 {% tab title="Standalone" %}
-1. In **Project Settings > PurrNet Cheetah**, press **Sign In & Link Free Project**. The editor needs no project, but a build can't join a room without one. To skip this for now, set **Hosting Mode** to **Player Hosted** there.
+1. In **Project Settings > PurrNet Cheetah**, press **Sign In & Link Free Project**. A build can't join a room without a project.
 2. In **File > Build Profiles**, add your scene to the scene list and make a **Development Build**.
 3. Press **Play** in the editor.
 4. Start the build on the same computer. It joins by itself.
@@ -676,7 +672,7 @@ The menu is ordinary code: it runs only on this player's machine.
 To try it now, on this computer:
 
 1. Press **Play** once, so the match of this level is built. Stop.
-2. Open the menu beside **Play** and pick **Standalone Game**, twice. Two windows open, and both show two runners. The [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) put them in one match.
+2. Open the menu beside **Play** and pick **Standalone Game**, twice. Two windows open, and both show two runners. While you test, copies of the game on one computer [join the same match](../multiplayer/where-a-match-is-played.md#what-starts-a-match) by themselves.
 
 In a real game, one player opens the match, and the others join it by its room code. Call these from a button, in C++ or Blueprint:
 
@@ -686,7 +682,7 @@ Match->Open();               // lets others in: show them Match->GetRoom()
 Match->Join(TEXT("CODE"));   // on a friend's machine
 ```
 
-[Host and join in Unreal](../unreal/playing-together.md) shows it in full. Before you package the game, clear the start flags and set your project's key, both in **Project Settings > Plugins > PurrNet Cheetah**. A packaged game can't open or join rooms without a key.
+[Host and join in Unreal](../unreal/playing-together.md) shows it in full. It also says what to set before you package the game.
 {% endtab %}
 {% endtabs %}
 
@@ -695,12 +691,12 @@ Match->Join(TEXT("CODE"));   // on a friend's machine
 Now run two copies of the game:
 
 1. Open **Debug > Customize Run Instances...**, tick **Enable Multiple Instances** and set it to 2.
-2. Press Play. Two windows open, and both show two cubes. The [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) put them in one match, with no code. Each window moves its own cube.
+2. Press Play. Two windows open, and both show two cubes. While you test, copies of the game on one computer [join the same match](../multiplayer/where-a-match-is-played.md#what-starts-a-match) by themselves. Each window moves its own cube.
 
-To try the menu as your players will use it, turn the start flags off:
+Now try the menu, as your players will use it:
 
 1. In **Project Settings > Cheetah > Testing**, untick everything in **Start Server Flags** and **Start Client Flags**.
-2. Press Play again. Neither window is in a match, so there are no cubes.
+2. Press Play again. There are no cubes yet, because neither window is in a match.
 3. In one, press **Host**. After a moment it shows a room code, and its cube.
 4. In the other, type the code and press **Join**. Both windows show two cubes.
 {% endtab %}
@@ -723,7 +719,7 @@ This also works between two computers anywhere in the world. Both need the same 
 
 {% tabs %}
 {% tab title="Godot / Godot C#" %}
-Before you export the game, leave the start flags off, so that the menu decides. Also [link a free PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) at the top of the **Cheetah** panel, at the bottom of the editor. Without one, rooms work only while you play from the editor.
+Before you export the game, leave those boxes unticked, and [link a free PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) at the top of the **Cheetah** panel, at the bottom of the editor. Without one, rooms work only while you play from the editor.
 {% endtab %}
 {% tab title="Three.js" %}
 Before you release the page, [link a free PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release): give `Simulation.load` its key (`projectKey`). Without one, rooms work only on the pages of `npm run dev` and in a [temporary link](../multiplayer/where-a-match-is-played/relay-rooms.md).

@@ -70,7 +70,7 @@ To play with a friend, press **Open to others** in the panel and send them the r
 
 ### Set your project key
 
-Until you set a key, rooms work only while you play from the editor. A packaged game can't open or join them. Set your free PurrNet project's key in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
+A packaged game needs a free project key to open or join [Consensus](../multiplayer/consensus.md) rooms, which are the default. Set it in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
 
 The same settings page has:
 
@@ -87,11 +87,11 @@ Each level with simulated Actors gets a match of its own, packaged beside the ga
 * A level the cook leaves out has no match. List it in **Project Settings > Packaging > List of maps to include in a packaged build**.
 * A game of ten levels builds ten matches the first time. Later packages build only what changed.
 * Package for one platform at a time. Make Windows and Mac packages on their own system. Linux packages can be made on any.
-* In the packaged game, opening a level with simulated Actors starts its match only if something starts it: your code, or the project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match). If your menu decides, clear the flags before you package.
+* If your game has a menu, [turn off the start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) before you package. Otherwise the packaged game starts a match by itself.
 
 ## Details
 
-* **The first Play.** The editor reads your project's C++ and Blueprints, builds the match from them and the level, and starts it by the project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match). A level with nothing simulated in it plays as plain Unreal.
+* **The first Play.** The editor reads your project's C++ and Blueprints, builds the match from them and the level, and starts it. A level with nothing simulated in it plays as plain Unreal.
 * **Enhanced Input.** The plugin turns on Unreal's **Enhanced Input** plugin, which it uses to read the player's input actions.
 * **The purr download.** Each version of the plugin downloads the `purr` that fits it, once per machine.
 * **A Build.cs with a list.** If yours lists its modules with `AddRange`, add `"Purr"` to that list instead. This is the Arena sample's:

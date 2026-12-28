@@ -171,8 +171,7 @@ Good to know about these calls:
 
 * **The room is empty until the match is open.** Show it when it changes, as the example does, not on the line after the call.
 * **Rooms are on PurrNet's relay by default.** Players can be anywhere, and nobody forwards a port. [Ways to connect players](README.md) lists the other choices.
-* **The game is in no match until something starts one.** Each button does: the host button opens a new match, and the "alone" button starts one with nobody else in it. While you test, pressing Play can start one for you ([What starts a match](#what-starts-a-match)).
-* **Leaving puts you in no match.** So does a join that fails. Your menu then shows its buttons again.
+* **Before these calls, and after you leave, the game is in no match.** No player is spawned until something [starts a match](#what-starts-a-match).
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -185,7 +184,7 @@ The package's **Host and Join** sample is a menu with a Host button, a box for t
 1. In the Package Manager, select **PurrNet Cheetah**, open **Samples** and import **Host and Join**.
 2. Open the sample's `HostAndJoin` scene, select its **Host and Join** object and copy it (Ctrl+C).
 3. Open your own scene, paste the menu (Ctrl+V) and save. A built player starts with your scene alone, so the menu has to be in it.
-4. On your `PurrRunner`, set **Auto Start** to **Nothing**. With **Hosting Mode** on Player Hosted or Dedicated Server, there are two fields instead: set **Start Server Flags** and **Start Client Flags** to **None**. The game then waits for the menu.
+4. Turn off your runner's [start flags](#start-flags-for-testing), so that the menu decides.
 5. [Link a free PurrNet project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release). The editor opens rooms without one, but a build can't.
 6. Make a build, press Play in the editor and press **Host**. The menu shows the room code.
 7. Start the built player, on this computer or another. Type the code and press **Join**.
@@ -219,104 +218,44 @@ A page joins by room code. If you start a join yourself, call `await Simulation.
 
 ## What starts a match
 
-A match starts when something starts it: your code, or a setting that starts one for you while you test. Without either, pressing Play starts no match, and no player is spawned.
+Your code starts a match, with one of the calls above.
 
 {% tabs %}
 {% tab title="Unity" %}
 ### Start flags, for testing
 
-A `PurrRunner` can start or join a match as the scene loads, so you can test two players with no menu. Add one with **GameObject > PurrNet Cheetah > Runner**. A new runner already works: press Play, and your editor, its clones and the builds you run on this computer meet in one match. In Consensus, a build needs a [linked project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) for that.
+While you test, a *runner* can start the match for you. Add one with **GameObject > PurrNet Cheetah > Runner** and press Play. Builds you start on the same computer join that match by themselves, so you can test two players with no menu. In the default Consensus mode, builds need a [linked project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) for this.
 
-The runner's *start flags* say where it does that:
+**When your game has a menu, turn this off,** and always before you release. On the runner, set **Auto Start** to **Nothing**. If it shows **Start Server Flags** and **Start Client Flags** instead, set both to **None**.
 
-| Flag | Where it applies |
-| --- | --- |
-| **Editor** | The editor, when you press Play |
-| **Clone** | Another editor on a copy of the project (ParrelSync, Multiplayer Play Mode) |
-| **Client Build** | A built player with a window |
-| **Server Build** | A server build, or a built player run with `-batchmode` |
-
-What they do depends on the [Hosting Mode](README.md#hosting-mode):
-
-| Hosting Mode | Fields on the runner | What they do |
-| --- | --- | --- |
-| **Consensus**, the default | **Auto Start** | Opens your test room, or joins it if it is open |
-| **Player Hosted** | **Start Server Flags** | Hosts the match, and plays in it if the client flag is on too. Without the client flag, this machine has no player in it |
-| | **Start Client Flags** | Joins the match on this computer, or in your test room |
-| **Dedicated Server** | **Start Server Flags** | In the editor, builds your server and runs it while you play |
-| | **Start Client Flags** | Joins the server at **Address** and **Port** |
-| **Single Player** | **Auto Start** | Starts a match of this machine's own, with no network |
-
-**Start Server Flags** begins with **Editor** and **Server Build**. **Start Client Flags** begins with **Editor**, **Clone** and **Client Build**. So with Player Hosted, the editor hosts, and clones and built players join it.
-
-`Session.Start`, `Session.Open`, `Session.Join` and `Session.Connect` work whatever the flags say.
-
-{% hint style="warning" %}
-Before you release, turn all the flags off, so that your menu decides. With them on, a released game starts in a test match before the player has pressed anything.
-{% endhint %}
-
-[Start flags in detail](#start-flags-in-detail) explains how the games find each other.
+[Start flags in detail](#start-flags-in-detail) shows how to choose which editors and builds do this.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
-The project has *start flags*, in **Project Settings > Cheetah > Testing**. They start a match for you, and they are on to begin with. So a game you run from the editor starts in a match, and another copy you run on this computer joins it.
+While you test, pressing Play also starts one for you. Another copy of the game on the same computer joins it by itself, so you can test two players with no menu:
 
-| Flag | Where it applies |
-|---|---|
-| **Editor** | A game you run from the editor |
-| **Client Build** | An exported game with a window |
-| **Server Build** | An exported game run with `--headless`, or exported as a dedicated server |
+1. Open **Debug > Customize Run Instances...**, tick **Enable Multiple Instances** and set it to 2.
+2. Press Play. Both windows are in one match.
 
-**Start Server Flags** begins with **Editor** and **Server Build**. **Start Client Flags** begins with **Editor** and **Client Build**. What they do depends on the [Hosting Mode](README.md#hosting-mode):
+**When your game has a menu, turn this off,** and always before you release. In **Project Settings > Cheetah > Testing**, untick everything in **Start Server Flags** and **Start Client Flags**.
 
-| Hosting Mode | Start Server Flags | Start Client Flags |
-|---|---|---|
-| **Consensus**, the default | Opens this computer's test room, or joins it if it is open | The same |
-| **Player Hosted** | Hosts the match, or joins the one another game on this computer hosts. Without the client flag, this machine has no player in it | Joins that match |
-| **Dedicated Server** | In the editor, builds your server and runs it while you play | Joins the server at **Server Address** and **Server Port** |
-| **Single Player** | Starts a match of this machine's own, with no network | The same |
-
-**To test two players without a menu:** open **Debug > Customize Run Instances...**, tick **Enable Multiple Instances** and set it to 2. Press Play. Both windows are in one match.
-
-**If your menu decides,** untick all the flags. Do it before you release too: with them on, an exported game starts in a test match before the player has pressed anything.
-
-A test you run with `--script` ignores the flags. It calls `Session.start()` itself.
+[Start flags in detail](#start-flags-in-detail) shows how to choose which copies of the game do this.
 {% endtab %}
 
 {% tab title="Three.js" %}
-`Simulation.load` starts a match of the page's own if you ask it to:
+To start one as the page loads, with no menu, ask for it:
 
 ```ts
 const sim = await Simulation.load(game, { start: true });
 ```
-
-Without `start`, the page is in no match until your code calls `Session.start()`, `Session.open()` or `Session.join(code)`. Leave it out if your menu decides.
 {% endtab %}
 
 {% tab title="Unreal" %}
-The project has *start flags*, in **Project Settings > Plugins > PurrNet Cheetah**, under **Testing**. They start a match for you, and they are on to begin with. So a level you play starts in a match, and another copy you run on this computer joins it.
+While you test, pressing Play also starts one for you. Another copy of the game on the same computer joins it by itself, so you can test two players with no menu: press Play, then pick **Standalone Game** in the menu beside it.
 
-| Flag | Where it applies |
-|---|---|
-| **Editor** | Play in the editor |
-| **Standalone Game** | The project run as a game: **Standalone Game** in the menu beside Play |
-| **Client Build** | A packaged game with a window |
-| **Server Build** | A packaged server, or a packaged game that draws nothing |
+**When your game has a menu, turn this off,** and always before you release. In **Project Settings > Plugins > PurrNet Cheetah**, under **Testing**, clear **Start Server Flags** and **Start Client Flags**.
 
-**Start Server Flags** begins with **Editor** and **Server Build**. **Start Client Flags** begins with **Editor**, **Standalone Game** and **Client Build**. What they do depends on the [Hosting Mode](README.md#hosting-mode):
-
-| Hosting Mode | Start Server Flags | Start Client Flags |
-|---|---|---|
-| **Consensus**, the default | Opens this computer's test room, or joins it if it is open | The same |
-| **Player Hosted** | Hosts the match. Without the client flag, this machine has no player in it | Joins the match on this computer, or in this computer's test room |
-| **Dedicated Server** | In the editor, builds the level's server and runs it while you play | Joins the server at **Server Address** and **Server Port** |
-| **Single Player** | Starts a match of this machine's own, with no network | The same |
-
-They also apply to each level your own code opens, unless it asked for a match first.
-
-**To test two players without a menu:** press Play, then pick **Standalone Game** in the menu beside it. Both windows are in one match.
-
-**If your menu decides,** clear all the flags. Do it before you release too: with them on, a packaged game starts in a test match before the player has pressed anything.
+[Start flags in detail](#start-flags-in-detail) shows how to choose which copies of the game do this.
 {% endtab %}
 {% endtabs %}
 
@@ -900,30 +839,85 @@ A dedicated server can keep the same room open after the last player leaves. Cle
 {% endtabs %}
 
 {% tabs %}
-{% tab title="Unity" %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
 ### Start flags in detail
 
-**A scene with no runner** gets one from Cheetah as you play, with no flags set. So no match starts until your code starts one. To add a runner to the scene, select that one while you play and press **Add Runner to Scene**. It is there when you stop.
+There are two start flags. **Start Server Flags** says which copies of the game host the match, and **Start Client Flags** says which ones join it. You choose from these:
+{% endtab %}
+{% endtabs %}
 
-**Your test room** is where the games that the flags start find each other. You set nothing. These share one:
+{% tabs %}
+{% tab title="Unity" %}
+| Choice | What it is | On by default for |
+| --- | --- | --- |
+| **Editor** | The editor, when you press Play | Both |
+| **Clone** | Another editor on a copy of the project (ParrelSync, Multiplayer Play Mode) | Client |
+| **Client Build** | A built player with a window | Client |
+| **Server Build** | A server build, or a built player run with `-batchmode` | Server |
+{% endtab %}
 
-* your editor, its clones, and the builds you run on the same computer
-* a **development build** you made, on any device. Phone and web builds must be development builds, even on the same computer
+{% tab title="Godot / Godot C#" %}
+| Choice | What it is | On by default for |
+| --- | --- | --- |
+| **Editor** | A game you run from the editor | Both |
+| **Client Build** | An exported game with a window | Client |
+| **Server Build** | An exported game run with `--headless`, or exported as a dedicated server | Server |
+{% endtab %}
 
-The room opens in about a second, and the match starts then.
+{% tab title="Unreal" %}
+| Choice | What it is | On by default for |
+| --- | --- | --- |
+| **Editor** | Play in the editor | Both |
+| **Standalone Game** | **Standalone Game** in the menu beside Play | Client |
+| **Client Build** | A packaged game with a window | Client |
+| **Server Build** | A packaged server, or a packaged game that draws nothing | Server |
+{% endtab %}
+{% endtabs %}
 
-**A teammate's editor has a test room of its own,** so you can both press Play without ending up in one match. To play together, copy the **Join Code** from your runner while you play (like `K7QF2M`) and send it. They press **Leave** (or **Stop Hosting**) on their runner, paste the code in **Join Code** and press **Join**. You both need the same version of the game.
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+What happens then depends on the [Hosting Mode](README.md#hosting-mode):
 
-How your games meet depends on **Hosting Mode**:
+* **Consensus**: nobody hosts, so either flag does the same. The first copy opens a match, and the others join it.
+* **Player Hosted**: a copy with both flags hosts and plays. With the server flag alone, it hosts with no player of its own, and waits for the first one to join.
+* **Dedicated Server**: the server flag makes the editor [build your server and run it](where-a-match-is-played/dedicated-servers.md) while you play. Copies with the client flag join it.
+* **Single Player**: each copy plays alone, with no network.
+{% endtab %}
+{% endtabs %}
 
-* **Consensus**: nobody hosts. Whoever starts first opens the room, and everyone else joins it, in any order. If the room is running another build of the game, yours meets in a room of its own, and the Console tells you to rebuild. If the room can't open, you play alone, and the Console says why.
-* **Player Hosted**: a game that joins looks on this computer first, and connects directly with no relay. If nobody hosts here, it looks for your test room on PurrNet's relay. A match with no player of the host's own waits for the first player who joins before its first tick.
-* **Single Player**: no room, and no network.
+{% tabs %}
+{% tab title="Unity" %}
+In Consensus and Single Player, the runner shows one field, **Auto Start**, in place of the two.
 
-**Hosting Mode**, the relay's **Region** and the linked PurrNet project are set once for the project, on the runner's Inspector or in **Project Settings > PurrNet Cheetah**. One runner can have a mode of its own, under **Advanced Settings**. Start flags and Player Hosted rooms work without a linked project. Consensus rooms work without one in the editor, but a build needs one, and tells you if it was made without it.
+**Who meets whom.** Your editor, its clones and your builds on the same computer meet in one match. A development build on another device, such as a phone, joins it too. Your teammates' editors don't. To play with a teammate:
 
-With Lion's `NetworkManager` in the scene, its own start flags apply and the runner's aren't used.
+1. Press Play, copy the **Join Code** from your runner and send it to them.
+2. They press Play, then **Leave** (or **Stop Hosting**) on their runner.
+3. They paste your code in **Join Code** and press **Join**.
 
+**If a build doesn't join,** build it again: every copy must be the same version of the game. If the Console says that the room can't open, it also says why, and you play alone meanwhile.
+
+**A scene with no runner** starts no match by itself. While you play, Cheetah offers to add one: select the runner it made and press **Add Runner to Scene**.
+
+**With Lion's `NetworkManager`** in the scene, its own start flags apply and the runner's aren't used.
+
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+In Player Hosted, a copy joins if another one on this computer already hosts. In Dedicated Server, the address to join is in **Server Address** and **Server Port**, beside the flags.
+
+A test you run with `--script` ignores the flags. It calls `Session.start()` itself.
+{% endtab %}
+
+{% tab title="Unreal" %}
+In Dedicated Server, the address to join is in **Server Address** and **Server Port**, beside the flags.
+
+The flags also apply to each level your own code opens, unless it asked for a match first.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
 ### Status fields
 
 These are the fields of `PurrEmbedStatus`, in `PurrNet.Cheetah.Unity`:

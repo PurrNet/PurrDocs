@@ -18,7 +18,7 @@ All of this is local code: a button, a widget, a HUD. It isn't simulated code, a
 
 Both machines need the same build of the game.
 
-**While you test, pressing Play starts a match for you.** It opens in a test room of this computer, which takes about a second, and other copies of the game you run here join it. The project's start flags do this. Clear them if your menu decides, and before you release: [What starts a match](../multiplayer/where-a-match-is-played.md#what-starts-a-match).
+**While you test, pressing Play starts a match for you.** Turn that off when your game has a menu, and before you release: [What starts a match](../multiplayer/where-a-match-is-played.md#what-starts-a-match).
 
 ## Open, join and leave
 
@@ -27,7 +27,7 @@ Both machines need the same build of the game.
 | `Open()` | Opens a room on PurrNet's relay, so others can join |
 | `GetRoom()` | The room's code, once the relay answers. Show it to the player |
 | `Join(Code)` | Leaves this match for the one in that room |
-| `Leave()` | Leaves the match this machine is in. It is then in no match, until something starts another |
+| `Leave()` | Leaves the match this machine is in |
 | `Close()` | Lets no more machines join. Those in the match stay |
 
 `Open`, `Join` and `ConnectTo` can also say how they went, through a callback or the Blueprint nodes **Open Match**, **Join Match** and **Connect To Match**: [Know how a join went](../multiplayer/where-a-match-is-played.md#know-how-a-join-went).
@@ -129,7 +129,7 @@ void AArenaHud::Restart()
 
 ## Set your project key
 
-Until you set a key, rooms work only while you play from the editor. A packaged game can't open or join them. With **Hosting Mode** on **Player Hosted**, rooms use PurrNet's shared test relay instead, which isn't for a released game. Set your free PurrNet project's key in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
+A packaged game needs a free project key to open or join [Consensus](../multiplayer/consensus.md) rooms, which are the default. Set it in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
 
 ## Who may join
 

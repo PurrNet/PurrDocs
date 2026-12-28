@@ -1144,7 +1144,7 @@ What's new here:
 {% endtab %}
 {% endtabs %}
 
-The join handler runs on every machine, so each one makes the same player at the same corner. Whoever starts the match is a player too, and joins as it starts. Someone who lost their connection and comes back joins again, so the handler first looks for the player they already have. See [Players who come back](../simulated-code/events.md#players-who-come-back).
+The join handler runs on every machine, so each one makes the same player at the same corner. It also runs when someone [comes back](../simulated-code/events.md#players-who-come-back) after losing their connection, so it first looks for the player they already have.
 
 **What you should see:** once the scene is set up, a player for you in the first corner.
 

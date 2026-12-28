@@ -120,7 +120,7 @@ Don't edit that folder or put your own scripts in it: `purr` writes it again as 
 // package's sources: it writes the folder again. Deleting the folder does too, where the project compiles without it.
 ```
 
-If the folder stops compiling after an upgrade, see [When the generated folder doesn't compile](../getting-started/upgrading.md#when-the-generated-folder-doesnt-compile).
+The editor writes the folder again after an upgrade. If it can't, the Console says what to do.
 
 ## Use a purr of your own
 

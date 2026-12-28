@@ -420,7 +420,7 @@ class USteamAuth : public UMatchAuthenticator
 * **Don't trust the proof** until you've checked it. Anyone can send anything.
 * **Keep to the limits.** Each half may take up to 30 seconds. The proof can be up to 4,096 bytes.
 * **If the check throws,** the player is refused, and the error goes in the host's log.
-* **The host is checked too.** When you open a room, your own player makes a proof and your game checks it before anyone can join. If it is refused, you hear a denied disconnect with the reason. A match you were playing alone keeps running, and you can try again. A host with no player of its own has nobody to check, so its match opens without this step.
+* **The host is checked too.** When you open a room, your own player makes a proof and your game checks it before anyone can join. If it is refused, you hear a denied disconnect with the reason. A match you were playing alone keeps running, and you can try again.
 
 {% tabs %}
 {% tab title="Unity" %}

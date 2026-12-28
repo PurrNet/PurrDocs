@@ -14,11 +14,11 @@ Load your scene, then add a `PurrRunner`, as the `Open` method of the smallest t
 
 `runner.running` is true once the game is loaded and can play a match. If it isn't, `runner.message` says why.
 
-Then call `Session.Start()`. It starts a match of this machine's own, with no network, whatever the start flags of a runner in the scene say.
+Then call `Session.Start()`, which starts a match with no network.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 * **Open the main scene with `change_scene_to_file`.** The match takes its nodes from the current scene. A scene you add with `root.add_child(...)` isn't the current scene, so the match runs without its nodes and makes no player.
-* **Then call `Session.start()`,** which starts the match. The project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) don't start one for a `--script` run.
+* **Then call `Session.start()`,** which starts the match. Pressing Play does this for you, but `--script` doesn't.
 * **Run the test from `_run.call_deferred()`.** `Purr` isn't ready inside `_initialize()`.
 * **Get `Purr` with `root.get_node("Purr")`.** Godot reads a `--script` file before it adds the autoloads, so the name `Purr` isn't known there. `Match`, `Session` and `Simulated` are classes, so you can use them as they are.
 {% endtab %}
@@ -30,7 +30,7 @@ The smallest test opens two pages, a host and a guest. [Test with two machines](
 {% tab title="Unreal" %}
 Open the level with `FAutomationEditorCommonUtils::LoadMap`, then start Play with `FStartPIECommand`. Play builds the match first and begins at the frame after the build. So give the first wait enough time.
 
-The project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) start the match, as when you press Play. To test with no network, set **Hosting Mode** to **Single Player**. Or clear the flags, and call `Start()` on the subsystem below once Play has begun.
+Play also [starts the match](../multiplayer/where-a-match-is-played.md#what-starts-a-match). To test without the internet, set the [Hosting Mode](../multiplayer/README.md#hosting-mode) to **Single Player**.
 
 The game instance's `UPurrMatch` subsystem tells you how the match is doing: `GetState()` and `GetTick()`. Get it with `GetGameInstance()->GetSubsystem<UPurrMatch>()`. If the match can't start, the Output Log says why.
 {% endtab %}

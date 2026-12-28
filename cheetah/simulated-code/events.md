@@ -573,13 +573,10 @@ A Blueprint has **On Spawned (Simulated)**, **On Destroyed (Simulated)**, **On P
 
 ## Players who come back
 
-A player who left or lost their connection joins again when they come back. The join event says so:
+A player who loses their connection and comes back joins again, so `PlayerJoined` runs a second time for them. The event tells you whether they were in this match before.
 
-* **True**: this player was in this match before. After you load a [saved match](saved-data.md), it is true for every player number the saved match had seen.
-* **False**: someone new. In a full match, they can have the number of a player who left long ago. So start over what you keep for each player, such as a score.
-* **False** as a scene opens and its objects hear about the players already in the match. Nobody left.
-
-Whether they still have a body is another question, because your game may have removed it when they left. So look for it before you spawn another:
+* **For someone new,** set up what you keep for each player, such as a score. They can have the number of a player who left long ago.
+* **For both,** look for the body they may still have before you spawn one.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -719,7 +716,11 @@ public:
 {% endtab %}
 {% endtabs %}
 
-A player is known by the run of the game they joined with. If they close the game and start it again, they come back as someone new. To know them then too, [check who joins](../multiplayer/who-may-join.md): the same account is the same player.
+Someone who closes the game and starts it again comes back as a new player, unless your game [checks who joins](../multiplayer/who-may-join.md).
+
+{% hint style="info" %}
+After you load a [saved match](saved-data.md), every player who had ever joined it counts as having been here before.
+{% endhint %}
 
 ## Play a sound or an effect
 

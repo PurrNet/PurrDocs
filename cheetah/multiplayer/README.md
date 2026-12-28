@@ -33,18 +33,14 @@ Before you release, [link a free PurrNet project](where-a-match-is-played/relay-
 
 ## Hosting Mode
 
-**Hosting Mode** is the setting that says who runs the match:
+**Hosting Mode** is the setting that says who runs the match. **Consensus** and **Player Hosted** are the two kinds of relay room above. There are two more:
 
-| Hosting Mode | Who runs the match |
-|---|---|
-| **Consensus**, the default | No player. The match goes on when any of them leaves |
-| **Player Hosted** | The player who opened it |
-| **Dedicated Server** | [A server you deploy](where-a-match-is-played/dedicated-servers.md), which players join by its address |
-| **Single Player** | This machine alone, with no network. Opening or joining a match tells you to change the mode |
+* **Dedicated Server**: [a server you deploy](where-a-match-is-played/dedicated-servers.md) runs the match, and players join by its address.
+* **Single Player**: this machine plays alone, with no network.
 
 {% tabs %}
 {% tab title="Unity" %}
-Set it for the whole project, on your `PurrRunner`'s Inspector or in **Project Settings > PurrNet Cheetah**. One runner can have a mode of its own, under **Advanced Settings**.
+Set it for the whole project on your `PurrRunner`, or in **Project Settings > PurrNet Cheetah**. To change it for one runner only, open its **Advanced Settings**.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
@@ -59,8 +55,6 @@ Set it as the page loads the game: `Simulation.load(game, { hosting: "player-hos
 Set it in **Project Settings > Plugins > PurrNet Cheetah > Hosting Mode**.
 {% endtab %}
 {% endtabs %}
-
-Whatever the mode, a match starts only when something starts it: your menu, or a setting that does it for you while you test. See [What starts a match](where-a-match-is-played.md#what-starts-a-match).
 
 ## Next
 

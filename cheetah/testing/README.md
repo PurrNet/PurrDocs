@@ -127,7 +127,7 @@ Each test loads the `Arena` scene and plays for a few seconds:
 What's new here:
 
 * `PurrRunner` plays the match on this machine. Pressing Play makes one for you, but a test makes its own.
-* `Session.Start()` starts the match, with no network. It does so whatever the start flags of a runner in the scene say.
+* `Session.Start()` starts the match, with no network.
 * `runner.editInput` calls `Press` every frame, so the test can hold keys for this machine's player.
 {% endtab %}
 {% tab title="Godot" %}
@@ -448,7 +448,7 @@ The test opens the level, starts Play and waits for the player's hero. It holds 
 
 Starting Play builds the match first, as pressing **Play** does. So the first wait allows time for the build.
 
-The project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) start the test's match too. With **Hosting Mode** on Consensus or Player Hosted, that is in this computer's test room, over the internet. To test alone, set it to **Single Player**.
+To test without the internet, set the [Hosting Mode](../multiplayer/README.md#hosting-mode) to **Single Player**.
 {% endtab %}
 {% endtabs %}
 
