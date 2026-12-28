@@ -121,7 +121,26 @@ export default defineConfig({
 | `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
 | `authenticator` | Who may join: the module of your `MatchAuthenticator`, like `"./src/auth.ts"`. A dedicated server built with `purr-server` uses the same one | anyone can join |
 | `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
+| `prediction` | How clients keep up. See [Prediction](#prediction) | `"rollback"` |
+| `predictionRange` | With `"rollback"`, how far from this player's entities a client predicts, in world units | everything is predicted |
 | `title` | The game's name | the name in `package.json` |
+{% endtab %}
+
+{% tab title="Unreal" %}
+Open **Project Settings > Plugins > PurrNet Cheetah**. The next Play or package has a change.
+
+| Setting | What it does | Default |
+|---|---|---|
+| **Tick Rate** | Ticks per second. `Match::DeltaTime()` is one tick | `60` |
+| **Max Players** | The most players in a match | `16` |
+| **Host Migration** | When the host leaves, another player's machine takes the match over. It needs **Hosting Mode** at **Player Hosted** | off |
+| **Propagate Ownership** | Attached Actors get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | on |
+| **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
+| **Prediction** | How clients keep up. See [Prediction](#prediction) | **Rollback** |
+| **Prediction Range** | With **Rollback**, how far from this player's Actors a client predicts, in centimeters | `0`: everything is predicted |
+| **Correction Smoothing** | How softly Actors move to their right place after a wrong guess. `2` takes twice as long, `0` jumps at once. Each player can have their own | `1` |
+| **Authenticator** | Who may join: your `UMatchAuthenticator` class | anyone can join |
+| **Desync Check** | Runs each tick again to find what doesn't agree (see [Testing your game](../testing/README.md)) | off |
 {% endtab %}
 {% endtabs %}
 
@@ -171,6 +190,10 @@ Set `tickRate` in the `Settings` attribute. Without the attribute, the game tick
 {% tab title="Three.js" %}
 Set `tickRate` in the options of `purr()`.
 {% endtab %}
+
+{% tab title="Unreal" %}
+Set **Project Settings > Plugins > PurrNet Cheetah > Tick Rate**.
+{% endtab %}
 {% endtabs %}
 
 ## Prediction
@@ -211,6 +234,42 @@ You can choose another way with `prediction`:
 
 With `predictionRange`, objects farther away than the range show their last confirmed state.
 {% endtab %}
+
+{% tab title="Three.js" %}
+You can choose another way with `prediction`:
+
+```ts
+purr({ prediction: "owned" })
+```
+
+| Value | What it does |
+|---|---|
+| `"rollback"` | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
+| `"delay"` | Never guesses. It delays input until it reaches the host in time |
+| `"owned"` | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
+
+With `predictionRange`, entities farther away than the range show their last confirmed state. It only works with `"rollback"`.
+
+{% hint style="info" %}
+`prediction` and `predictionRange` need a version newer than v0.56.0. Up to then, clients always use rollback.
+{% endhint %}
+{% endtab %}
+
+{% tab title="Unreal" %}
+You can choose another way in **Project Settings > Plugins > PurrNet Cheetah > Prediction**:
+
+| Value | What it does |
+|---|---|
+| **Rollback** | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
+| **Delay** | Never guesses. It delays input until it reaches the host in time |
+| **Owned** | Predicts the Actors this player owns, and those attached to them. Everything else is shown from the host's confirmed ticks |
+
+With **Prediction Range**, Actors farther away than the range show their last confirmed state. It only works with **Rollback**.
+
+{% hint style="info" %}
+**Prediction** and **Prediction Range** need a version newer than v0.56.0. Up to then, clients always use rollback.
+{% endhint %}
+{% endtab %}
 {% endtabs %}
 
 ### Other players overshoot when they stop
@@ -231,6 +290,20 @@ To have less of it:
 * **Show others from confirmed ticks.** Set **Project Settings > Cheetah > Prediction** to **Owned**. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
 * **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `Simulated.dont_extrapolate`. Others then stop at once in a guess.
 * **Ease back more softly.** Set **Project Settings > Cheetah > Correction Smoothing** to `2`. They still go as far.
+{% endtab %}
+{% tab title="Three.js" %}
+To have less of it:
+
+* **Show others from confirmed ticks.** Set `prediction: "owned"`. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
+* **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `@dontExtrapolate`. Others then stop at once in a guess.
+* **Ease back more softly.** Pass `correctionSmoothing: 2` to `Simulation.load`. They still go as far.
+{% endtab %}
+{% tab title="Unreal" %}
+To have less of it:
+
+* **Show others from confirmed ticks.** Set **Prediction** to **Owned**. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
+* **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `meta = (DontExtrapolate)`. Others then stop at once in a guess.
+* **Ease back more softly.** Set **Correction Smoothing** to `2`. They still go as far.
 {% endtab %}
 {% endtabs %}
 

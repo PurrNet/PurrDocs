@@ -171,7 +171,7 @@ You don't need to memorize this. If you use something the match can't, you get a
 
 **Hiding information.** A game can keep parts of the match from some players, so they can't read them from the game's memory. See [Hide information from players](multiplayer/hiding-state.md).
 
-**Other ways to keep up.** Rollback is the default. In some engines you can delay input and never guess, or predict only near this machine's player. See [Match settings](multiplayer/settings.md).
+**Other ways to keep up.** Rollback is the default. You can also delay input and never guess, or predict only what this machine's player owns. See [Prediction](multiplayer/settings.md#prediction).
 
 ## Next
 
