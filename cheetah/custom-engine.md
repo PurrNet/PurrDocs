@@ -8,6 +8,10 @@ You can run a Cheetah match in any engine or framework. Your game collects input
 
 When a player's input arrives late, Cheetah can replay a tick with it. So keep the game's rules in the match, and drawing and sound outside it.
 
+{% hint style="info" %}
+**These need no custom work.** Cheetah has a ready-made package for each: [Unity](unity/README.md), [Godot](godot/README.md), [Unreal](unreal/README.md), [Three.js](three-js/README.md), [React Three Fiber](three-js/react-three-fiber.md), [Babylon.js](three-js/babylon-js.md), [Phaser](three-js/phaser.md) and [PixiJS](three-js/pixijs.md).
+{% endhint %}
+
 ## Connect a native game loop
 
 Start with the [C API in embed.h](https://github.com/PurrNet/Cheetah/blob/dev/platform/include/purr/embed.h) and the [view reader implementation guide](https://github.com/PurrNet/Cheetah/blob/dev/docs/embed-view.md#usage).
@@ -22,7 +26,7 @@ Start with the [C API in embed.h](https://github.com/PurrNet/Cheetah/blob/dev/pl
 
 ## Connect a browser engine
 
-Follow the [TypeScript simulation API](https://github.com/PurrNet/Cheetah-Web/tree/main/packages/cheetah#simulation-and-loadoptions), and drive `Simulation` from your renderer.
+Use this for a browser engine that isn't in the list above, or a renderer you wrote. Follow the [TypeScript simulation API](https://github.com/PurrNet/Cheetah-Web/tree/main/packages/cheetah#simulation-and-loadoptions), and drive `Simulation` from your renderer.
 
 ## Choose where matches run
 
