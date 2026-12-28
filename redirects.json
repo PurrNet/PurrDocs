@@ -44,6 +44,7 @@
   "services/sign-in/your-own-openid": "services/backend/sign-in/your-own-openid",
   "services/stats-and-leaderboards": "services/backend/stats-and-leaderboards",
   "cheetah/getting-started": "cheetah/getting-started/your-first-game",
+  "cheetah/getting-started/upgrading": "cheetah",
   "cheetah/simulated-code": "cheetah/simulated-code/simulated-scripts",
   "cheetah/unity/guides": "cheetah/guides",
   "cheetah/unity/guides/steam-lobbies": "cheetah/guides/steam-lobbies",

@@ -72,6 +72,17 @@ The plugin builds the game when the dev server starts, on each save, and before 
 
 Each version of the packages has its own matching `purr`. Each `purr` is kept in its own folder under your local application data (`PurrNet/Cheetah/purr/`). Projects on different versions don't get in each other's way.
 
+## Upgrade
+
+Move the packages to the new version together:
+
+```
+npm install @purrnet/cheetah@latest @purrnet/three@latest
+npm install -D @purrnet/vite@latest
+```
+
+If you use another framework, replace `@purrnet/three` with its package.
+
 ## What the build writes
 
 The build writes the game's module and its types into `src/game`: `game.js` and `game.d.ts`. Your page imports the game from there.
@@ -87,4 +98,3 @@ To change where the plugin keeps its downloads, set the `PURR_TOOLCHAINS` enviro
 ## Next
 
 * [Your first game](../getting-started/your-first-game.md): two scripts, a page that draws them, and a second player.
-* [Upgrade Cheetah](../getting-started/upgrading.md): move to a new version, or from PurrNet Simulation.

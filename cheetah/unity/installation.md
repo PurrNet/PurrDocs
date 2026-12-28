@@ -86,6 +86,12 @@ Lion's `NetworkManager` connects the players, and Cheetah's match runs over that
 
 Each version of the package has its own matching `purr`. Each `purr` is kept in its own folder under your local application data (`PurrNet/Cheetah/purr/`). Projects on different versions don't get in each other's way.
 
+## Upgrade
+
+When a new version is out, an orange update button appears in the main toolbar, beside Cheetah's version. Press it. The editor does the rest.
+
+If you installed from OpenUPM, press **Update** in the Package Manager instead.
+
 ## Stay on one version
 
 To stay on one release until you choose to upgrade, add its tag to the URL: `https://github.com/PurrNet/Cheetah-Unity.git#vX.Y.Z`. A tag looks like `v0.8.0`.
@@ -132,4 +138,3 @@ To change where the editor keeps its downloads, set the `PURR_TOOLCHAINS` enviro
 
 * [Your first game](../getting-started/your-first-game.md): two scripts, a scene, Play, and a second player.
 * [Convert scripts you already have](making-scripts-simulated.md): put an existing game in the match.
-* [Upgrade Cheetah](../getting-started/upgrading.md): move to a new version, or from PurrNet Simulation.

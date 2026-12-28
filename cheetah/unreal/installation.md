@@ -34,6 +34,16 @@ Cheetah is installed. Now make [your first game](../getting-started/your-first-g
 
 As the editor opens, a notification says **Downloading purr, which builds the game**. `purr` is the program that builds your match. You can keep working while it downloads. If you press Play too early, Play waits for it.
 
+## Upgrade
+
+1. Close the editor.
+2. Delete `Plugins/Purr`.
+3. Extract the [new ZIP](https://github.com/PurrNet/Cheetah/releases/latest/download/purr-unreal-plugin.zip) into `Plugins`, and open the project.
+
+Don't extract the new plugin over the old one: old files would stay behind.
+
+If you installed it from **Tools > PurrNet > PurrNet Packages**, press **Update** there instead.
+
 ## Stay on one version
 
 To stay on one release until you choose to upgrade, take the plugin of that release's tag instead of the ZIP. This example uses `v0.56.0`:
@@ -41,8 +51,6 @@ To stay on one release until you choose to upgrade, take the plugin of that rele
 ```sh
 git clone --depth 1 --branch v0.56.0 https://github.com/PurrNet/Cheetah-Unreal.git Plugins/Purr
 ```
-
-To move to a newer version, see [Upgrade Cheetah](../getting-started/upgrading.md).
 
 ## Install with git instead
 
