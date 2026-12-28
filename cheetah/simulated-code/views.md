@@ -10,6 +10,8 @@ There are three ways to do it:
 
 {% tabs %}
 {% tab title="Unity" %}
+{% embed url="https://youtu.be/_2bLbMv1KGA" when="available" %}
+
 | When | Write |
 |---|---|
 | Once, when something happens | [`View(() => ...)`](#play-something-once) in the simulated method |
