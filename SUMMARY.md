@@ -388,6 +388,7 @@
   * [Share simulation code between games](cheetah/multiplayer/shared-libraries.md)
   * [Use your own engine](cheetah/custom-engine.md)
   * [Upgrade Cheetah](cheetah/getting-started/upgrading.md)
+  * [Telemetry](cheetah/telemetry.md)
   * [About Cheetah for Unity](cheetah/unity/README.md)
   * [About Cheetah for Godot](cheetah/godot/README.md)
   * [About Cheetah for Godot C#](cheetah/godot-csharp/README.md)
