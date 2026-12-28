@@ -315,6 +315,10 @@ Put `UPROPERTY` on a field to share it. A field without one is local.
 **Reading a decimal number from a HUD.** Ordinary scripts see it blended between the last two ticks, so movement looks smooth. A timer that jumps from 0.1 back to 60 shows values in between for one frame. To show an exact value, use a whole number, such as seconds left.
 {% endhint %}
 
+{% hint style="warning" %}
+**Reading a whole number or a bool next to a position.** The number changes at once, while the object is still drawn moving to its new place. On the frame where `grounded` turns true, the character can still be a little above the floor. If the two must agree, compare them in simulated code and keep the answer in a field.
+{% endhint %}
+
 ## Run code every tick
 
 {% tabs %}
