@@ -46,6 +46,8 @@ public class WorldStreamer : SimulatedIdentity
     [On<Events.PlayerJoined>]
     static void Join(Events.PlayerJoined e)
     {
+        if (e.rejoined) return;   // they came back, and their explorer is still there
+
         // The player's entity: two chunks to each side, one up and down, kept loaded around it
         Spawn(new Explorer(),
             new PurrNet.Cheetah.Builtins.Transform { localPosition = new Unity.Mathematics.float3(0, 0, 0) },
@@ -182,6 +184,8 @@ public partial class WorldStreamer : SimulatedIdentity
     [On<Events.PlayerJoined>]
     static void Join(Events.PlayerJoined e)
     {
+        if (e.Rejoined) return;   // they came back, and their explorer is still there
+
         // The player's entity: two chunks to each side, one up and down, kept loaded around it
         Spawn(new Explorer(),
             new PurrNet.Cheetah.Builtins.Transform { localPosition = Vector3.Zero },
@@ -256,6 +260,9 @@ export class WorldStreamer extends Simulated {
 
     @on(Events.PlayerJoined)
     static join(e: Events.PlayerJoined) {
+        for (const theirs of Explorer.findAll())
+            if (theirs.owner === e.player) return;   // they came back, and still have it
+
         Explorer.spawn({ owner: e.player });
     }
 
@@ -384,6 +391,9 @@ public Island islandPrefab;
 [On<Events.PlayerJoined>]
 void Join(Events.PlayerJoined e)
 {
+    foreach (var theirs in FindAll<Ship>())
+        if (theirs.player == e.player) return;   // they came back, and still have it
+
     var ship = Instantiate(shipPrefab, Vector3.zero, Quaternion.identity);
     ship.player = e.player;
     ship.GiveOwnership(e.player);
@@ -494,6 +504,9 @@ public partial class WorldStreamer : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
+        foreach (var theirs in FindAll<Explorer>())
+            if (theirs.OwnerId == e.Player) return;   // they came back, and still have it
+
         var player = ExplorerScene.Instantiate<Explorer>();
         player.Position = Vector3.Zero;
         player.GiveOwnership(e.Player);

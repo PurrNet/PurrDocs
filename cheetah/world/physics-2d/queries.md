@@ -88,7 +88,8 @@ public partial class Stomper2D : SimulatedRigidBody2D
     void Look()
     {
         var space = GetWorld2D().DirectSpaceState;
-        var query = PhysicsRayQueryParameters2D.Create(Position, Position + Vector2.Down * 110f);
+        // The ground is on layer 1, and this body isn't
+        var query = PhysicsRayQueryParameters2D.Create(Position, Position + Vector2.Down * 110f, 1);
         var hit = space.IntersectRay(query);
         Grounded = hit.Count > 0;
     }

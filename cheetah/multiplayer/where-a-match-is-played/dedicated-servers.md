@@ -21,6 +21,40 @@ run your project's authenticator yet, and the names of these tools may still cha
 {% endtab %}
 {% endtabs %}
 
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+## Test with a server as you make the game
+
+While you work on the game, the editor can build the server and run it for you:
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+1. On your `PurrRunner`, set **Hosting Mode** to **Dedicated Server**.
+2. Leave **Editor** on in **Start Server Flags** and in **Start Client Flags**.
+3. Press Play. The editor runs the server on this computer while you play, and your game joins it.
+
+Built players on this computer join it too, by their **Client Build** flag. The server starts with the scenes that are open in the editor, and starts over when the game's code changes. If it stops, the Console says why.
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+1. Set **Project Settings > Cheetah > Hosting Mode** to **Dedicated Server**.
+2. In **Project Settings > Cheetah > Testing**, leave **Editor** on in **Start Server Flags** and in **Start Client Flags**.
+3. Press Play. The editor runs the server on this computer while you play, and your game joins it.
+
+The server starts over when the game's code changes. If it stops, the Output says why.
+{% endtab %}
+
+{% tab title="Unreal" %}
+1. Set **Project Settings > Plugins > PurrNet Cheetah > Hosting Mode** to **Dedicated Server**.
+2. Under **Testing** there, leave **Editor** on in **Start Server Flags** and in **Start Client Flags**.
+3. Press Play. The editor builds the level's server and runs it on this computer while you play, and your game joins it.
+
+The server starts over when the game's code changes. If it stops, the Output Log says why.
+{% endtab %}
+{% endtabs %}
+
 ## 1. Build the server
 
 {% tabs %}
@@ -59,6 +93,7 @@ Start the built program with these options:
 * `--port <n>`: the port it listens on.
 * `--anonymous`: anyone may make and join matches. You don't need it if your game has an [authenticator](../who-may-join.md), which checks players instead.
 * `--udp-only`: direct UDP, with no room on the relay.
+* `--one-match`: the server runs a single match, for everybody who connects.
 
 `--help` lists the rest.
 
@@ -69,6 +104,10 @@ Start the built program with these options:
 {% endtabs %}
 
 ## Join a match on the server
+
+**With `--one-match`,** everybody joins with the server's address or room, and nothing after it. The first player who connects starts the match.
+
+**Without it,** a server runs many matches, so players say which one:
 
 1. The first player adds `/0` to the server's address. The server makes a new match, and the player's room now names it.
 2. Everyone else joins with that room.
@@ -135,7 +174,7 @@ export function others(room: string) {
 {% endtab %}
 {% endtabs %}
 
-A join without `/<match>` at the end gets no match.
+A join without `/<match>` at the end gets no match, unless the server runs with `--one-match`.
 
 {% tabs %}
 {% tab title="Unity" %}

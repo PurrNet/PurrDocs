@@ -899,6 +899,9 @@ public class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
+        foreach (var theirs in FindAll<Player>())
+            if (theirs.player == e.player) return; // They came back, and still have it
+
         var point = spawnPoints[joined % spawnPoints.Length];
         var body = Instantiate(playerPrefab, point, Quaternion.identity);
         body.player = e.player;
@@ -940,6 +943,10 @@ func _ready() -> void:
 
 
 func _join(player: int) -> void:
+	for theirs: Player in Simulated.find_all(Player):
+		if theirs.owner_id == player:
+			return   # They came back, and still have it
+
 	var body := player_scene.instantiate() as Player
 	body.position = spawn_point(joined)
 	body.give_ownership(player)
@@ -984,6 +991,9 @@ public partial class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
+        foreach (var theirs in FindAll<Player>())
+            if (theirs.OwnerId == e.Player) return;   // They came back, and still have it
+
         var body = PlayerScene.Instantiate<Player>();
         body.Position = SpawnPoint(Joined);
         body.GiveOwnership(e.Player);
@@ -1027,6 +1037,9 @@ export class Spawner extends Simulated {
     static joined: i32 = 0;
 
     @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
+        for (const theirs of Player.findAll())
+            if (theirs.owner === e.player) return;   // They came back, and still have it
+
         const i: i32 = Spawner.joined;
         Player.spawn({ owner: e.player, position: new Vec3(i % 2 === 0 ? -6 : 6, 1, i % 4 < 2 ? -6 : 6) });
         Spawner.joined += 1;
@@ -1087,6 +1100,11 @@ And `Arena.cpp`:
 
 void AArena::Join(FPlayerID Player)
 {
+	for (AHero* Theirs : Match::FindAll<AHero>())
+	{
+		if (Theirs->OwnerId == Player) return; // They came back, and still have it
+	}
+
 	const FVector At = Corner(Joined);
 	AHero* Hero = Match::Spawn<AHero>(At, FVector(-At.X, -At.Y, 0).Rotation());
 	Hero->Number = Joined;
@@ -1126,7 +1144,7 @@ What's new here:
 {% endtab %}
 {% endtabs %}
 
-The join handler runs on every machine, so each one makes the same player at the same corner. The host is a player too, and joins as Play starts.
+The join handler runs on every machine, so each one makes the same player at the same corner. Whoever starts the match is a player too, and joins as it starts. Someone who lost their connection and comes back joins again, so the handler first looks for the player they already have. See [Players who come back](../simulated-code/events.md#players-who-come-back).
 
 **What you should see:** once the scene is set up, a player for you in the first corner.
 
@@ -1368,7 +1386,7 @@ document.body.append(renderer.domElement);
 const scores = document.querySelector<HTMLElement>("#scores")!;
 const health = document.querySelector<HTMLElement>("#health")!;
 
-const sim = await Simulation.load(game, { scene, canvas: renderer.domElement });
+const sim = await Simulation.load(game, { scene, canvas: renderer.domElement, start: true });
 sim.models(Player, () => new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1), new THREE.MeshStandardMaterial()));
 sim.models(Shot, () => new THREE.Mesh(new THREE.SphereGeometry(0.2), new THREE.MeshStandardMaterial()));
 

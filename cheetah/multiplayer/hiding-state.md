@@ -358,13 +358,17 @@ func lock(_sender: int) -> void:
 ```csharp
 public partial class Vault : SimulatedIdentity
 {
+    [Export] public PackedScene ClueScene;                        // a scene with a VaultClue on its root
     public VisibilityGroup Clues;
 
     [On<Events.Spawned>]
     void Begin()
     {
         Clues = Visibility.CreateGroup(Audience.None);            // nobody sees the clues yet
-        Spawn(new VaultClue { Code = 7331 }, new Visibility { Group = Clues });
+        var clue = ClueScene.Instantiate<VaultClue>();
+        clue.Code = 7331;
+        AddChild(clue);
+        clue.AddComponent(new Visibility { Group = Clues });
     }
 
     [Command]
@@ -568,7 +572,9 @@ public partial class Dossier : SimulatedIdentity
     void Begin()
     {
         AddComponent(new SecretIntel { vaultCode = 1234 });
-        AddComponent(new Visibility());
+        var vis = new Visibility();
+        vis.Set<SecretIntel>(Audience.Only(owner));               // only its owner receives it
+        AddComponent(vis);
     }
 
     [Command, WithOwnership]
@@ -614,7 +620,9 @@ public partial class Dossier : SimulatedIdentity
     void Begin()
     {
         AddComponent(new SecretIntel { VaultCode = 1234 });
-        AddComponent(new Visibility());
+        var vis = new Visibility();
+        vis.Set<SecretIntel>(Audience.Only(OwnerId));             // only its owner receives it
+        AddComponent(vis);
     }
 
     [Command, WithOwnership]
@@ -1054,6 +1062,10 @@ func _ready() -> void:
 
 
 func _on_player_joined(player: int) -> void:
+	for theirs: Hider in Simulated.find_all(Hider):
+		if theirs.owner_id == player:
+			return   # they came back, and still have it
+
 	var body := hider_scene.instantiate() as Hider
 	body.give_ownership(player)
 	body.group = Visibility.create_group(Audience.only(player))

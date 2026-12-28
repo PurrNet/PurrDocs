@@ -19,6 +19,7 @@ This is a PlayMode test for the [arena shooter](../getting-started/arena-shooter
 ```csharp
 using System.Collections;
 using NUnit.Framework;
+using PurrNet.Cheetah;
 using PurrNet.Cheetah.Unity;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -50,7 +51,8 @@ public class ArenaTests
         runner = Object.FindAnyObjectByType<PurrRunner>();
         if (runner == null) runner = new GameObject("Purr").AddComponent<PurrRunner>();
         runner.editInput += Press;
-        Assert.IsTrue(runner.running, $"the match runs: {runner.message}");
+        Assert.IsTrue(runner.running, $"the game loads: {runner.message}");
+        Session.Start(); // a match of this machine's own, whatever the runner's start flags say
     }
 
     [UnityTearDown]
@@ -125,6 +127,7 @@ Each test loads the `Arena` scene and plays for a few seconds:
 What's new here:
 
 * `PurrRunner` plays the match on this machine. Pressing Play makes one for you, but a test makes its own.
+* `Session.Start()` starts the match, with no network. It does so whatever the start flags of a runner in the scene say.
 * `runner.editInput` calls `Press` every frame, so the test can hold keys for this machine's player.
 {% endtab %}
 {% tab title="Godot" %}
@@ -142,6 +145,7 @@ var failed := false
 
 func _initialize() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	Session.start()                 # A match of this process's own: the start flags don't start one for a test
 	_run.call_deferred()
 
 
@@ -234,6 +238,7 @@ var failed := false
 
 func _initialize() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	Session.start()                 # A match of this process's own: the start flags don't start one for a test
 	_run.call_deferred()
 
 
@@ -296,19 +301,20 @@ The test holds D for a second. It checks that the player moved right and that no
 It prints `ok` or `FAIL` for each check. When everything passed, it prints `ARENA PASS` and exits with code 0. On any failure it exits with code 1.
 {% endtab %}
 {% tab title="Three.js" %}
-A web game's match runs in its page. So a test opens the built page in a real browser with no window, and presses real keys. This one uses the `Runner` of the starter project (`npm create purr`) and [Playwright](https://playwright.dev). Any tool that drives Chrome headless works the same way.
+A web game's match runs in its page. So a test opens the page in a real browser with no window, and presses real keys. This one uses the `Runner` of the starter project (`npm create purr`) and [Playwright](https://playwright.dev). Any tool that drives Chrome headless works the same way.
 
 1. [Set up a test project](setting-up.md). The page needs a few lines that let the test read the match, and you install Playwright.
 2. Save this as `tests/play.mjs`:
 
 {% code title="tests/play.mjs" %}
 ```js
-// node tests/play.mjs, after npm run build: two machines, a real key, the match checked on both
+// node tests/play.mjs: two machines, a real key, the match checked on both
 import { chromium } from "playwright";
-import { preview } from "vite";
+import { createServer } from "vite";
 
-const server = await preview({ preview: { port: 4173, strictPort: true } });
-const url = "http://localhost:4173/";
+const server = await createServer({ server: { host: "127.0.0.1", port: 4173, strictPort: true } });
+await server.listen();
+const url = "http://127.0.0.1:4173/";
 const launch = () => chromium.launch({ args: ["--mute-audio", "--enable-unsafe-swiftshader"] });
 const errors = [];
 
@@ -351,7 +357,7 @@ try {
 ```
 {% endcode %}
 
-3. Run `npm run build`, then `node tests/play.mjs`.
+3. Run `node tests/play.mjs`. It starts Vite's development server itself, which builds the game.
 
 The test opens two machines in one room. The guest holds D, and the test checks that the host sees the guest's runner move. When it passes, it prints `ok: two machines, one room, the guest's move seen by the host`. Otherwise it throws with what went wrong, including any error either page logged.
 
@@ -441,6 +447,8 @@ bool FArenaTest::RunTest(const FString&)
 The test opens the level, starts Play and waits for the player's hero. It holds W for half a second and checks that the hero walked away from the camera.
 
 Starting Play builds the match first, as pressing **Play** does. So the first wait allows time for the build.
+
+The project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) start the test's match too. With **Hosting Mode** on Consensus or Player Hosted, that is in this computer's test room, over the internet. To test alone, set it to **Single Player**.
 {% endtab %}
 {% endtabs %}
 

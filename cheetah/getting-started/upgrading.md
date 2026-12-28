@@ -61,6 +61,38 @@ If you set **Purr Path** or `PURR_COMMAND`, update it to the matching version, o
 {% endtab %}
 {% endtabs %}
 
+## Move from 0.55 and older
+
+A match no longer starts by itself as a level loads. It starts when [something starts it](../multiplayer/where-a-match-is-played.md#what-starts-a-match): your code, or a setting that does it for you while you test. Without either, pressing Play starts no match and spawns no player.
+
+{% tabs %}
+{% tab title="Unity" %}
+* **A scene with no runner** used to play alone. Add **GameObject > PurrNet Cheetah > Runner**, which starts a match when you press Play. Or call `Session.Start()`.
+* **A runner with both start flags on None** used to play alone too. It now waits for your code: `Session.Start()`, `Session.Open()` or a join. `Session.Open()` starts a match if there is none, so a menu needs no `Session.Start()` before it.
+* **A menu's Play button** that only loads a level now calls `Session.Start()` first: [Open the game in a menu](../world/scenes.md#open-the-game-in-a-menu).
+* **Tests** that make a `PurrRunner` call `Session.Start()` after it.
+* **[Hosting Mode](../multiplayer/README.md#hosting-mode)** has two more choices, **Dedicated Server** and **Single Player**. A game that calls `Session.Connect` to reach your server works as before.
+* **With Lion's `NetworkManager`,** its own start flags decide, as before. `StartServer()` now runs the match with no player on that machine. For a host who plays, call `StartHost()`.
+{% endtab %}
+{% tab title="Godot / Godot C#" %}
+* **The main scene** used to play alone. The start flags in **Project Settings > Cheetah > Testing** now start a match, and they are on by default. A game you run from the editor meets the others on this computer in a test room.
+* **If your menu decides,** untick the flags and call `Session.start()`, `Session.open()` or `Session.join(code)` (in C#, `Start`, `Open` and `Join`). `Session.open()` starts a match if there is none.
+* **Leaving a match** used to start one of this machine's own. It now leaves you in none. If the game should go on alone, call `Session.start()` after it.
+* **A test you run with `--script`** calls `Session.start()` itself.
+* **[Hosting Mode](../multiplayer/README.md#hosting-mode)** has two more choices, **Dedicated Server** and **Single Player**.
+{% endtab %}
+{% tab title="Three.js" %}
+* **`Simulation.load`** used to start a match of the page's own. To keep that, add `start: true` to its options. Or let your menu call `Session.start()`, `Session.open()` or `Session.join(code)`. `Session.open()` starts a match if there is none.
+* **[`hosting`](../multiplayer/README.md#hosting-mode)** has two more choices, `"dedicated-server"` and `"single-player"`.
+{% endtab %}
+{% tab title="Unreal" %}
+* **A level** used to play alone. The start flags in **Project Settings > Plugins > PurrNet Cheetah**, under **Testing**, now start a match, and they are on by default. Play and a Standalone Game meet in a test room of this computer.
+* **If your menu decides,** clear the flags and call `Start`, `Open` or `Join` on `UPurrMatch` (in a Blueprint, **Start** of **Purr Match**, **Open Match** or **Join Match**). `Open` starts a match if there is none.
+* **A menu's Play button** that only opens a level now starts a match first: [Open a level from a menu](../world/scenes.md#open-a-level-from-a-menu).
+* **[Hosting Mode](../multiplayer/README.md#hosting-mode)** has two more choices, **Dedicated Server** and **Single Player**.
+{% endtab %}
+{% endtabs %}
+
 {% tabs %}
 {% tab title="Unity / Godot / Godot C# / Three.js" %}
 ## Move from PurrNet Simulation (0.15 and older)
@@ -122,7 +154,7 @@ Cheetah's editor code can't run before Unity has compiled it, so you only see Un
 * **Write the folder again.** Run this in the project's folder, with the `purr` built from the package's sources:
 
 ```
-purr unity Assets -o Library/Purr --assets Assets --once --dev
+purr unity Assets -o Library/Purr --assets Assets --dev
 ```
 
 * **Delete `Packages/dev.purrnet.cheetah.generated`.** This works if none of your own scripts names your game's types. The project then compiles without the folder, and the editor writes it again.

@@ -263,7 +263,7 @@ Sometimes a saved choice changes the game, so every machine needs it. Send it as
 
 To let players continue a match later, save a *checkpoint*. It holds the server's world, the tick and the saving machine's player. Local fields and preferences are not in it.
 
-Only the host can save, in solo play too. Use plain Unity code with a reference to `PurrNet.Cheetah.Runtime` and a running `PurrNet.Cheetah.Unity.PurrRunner`:
+Only the host can save. In a match you play alone, that's you. Use plain Unity code with a reference to `PurrNet.Cheetah.Runtime` and a running `PurrNet.Cheetah.Unity.PurrRunner`:
 
 ```csharp
 // In a menu method taking a PurrRunner runner and a bool load.
@@ -289,11 +289,10 @@ catch (System.UnauthorizedAccessException error) { Debug.LogError(error.Message)
 
 To load on the next launch:
 
-1. Start the match locally.
-2. Wait for `runner.running`.
-3. Load once from the menu.
+1. Wait for `runner.running`, which says the game is loaded.
+2. Load once from the menu. Loading starts a match from the checkpoint.
 
-Loading replaces the local match and clears its time travel history.
+If this machine is already in a match of its own, the loaded one replaces it and clears its time travel history.
 
 - Keep the file on the machine that will resume play.
 - A launch set up to join another machine can't load a checkpoint.

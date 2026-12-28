@@ -48,10 +48,10 @@ On a machine that never opens the editor, such as a CI runner, you set the plugi
 
 ## Stay on one version
 
-The zip above is the newest addon, from its main branch. To stay on one release until you choose to upgrade, copy the addon of that release's tag instead. This example uses `v0.3.0`:
+The zip above is the newest addon, from its main branch. To stay on one release until you choose to upgrade, copy the addon of that release's tag instead. This example uses `v0.56.0`:
 
 ```
-git clone --depth 1 --branch v0.3.0 https://github.com/PurrNet/Cheetah-Godot.git
+git clone --depth 1 --branch v0.56.0 https://github.com/PurrNet/Cheetah-Godot.git
 cp -R Cheetah-Godot/addons/purr Cheetah-Godot/addons/purrnet <your project>/addons/
 ```
 

@@ -12,22 +12,27 @@ A test plays the game and checks the result. This page takes the [smallest test]
 {% tab title="Unity" %}
 Load your scene, then add a `PurrRunner`, as the `Open` method of the smallest test does. The *runner* plays the match on this machine. Pressing Play adds one for you, but a test that loads its own scene adds its own.
 
-`runner.running` is true once the match has started. If it hasn't, `runner.message` says why.
+`runner.running` is true once the game is loaded and can play a match. If it isn't, `runner.message` says why.
+
+Then call `Session.Start()`. It starts a match of this machine's own, with no network, whatever the start flags of a runner in the scene say.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 * **Open the main scene with `change_scene_to_file`.** The match takes its nodes from the current scene. A scene you add with `root.add_child(...)` isn't the current scene, so the match runs without its nodes and makes no player.
+* **Then call `Session.start()`,** which starts the match. The project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) don't start one for a `--script` run.
 * **Run the test from `_run.call_deferred()`.** `Purr` isn't ready inside `_initialize()`.
 * **Get `Purr` with `root.get_node("Purr")`.** Godot reads a `--script` file before it adds the autoloads, so the name `Purr` isn't known there. `Match`, `Session` and `Simulated` are classes, so you can use them as they are.
 {% endtab %}
 {% tab title="Three.js" %}
-Open the page. A page without `?host` is a match with one player, which is enough for most of a game's rules.
+Open the page. With the [test hooks](setting-up.md), a page without `?host` or `?join` starts a match with one player, which is enough for most of a game's rules.
 
 The smallest test opens two pages, a host and a guest. [Test with two machines](two-machines.md) explains that part.
 {% endtab %}
 {% tab title="Unreal" %}
 Open the level with `FAutomationEditorCommonUtils::LoadMap`, then start Play with `FStartPIECommand`. Play builds the match first and begins at the frame after the build. So give the first wait enough time.
 
-The game instance's `UPurrMatch` subsystem tells you how the match is doing: `IsRunning()`, `GetTick()` and `GetState()`. Get it with `GetGameInstance()->GetSubsystem<UPurrMatch>()`. If the match can't start, the Output Log says why.
+The project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) start the match, as when you press Play. To test with no network, set **Hosting Mode** to **Single Player**. Or clear the flags, and call `Start()` on the subsystem below once Play has begun.
+
+The game instance's `UPurrMatch` subsystem tells you how the match is doing: `GetState()` and `GetTick()`. Get it with `GetGameInstance()->GetSubsystem<UPurrMatch>()`. If the match can't start, the Output Log says why.
 {% endtab %}
 {% endtabs %}
 

@@ -36,10 +36,10 @@ As the editor opens, a notification says **Downloading purr, which builds the ga
 
 ## Stay on one version
 
-To stay on one release until you choose to upgrade, take the plugin of that release's tag instead of the ZIP. This example uses `v0.48.0`:
+To stay on one release until you choose to upgrade, take the plugin of that release's tag instead of the ZIP. This example uses `v0.56.0`:
 
 ```sh
-git clone --depth 1 --branch v0.48.0 https://github.com/PurrNet/Cheetah-Unreal.git Plugins/Purr
+git clone --depth 1 --branch v0.56.0 https://github.com/PurrNet/Cheetah-Unreal.git Plugins/Purr
 ```
 
 To move to a newer version, see [Upgrade Cheetah](../getting-started/upgrading.md).
@@ -70,7 +70,7 @@ To play with a friend, press **Open to others** in the panel and send them the r
 
 ### Set your project key
 
-Until you set a key, matches use PurrNet's shared test relay, which isn't for released games. Set your PurrNet project's key in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
+Until you set a key, rooms work only while you play from the editor. A packaged game can't open or join them. Set your free PurrNet project's key in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
 
 The same settings page has:
 
@@ -79,7 +79,7 @@ The same settings page has:
 
 ### Package the game
 
-Package the project as you always do, for example with **Platforms > Windows > Package Project**. Keep the plugin enabled. There is nothing else to set.
+Package the project as you always do, for example with **Platforms > Windows > Package Project**. Keep the plugin enabled.
 
 Each level with simulated Actors gets a match of its own, packaged beside the game. A level with no simulated Actors has no match.
 
@@ -87,11 +87,11 @@ Each level with simulated Actors gets a match of its own, packaged beside the ga
 * A level the cook leaves out has no match. List it in **Project Settings > Packaging > List of maps to include in a packaged build**.
 * A game of ten levels builds ten matches the first time. Later packages build only what changed.
 * Package for one platform at a time. Make Windows and Mac packages on their own system. Linux packages can be made on any.
-* In the packaged game, opening a level with simulated Actors starts its match. Opening another level ends that match and starts the new level's.
+* In the packaged game, opening a level with simulated Actors starts its match only if something starts it: your code, or the project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match). If your menu decides, clear the flags before you package.
 
 ## Details
 
-* **The first Play.** The editor reads your project's C++ and Blueprints, builds the match from them and the level, and starts it. A level with nothing simulated in it plays as plain Unreal.
+* **The first Play.** The editor reads your project's C++ and Blueprints, builds the match from them and the level, and starts it by the project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match). A level with nothing simulated in it plays as plain Unreal.
 * **Enhanced Input.** The plugin turns on Unreal's **Enhanced Input** plugin, which it uses to read the player's input actions.
 * **The purr download.** Each version of the plugin downloads the `purr` that fits it, once per machine.
 * **A Build.cs with a list.** If yours lists its modules with `AddRange`, add `"Purr"` to that list instead. This is the Arena sample's:

@@ -72,7 +72,9 @@ func _fire(_delta: float) -> void:
 	var space := Simulated.rewind_2d()
 	if space == null:
 		return                                  # too long ago, or Max Rewind is 0
-	var shot := space.intersect_ray(PhysicsRayQueryParameters2D.create(position, position + Vector2.RIGHT * 5000.0))
+	var ray := PhysicsRayQueryParameters2D.create(position, position + Vector2.RIGHT * 5000.0)
+	ray.exclude = [self]
+	var shot := space.intersect_ray(ray)
 	if shot:
 		hit_x = shot.position.x
 ```
@@ -97,7 +99,9 @@ public partial class Gunner : SimulatedRigidBody2D
     void Fire()
     {
         var space = Simulated.Rewind2D();
-        var shot = space.IntersectRay(PhysicsRayQueryParameters2D.Create(Position, Position + Vector2.Right * 5000f));
+        // What it can hit is on layer 1, and this body isn't
+        var ray = PhysicsRayQueryParameters2D.Create(Position, Position + Vector2.Right * 5000f, 1);
+        var shot = space.IntersectRay(ray);
         HitAny = shot.Count > 0;
     }
 }

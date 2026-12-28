@@ -77,10 +77,13 @@ func _build() -> void:
 ```csharp
 using System.Collections.Generic;
 
-public partial class Island : SimulatedIdentity
+public partial class Island : SimulatedStaticBody3D
 {
     public int Triangles;
     public Vector3 Middle;
+
+    [On<Events.EarlySpawned>]
+    void Prepare() => AddComponent(new PurrMeshCollider());
 
     [On<Events.Spawned>]
     void Build(PurrMeshCollider collider)

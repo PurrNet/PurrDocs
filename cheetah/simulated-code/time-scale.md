@@ -114,7 +114,7 @@ func _sample(_delta: float) -> void:
 public partial class MatchClock : SimulatedIdentity
 {
     public float Step, FixedStep, Now, FixedNow, UnscaledStep, UnscaledNow, RawDt, RawT;
-    public float Scale = 1f;
+    public float ClockScale = 1f;
     public int Ticks;
 
     [Command]
@@ -135,7 +135,7 @@ public partial class MatchClock : SimulatedIdentity
         FixedNow = Match.FixedTime;
         UnscaledStep = Match.UnscaledDeltaTime;
         UnscaledNow = Match.UnscaledTime;
-        Scale = Match.TimeScale;
+        ClockScale = Match.TimeScale;
         Ticks = Match.Tick;
         RawDt = Match.Dt;
         RawT = Match.T;

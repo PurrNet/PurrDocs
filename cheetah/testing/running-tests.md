@@ -168,7 +168,7 @@ This last one can crash even the first import with the extension already listed.
 {% tab title="Three.js" %}
 ## Run the tests
 
-Run `npm run build`, then the test script with Node, as in the [smallest test](README.md#the-smallest-test). The browser runs headless, which means without a window.
+Run the test script with Node, as in the [smallest test](README.md#the-smallest-test). It starts Vite's development server itself. The browser runs headless, which means without a window.
 
 You can test the game, its input, rooms on the relay, Three.js drawing and screenshots (`page.screenshot()`) this way.
 

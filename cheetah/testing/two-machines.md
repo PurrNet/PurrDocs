@@ -20,7 +20,15 @@ In Unreal, Cheetah can't start a second machine for you. For the third check, ca
 
 ## Join two processes
 
-Run two Unreal processes of the same build, and join them through a room. Use the game instance's `UPurrMatch` subsystem:
+The quickest way is to let the project's [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) do it. Press Play once in the level, which builds its match. Then start the project twice as a game:
+
+```
+UnrealEditor Arena.uproject /Game/Arena -game -windowed -ResX=960 -ResY=540
+```
+
+Both are in this computer's test room, and show both players.
+
+To join them from code, clear the flags and use the game instance's `UPurrMatch` subsystem in two processes of the same build:
 
 1. **On the host**, call `Open()` and wait until `GetRoom()` gives the room's code.
 2. Pass the code to the other process. A file both can read is enough.
@@ -39,7 +47,7 @@ The test runs in the editor and hosts the match. It starts a built player of the
 
 ## 1. Let a built player join
 
-Put this plain script on its **own root GameObject** in the game's first scene. Keep simulated scripts off that object and its children, or a search of the scene can find an old solo copy.
+Put this plain script on its **own root GameObject** in the game's first scene. Keep simulated scripts off that object and its children, or a search of the scene can find an old copy.
 
 {% code title="CommandLineJoin.cs" %}
 ```csharp
@@ -134,7 +142,8 @@ public class TwoMachineTests
         yield return SceneManager.LoadSceneAsync("Arena");
         runner = Object.FindAnyObjectByType<PurrRunner>();
         if (runner == null) runner = new GameObject("Purr").AddComponent<PurrRunner>();
-        Assert.IsTrue(runner.running, $"the match runs: {runner.message}");
+        Assert.IsTrue(runner.running, $"the game loads: {runner.message}");
+        Session.Start(); // a match of this machine's own, which the test opens
     }
 
     [UnityTearDown]
@@ -242,7 +251,7 @@ In a standalone UDP test, call `Session.Open(port)` on the host again after it l
 
 ## If the test fails
 
-* **Check the join on both machines.** `runner.running` only says the runner has a match, and it can stay true after a refused join. Wait, with a time limit, until the host sees the second player and the guest sees its own. Wait for the entries of a list before you index it on the guest.
+* **Check the join on both machines.** `runner.running` only says the game is loaded. It stays true after a refused join. Wait, with a time limit, until the host sees the second player and the guest sees its own. Wait for the entries of a list before you index it on the guest.
 * **Look at the guest too.** If the connection fails before the request reaches the host, the host has no join to report. Catch exceptions from the guest's connection call as well as disconnect reasons. Add the guest's `runner.message` to its output: the reason can be there without being in `-logFile`.
 * **Use a new log path for each run.** On Windows, another process may still hold the file. Open it with `FileAccess.Read` and `FileShare.ReadWrite | FileShare.Delete`, as `ReadShared` does for the report. The file can still be growing, so wait for the guest to exit before you read it.
 * **Confirm the last action before you leave.** A guest can see its own predicted delivery before the host has accepted it. Wait for a verified delivery event, or for the host to report the new total, before `Session.Leave()`. Give the wait a time limit, and report the last `runner.status.verifiedTick`.
@@ -274,20 +283,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var startup_deadline := Time.get_ticks_msec() + 30000
-	while current_scene == null or Match.tick < 1:
-		if Time.get_ticks_msec() >= startup_deadline:
-			printerr("Timed out waiting for the main scene and the first match tick")
-			quit(1)
-			return
-		await process_frame
 	var purr := root.get_node("Purr")
 	purr.bind_address = "127.0.0.1"
 	purr.godot_network = true
-	if not Session.open(PORT):
+	if not Session.open(PORT):      # Starts a match and opens it
 		quit(1)
 		return
-	var open_deadline := Time.get_ticks_msec() + 10000
+	var open_deadline := Time.get_ticks_msec() + 30000
 	while not purr.status.get("open", false):
 		if Time.get_ticks_msec() >= open_deadline:
 			printerr("Host did not open: ", purr.status)
@@ -331,13 +333,6 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var startup_deadline := Time.get_ticks_msec() + 30000
-	while current_scene == null or Match.tick < 1:
-		if Time.get_ticks_msec() >= startup_deadline:
-			printerr("Timed out waiting for the main scene and the first match tick")
-			quit(1)
-			return
-		await process_frame
 	var purr := root.get_node("Purr")
 	purr.bind_address = "127.0.0.1"
 	purr.godot_network = true
@@ -345,7 +340,6 @@ func _run() -> void:
 		quit(1)
 		return
 	var player_script := load("res://player.gd")
-	# A solo player can already be owned while the connection is starting.
 	var deadline := Time.get_ticks_msec() + 30000
 	while Time.get_ticks_msec() < deadline:
 		await process_frame
@@ -388,13 +382,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	mover_script = load("res://Mover.cs")
-	var deadline := Time.get_ticks_msec() + 30000
-	while current_scene == null or Match.tick < 1:
-		if Time.get_ticks_msec() >= deadline:
-			printerr("The solo match did not start")
-			quit(1)
-			return
-		await process_frame
+	var deadline := 0
 	var purr := root.get_node("Purr") as PurrRunner
 	purr.bind_address = "127.0.0.1"
 	purr.godot_network = true
@@ -413,10 +401,10 @@ func _run() -> void:
 		quit(1)
 		return
 
-	if not Session.open(PORT):
+	if not Session.open(PORT):      # Starts a match and opens it
 		quit(1)
 		return
-	var open_deadline := Time.get_ticks_msec() + 10000
+	var open_deadline := Time.get_ticks_msec() + 30000
 	while not purr.status.get("open", false):
 		if Time.get_ticks_msec() >= open_deadline:
 			printerr("Host did not open: ", purr.status)
@@ -465,7 +453,7 @@ To send more detail from the guest, write a file under `user://` and read it on 
 Good to know:
 
 * **Set `bind_address` before `Session.open` and `Session.join`**, on both. It is the address Godot's network listens on. `"127.0.0.1"` is only this machine. `"*"`, the default, is every address of the machine.
-* **Check that the guest is connected** before you look for its player: `purr.status.state == 2` and `not purr.status.server`. A solo player can already be owned while the connection starts.
+* **Check that the guest is connected** before you look for its player: `purr.status.state == 2` and `not purr.status.server`.
 * **If your game has spare player nodes**, count the ones that have an owner.
 * **Save the disconnect reason** when it arrives.
 * **Give the guest its own log** with `--log-file` when the host launches it.
@@ -584,7 +572,7 @@ Keep it connected through any function that waits for a tick. After the join, pr
 | `Purr.status` keys | Meaning |
 |---|---|
 | `state`, `player` | 0 offline, 1 connecting, 2 playing. Player numbers start at 1, with 0 for no player. |
-| `server`, `open`, `room` | Whether this machine hosts, whether others can join it, and the room code or address (empty if unavailable). Solo play counts as hosting. |
+| `server`, `open`, `room` | Whether this machine hosts, whether others can join it, and the room code or address (empty if unavailable). A match you play alone counts as hosting. |
 | `verified_tick`, `predicted_tick` | Ticks confirmed by the server and ticks simulated here including prediction. Subtract the first from the second to get the current lead. |
 | `delay_ticks`, `ping_ms` | Delay applied to local input in ticks and round-trip time to the server in milliseconds. |
 | `again_ticks` | Total predicted ticks rerun this match after a wrong prediction. A single correction can rerun several ticks. |
@@ -592,7 +580,7 @@ Keep it connected through any function that waits for a tick. After the join, pr
 | `world_resends` | Other world resends, for example after falling behind or a build change. Includes all resends with hidden state. |
 | `repairs` | Updates to the player's visible state accepted in place of a whole world or frame. Hidden information can make these necessary. |
 | `sent_bytes`, `received_bytes` | Cumulative network traffic. Subtract two samples to measure an interval. |
-| `disconnects`, `reason`, `message` | Count of disconnect events, reason code (`Session.Reason`) and optional explanation. A denied open can leave solo play running. Catch each event with `Session.disconnected`. |
+| `disconnects`, `reason`, `message` | Count of disconnect events, reason code (`Session.Reason`) and optional explanation. After a denied open, a match you were playing alone goes on. Catch each event with `Session.disconnected`. |
 | `quit` | The game requested an exit. |
 
 A rise in `again_ticks` is normal when predicting other players' moves. If `resyncs` rises in a match where everyone sees the full world, look for [a desync](desync-check.md).
@@ -604,7 +592,7 @@ The [smallest test](README.md#the-smallest-test) already does this: a host page 
 
 * **Launch one browser for each machine.** In a tab in the background, `requestAnimationFrame` stops. The page then has no `sim.frame()`, no ticks and no input. So two tabs of one browser work only while both are in front.
 * **Join with the host's code.** Wait until the host's `status.room` isn't empty. Then open the guest with `?join=CODE`, or with the page's own `?invite=CODE` from the [test hooks](setting-up.md). A manual join can run immediately after load.
-* **Check that the guest is really a guest.** A solo page also reports `"connected"`, so check `!status.server`. The player number can arrive before the runner, so wait for `runners.some(r => r.mine)` before you read it.
+* **Check that the guest is really a guest.** A page playing alone also reports `"connected"`, so check `!status.server`. The player number can arrive before the runner, so wait for `runners.some(r => r.mine)` before you read it.
 
 ## Compare the world on both pages
 
@@ -673,12 +661,14 @@ Add `&latency=80&jitter=10&loss=2` to the guest's URL, for example `?join=CODE&l
 
 ## Test without the internet
 
-Rooms go through PurrLay, PurrNet's relay. Without a `projectKey` in `Simulation.load`, a room uses its anonymous development relay. You set up nothing, but the test needs the internet.
+Rooms go through PurrLay, PurrNet's relay, so the test needs the internet. Without a `projectKey` in `Simulation.load`, they open only on the development server's pages, which the smallest test uses, and on a temporary link.
 
 To test without it, run your own relay:
 
 1. Start `npx purr-relay`, which comes with `@purrnet/vite`. It prints its address first, like `ws://192.168.1.20:5280`.
 2. Give both pages that address, with `?host&relay=ws://...` and `?join=CODE&relay=ws://...`.
+
+The [test hooks](setting-up.md) read the address, and set `hosting` to `"player-hosted"` with it, because a relay of your own has no Consensus rooms. This also works for a built page. Keep both settings out of the released game.
 
 With `PURR_HIDDEN=1`, it listens only on this machine and prints `ws://127.0.0.1:5280`. `PORT=0` gives it any free port.
 

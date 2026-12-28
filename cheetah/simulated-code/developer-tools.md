@@ -201,14 +201,14 @@ Attach `CameraTools` to one active object and tag your camera **MainCamera**. Tr
 extends Camera3D
 
 func _ready() -> void:
-	Simulated.command(set_fov).dev().local()
+	Simulated.command(zoom).dev().local()
 
-func set_fov(degrees: float) -> void:
+func zoom(degrees: float) -> void:
 	fov = degrees
 ```
 {% endcode %}
 
-Attach this script to the camera. Try `set_fov 30*2` or `bind F7 set_fov 75`.
+Attach this script to the camera. Try `zoom 30*2` or `bind F7 zoom 75`.
 {% endtab %}
 
 {% tab title="Godot C#" %}
@@ -217,12 +217,12 @@ Attach this script to the camera. Try `set_fov 30*2` or `bind F7 set_fov 75`.
 public partial class CameraTools : Godot.Camera3D
 {
     [Dev, Command, Local]
-    void SetFov(float degrees) => Fov = degrees;
+    void Zoom(float degrees) => Fov = degrees;
 }
 ```
 {% endcode %}
 
-Attach `CameraTools` to the camera. Try `SetFov 30*2` or `bind F7 SetFov 75`. A static method works without a scene object.
+Attach `CameraTools` to the camera. Try `Zoom 30*2` or `bind F7 Zoom 75`. A static method works without a scene object.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -303,7 +303,7 @@ Play in the editor, and debug exports. Release exports leave out the console and
 {% endtab %}
 
 {% tab title="Three.js" %}
-Vite's dev server has the console. By default, `vite build` makes a distribution build, which leaves out the console and the simulated `@dev` commands. To [test a built page](../testing/setting-up.md#2-build-and-serve-it) with them, set `mode: "debug"` in the Cheetah plugin options for that build.
+Vite's dev server has the console. By default, `vite build` makes a distribution build, which leaves out the console and the simulated `@dev` commands. To [test a built page](../testing/setting-up.md#2-install-playwright) with them, set `mode: "debug"` in the Cheetah plugin options for that build.
 {% endtab %}
 
 {% tab title="Unreal" %}
@@ -391,13 +391,13 @@ If a calculation fails, nothing is sent. The hint below the field shows the curr
 `PCS0599` means that code in every build uses `[Dev]` code, which a release build doesn't have:
 
 ```
-`GiveAmmo` is [Dev], so `OnGUI` can't use it: a release build doesn't have it. Mark `OnGUI` [Dev] too, or put the line in `#if UNITY_EDITOR || DEVELOPMENT_BUILD`.
+`GiveAmmo` is [Dev], so `OnGUI` can't use it: a release build doesn't have it. Mark `OnGUI` [Dev] too, or put the line in `#if DEBUG`.
 ```
 
-Mark the code that uses it `[Dev]` too. In plain C#, you can also use Unity's own check:
+Mark the code that uses it `[Dev]` too. In plain C#, you can also use `#if DEBUG`, which the editor and development builds have:
 
 ```csharp
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
         gun.GiveAmmo(30);
 #endif
 ```

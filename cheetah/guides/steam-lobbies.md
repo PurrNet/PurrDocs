@@ -460,7 +460,11 @@ func _on_lobby_joined(lobby: int, _permissions: int, _locked: bool, response: in
 
 ## Step 4: open the match
 
-Now the Host button also opens a Cheetah room, and the lobby carries its code. Add a variable at the top of the script:
+Now the Host button also opens a Cheetah room, and the lobby carries its code.
+
+First, stop the match from starting by itself. In **Project Settings > Cheetah > Testing**, untick everything in **Start Server Flags** and **Start Client Flags**.
+
+Add a variable at the top of the script:
 
 ```gdscript
 var _room := ""
@@ -717,7 +721,11 @@ private void OnLobbyEntered(LobbyEnter_t param)
 
 ## Step 4: open the match
 
-Now the Host button also opens a Cheetah room, and the lobby carries its code. At the top of the script, add this line, so it can call Cheetah's `Session`:
+Now the Host button also opens a Cheetah room, and the lobby carries its code.
+
+First, stop the match from starting by itself. In **Project Settings > Cheetah > Testing**, untick everything in **Start Server Flags** and **Start Client Flags**.
+
+At the top of the script, add this line, so it can call Cheetah's `Session`:
 
 ```csharp
 using Session = PurrNet.Cheetah.Session;

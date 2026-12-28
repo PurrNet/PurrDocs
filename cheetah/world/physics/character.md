@@ -62,7 +62,7 @@ func _step(delta: float) -> void:
 		if Input.is_action_just_pressed("ui_accept"):
 			velocity.y = jump_speed
 	else:
-		velocity.y -= 9.8 * delta
+		velocity += get_gravity() * delta
 	move_and_slide()
 ```
 {% endcode %}
@@ -93,7 +93,7 @@ public partial class Hero : SimulatedCharacterBody3D
         }
         else
         {
-            vel.Y -= 9.8f * Match.DeltaTime;
+            vel += GetGravity() * Match.DeltaTime;
         }
         Velocity = vel;
         MoveAndSlide();
@@ -326,7 +326,7 @@ func _walk(delta: float) -> void:
 	velocity.x = input.x * speed
 	velocity.z = input.y * speed
 	if not is_on_floor():
-		velocity.y -= 9.8 * delta
+		velocity += get_gravity() * delta
 	move_and_slide()
 	for i in range(get_slide_collision_count()):
 		var hit := get_slide_collision(i)
@@ -350,7 +350,7 @@ public partial class Pusher : SimulatedCharacterBody3D
         var vel = Velocity;
         vel.X = input.X * Speed;
         vel.Z = input.Y * Speed;
-        if (!IsOnFloor()) vel.Y -= 9.8f * Match.DeltaTime;
+        if (!IsOnFloor()) vel += GetGravity() * Match.DeltaTime;
         Velocity = vel;
         MoveAndSlide();
         for (int i = 0; i < GetSlideCollisionCount(); i++)

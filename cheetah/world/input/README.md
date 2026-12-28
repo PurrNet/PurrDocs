@@ -154,6 +154,9 @@ public class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void AddPlayer(Events.PlayerJoined joined)
     {
+        foreach (var theirs in FindAll<Turret>())
+            if (theirs.owner == joined.player) return;   // they came back, and still have it
+
         var turret = Instantiate(turretPrefab);
         turret.GiveOwnership(joined.player);         // their input turns it
     }
@@ -174,6 +177,10 @@ func _ready() -> void:
 
 
 func _join(player: int) -> void:
+	for theirs: Mover in Simulated.find_all(Mover):
+		if theirs.owner_id == player:
+			return                                   # they came back, and still have it
+
 	var body := player_scene.instantiate() as Mover
 	body.give_ownership(player)                      # their input moves it
 	add_sibling(body)
@@ -192,6 +199,9 @@ public partial class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void AddPlayer(Events.PlayerJoined joined)
     {
+        foreach (var theirs in FindAll<Mover>())
+            if (theirs.OwnerId == joined.Player) return;   // they came back, and still have it
+
         var body = PlayerScene.Instantiate<Mover>();
         body.GiveOwnership(joined.Player);           // their input moves it
         AddSibling(body);
@@ -208,6 +218,9 @@ import { Mover } from "./mover.js";
 
 export class Spawner extends Simulated {
     @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
+        for (const theirs of Mover.findAll())
+            if (theirs.owner === e.player) return;                  // they came back, and still have it
+
         Mover.spawn({ position: Vec3.zero, owner: e.player });      // their input moves it
     }
 }

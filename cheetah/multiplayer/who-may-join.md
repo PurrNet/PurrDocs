@@ -420,7 +420,7 @@ class USteamAuth : public UMatchAuthenticator
 * **Don't trust the proof** until you've checked it. Anyone can send anything.
 * **Keep to the limits.** Each half may take up to 30 seconds. The proof can be up to 4,096 bytes.
 * **If the check throws,** the player is refused, and the error goes in the host's log.
-* **The host is checked too.** When you open a room, your own player makes a proof and your game checks it before anyone can join. If it is refused, you hear a denied disconnect with the reason. Your solo match keeps running, and you can try again.
+* **The host is checked too.** When you open a room, your own player makes a proof and your game checks it before anyone can join. If it is refused, you hear a denied disconnect with the reason. A match you were playing alone keeps running, and you can try again. A host with no player of its own has nobody to check, so its match opens without this step.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -470,7 +470,7 @@ func _ready() -> void:
 			($Why as Label).text = message    # "Steam didn't recognise you."
 		elif reason == Session.Reason.FULL or reason == Session.Reason.CLOSED:
 			($Why as Label).text = message
-			Session.start())    # This menu returns to solo after a room refusal.
+			Session.start())    # Refused leaves you in no match: this menu plays alone then
 ```
 {% endcode %}
 {% endtab %}
@@ -489,7 +489,7 @@ public partial class Menu : Control
     {
         GetNode<Label>("Why").Text = message;
         if (reason == DisconnectReason.Full || reason == DisconnectReason.Closed)
-            Session.Start();    // This menu returns to solo after a room refusal.
+            Session.Start();    // Refused leaves you in no match: this menu plays alone then
     }
 }
 ```

@@ -533,7 +533,7 @@ Write the name in the call itself. The build puts each level your simulated code
 * **Its GameObject moves to Unity's DontDestroyOnLoad**, and its entity leaves its scene.
 * **It must be a root.** `DontDestroyOnLoad` on an object under another stops the build, and names the object and its root. Call it on that root, or move the object to the top of its scene. If the object was created under another while the game runs, the Console shows the same message, and the object stays in its scene.
 
-Keep a persistent menu or test driver on a separate plain root GameObject. Don't call `DontDestroyOnLoad(gameObject)` from plain code on a root with a `SimulatedIdentity`. Joining can then leave the old solo copy beside the joined one, and a search of the scene can return the old score.
+Keep a persistent menu or test driver on a separate plain root GameObject. Don't call `DontDestroyOnLoad(gameObject)` from plain code on a root with a `SimulatedIdentity`. Joining can then leave the last match's copy beside the joined one, and a search of the scene can return the old score.
 
 If players can join without ever loading the scene a kept object came from, make that object a prefab the match instantiates. The guest can then create it without opening the original level or running its startup scripts.
 
@@ -547,7 +547,7 @@ A spawner kept across loads belongs to no scene, so its cars stay until they are
 
 * **A menu with no simulated objects**, loaded additively, stays open when the match changes levels. That works before or after the runner starts, and even if the menu is in the build's list. If simulated code loads that same scene, the match has its own copy.
 * **A scene with simulated objects that is open when the editor starts the runner** joins the match.
-* **A scene with simulated objects, loaded while this machine is in no match**, starts a match with it. See [Open the game in a menu](scenes.md#open-the-game-in-a-menu).
+* **A scene with simulated objects, loaded while this machine is in no match**, is what the next match starts with. Loading it starts no match by itself, unless a runner in it has [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) for this machine. See [Open the game in a menu](scenes.md#open-the-game-in-a-menu).
 * **A scene with simulated objects, loaded during a match**, gives this machine a separate copy and a warning.
 
 ### Test a reload
@@ -561,7 +561,7 @@ Save the old camera reference. Wait, with a timeout, until it compares equal to 
 3. Wait, with a deadline, for the race and one live score. Check the score on the guest before the guest changes the match.
 4. Have the guest earn a second point, and check for two on both machines.
 
-Run this once with the guest connecting from `Start`, and once after its solo lobby has shown a frame.
+Run this once with the guest connecting from `Start`, and once after it has played a match alone in the lobby for a frame.
 
 An object found by name can still hold its Inspector values while Unity loads the level. In plain Unity code, check `score.TryGetComponent<PurrNet.Cheetah.Unity.PurrEntity>(out var view) && view.showing` before reading the score.
 {% endtab %}

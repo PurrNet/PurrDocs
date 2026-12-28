@@ -145,21 +145,22 @@ import { Simulation } from "@purrnet/three";
 import { game } from "./game/game.js";
 import { Runner } from "./runner.js";
 
+const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
+const renderer = new THREE.WebGLRenderer({ canvas });
+renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
-const renderer = new THREE.WebGLRenderer();
-renderer.setSize(innerWidth, innerHeight);
-document.body.append(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(50, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
 
 // Test hooks: ?desync checks every tick, ?host opens a room, ?join=CODE joins one, ?relay=ws://... meets on that relay
 const params = new URLSearchParams(location.search);
 const relay = params.get("relay");
 export const sim = await Simulation.load(game, {
     scene,
-    canvas: renderer.domElement,
+    canvas,
+    start: true,                       // a match of this page's own, unless ?join joins one
     desyncCheck: params.has("desync"),
     timeTravel: { keepSeconds: 10 },   // the last ten seconds kept for time travel, from the first tick
-    ...(relay ? { relay } : {}),
+    ...(relay ? { relay, hosting: "player-hosted" } : {}),
 });
 // Simulation.load handles ?host and ?join=CODE. Only a custom invite needs a manual join.
 const invite = params.get("invite");
@@ -194,22 +195,23 @@ What the test can read:
 
 `desyncCheck: true` turns on [the desync check](desync-check.md). It runs every tick twice, and reports a field that came out differently as an error in the console.
 
-## 2. Build and serve it
+## 2. Install Playwright
 
 ```bash
 npm install -D playwright
 npx playwright install chromium
-npm run build
 ```
 
-The test serves `dist/` with Vite's own preview server. `@purrnet/vite` adds the headers the game's WebAssembly needs. `npm run dev` works as well, and rebuilds as you save.
+The test starts Vite's development server itself, the one `npm run dev` runs. It builds the game, and a new project's rooms open on its pages with nothing to set up.
+
+To test a built page instead (`npm run build`, then `npx vite preview`), its rooms need a [linked project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) or [a relay of your own](two-machines.md).
 
 You can now write the [smallest test](README.md#the-smallest-test).
 
 ## Details
 
 * Check `sim.status.state` first. A connected player can have `reason === "left"`.
-* Use `Session.onDisconnected` to catch a player who left or a refused open. A refused open can leave the host playing solo.
+* Use `Session.onDisconnected` to catch a player who left or a refused open. After a refused open, the host can still be playing a match of its own.
 * `window.sim` lets a test inspect an agreed past tick while frames keep running. Expose it in a test build only.
 
 {% hint style="warning" %}

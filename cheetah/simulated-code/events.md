@@ -504,7 +504,7 @@ The match sends some events for you. You hear them the same way as your own.
 | `Events.EarlySpawned` | The object is made, before its first tick |
 | `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
 | `Events.Destroyed` | The object is destroyed |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.player`) joined or left |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.rejoined`) |
 | `Events.Enabled`, `Events.Disabled` | The object is turned on or off (see [Turning objects off](../unity/turning-objects-off.md)) |
 | `Events.Touched`, `Events.Parted`, `Events.Hit` | 3D bodies start touching, stop touching, or meet fast (see [Physics](../world/physics/README.md)) |
 | `Events.Touched2D`, `Events.Parted2D`, `Events.Hit2D` | The same for [2D physics](../world/physics-2d/README.md) |
@@ -522,7 +522,7 @@ Unity's own `Awake`, `Start`, `OnEnable`, `OnDisable` and `OnDestroy` still run,
 | `early_spawned` | The node is made, before its first tick |
 | `spawned` | After every `early_spawned` of what was made with it has run |
 | `destroyed` | The node is destroyed |
-| `Simulated.player_joined`, `Simulated.player_left` | A player (the handler's `int`) joined or left |
+| `Simulated.player_joined`, `Simulated.player_left` | A player (the handler's `int`) joined or left. A join's handler can take a second parameter, `rejoined: bool`: whether they [were here before](#players-who-come-back) |
 | `body_entered`, `body_exited` | On an area: a body comes in or goes out (see [Physics](../world/physics/README.md)) |
 | `shown`, `hidden` | Only with `Simulated.local` and `Simulated.verified`. This machine starts or stops showing the node (see [Shown and hidden](#shown-and-hidden)) |
 {% endtab %}
@@ -533,7 +533,7 @@ Unity's own `Awake`, `Start`, `OnEnable`, `OnDisable` and `OnDestroy` still run,
 | `Events.EarlySpawned` | The node is made, before its first tick |
 | `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
 | `Events.Destroyed` | The node is destroyed |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.Player`) joined or left |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.Player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.Rejoined`) |
 | `Events.Touched`, `Events.Parted` | Bodies start or stop touching (`t.Other`, see [Physics](../world/physics/README.md)) |
 | `Events.Touched2D`, `Events.Parted2D` | The same for 2D bodies |
 | `Events.JointBroke` | A joint broke |
@@ -547,7 +547,7 @@ Godot's own `_Ready`, `_Process` and `_ExitTree` still run, but only on this mac
 | Event | When |
 |---|---|
 | `Events.Started` | On a `static` method. The match began, before any player joined |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | On a `static` method. A player (`e.player`) joined or left |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | On a `static` method. A player (`e.player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.rejoined`) |
 | `Events.EarlySpawned` | The object is made, before its first tick |
 | `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
 | `Events.Destroyed` | The object is destroyed |
@@ -562,7 +562,7 @@ Godot's own `_Ready`, `_Process` and `_ExitTree` still run, but only on this mac
 | `ON(EarlySpawned)` | The Actor is made, before its first tick |
 | `ON(Spawned)` | After every `EarlySpawned` of what was made with it has run |
 | `ON(Destroyed)` | The Actor is destroyed |
-| `ON(PlayerJoined)`, `ON(PlayerLeft)` | A player joined or left. The handler takes an `FPlayerID` |
+| `ON(PlayerJoined)`, `ON(PlayerLeft)` | A player joined or left. The handler takes an `FPlayerID`. A join's handler can take a second parameter, `bool bRejoined`: whether they [were here before](#players-who-come-back) |
 | `ON(Touched)`, `ON(Parted)` | This Actor's collision starts or stops touching another's, or one that overlaps is entered or left. `FTouched` and `FParted` have `Other` (nothing for scenery) and `bSensor` (one of the two only overlaps) |
 | `ON(Hit)` | This Actor's body meets another's faster than 1 m a second, on each tick they go on meeting that fast. `FHit` has `Other`, `ImpactPoint`, `ImpactNormal` and `Speed` |
 | `ON(Landed)` | Its Purr Character Movement comes to stand after a fall. `FLanded` has `Speed` (see [Physics](../unreal/physics.md)) |
@@ -570,6 +570,156 @@ Godot's own `_Ready`, `_Process` and `_ExitTree` still run, but only on this mac
 A Blueprint has **On Spawned (Simulated)**, **On Destroyed (Simulated)**, **On Player Joined (Simulated)** and **On Player Left (Simulated)**.
 {% endtab %}
 {% endtabs %}
+
+## Players who come back
+
+A player who left or lost their connection joins again when they come back. The join event says so:
+
+* **True**: this player was in this match before. After you load a [saved match](saved-data.md), it is true for every player number the saved match had seen.
+* **False**: someone new. In a full match, they can have the number of a player who left long ago. So start over what you keep for each player, such as a score.
+* **False** as a scene opens and its objects hear about the players already in the match. Nobody left.
+
+Whether they still have a body is another question, because your game may have removed it when they left. So look for it before you spawn another:
+
+{% tabs %}
+{% tab title="Unity" %}
+{% code title="Lobby.cs" %}
+```csharp
+using System.Collections.Generic;
+using PurrNet;
+using PurrNet.Cheetah;
+
+public class Lobby : SimulatedIdentity
+{
+    public Player player;                                                       // a prefab
+    public Dictionary<PlayerID, int> scores = new Dictionary<PlayerID, int>();
+    public Dictionary<PlayerID, Player> bodies = new Dictionary<PlayerID, Player>();
+
+    [On<Events.PlayerJoined>]
+    void Joined(Events.PlayerJoined e)
+    {
+        if (!e.rejoined) scores[e.player] = 0;                                  // someone new
+        if (bodies.TryGetValue(e.player, out var body) && body != null) return; // they still have their body
+
+        var made = Instantiate(player);
+        made.GiveOwnership(e.player);
+        bodies[e.player] = made;
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Godot" %}
+{% code title="lobby.gd" %}
+```gdscript
+class_name Lobby
+extends SimulatedIdentity
+
+@export var player_scene: PackedScene
+var scores: Dictionary[int, int] = {}
+
+
+func _ready() -> void:
+	Simulated.on(Simulated.player_joined, _joined)
+
+
+func _joined(player: int, rejoined: bool) -> void:
+	if not rejoined:
+		scores[player] = 0                     # someone new
+	for body: Runner in Simulated.find_all(Runner):
+		if body.owner_id == player:
+			return                             # they still have their body
+
+	var made := player_scene.instantiate() as Runner
+	made.give_ownership(player)
+	add_sibling(made)
+```
+{% endcode %}
+
+`Runner` is the script on the player scene's root.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+{% code title="Lobby.cs" %}
+```csharp
+using System.Collections.Generic;
+using Godot;
+using PurrNet;
+using PurrNet.Cheetah;
+using static PurrNet.Cheetah.Match;
+
+public partial class Lobby : SimulatedIdentity
+{
+    [Export] public PackedScene PlayerScene;
+    public Dictionary<PlayerID, int> Scores = new Dictionary<PlayerID, int>();
+
+    [On<Events.PlayerJoined>]
+    void Joined(Events.PlayerJoined e)
+    {
+        if (!e.Rejoined) Scores[e.Player] = 0;         // someone new
+        foreach (var body in FindAll<Player>())
+            if (body.OwnerId == e.Player) return;      // they still have their body
+
+        var made = PlayerScene.Instantiate<Player>();
+        made.GiveOwnership(e.Player);
+        AddSibling(made);
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Three.js" %}
+{% code title="lobby.ts" %}
+```ts
+import { Events, on, Simulated, type i32, type PlayerID } from "@purrnet/cheetah";
+import { Player } from "./player.js";
+
+export class Lobby extends Simulated {
+    static scores = new Map<PlayerID, i32>();
+
+    @on(Events.PlayerJoined) static joined(e: Events.PlayerJoined) {
+        if (!e.rejoined) Lobby.scores.set(e.player, 0);      // someone new
+        for (const body of Player.findAll())
+            if (body.owner === e.player) return;             // they still have their body
+
+        Player.spawn({ owner: e.player });
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Unreal" %}
+{% code title="Lobby.h" %}
+```cpp
+UCLASS()
+class ALobby : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere) TSubclassOf<AHero> HeroClass;
+	UPROPERTY() TMap<FPlayerID, int32> Scores;
+
+	ON(PlayerJoined) void Join(FPlayerID Player, bool bRejoined)
+	{
+		if (!bRejoined) Scores.Add(Player, 0);                   // someone new
+		for (AHero* Body : Match::FindAll<AHero>())
+		{
+			if (Body->OwnerId == Player) return;                 // they still have their body
+		}
+
+		AHero* Made = Match::Spawn(HeroClass, GetActorLocation());
+		Made->GiveOwnership(Player);
+	}
+};
+```
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+A player is known by the run of the game they joined with. If they close the game and start it again, they come back as someone new. To know them then too, [check who joins](../multiplayer/who-may-join.md): the same account is the same player.
 
 ## Play a sound or an effect
 

@@ -304,7 +304,11 @@ export class Walker extends Simulated {
     speed = 5;
     jumps: i32 = 0;
 
-    @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) { Walker.spawn({ owner: e.player }); }
+    @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
+        for (const theirs of Walker.findAll())
+            if (theirs.owner === e.player) return;      // they came back, and still have it
+        Walker.spawn({ owner: e.player });
+    }
 
     @simulate walk(input: PlayerInput) {                // the owner's, on every machine
         const facing = Quat.euler(0, input.yaw, 0);
@@ -327,7 +331,7 @@ import { Simulation, Vec2 } from "@purrnet/cheetah";
 import { game } from "./game/game.js";
 import { PlayerInput } from "./walker.js";
 
-const sim = await Simulation.load(game);
+const sim = await Simulation.load(game, { start: true });
 const input = new PlayerInput();
 let stick = Vec2.zero;                                  // your on-screen joystick's
 addEventListener("mousemove", e => { input.yaw -= e.movementX * 0.005; });

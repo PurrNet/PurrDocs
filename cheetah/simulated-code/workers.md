@@ -172,7 +172,7 @@ public partial class Chunk : SimulatedIdentity
 
     // Another thread. It only has what you pass it
     [Worker]
-    static PurrTask<List<Vector3>> BuildPoints(ChunkInput input)
+    public static PurrTask<List<Vector3>> BuildPoints(ChunkInput input)
     {
         var points = new List<Vector3>();
         for (int z = 0; z <= input.Size; z++)
@@ -183,7 +183,7 @@ public partial class Chunk : SimulatedIdentity
 
     // This machine's code. A view that waits isn't called again until it is done
     [View]
-    async PurrTask Show()
+    async PurrTask ShowGround()
     {
         if (Built == Seed) return;
         int from = Seed;
