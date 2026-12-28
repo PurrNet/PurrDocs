@@ -21,7 +21,7 @@ You need Godot 4.4 or newer.
 1. Download [the addon's zip](https://github.com/PurrNet/Cheetah-Godot/archive/refs/heads/main.zip).
 2. Open your project in Godot, then open the **AssetLib** tab at the top.
 3. Press **Import...** and pick the zip.
-4. Tick **Ignore Asset Root**, then press **Install**. You now have `res://addons/purr/plugin.cfg`.
+4. Tick **Ignore Asset Root**, then press **Install**. You now have `res://addons/purr/plugin.cfg`, and `res://addons/purrnet`, which [links your PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release).
 5. Open **Project > Project Settings > Plugins** and tick **PurrNet Cheetah**.
 6. Check that the **Cheetah** panel is at the bottom of the editor. Cheetah is installed.
 
@@ -39,7 +39,7 @@ Each version of the addon has its own matching `purr`. Each `purr` is kept in it
 
 You can copy the addon in without the AssetLib tab:
 
-1. Copy the zip's `addons/purr` folder into your project's `addons` folder, so that `res://addons/purr/plugin.cfg` exists.
+1. Copy the zip's `addons/purr` and `addons/purrnet` folders into your project's `addons` folder, so that `res://addons/purr/plugin.cfg` exists.
 2. Open **Project > Project Settings > Plugins** and tick **PurrNet Cheetah**.
 
 Check that there is only one copy. A folder one level too deep, such as `addons/purr/purr/` or `addons/addons/purr/`, makes Godot load the addon twice.
@@ -52,7 +52,7 @@ The zip above is the newest addon, from its main branch. To stay on one release 
 
 ```
 git clone --depth 1 --branch v0.3.0 https://github.com/PurrNet/Cheetah-Godot.git
-cp -R Cheetah-Godot/addons/purr <your project>/addons/purr
+cp -R Cheetah-Godot/addons/purr Cheetah-Godot/addons/purrnet <your project>/addons/
 ```
 
 ## What purr writes

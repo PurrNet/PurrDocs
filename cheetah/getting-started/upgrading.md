@@ -21,8 +21,8 @@ If you set `PURR_COMMAND` or a custom path in **Project Settings > PurrNet Cheet
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 1. Close Godot.
-2. Delete `addons/purr`.
-3. Copy the new version's `addons/purr` in its place.
+2. Delete `addons/purr` and `addons/purrnet`.
+3. Copy the new version's `addons/purr` and `addons/purrnet` in their place.
 4. Open the project. The addon downloads the new `purr`.
 
 Don't copy the new addon over the old one. Files the new version no longer has would stay behind, and a C# project then doesn't compile.

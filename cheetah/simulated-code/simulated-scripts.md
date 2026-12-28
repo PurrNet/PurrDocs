@@ -259,6 +259,10 @@ Ordinary scripts can read shared fields, but not change them. To change the matc
 
 [What a field can hold](simulated-scripts/field-types.md) lists the types.
 
+{% hint style="warning" %}
+**Reading a whole number or a bool next to a position.** The number changes at once, while the object is still drawn moving to its new place. On the frame where `grounded` turns true, the character can still be a little above the floor. If the two must agree, compare them in simulated code and keep the answer in a field.
+{% endhint %}
+
 ## Run code every tick
 
 {% tabs %}
