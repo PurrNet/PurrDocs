@@ -45,6 +45,8 @@
   "services/stats-and-leaderboards": "services/backend/stats-and-leaderboards",
   "cheetah/getting-started": "cheetah/getting-started/your-first-game",
   "cheetah/simulated-code": "cheetah/simulated-code/simulated-scripts",
+  "cheetah/unity/guides": "cheetah/guides",
+  "cheetah/unity/guides/steam-lobbies": "cheetah/guides/steam-lobbies",
   "cheetah/world": "cheetah/world/scenes",
   "community-guides/client-side-prediction": "client-side-prediction",
   "guides/installation-setup": "getting-started/installation-setup",
