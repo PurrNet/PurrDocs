@@ -23,7 +23,7 @@ This page is for the other engines. Three.js has no scene editor, and scenes are
 
 Add every scene the match loads to the build's list, or a player can't load it.
 
-If the first scene is a menu with no simulated objects, the match starts when the menu loads a level. See [Open the game in a menu](#open-the-game-in-a-menu).
+If the first scene is a menu with no simulated objects, the match starts with the level the menu loads. See [Open the game in a menu](#open-the-game-in-a-menu).
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 ## Choose the scene the match starts in
@@ -36,6 +36,8 @@ These nodes of the scene are part of the match:
 * its plain `StaticBody3D`, `StaticBody2D` and `TileMapLayer` nodes. Walls and floors need no script.
 
 If you play another scene, the game tells you to run the main scene, or to make that scene the main scene.
+
+If your game opens in a menu, see [Show a menu over the level](#show-a-menu-over-the-level).
 {% endtab %}
 {% endtabs %}
 
@@ -372,7 +374,7 @@ The rule you pass decides where the Actor goes:
 {% tab title="Unity" %}
 ## Open the game in a menu
 
-A menu is a scene with no simulated objects. Load a level from it as in any Unity game, and the match starts with that level. To play with others, name the level as you open or join a match:
+A menu is a scene with no simulated objects. To play alone, start a match and load a level as in any Unity game: the match starts with that level. To play with others, name the level as you open or join a match:
 
 ```csharp
 using UnityEngine.SceneManagement;
@@ -381,7 +383,11 @@ public class TitleMenu : MonoBehaviour
 {
     public UnityEngine.UI.Text line;
 
-    public void Play() => SceneManager.LoadScene("Race"); // a match of this machine's own
+    public void Play() // a match of this machine's own
+    {
+        Session.Start();
+        SceneManager.LoadScene("Race");
+    }
 
     public async void Host()
     {
@@ -398,8 +404,9 @@ public class TitleMenu : MonoBehaviour
 ```
 
 1. Put the menu first in **File > Build Profiles > Scene List**, and every level after it.
-2. To go back to the menu, leave the match, then load the menu: `Session.Leave(); SceneManager.LoadScene("Menu");`. The next level it loads starts the next match. If you forget the `Leave`, the match goes on and loads its level again.
+2. To go back to the menu, leave the match, then load the menu: `Session.Leave(); SceneManager.LoadScene("Menu");`. The menu starts the next match as it did the first. If you forget the `Leave`, the match goes on and loads its level again.
 
+* **Loading a level starts no match by itself**, unless a runner in it has [start flags](../multiplayer/where-a-match-is-played.md#start-flags-for-testing) for this machine.
 * **The menu stays until this machine is in the match.** Then the level loads and takes its place. If it fails, the player is still in the menu, and `result.message` says why.
 * **Players who join get the level the room was opened with,** whichever one their menu named.
 
@@ -439,7 +446,7 @@ public class Lobby : MonoBehaviour
 }
 ```
 
-1. Put the match's scene (`Race`) first in **File > Build Profiles > Scene List**. A player build starts its own match there, until it hosts or joins.
+1. Put the match's scene (`Race`) first in **File > Build Profiles > Scene List**. Set the [start flags](../multiplayer/where-a-match-is-played.md#start-flags-for-testing) of its runner to **None**, so there is no match under the menu until it hosts or joins.
 2. Make the menu (`Lobby`) a scene with no simulated objects, and put it after the match's scene in the list.
 3. Load the menu from a plain script with `LoadSceneMode.Additive`. Unload it when this machine hosts or joins.
 
@@ -448,10 +455,22 @@ The waiting room is then in the match: players who joined wait on the grid. Star
 To move everyone from one level to the next, use a load in simulated code instead. See [Load, restart and change levels](scene-loads.md).
 {% endtab %}
 
+{% tab title="Godot / Godot C#" %}
+## Show a menu over the level
+
+The match plays the main scene. So don't make a plain menu the main scene and change to the level from its button: the level then opens on this machine alone, nobody gets a player and nothing moves. The Output warns that the match doesn't have that scene.
+
+Put the menu in the level instead:
+
+1. Make the level the main scene.
+2. Add a `CanvasLayer` to it for the menu, with the plain script below. For several menu pages, show and hide panels in it.
+3. In **Project Settings > Cheetah > Testing**, untick everything in **Start Server Flags** and **Start Client Flags**. No match then runs under the menu until the menu starts one.
+{% endtab %}
+
 {% tab title="Unreal" %}
 ## Open a level from a menu
 
-A menu is a level with no simulated Actor. Open a level from it as in any Unreal game, and the match starts with that level. To play with others, name the level as you open or join a match:
+A menu is a level with no simulated Actor. To play alone, start a match and open a level as in any Unreal game: the match starts with that level. To play with others, name the level as you open or join a match:
 
 {% code title="TitleWidget.h" %}
 ```cpp
@@ -482,7 +501,11 @@ class UTitleWidget : public UUserWidget
 	}
 
 public:
-	UFUNCTION(BlueprintCallable) void Play() { UGameplayStatics::OpenLevel(this, TEXT("Race")); }       // a match of this machine's own
+	UFUNCTION(BlueprintCallable) void Play()                                                            // a match of this machine's own
+	{
+		Match()->Start();
+		UGameplayStatics::OpenLevel(this, TEXT("Race"));
+	}
 	UFUNCTION(BlueprintCallable) void Host() { Match()->Open(TEXT("Race"), Say()); }                    // others can join
 	UFUNCTION(BlueprintCallable) void Join(const FString& Code) { Match()->Join(Code, TEXT("Race"), Say()); }    // the host's match
 };
@@ -491,8 +514,114 @@ public:
 
 In a Blueprint, set the **Level** pin of **Join Match**, **Open Match** or **Connect To Match**.
 
+* **Opening a level starts no match by itself**, unless the start flags in **Project Settings > Plugins > PurrNet Cheetah > Testing** name this game.
 * **The menu stays until this machine is in the match.** Then the level opens. If it fails, the player is still in the menu, and `Message` says why.
 * **To go back to the menu**, leave the match, then open the menu's level: `Match()->Leave()`, then `OpenLevel`.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Godot" %}
+{% code title="title_menu.gd" %}
+```gdscript
+extends CanvasLayer
+
+
+func _ready() -> void:
+	Session.disconnected.connect(_on_disconnected)
+
+
+func play() -> void:
+	if Session.start():          # a match of this machine's own
+		hide()
+
+
+func host() -> void:
+	if Session.open():           # others can join with Session.room's code
+		hide()
+
+
+func join(code: String) -> void:
+	if Session.join(code):       # the host's match
+		hide()
+
+
+func _on_disconnected(_reason: Session.Reason, _message: String) -> void:
+	show()                       # left, kicked or not let in: this machine is in no match now
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Godot C#" %}
+{% code title="TitleMenu.cs" %}
+```csharp
+public partial class TitleMenu : CanvasLayer
+{
+    public override void _EnterTree() => Session.Disconnected += Gone;
+    public override void _ExitTree() => Session.Disconnected -= Gone;
+
+    public void Play()
+    {
+        if (Session.Start()) Hide();     // a match of this machine's own
+    }
+
+    public void Host()
+    {
+        if (Session.Open()) Hide();      // others can join with Session.Room's code
+    }
+
+    public void Join(string code)
+    {
+        if (Session.Join(code)) Hide();  // the host's match
+    }
+
+    void Gone(DisconnectReason reason, string message) => Show();   // left, kicked or not let in: in no match now
+}
+```
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Godot / Godot C#" %}
+A join can still fail after the call, and leaves this machine in no match. That is why the menu shows again when it is disconnected. To say what went wrong, see [Show the message to players](../multiplayer/refused-joins.md#show-the-message-to-players).
+
+## Move everyone from a lobby to the level
+
+Make the lobby the main scene. Give it a simulated node with a [command](../simulated-code/commands.md) that changes to the level. The level then opens for every player at the same tick, and its spawner gives each of them a body:
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Godot" %}
+{% code title="lobby.gd" %}
+```gdscript
+class_name Lobby
+extends SimulatedIdentity
+
+
+func _ready() -> void:
+	Simulated.command(play).with_sender()
+
+
+func play(_sender: int) -> void:
+	get_tree().change_scene_to_file("res://arena.tscn")
+```
+{% endcode %}
+
+A plain button in the lobby sends it: `Simulated.send_command(lobby.play, [])`.
+{% endtab %}
+{% tab title="Godot C#" %}
+{% code title="Lobby.cs" %}
+```csharp
+public partial class Lobby : SimulatedIdentity
+{
+    [Command]
+    public void Play([Sender] PlayerID sender = default) => GetTree().ChangeSceneToFile("res://arena.tscn");
+}
+```
+{% endcode %}
+
+A plain button in the lobby calls it: `lobby.Play()`.
 {% endtab %}
 {% endtabs %}
 
