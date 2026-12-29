@@ -8,7 +8,7 @@ PurrRelay, PurrVoice and PurrBackend are free in development and production. The
 
 Link a project to use [PurrRelay](../systems-and-modules/transports/purr-transport.md) and [PurrBackend](backend/getting-started.md). [PurrVoice](../tools/purrvoice-voice-chat/README.md) sends audio over your existing PurrNet Lion connection. See [Free Stuff Fridays](https://purrnet.dev/free) for the release guides.
 
-Use the PurrServices package to connect your game to the hosted services with one project key and one player session.
+Use the PurrServices package to connect your game to the hosted services with one project key and one player session. It works without PurrNet Lion: [install only PurrServices](backend/getting-started.md#1-install-purrservices).
 
 | Section | What it covers |
 | --- | --- |
