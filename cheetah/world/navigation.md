@@ -189,13 +189,304 @@ There is no editor to bake in. [Make the ground in code](#make-the-ground-in-cod
 {% endtab %}
 {% endtabs %}
 
-A search costs far more than a step. With many walkers, keep the corners in a field, and ask again only when the goal has moved.
+A search costs far more than a step. With many walkers, use [agents](#use-an-agent), which search only when they have to.
 
 What it doesn't do:
 
 * **The ground stays as you baked it.** An obstacle or a new wall doesn't cut into it during the match.
 * **Paths don't use links**, such as a jump, a ladder or a door between two pieces of ground.
-* **Nothing moves by itself.** Your code follows the corners, and steers round others if you need that.
+
+## Use an agent
+
+An agent finds its way to where you send it, and searches again only when it has to.
+
+{% tabs %}
+{% tab title="Unity" %}
+**PurrNavMeshAgent** walks its object to where you send it. It has the same names and defaults as Unity's `NavMeshAgent`.
+
+To add one, use **Add Component**. To swap one you have, right-click the `NavMeshAgent` in the Inspector and choose **Make Simulated**.
+
+This object chases its target:
+
+{% code title="Chaser.cs" %}
+```csharp
+public class Chaser : SimulatedIdentity
+{
+    public Transform target;
+    public int bites;
+
+    [Simulate]
+    void Chase(PurrNavMeshAgent agent)
+    {
+        if (target == null) return;
+        agent.SetDestination(target.position);
+        if (agent.remainingDistance < 1.5f) bites++;
+    }
+}
+```
+{% endcode %}
+
+* **The path is ready in the tick you ask**, so `remainingDistance` is right on the next line. `corners` is the whole path.
+* **It moves the object itself.** If the object has a dynamic body, make the body kinematic. Or turn off `updatePosition` and move the object by the agent's `desiredVelocity`.
+* **Agent Type** is the NavMesh it walks, by its name in the Navigation window.
+* **One you just made can be sent at once**, on the line after `Instantiate`.
+{% endtab %}
+{% tab title="Godot" %}
+**PurrNavigationAgent3D** tells you the way, with the same names as Godot's `NavigationAgent3D`. You give it a target, it gives the next point, and your code moves the body there.
+
+Add one right under a simulated node.
+
+This body chases its target:
+
+{% code title="chaser.gd" %}
+```gdscript
+class_name Chaser
+extends SimulatedCharacterBody3D
+
+@export var target: Node3D
+@export var speed := 4.0
+
+@onready var agent: PurrNavigationAgent3D = $PurrNavigationAgent3D
+
+var bites := 0
+
+
+#@simulate
+func _chase(_delta: float) -> void:
+	if target == null:
+		return
+	agent.target_position = target.position
+	if agent.is_navigation_finished():
+		return
+	velocity = position.direction_to(agent.get_next_path_position()) * speed
+	move_and_slide()
+
+
+#@on(agent.target_reached)
+func _bite() -> void:
+	bites += 1
+```
+{% endcode %}
+
+* **The path is ready in the tick you set the target.** `navigation_layers` are the regions it walks.
+* **Handle its signals** with `#@on(agent.target_reached)`. The others are `navigation_finished`, `path_changed` and `waypoint_reached`, whose handler takes the `position`.
+{% endtab %}
+{% tab title="Godot C#" %}
+**PurrNavigationAgent3D** tells you the way, with the same names as Godot's `NavigationAgent3D`. You give it a target, it gives the next point, and your code moves the body there.
+
+1. Add a `Node` right under a simulated node.
+2. Attach `addons/purr/csharp/PurrNavigationAgent3D.cs` to it. The **PurrNavigationAgent3D** in the Add Child Node dialog is GDScript's, which C# can't use.
+
+This body chases its target:
+
+{% code title="Chaser.cs" %}
+```csharp
+public partial class Chaser : SimulatedCharacterBody3D
+{
+    [Export] public Node3D Target;
+    [Export] public float Speed = 4f;
+    public int Bites;
+
+    PurrNavigationAgent3D agent;
+
+    public override void _Ready() => agent = GetNode<PurrNavigationAgent3D>("PurrNavigationAgent3D");
+
+    [Simulate]
+    void Chase()
+    {
+        if (Target == null) return;
+        agent.TargetPosition = Target.Position;
+        if (agent.IsNavigationFinished()) return;
+        Velocity = Position.DirectionTo(agent.GetNextPathPosition()) * Speed;
+        MoveAndSlide();
+    }
+
+    [On<Events.TargetReached>]
+    void Bite() => Bites++;
+}
+```
+{% endcode %}
+
+* **The path is ready in the tick you set the target.** `NavigationLayers` are the regions it walks.
+* **Its signals are events:** `Events.TargetReached`, `Events.NavigationFinished`, `Events.PathChanged` and `Events.WaypointReached`, with its `Position`.
+{% endtab %}
+{% tab title="Three.js" %}
+**PurrNavMeshAgent** walks its entity to where you send it, over [ground your code gives](#give-an-object-its-own-ground).
+
+This entity walks to its goal:
+
+{% code title="chaser.ts" %}
+```ts
+import { defineEntity, PurrNavMeshAgent, Simulated, simulate, Vec3, type i32 } from "@purrnet/cheetah";
+
+export class Chaser extends Simulated {
+    goal = new Vec3(8, 0, 8);
+    bites: i32 = 0;
+
+    @simulate chase(agent: PurrNavMeshAgent) {
+        agent.setDestination(this.goal);
+        if (agent.remainingDistance < 1.5) this.bites++;
+    }
+}
+
+export const ChaserEntity = defineEntity({
+    chaser: Chaser,
+    agent: new PurrNavMeshAgent({ speed: 3.5 }),
+});
+```
+{% endcode %}
+
+* **The path is ready in the tick you ask**, so `remainingDistance` is right on the next line. `corners` is the whole path.
+* **It moves the entity itself.** If it has a dynamic body, make the body kinematic. Or turn off `updatePosition` and move the entity by the agent's `desiredVelocity`.
+* **One you spawn can be sent as it comes:** `WolfEntity.spawn({ agent: { speed: 6, destination: this.den } })`.
+{% endtab %}
+{% tab title="Unreal" %}
+**Purr Path Following** walks its Actor to where you send it. Its calls have the names of an AI Controller's moves. It walks the Actor's **Purr Character Movement**, so add both.
+
+This Actor chases its target:
+
+{% code title="Chaser.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/CapsuleComponent.h"
+#include "PurrPathFollowing.h"
+#include "Chaser.generated.h"
+
+UCLASS()
+class AChaser : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere) TObjectPtr<AChaser> Target;
+	UPROPERTY() int32 Bites = 0;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrCharacterMovement> Movement;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrPathFollowing> Path;
+
+	AChaser()
+	{
+		RootComponent = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Capsule"));
+		Movement = CreateDefaultSubobject<UPurrCharacterMovement>(TEXT("Movement"));
+		Path = CreateDefaultSubobject<UPurrPathFollowing>(TEXT("Path"));
+	}
+
+	SIMULATE() void Chase()
+	{
+		if (Target) Path->MoveToActor(Target, 150);
+	}
+
+	ON(MoveCompleted) void Arrived(const FMoveCompleted& Move)
+	{
+		if (Move.Result == EMoveResult::Success) Bites++;
+	}
+};
+```
+{% endcode %}
+
+* **You can ask for the same goal every tick.** The move goes on, so a chase asks every tick.
+* **`MoveToLocation`** goes to a place. `StopMovement`, `PauseMove` and `ResumeMove` do what an AI Controller's do.
+* **It walks the ground of the agent its capsule fits**, or of the one you name in `Agent`.
+* **In a Blueprint**, its calls are nodes of the component, and **Move Completed** is an event of the Actor.
+{% endtab %}
+{% endtabs %}
+
+A HUD or an animation can read an agent on any machine. To send it somewhere from there, use a [command](../simulated-code/commands.md).
+
+What agents don't do yet:
+
+* **They pass through each other.**
+* **They don't use links**, such as a jump, a ladder or a door between two pieces of ground.
+
+## Give an object its own ground
+
+A level made in code, a raft or a lift can give its own ground to walk. Agents walk it, and `Navigation` finds paths over it. It moves and turns with its object, and goes when the object is destroyed.
+
+{% tabs %}
+{% tab title="Unity" %}
+{% code title="Raft.cs" %}
+```csharp
+public class Raft : SimulatedIdentity
+{
+    [On<Events.Spawned>]
+    void Build()
+    {
+        var floor = new Geometry.Mesh();
+        floor.AddGrid(Vector3.zero, new Vector2(10f, 4f), Vector2Int.one);
+        Navigation.SetGround(this, Navigation.NavMesh.FromMesh(floor));
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Godot" %}
+{% code title="raft.gd" %}
+```gdscript
+class_name Raft
+extends SimulatedIdentity
+
+
+#@on(spawned)
+func _build() -> void:
+	var floor := Geometry.MeshData.new()
+	floor.add_grid(Vector3.ZERO, Vector2(10.0, 4.0), Vector2i.ONE)
+	Navigation.set_ground(self, Navigation.NavMesh.from_mesh(floor))
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Godot C#" %}
+{% code title="Raft.cs" %}
+```csharp
+public partial class Raft : SimulatedIdentity
+{
+    [On<Events.Spawned>]
+    void Build()
+    {
+        var floor = new Geometry.Mesh();
+        floor.AddGrid(Vector3.Zero, new Vector2(10f, 4f), Vector2I.One);
+        Navigation.SetGround(this, Navigation.NavMesh.FromMesh(floor));
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Three.js" %}
+{% code title="raft.ts" %}
+```ts
+import { Events, Geometry, Navigation, on, Simulated, Vec2, Vec3 } from "@purrnet/cheetah";
+
+export class Raft extends Simulated {
+    @on(Events.Spawned) build() {
+        const floor = new Geometry.Mesh();
+        floor.addGrid(Vec3.zero, new Vec2(10, 4), 1, 1);
+        Navigation.setGround(this, Navigation.NavMesh.fromMesh(floor));
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Unreal" %}
+{% code title="Raft.h" %}
+```cpp
+UCLASS()
+class ARaft : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	ON(Spawned) void Build()
+	{
+		FMatchMesh Floor;
+		Floor.AddGrid(FVector::ZeroVector, FVector2D(1000, 400), FIntPoint(1, 1));
+		FMatchNavigation::SetGround(this, FMatchNavMesh::FromMesh(Floor));
+	}
+};
+```
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+* The mesh's points are the object's own, so the ground lies round the raft wherever it is.
+* Give the object another mesh to change its ground, or an empty one to take it away.
 
 ## Make the ground in code
 
@@ -710,10 +1001,10 @@ In a Blueprint, they are the nodes under **Cheetah > Match > Navigation**.
 
 {% tabs %}
 {% tab title="Unity" %}
-* Unity's own `NavMeshAgent`, and the rest of `UnityEngine.AI`, can't be used in simulated code. Use the calls above.
+* Unity's own `NavMeshAgent`, and the rest of `UnityEngine.AI`, can't be used in simulated code. Use a `PurrNavMeshAgent`.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-* Godot's own `NavigationAgent3D` and `NavigationServer3D` can't be used in simulated code. Use the calls above.
+* Godot's own `NavigationAgent3D` and `NavigationServer3D` can't be used in simulated code. Use a `PurrNavigationAgent3D`.
 {% endtab %}
 {% tab title="Unreal" %}
 * Unreal's own navigation system and an AI Controller's **Move To** run on this machine only. Use the calls above in simulated code.
