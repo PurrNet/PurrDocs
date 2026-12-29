@@ -115,6 +115,110 @@ Both are in **Project Settings > Plugins > PurrNet Cheetah**.
 
 Opening a room with a port, such as 7777, is always Player Hosted.
 
+## Late joiners
+
+Someone who joins a match under way has to get its state from somewhere. If another player simply sent theirs, a cheater could send a changed one. So the late joiner's machine plays the match again from its start, in the background and much faster than it was played, and gets the right one by itself. In a long match that takes a while. You choose what matters more:
+
+| Late Joiners | What a late joiner does | Good for |
+|---|---|---|
+| **Checked**, the default | Plays the match from its start. If that would take longer than the **Late Join Limit**, 20 seconds unless you change it, takes a player's copy instead. If two or more players have the same state, takes that right away | Most games |
+| **Always Checked** | Plays the match from its start, however long it takes. Never takes a copy | Competitive games |
+| **Never Checked** | Takes a player's copy right away | The fastest joins, among friends |
+
+Each player's own game decides, so a cheater who opens the room can't loosen it for the others.
+
+{% tabs %}
+{% tab title="Unity" %}
+Set it in **Edit > Project Settings > PurrNet Cheetah > Match**, or with `[assembly: Settings(lateJoiners = LateJoiners.AlwaysChecked)]`. The `PurrRunner` can have its own, which code can change before a join. For example, a game can always check its ranked matches, and show how far the join is:
+
+```csharp
+using PurrNet.Cheetah;
+using PurrNet.Cheetah.Unity;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class RankedMenu : MonoBehaviour
+{
+    public Slider bar;
+
+    public void Join(string code)
+    {
+        PurrRunner.current.lateJoiners = PurrLateJoiners.AlwaysChecked;
+        Session.Join(code);
+    }
+
+    // 0 to 1, and 1 once this player is in
+    void Update() => bar.value = PurrRunner.current.joinProgress;
+}
+```
+{% endtab %}
+
+{% tab title="Godot" %}
+Set it in **Project Settings > Cheetah**. Code can change it before a join. For example, a game can always check its ranked matches, and show how far the join is:
+
+```gdscript
+extends ProgressBar # With Max Value at 1
+
+func join(code: String) -> void:
+	Purr.late_joiners = PurrRunner.LateJoiners.ALWAYS_CHECKED
+	Session.join(code)
+
+
+# 0 to 1, and 1 once this player is in
+func _process(_delta: float) -> void:
+	value = Session.join_progress
+```
+{% endtab %}
+
+{% tab title="Godot C#" %}
+Set it with `[assembly: Settings(lateJoiners = LateJoiners.AlwaysChecked)]`, or in **Project Settings > Cheetah** when the game has no such line. Code can change it before a join. For example, a game can always check its ranked matches, and show how far the join is:
+
+```csharp
+public partial class RankedMenu : ProgressBar // With Max Value at 1
+{
+    public void Join(string code)
+    {
+        Session.LateJoiners = LateJoiners.AlwaysChecked;
+        Session.Join(code);
+    }
+
+    // 0 to 1, and 1 once this player is in
+    public override void _Process(double delta) => Value = Session.JoinProgress;
+}
+```
+{% endtab %}
+
+{% tab title="Three.js" %}
+Set it with `purr({ lateJoiners: "always-checked" })` in `vite.config.ts`. Code can change it before a join. For example, a game can always check its ranked matches, and show how far the join is:
+
+```ts
+sim.lateJoiners = "always-checked"; // or as the page loads it: Simulation.load(game, { lateJoiners: "always-checked" })
+Session.join(code);
+
+// Each frame: 0 to 1, and 1 once this player is in
+bar.value = sim.status.joinProgress;
+```
+{% endtab %}
+
+{% tab title="Unreal" %}
+Set it in **Project Settings > Plugins > PurrNet Cheetah**. Code can change it before a join. For example, a game can always check its ranked matches, and show how far the join is:
+
+```cpp
+UPurrMatch* Match = GetGameInstance()->GetSubsystem<UPurrMatch>(); // Blueprint nodes too
+Match->SetLateJoiners(EPurrLateJoiners::AlwaysChecked);
+Match->Join(Code);
+
+// Each frame: 0 to 1, and 1 once this player is in
+Bar->SetPercent(Match->GetJoinProgress());
+```
+{% endtab %}
+{% endtabs %}
+
+With **Always Checked**, a join can fail, and the player is told why:
+
+* **The match has gone on too long.** The relay keeps a match's inputs for hours, not forever: about two and a half hours for 16 players who aim all the time, and many more with fewer players or with keys alone.
+* **Their machine is too slow** to ever catch up with the match.
+
 ## What a room can hold
 
 * 2 to 64 players.

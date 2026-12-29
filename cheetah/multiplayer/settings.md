@@ -32,6 +32,8 @@ You set the tick rate in the Inspector instead. See [The tick rate](#the-tick-ra
 | Field | What it does | Default |
 |---|---|---|
 | `maxPlayers` | The most players in a match, from 1 to 65536 | `16` |
+| `lateJoiners` | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state: `LateJoiners.Checked`, `LateJoiners.AlwaysChecked` or `LateJoiners.NeverChecked` | `LateJoiners.Checked` |
+| `lateJoinLimit` | With `LateJoiners.Checked`, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
 | `hostMigration` | When the host leaves, another player's machine takes the match over | `false` |
 | `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
 | `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
@@ -72,6 +74,8 @@ Once the game has this attribute, it replaces **Project Settings > Cheetah**. A 
 |---|---|---|
 | `tickRate` | Ticks per second. `Match.DeltaTime` is one tick | 60 Hz |
 | `maxPlayers` | The most players in a match, from 1 to 65536 | `16` |
+| `lateJoiners` | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state: `LateJoiners.Checked`, `LateJoiners.AlwaysChecked` or `LateJoiners.NeverChecked` | `LateJoiners.Checked` |
+| `lateJoinLimit` | With `LateJoiners.Checked`, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
 | `hostMigration` | When the host leaves, another player's machine takes the match over | `false` |
 | `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
 | `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
@@ -81,7 +85,7 @@ Once the game has this attribute, it replaces **Project Settings > Cheetah**. A 
 | `shards` | Splits the world between several servers by position, for worlds too big for one. Needs `reach` | `false` |
 | `reach` | With `shards`, how far anything in the game can see or act, in world units | none |
 
-**Without the attribute**, the game takes its settings from **Project Settings > Cheetah**, as GDScript does: Max Players (16 unless you change it), Host Migration, Propagate Ownership, Max Rewind and Prediction. It then ticks 60 times a second.
+**Without the attribute**, the game takes its settings from **Project Settings > Cheetah**, as GDScript does: Max Players (16 unless you change it), Late Joiners, Host Migration, Propagate Ownership, Max Rewind and Prediction. It then ticks 60 times a second.
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -90,6 +94,8 @@ Open **Project Settings > Cheetah**:
 | Setting | What it does | Default |
 |---|---|---|
 | **Max Players** | The most players in a match | `16` |
+| **Late Joiners** | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state. Each player can have their own | **Checked** |
+| **Late Join Limit** | With **Checked**, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
 | **Host Migration** | When the host leaves, another player's machine takes the match over | off |
 | **Propagate Ownership** | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | on |
 | **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
@@ -117,6 +123,8 @@ export default defineConfig({
 |---|---|---|
 | `tickRate` | Ticks per second. `Match.deltaTime` is one tick | `60` |
 | `maxPlayers` | The most players in a match | `16` |
+| `lateJoiners` | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state: `"checked"`, `"always-checked"` or `"never-checked"` | `"checked"` |
+| `lateJoinLimit` | With `"checked"`, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
 | `hostMigration` | When the host leaves, another player's machine takes the match over. It works in relay rooms | `false` |
 | `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
 | `authenticator` | Who may join: the module of your `MatchAuthenticator`, like `"./src/auth.ts"`. A dedicated server built with `purr-server` uses the same one | anyone can join |
@@ -133,6 +141,8 @@ Open **Project Settings > Plugins > PurrNet Cheetah**. The next Play or package 
 |---|---|---|
 | **Tick Rate** | Ticks per second. `Match::DeltaTime()` is one tick | `60` |
 | **Max Players** | The most players in a match | `16` |
+| **Late Joiners** | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state. Each player can have their own | **Checked** |
+| **Late Join Limit** | With **Checked**, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
 | **Host Migration** | When the host leaves, another player's machine takes the match over. It needs **Hosting Mode** at **Player Hosted** | off |
 | **Propagate Ownership** | Attached Actors get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | on |
 | **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
