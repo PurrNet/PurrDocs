@@ -14,7 +14,7 @@ Every player's machine runs the same gameplay code with the same inputs, so ever
 
 * **Your own moves show at once.** Your machine doesn't wait for the server.
 * **Wrong guesses fix themselves.** When another player does something your machine didn't expect, Cheetah goes back and replays with the right input.
-* **Cheating is harder.** Players send only their inputs, so a modified game can't decide where it is or how much health it has.
+* **Cheating is harder.** Players send only their inputs, so a modified game can't decide where it is or how much health it has. See [what a cheater can and can't do](multiplayer/cheating.md).
 
 You choose which classes are part of the match. Those are called **simulated**. Everything else (the camera, the HUD, sounds, menus) stays ordinary code that runs only on the player's own machine.
 

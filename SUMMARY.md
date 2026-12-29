@@ -334,6 +334,7 @@
     * [When the host leaves](cheetah/multiplayer/where-a-match-is-played/when-the-host-leaves.md)
   * [Host and join in Unreal](cheetah/unreal/playing-together.md)
   * [Consensus rooms: no host](cheetah/multiplayer/consensus.md)
+  * [Cheating](cheetah/multiplayer/cheating.md)
   * [Check a finished match](cheetah/multiplayer/check-match.md)
     * [Check every match automatically](cheetah/multiplayer/check-every-match.md)
     * [Run the check yourself](cheetah/multiplayer/run-checks-yourself.md)
