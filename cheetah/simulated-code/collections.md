@@ -99,11 +99,7 @@ var opened: Dictionary[int, bool] = {}          # a set: the keys are what it ho
 var total := 0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _tally)
-	Simulated.command(score).with_sender()
-
-
+#@command @sender
 func score(sender: int) -> void:
 	scores[sender] = scores.get(sender, 0) + 1
 	recent.append(Match.tick)
@@ -112,6 +108,7 @@ func score(sender: int) -> void:
 	opened[scores[sender]] = true
 
 
+#@simulate
 func _tally(_delta: float) -> void:
 	names.sort()                                # "Alpha", "beta", "zeta" on every machine
 	total = 0

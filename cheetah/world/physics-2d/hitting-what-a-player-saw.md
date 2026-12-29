@@ -64,10 +64,7 @@ extends SimulatedRigidBody2D
 var hit_x := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _fire)
-
-
+#@simulate
 func _fire(_delta: float) -> void:
 	var space := Simulated.rewind_2d()
 	if space == null:

@@ -197,10 +197,7 @@ extends SimulatedRigidBody3D
 var health := 3
 
 
-func _ready() -> void:
-	Simulated.on(tick, _die)
-
-
+#@simulate
 func _die(_delta: float) -> void:
 	if health <= 0:
 		collision_layer = 2

@@ -38,7 +38,7 @@ public partial class Knight : SimulatedIdentity
 The class must be `partial`.
 {% endtab %}
 {% tab title="Godot" %}
-Register the function with `Simulated.view_call(fn)`, then call it from simulated code:
+Write `#@view_call` above the function, then call it from simulated code:
 
 {% code title="knight.gd" %}
 ```gdscript
@@ -51,20 +51,17 @@ var hp := 10
 var rival: Knight
 
 
-func _ready() -> void:
-	Simulated.view_call(_play_hit)
-	Simulated.view_call(_cheer)
-	Simulated.on(damaged, _hurt)
-
-
+#@view_call
 func _play_hit(amount: int) -> void:
 	($AnimationPlayer as AnimationPlayer).play("stagger" if amount > 3 else "hit")
 
 
+#@view_call
 func _cheer() -> void:
 	($Cheer as AudioStreamPlayer3D).play()
 
 
+#@on(damaged)
 func _hurt(amount: int) -> void:
 	hp -= amount
 	_play_hit(amount)
@@ -199,7 +196,7 @@ The method can use anything the engine has, but it can't change the match and it
 * **You can pass** numbers, bools, text, enums and vectors. For another simulated object, call the method on that object, as with `rival` above.
 {% endtab %}
 {% tab title="Godot" %}
-* **Wait for the server** with `Simulated.view_call_verified(fn)`.
+* **Wait for the server** with `#@view_call @verified`.
 * **No node needed?** Make it a `static func`, and call it by its class: `Knight._flash(...)`.
 * **You can pass** numbers, bools, text, enums, vectors and other simulated nodes. A default value must be a literal, such as `1` or `"hit"`.
 {% endtab %}

@@ -16,7 +16,7 @@ It needs no account. The address is also an [MCP server](../../services/ai-assis
 
 ## Install Cheetah
 
-You need Godot 4.4 or newer.
+You need Godot 4.5 or newer.
 
 1. Download [the addon's zip](https://github.com/PurrNet/Cheetah-Godot/archive/refs/heads/main.zip).
 2. Open your project in Godot, then open the **AssetLib** tab at the top.
@@ -56,10 +56,10 @@ Don't copy the new folders over the old ones: old files would stay behind.
 
 ## Stay on one version
 
-The zip above is the newest addon, from its main branch. To stay on one release until you choose to upgrade, copy the addon of that release's tag instead. This example uses `v0.56.0`:
+The zip above is the newest addon, from its main branch. To stay on one release until you choose to upgrade, copy the addon of that release's tag instead. This example uses `v0.57.0`:
 
 ```
-git clone --depth 1 --branch v0.56.0 https://github.com/PurrNet/Cheetah-Godot.git
+git clone --depth 1 --branch v0.57.0 https://github.com/PurrNet/Cheetah-Godot.git
 cp -R Cheetah-Godot/addons/purr Cheetah-Godot/addons/purrnet <your project>/addons/
 ```
 

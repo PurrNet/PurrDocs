@@ -52,10 +52,7 @@ var speed := 5.0
 var jump_speed := 6.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _step)
-
-
+#@simulate
 func _step(delta: float) -> void:
 	velocity.x = Input.get_axis("ui_left", "ui_right") * speed
 	if is_on_floor():
@@ -68,7 +65,7 @@ func _step(delta: float) -> void:
 {% endcode %}
 
 * `SimulatedCharacterBody3D` replaces `CharacterBody3D`. It makes the character part of the match.
-* `Simulated.on(tick, _step)` runs `_step` once every *tick*, a fixed step of the match's time.
+* `#@simulate` runs `_step` once every *tick*, a fixed step of the match's time.
 * You set `velocity` and call `move_and_slide()`, as in Godot. You add gravity yourself.
 {% endtab %}
 {% tab title="Godot C#" %}
@@ -241,10 +238,7 @@ var travelled := 0.0
 var direction := 1.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
+#@simulate
 func _move(delta: float) -> void:
 	position += Vector3(direction * speed * delta, 0.0, 0.0)
 	travelled += speed * delta
@@ -317,10 +311,7 @@ extends SimulatedCharacterBody3D
 @export var shove := 3.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _walk)
-
-
+#@simulate
 func _walk(delta: float) -> void:
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	velocity.x = input.x * speed

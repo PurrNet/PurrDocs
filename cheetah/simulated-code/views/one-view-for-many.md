@@ -86,16 +86,13 @@ class_name KnightEffects
 extends SimulatedSystem
 
 
-static func _ready() -> void:
-	Simulated.local(func(k: Knight): return k.damaged, show_damage)
-
-
+#@on(Knight.damaged) @local
 static func show_damage(amount: int, knight: Knight) -> void:
 	print(knight.name, " took ", amount, " damage")
 ```
 {% endcode %}
 
-The handler gets the signal's arguments first, then the node that sent it. `Simulated.on` and `Simulated.verified` take the same.
+The handler gets the signal's arguments first, then the node that sent it. It is the same without `@local`, and with `@verified`.
 {% endtab %}
 {% tab title="Godot C#" %}
 ## Run it on several threads

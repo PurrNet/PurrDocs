@@ -73,10 +73,7 @@ static var brain: BehaviorTree = BehaviorTree.selector([
 ])
 
 
-func _ready() -> void:
-	Simulated.on(tick, _think)
-
-
+#@simulate
 func _think(_delta: float) -> void:
 	brain.run(self)
 

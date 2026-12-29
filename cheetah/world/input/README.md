@@ -36,17 +36,14 @@ extends SimulatedIdentity
 @export var speed := 5.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
+#@simulate
 func _move(delta: float) -> void:                    # reads the owner's actions
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	position += Vector3(input.x, 0.0, input.y) * speed * delta
 ```
 {% endcode %}
 
-`Simulated.on(tick, _move)` runs `_move` once every *tick*, a fixed step of the match's time. `Input` works as in any Godot script, except that it reads **the player who owns the node**.
+`#@simulate` runs `_move` once every *tick*, a fixed step of the match's time. `Input` works as in any Godot script, except that it reads **the player who owns the node**.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Mover.cs" %}
@@ -172,10 +169,7 @@ extends SimulatedIdentity
 @export var player_scene: PackedScene
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _join)
-
-
+#@on(Simulated.player_joined)
 func _join(player: int) -> void:
 	for theirs: Mover in Simulated.find_all(Mover):
 		if theirs.owner_id == player:

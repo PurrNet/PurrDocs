@@ -38,40 +38,37 @@ extends SimulatedIdentity
 var hunger := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-	# After another function of this script
-	Simulated.on(tick, _bite).after(_move)
-	# After Enemy's
-	Simulated.on(tick, _chase).after(Enemy)
-	# Before every other tick function
-	Simulated.on(tick, _prep).before(Stages.TICK)
-	# After every other tick function
-	Simulated.on(tick, _clamp).after(Stages.TICK)
-	# After the physics step
-	Simulated.on(tick, _land).after(Stages.PHYSICS)
-
-
+#@simulate
 func _move(delta: float) -> void:
 	hunger += delta
 
 
+# After another function of this script
+#@simulate @after(_move)
 func _bite(_delta: float) -> void:
 	pass
 
 
+# After Enemy's
+#@simulate @after(Enemy)
 func _chase(_delta: float) -> void:
 	pass
 
 
+# Before every other tick function
+#@simulate @before(Stages.TICK)
 func _prep(_delta: float) -> void:
 	pass
 
 
+# After every other tick function
+#@simulate @after(Stages.TICK)
 func _clamp(_delta: float) -> void:
 	pass
 
 
+# After the physics step
+#@simulate @after(Stages.PHYSICS)
 func _land(_delta: float) -> void:
 	pass
 ```

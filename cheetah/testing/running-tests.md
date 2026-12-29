@@ -151,7 +151,7 @@ The log may show nothing: only the banner, or an import that ends with a complet
 
 Scripts can form such a cycle even if only one of them exports a field. These are the common ones:
 
-**Two scripts that name each other.** A climber exports a `Bell`, and the bell declares `func ring(by: Climber)` or loops with `for c: Climber in climbers`. If one node only needs to tell the other something, use a match signal. For example, the game keeps a reference to a paddle. The paddle emits a signal for pause or restart, and the game handles it with `Simulated.on`.
+**Two scripts that name each other.** A climber exports a `Bell`, and the bell declares `func ring(by: Climber)` or loops with `for c: Climber in climbers`. If one node only needs to tell the other something, use a match signal. For example, the game keeps a reference to a paddle. The paddle emits a signal for pause or restart, and the game handles it in a function with `#@on(...)` above it.
 
 **A spawner and a query.** `Arena` uses `player_scene.instantiate() as Player`, and `Player` calls `Simulated.find_all(Arena)` to update a counter. Each script now holds the other. Move the counter to a [separate scoreboard](../simulated-code/spawning.md#remove-it-when-they-leave), and query `Scoreboard` from `Player`. The update stays in the same handler. Check a fresh import and the first build, in separate processes.
 
@@ -159,7 +159,7 @@ Scripts can form such a cycle even if only one of them exports a field. These ar
 
 * For a fixed pair, export the partner node and assign it in the scene.
 * When two nodes need each other's fields, one can use a base class that declares only the fields it reads.
-* If a spawner already uses `Ball`, put `.before(Ball)` on its tick. Don't add `.after(Spawner)` to the ball's tick.
+* If a spawner already uses `Ball`, write `#@simulate @before(Ball)` above its tick. Don't write `@after(Spawner)` above the ball's tick.
 
 This last one can crash even the first import with the extension already listed. For example, `Visibility.set_component(self, Seat, Audience.only(owner_id))` inside `Seat` passes the script its own class. Move the spawned handler to a separate `SimulatedSystem`, as in [the spy example](../multiplayer/hiding-state.md#one-part-of-an-object). Keep the call on the spawn event, so it runs for every new seat.
 {% endtab %}

@@ -41,16 +41,13 @@ var heat := 0.0
 var transitions := 0
 
 
-func _ready() -> void:
-	Simulated.changed(heat, _on_heat_changed)
-	Simulated.changed_verified("heat", _on_heat_verified)
-
-
+#@on_changed(heat)
 func _on_heat_changed(old_heat: float, new_heat: float) -> void:
 	if new_heat > old_heat:
 		transitions += 1
 
 
+#@on_changed(heat) @local @verified
 func _on_heat_verified(old_heat: float, new_heat: float) -> void:
 	if new_heat >= 100.0 and old_heat < 100.0:
 		(get_node("OverheatSound") as AudioStreamPlayer3D).play()
@@ -140,11 +137,11 @@ In a Blueprint, use **On Heat Changed (Simulated)** or **(Local)**. There is one
 | `[OnChanged(nameof(heat)), Local, Verified]` | On this machine, once the server has confirmed it |
 {% endtab %}
 {% tab title="Godot" %}
-| Register with | Runs |
+| Mark | Runs |
 |---|---|
-| `Simulated.changed(heat, fn)` | In the match |
-| `Simulated.changed_local("heat", fn)` | On this machine, at once |
-| `Simulated.changed_verified("heat", fn)` | On this machine, once the server has confirmed it |
+| `#@on_changed(heat)` | In the match |
+| `#@on_changed(heat) @local` | On this machine, at once |
+| `#@on_changed(heat) @local @verified` | On this machine, once the server has confirmed it |
 {% endtab %}
 {% tab title="Godot C#" %}
 | Mark | Runs |

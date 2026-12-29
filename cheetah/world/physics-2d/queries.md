@@ -58,10 +58,7 @@ var grounded := false
 var stomped := false
 
 
-func _ready() -> void:
-	Simulated.on(tick, _look)
-
-
+#@simulate
 func _look(_delta: float) -> void:
 	var space := get_world_2d().direct_space_state
 	var query := PhysicsRayQueryParameters2D.create(position, position + Vector2.DOWN * 110.0, 1)
@@ -73,7 +70,7 @@ func _look(_delta: float) -> void:
 ```
 {% endcode %}
 
-`Simulated.on(tick, _look)` runs `_look` once every *tick*, a fixed step of the match's time.
+`#@simulate` runs `_look` once every *tick*, a fixed step of the match's time.
 {% endtab %}
 {% tab title="Godot C#" %}
 The ray is 110 pixels long.

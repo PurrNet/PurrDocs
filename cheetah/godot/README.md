@@ -5,7 +5,7 @@ description: Free rollback netcode for Godot 4 in GDScript. What Cheetah needs, 
 
 # About Cheetah for Godot
 
-PurrNet Cheetah is a free, MIT-licensed addon that adds rollback netcode to Godot 4.4 and newer. Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
+PurrNet Cheetah is a free, MIT-licensed addon that adds rollback netcode to Godot 4.5 and newer. Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
 
 You write the match in GDScript, with scenes, nodes and the Inspector as usual. A script is part of the match when it extends `SimulatedIdentity` (or one of the simulated bodies) instead of `Node3D`.
 
@@ -15,12 +15,12 @@ To write your game in C#, pick **Godot C#** in the engine picker and see [About 
 
 ## What you need
 
-Godot 4.4 or newer.
+Godot 4.5 or newer.
 
 ## Your scripts
 
 * **A leading underscore means local.** A field whose name starts with `_` exists only on this machine. Every other typed field of a simulated script is part of the match ([Simulated scripts](../simulated-code/simulated-scripts.md)).
-* **You connect simulated functions in `_ready`.** `Simulated.on(tick, fn)` runs a function every tick, a fixed step of the match's time. `Simulated.on(signal, fn)` runs it on an event.
+* **A mark above a function says when it runs.** `#@simulate` runs it every tick, a fixed step of the match's time. `#@on(damaged)` runs it when the signal `damaged` is emitted. To Godot, a mark is a comment. See [Marks](../simulated-code/simulated-scripts.md#run-code-every-tick).
 * **`_process` is local.** Use it to show the match on this machine.
 
 ## In the editor

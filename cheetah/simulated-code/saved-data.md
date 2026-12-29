@@ -62,12 +62,12 @@ var _high_score := 0                                    # starts with _: this ma
 
 
 func _ready() -> void:
-	Simulated.on(tick, _play)
-	var saved := ConfigFile.new()                       # after the bindings: this machine's code
+	var saved := ConfigFile.new()                       # this machine's code
 	if saved.load(SAVED) == OK:
 		_high_score = saved.get_value("best", "high_score", 0)
 
 
+#@simulate
 func _play(_delta: float) -> void:
 	score += 1
 
@@ -145,7 +145,7 @@ What's new here:
 What's new here:
 
 - A name that starts with `_` makes a field local.
-- `_process`, and the part of `_ready` after the `Simulated.*` lines, run on each machine. They can read and write a `ConfigFile` in `user://`.
+- `_ready` and `_process` run on each machine. They can read and write a `ConfigFile` in `user://`.
 {% endtab %}
 
 {% tab title="Godot C#" %}
@@ -206,9 +206,8 @@ A line that only shows, such as `scoreText.text = "Best: " + highScore;`, may al
 {% tab title="Godot" %}
 Local code is:
 
-- `_process`.
-- The part of `_ready` after the `Simulated.*` lines.
-- A function connected with `Simulated.local`. Use it to compare when the match sends an event.
+- `_ready` and `_process`.
+- A function with `@local` above it, as in `#@on(<signal>) @local`. Use it to compare when the match sends an event.
 
 A line that only shows, such as a "Best:" label, may also read the field.
 {% endtab %}

@@ -31,13 +31,10 @@ public class Crane : SimulatedIdentity
 class_name Crane
 extends SimulatedIdentity
 
+#@position
 var tip := Vector3.ZERO
+#@rotation
 var turn := Quaternion.IDENTITY
-
-
-func _ready() -> void:
-	Simulated.position(tip)
-	Simulated.rotation(turn)
 
 
 func _process(_delta: float) -> void:
@@ -47,7 +44,7 @@ func _process(_delta: float) -> void:
 ```
 {% endcode %}
 
-Put the marks at the top of `_ready()`, in the script that declares the fields.
+Put each mark on the line above its field.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Crane.cs" %}

@@ -48,10 +48,7 @@ class_name StunSystem
 extends SimulatedSystem
 
 
-static func _ready() -> void:
-	Simulated.on(Simulated.tick, recover).before(Stages.PHYSICS)
-
-
+#@simulate @before(Stages.PHYSICS)
 static func recover(guard: Guard, stunnable: Stunnable, delta: float) -> void:   # each node with both
 	stunnable.seconds_left = maxf(0.0, stunnable.seconds_left - delta)
 ```

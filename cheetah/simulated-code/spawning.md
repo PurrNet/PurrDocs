@@ -64,10 +64,7 @@ extends SimulatedIdentity
 var joined := 0
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _on_player_joined)
-
-
+#@on(Simulated.player_joined)
 func _on_player_joined(player: int) -> void:
 	# 1. give it its type
 	var p := player_scene.instantiate() as Player
@@ -192,10 +189,7 @@ extends SimulatedIdentity
 var number := 0
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_left, _on_player_left)
-
-
+#@on(Simulated.player_left)
 func _on_player_left(player: int) -> void:
 	if owner_id == player:
 		queue_free()

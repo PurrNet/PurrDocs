@@ -23,7 +23,7 @@ These names are taken, so give your own fields and methods other names.
 | `alive` | For plain code and views. A destroyed node is hidden first because a correction can bring it back. In simulated code, use `is_instance_valid(target)` to check for a nonempty reference |
 | `entity` | Which of the match's entities the node shows. Empty until the match makes it |
 | `give_ownership(player)`, `remove_ownership()` | Change the owner, in simulated code |
-| `tick` | The signal of every tick: `Simulated.on(tick, _move)` |
+| `tick` | The signal of every tick. `#@simulate` runs a function on it |
 | `early_spawned`, `spawned`, `destroyed` | Signals: the node is made (before its first tick), is in the match, is gone |
 | `shown`, `hidden` | Signals: this machine starts or stops showing it ([Hiding state from players](../../multiplayer/hiding-state.md)) |
 | `joint_broke` | A signal of `SimulatedRigidBody3D` and `SimulatedAnimatableBody3D`: a joint on it broke ([Physics](../../world/physics/README.md)) |

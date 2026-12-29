@@ -57,15 +57,12 @@ var hp := 3
 var home := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(spawned, _placed)
-	Simulated.on(hit, _hurt)                       # in the match: every machine agrees on the health
-
-
+#@on(spawned)
 func _placed() -> void:
 	home = position
 
 
+#@on(hit)   # in the match: every machine agrees on the health
 func _hurt(damage: int, _from: Vector3) -> void:
 	hp -= damage
 	if hp > 0:
@@ -76,7 +73,7 @@ func _hurt(damage: int, _from: Vector3) -> void:
 {% endcode %}
 
 - `hit` is the event: a signal declared on a simulated script. Its parameters are the values it carries.
-- `Simulated.on(hit, _hurt)` connects the *handler*, the function that runs when the event arrives. Write it at the very top of `_ready()`.
+- `#@on(hit)` makes the function below it the event's *handler*: it runs when the event arrives.
 - `spawned` is a [built-in event](#built-in-events).
 {% endtab %}
 
@@ -253,10 +250,7 @@ extends SimulatedIdentity
 var reach := 1.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _prick)
-
-
+#@simulate
 func _prick(_delta: float) -> void:
 	for player: Player in Simulated.find_all(Player):
 		if player.position.distance_to(position) < reach:
@@ -378,11 +372,7 @@ var rounds := 0
 var time_left := 60.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _count)
-	Simulated.on(Events.round_over, _begin)
-
-
+#@simulate
 func _count(delta: float) -> void:
 	time_left -= delta
 	if time_left > 0.0:
@@ -391,6 +381,7 @@ func _count(delta: float) -> void:
 	Events.round_over.emit(rounds + 1)                # to the whole match
 
 
+#@on(Events.round_over)
 func _begin(number: int) -> void:
 	rounds = number
 ```
@@ -524,7 +515,7 @@ Unity's own `Awake`, `Start`, `OnEnable`, `OnDisable` and `OnDestroy` still run,
 | `destroyed` | The node is destroyed |
 | `Simulated.player_joined`, `Simulated.player_left` | A player (the handler's `int`) joined or left. A join's handler can take a second parameter, `rejoined: bool`: whether they [were here before](#players-who-come-back) |
 | `body_entered`, `body_exited` | On an area: a body comes in or goes out (see [Physics](../world/physics/README.md)) |
-| `shown`, `hidden` | Only with `Simulated.local` and `Simulated.verified`. This machine starts or stops showing the node (see [Shown and hidden](#shown-and-hidden)) |
+| `shown`, `hidden` | Only with `@local`. This machine starts or stops showing the node (see [Shown and hidden](#shown-and-hidden)) |
 {% endtab %}
 
 {% tab title="Godot C#" %}
@@ -617,10 +608,7 @@ extends SimulatedIdentity
 var scores: Dictionary[int, int] = {}
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _joined)
-
-
+#@on(Simulated.player_joined)
 func _joined(player: int, rejoined: bool) -> void:
 	if not rejoined:
 		scores[player] = 0                     # someone new
@@ -741,10 +729,8 @@ There are two kinds of local handler. The difference is when they run, because y
 {% endtab %}
 
 {% tab title="Godot" %}
-Connect both in `_ready`:
-
-- Local handler: `Simulated.local(<signal>, fn)`.
-- Verified handler: `Simulated.verified(<signal>, fn)`.
+- Local handler: write `#@on(<signal>) @local` above the function.
+- Verified handler: write `#@on(<signal>) @local @verified` above the function.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -924,8 +910,8 @@ A handler takes the event as its parameter. Leave the parameter out if you don't
 - A handler takes the signal's values as its parameters. Give each one a type.
 - A signal name stands for one event of the match. Two unrelated scripts can't declare a signal with the same name and different parameters: give them different names.
 - Godot warns while the game plays if only another script emits a signal. To silence that, put `@warning_ignore("unused_signal")` above the signal.
-- `tick` and `early_spawned` exist only in the match. Using `Simulated.local` or `Simulated.verified` with them gives an error (`PGD0097`).
-- `shown` and `hidden` exist only on this machine. Using `Simulated.on` with them gives an error too.
+- `early_spawned` exists only in the match. `#@on(early_spawned) @local` gives an error (`PGD0097`).
+- `shown` and `hidden` exist only on this machine. `#@on(shown)` or `#@on(hidden)` without `@local` gives an error too.
 - Simulated code can use the signals of the `Events` autoload and nothing else in it. The autoload's fields and functions are local to this machine.
 {% endtab %}
 {% endtabs %}
@@ -958,7 +944,7 @@ An event sent to the whole match is heard by `static` `@on(...)` methods, once.
 {% endtab %}
 
 {% tab title="Godot" %}
-A handler of `Simulated.player_joined`, `Simulated.player_left` or one of your `Events` signals runs once for every node of the script that connected it. Each time, it can:
+A handler of `Simulated.player_joined`, `Simulated.player_left` or one of your `Events` signals runs once for every node of the script it is in. Each time, it can:
 
 - read and change that node: its fields (also inherited ones), position, rotation, body and parent
 - read and change other nodes
@@ -979,25 +965,22 @@ signal sent_home
 var home := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(Events.match_restarted, _on_match_restarted)
-	Simulated.on(sent_home, _on_sent_home)
-
-
 # For every ball. It may move itself here, but it waits first, so it tells itself
+#@on(Events.match_restarted)
 func _on_match_restarted() -> void:
 	await get_tree().create_timer(1.0).timeout
 	sent_home.emit()
 
 
 # One ball's own handler, a second later
+#@on(sent_home)
 func _on_sent_home() -> void:
 	position = home
 	Simulated.snap(self)
 ```
 {% endcode %}
 
-A `static var` watched in the match with `Simulated.changed` also belongs to the whole match. Its function runs once for every node of the script, and the same rules apply.
+A `static var` watched in the match with `#@on_changed(...)` also belongs to the whole match. Its function runs once for every node of the script, and the same rules apply.
 {% endtab %}
 {% endtabs %}
 

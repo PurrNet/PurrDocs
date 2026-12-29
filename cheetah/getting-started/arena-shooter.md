@@ -146,18 +146,14 @@ var facing := Vector3.FORWARD
 var spawn_point := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _begin)
-	Simulated.on(tick, _control)
-	Simulated.on(tick, _respawn)
-
-
 # Where it was made (by the spawner, or placed in a scene): where it comes back to
+#@on(early_spawned)
 func _begin() -> void:
 	spawn_point = position
 
 
 # Once a tick, on every machine, with the keys of the player who owns this node
+#@simulate
 func _control(_delta: float) -> void:
 	var move := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Vector3(move.x, 0.0, move.y)
@@ -180,6 +176,7 @@ func take_hit() -> bool:
 
 
 # Once a tick, for every player: back to the spawn point at 0 health
+#@simulate
 func _respawn(_delta: float) -> void:
 	if health > 0:
 		return
@@ -588,11 +585,7 @@ var direction := Vector3.FORWARD
 var shooter: Player
 
 
-func _ready() -> void:
-	Simulated.on(tick, _fly)
-	Simulated.on(body_entered, _touched)
-
-
+#@simulate
 func _fly(delta: float) -> void:
 	position += direction * speed * delta
 	age += delta
@@ -600,6 +593,7 @@ func _fly(delta: float) -> void:
 		queue_free()
 
 
+#@on(body_entered)
 func _touched(body: Node3D) -> void:
 	if body == shooter:
 		return
@@ -937,11 +931,7 @@ extends SimulatedIdentity
 var joined := 0
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _join)
-	Simulated.on(Simulated.player_left, _leave)
-
-
+#@on(Simulated.player_joined)
 func _join(player: int) -> void:
 	for theirs: Player in Simulated.find_all(Player):
 		if theirs.owner_id == player:
@@ -954,6 +944,7 @@ func _join(player: int) -> void:
 	joined += 1
 
 
+#@on(Simulated.player_left)
 func _leave(player: int) -> void:
 	for body: Player in Simulated.find_all(Player):
 		if body.owner_id == player:

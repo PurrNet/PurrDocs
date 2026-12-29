@@ -43,10 +43,7 @@ class_name Car
 extends SimulatedVehicleBody3D
 
 
-func _ready() -> void:
-	Simulated.on(tick, _drive)
-
-
+#@simulate
 func _drive(_delta: float) -> void:
 	engine_force = Input.get_axis("move_back", "move_forward") * 1500.0
 	steering = Input.get_axis("move_right", "move_left") * 0.5
@@ -156,10 +153,7 @@ extends SimulatedVehicleBody3D
 @onready var wheels: Array[VehicleWheel3D] = [$FrontLeft, $FrontRight, $RearLeft, $RearRight]
 
 
-func _ready() -> void:
-	Simulated.on(spawned, _on_ice)
-
-
+#@on(spawned)
 func _on_ice() -> void:
 	for wheel in wheels:
 		wheel.wheel_friction_slip = 1.0
@@ -254,10 +248,7 @@ extends SimulatedVehicleBody3D
 var points := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _score)
-
-
+#@simulate
 func _score(delta: float) -> void:
 	if rear.is_in_contact() and rear.get_skidinfo() < 0.7:
 		points += delta

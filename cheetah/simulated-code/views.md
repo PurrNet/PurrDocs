@@ -23,7 +23,7 @@ There are three ways to do it:
 |---|---|
 | Once, when something happens | [`Simulated.view(func(): ...)`](#play-something-once) in the simulated function |
 | Every frame | [`_process`](#update-the-ui-every-frame) |
-| When you hear a signal | [`Simulated.local(signal, fn)`](#hear-an-event-on-this-machine) |
+| When you hear a signal | A function with [`#@on(<signal>) @local`](#hear-an-event-on-this-machine) above it |
 {% endtab %}
 {% tab title="Godot C#" %}
 | When | Write |
@@ -74,6 +74,7 @@ The class must be `partial`.
 {% endtab %}
 {% tab title="Godot" %}
 ```gdscript
+#@on(damaged)
 func _hurt(amount: int) -> void:
 	hp -= amount
 	# Once on each machine, after it has run this tick
@@ -233,12 +234,12 @@ To wait for the server, write `[On<Damage>, Local, Verified]`.
 {% endtab %}
 {% tab title="Godot" %}
 ```gdscript
-func _ready() -> void:
-	Simulated.on(damaged, _hurt)
-	Simulated.local(damaged, _show_hurt)
+#@on(damaged) @local
+func _show_hurt(_amount: int) -> void:
+	($HitSound as AudioStreamPlayer).play()
 ```
 
-`_hurt` changes the match, and `_show_hurt` plays the sound. To wait for the server, use `Simulated.verified(damaged, _show_hurt)`.
+To wait for the server, write `#@on(damaged) @local @verified`.
 {% endtab %}
 {% tab title="Godot C#" %}
 ```csharp

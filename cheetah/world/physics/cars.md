@@ -86,10 +86,7 @@ extends SimulatedVehicleBody3D
 @onready var car: PurrCar = $PurrCar
 
 
-func _ready() -> void:
-	Simulated.on(tick, _drive)
-
-
+#@simulate
 func _drive(_delta: float) -> void:
 	car.throttle = Input.get_axis("move_back", "move_forward")
 	car.steer = Input.get_axis("move_right", "move_left")

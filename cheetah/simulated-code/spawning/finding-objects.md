@@ -40,10 +40,7 @@ extends SimulatedIdentity
 var reach := 8.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _shoot)
-
-
+#@simulate
 func _shoot(_delta: float) -> void:
 	var target: Target = null
 	var best := reach

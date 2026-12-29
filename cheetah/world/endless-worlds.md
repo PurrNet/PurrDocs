@@ -100,17 +100,13 @@ extends SimulatedIdentity
 static var loaded := 0
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _configure)
-	Simulated.on(Chunks.loading, _fill)
-	Simulated.on(Chunks.unloading, _empty)
-
-
+#@on(early_spawned)
 func _configure() -> void:
 	Chunks.size = 16.0     # a chunk's side, in metres
 	Chunks.linger = 60     # ticks a chunk stays after everybody has left it
 
 
+#@on(Chunks.loading)
 func _fill(chunk: Chunks.Chunk) -> void:
 	if chunk.at.y != 0:
 		return
@@ -122,6 +118,7 @@ func _fill(chunk: Chunks.Chunk) -> void:
 	add_child(island)
 
 
+#@on(Chunks.unloading)
 func _empty(chunk: Chunks.Chunk) -> void:
 	loaded -= 1
 	for island in Simulated.find_all(Island):
@@ -138,10 +135,7 @@ class_name Explorer
 extends SimulatedIdentity
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _watch)
-
-
+#@on(early_spawned)
 func _watch() -> void:
 	# Two chunks to each side, one up and down, kept loaded around this node
 	Chunks.set_viewer(self, owner_id, Vector3i(2, 1, 2))

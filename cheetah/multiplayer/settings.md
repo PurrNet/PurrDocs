@@ -288,7 +288,7 @@ To have less of it:
 To have less of it:
 
 * **Show others from confirmed ticks.** Set **Project Settings > Cheetah > Prediction** to **Owned**. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
-* **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `Simulated.dont_extrapolate`. Others then stop at once in a guess.
+* **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `#@dont_extrapolate`. Others then stop at once in a guess.
 * **Ease back more softly.** Set **Project Settings > Cheetah > Correction Smoothing** to `2`. They still go as far.
 {% endtab %}
 {% tab title="Three.js" %}

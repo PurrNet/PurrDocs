@@ -84,11 +84,7 @@ static var machine: StateMachine = (StateMachine.of(func(g): return g.mode)
 	.state(Mode.ATTACK, null, func(g): g.attack()))
 
 
-func _ready() -> void:
-	Simulated.on(tick, _think)
-	Simulated.changed_local("mode", _show_mode)
-
-
+#@simulate
 func _think(_delta: float) -> void:
 	machine.run(self)
 
@@ -118,6 +114,7 @@ func attack() -> void:
 
 
 # On this machine only: sounds, animations, UI
+#@on_changed(mode) @local
 func _show_mode(_was: Mode, now: Mode) -> void:
 	if now == Mode.CHASE:
 		(get_node("Alarm") as AudioStreamPlayer3D).play()

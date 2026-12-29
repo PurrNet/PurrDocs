@@ -74,25 +74,22 @@ var raw_dt := 0.0
 var raw_t := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _sample)
-	Simulated.command(pause).with_sender()
-	Simulated.command(slow).with_sender()
-	Simulated.command(resume).with_sender()
-
-
+#@command @sender
 func pause(_sender: int) -> void:
 	Match.time_scale = 0.0
 
 
+#@command @sender
 func slow(_sender: int) -> void:
 	Match.time_scale = 0.5
 
 
+#@command @sender
 func resume(_sender: int) -> void:
 	Match.time_scale = 1.0
 
 
+#@simulate
 func _sample(_delta: float) -> void:
 	step = Match.delta_time
 	fixed_step = Match.fixed_delta_time

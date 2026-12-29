@@ -49,10 +49,7 @@ class_name Platformer
 extends SimulatedCharacterBody2D
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
+#@simulate
 func _move(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -63,7 +60,7 @@ func _move(delta: float) -> void:
 ```
 {% endcode %}
 
-`Simulated.on(tick, _move)` runs `_move` once every *tick*, a fixed step of the match's time.
+`#@simulate` runs `_move` once every *tick*, a fixed step of the match's time.
 {% endtab %}
 {% tab title="Godot C#" %}
 This one walks to the right by itself. To steer it, set `vel.X` from input.

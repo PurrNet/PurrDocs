@@ -15,7 +15,7 @@ Unity 2022.3 or newer, and [git](https://git-scm.com/downloads), which Unity use
 {% embed url="https://youtu.be/omXKnPN6Cb8" when="available" %}
 {% endtab %}
 {% tab title="Godot" %}
-Godot 4.4 or newer. This walkthrough uses GDScript. To write the game in C#, pick **Godot C#** in the engine picker at the top of the page.
+Godot 4.5 or newer. This walkthrough uses GDScript. To write the game in C#, pick **Godot C#** in the engine picker at the top of the page.
 {% endtab %}
 {% tab title="Godot C#" %}
 Godot's .NET build and the .NET SDK 8.0.400 or newer. This walkthrough uses C#. To write the game in GDScript, pick **Godot** in the engine picker at the top of the page.
@@ -111,11 +111,8 @@ extends SimulatedIdentity
 @export var speed := 5.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
 # Once a tick, on every machine, with the input of the player who owns this node
+#@simulate
 func _move(delta: float) -> void:
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	advance(input, delta)
@@ -130,7 +127,7 @@ func advance(direction: Vector2, delta: float) -> void:
 What's new here:
 
 * `SimulatedIdentity` replaces `Node3D`. It makes the script part of the match.
-* `Simulated.on(tick, _move)` makes `_move` run once every *tick*, a fixed step of the match's time.
+* `#@simulate` makes `_move` run once every *tick*, a fixed step of the match's time. To Godot, that line is a comment. Cheetah reads it.
 * Input is read from **the player who owns this node**, on every machine.
 * `delta` is the length of one tick.
 {% endtab %}
@@ -322,10 +319,7 @@ extends SimulatedIdentity
 var joined := 0
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _join)
-
-
+#@on(Simulated.player_joined)
 func _join(player: int) -> void:
 	for mover: Mover in Simulated.find_all(Mover):
 		if mover.owner_id == player:
@@ -339,7 +333,7 @@ func _join(player: int) -> void:
 ```
 {% endcode %}
 
-`Simulated.on(Simulated.player_joined, _join)` runs `_join` each time a player joins. `give_ownership` makes that player the cube's owner, so their keys move it.
+`#@on(Simulated.player_joined)` runs `_join` each time a player joins. `give_ownership` makes that player the cube's owner, so their keys move it.
 {% endtab %}
 {% tab title="Godot C#" %}
 Save this as `Spawner.cs`:
@@ -738,7 +732,7 @@ That's a multiplayer game, and you wrote no networking code.
 4. **If you write something the match can't run, you get an error** at that line, with what to write instead.
 {% endtab %}
 {% tab title="Godot" %}
-1. **Simulated code changes the match.** Functions connected with `Simulated.on` or `Simulated.command`.
+1. **Simulated code changes the match.** Functions with `#@simulate`, `#@on(...)` or `#@command` above them.
 2. **Ordinary code only shows it.** Sounds, particles, UI and cameras go in `_process` or plain scripts.
 3. **To change the match from UI, send a command.** A plain script can read the match, but not write to it.
 4. **If you write something the match can't run, you get an error** at that line, with what to write instead.

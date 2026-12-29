@@ -272,7 +272,7 @@ async void OnClick() { preview.mesh = ToMesh(await Chunk.BuildMesh(input)); }
 ## Where you can await a worker
 
 - In `_process`.
-- In a function connected with `Simulated.local(<signal>, fn)` in `_ready`. It runs once for each event this machine hears.
+- In a function with `#@on(<signal>) @local` above it. It runs once for each event this machine hears.
 - In your own code outside the match: a button, a menu, a tool.
 
 Godot calls `_process` every frame, even while an earlier call is still waiting. Keep a flag, like `_building` above, so the same work doesn't start twice.

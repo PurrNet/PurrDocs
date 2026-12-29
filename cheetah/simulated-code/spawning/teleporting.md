@@ -62,10 +62,7 @@ extends SimulatedIdentity
 var home := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(tick, _fall)
-
-
+#@simulate
 func _fall(_delta: float) -> void:
 	if position.y > -10.0:
 		return

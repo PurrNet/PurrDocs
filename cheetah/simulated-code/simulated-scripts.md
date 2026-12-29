@@ -55,11 +55,8 @@ var hp := 3
 var _flash := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
 # Every tick, on every machine
+#@simulate
 func _move(delta: float) -> void:
 	position += -basis.z * speed * delta
 
@@ -270,7 +267,11 @@ Ordinary scripts can read shared fields, but not change them. To change the matc
 Mark a method with `[Simulate]`. You choose its name.
 {% endtab %}
 {% tab title="Godot" %}
-Connect a function with `Simulated.on(tick, fn)`, at the very top of `_ready()`. It takes the tick's length, `delta`.
+Write `#@simulate` on the line above a function. You choose its name. It takes the tick's length, `delta`.
+
+Lines that start with `#@` are Cheetah's marks. To Godot they are comments. They need Cheetah v0.57.0 or newer: an older version ignores them.
+
+Older simulated scripts call `Simulated.on(tick, _move)` in `_ready` instead. That still works, with a warning. To change them all, open **Project > Tools > Cheetah: Update Scripts**. A plain script, such as a HUD, has no marks and [keeps the calls](events.md#from-a-hud-or-other-plain-code).
 {% endtab %}
 {% tab title="Godot C#" %}
 Mark a method with `[Simulate]`. You choose its name.
@@ -317,10 +318,7 @@ extends SimulatedIdentity
 @export var speed := 2.0
 
 
-func _ready() -> void:
-	Simulated.on(spawned, _on_spawned)
-
-
+#@on(spawned)
 func _on_spawned() -> void:
 	if leader != null:
 		speed = leader.speed
@@ -393,13 +391,13 @@ public:
 Unity's own `Awake`, `Start`, `Update` and `OnDestroy` stay local. They can read the match, but not change it.
 {% endtab %}
 {% tab title="Godot" %}
-| Connect | Runs |
+| Mark | Runs |
 |---|---|
-| `Simulated.on(early_spawned, fn)` | As it is made. Set up its own fields here |
-| `Simulated.on(spawned, fn)` | When everything made with it is ready. Read other nodes here |
-| `Simulated.on(destroyed, fn)` | When it is gone |
+| `#@on(early_spawned)` | As it is made. Set up its own fields here |
+| `#@on(spawned)` | When everything made with it is ready. Read other nodes here |
+| `#@on(destroyed)` | When it is gone |
 
-`_ready()` is only for connecting functions, and `_process` is local.
+Godot's own `_ready` and `_process` stay local. They can read the match, but not change it.
 {% endtab %}
 {% tab title="Godot C#" %}
 | Mark | Runs |

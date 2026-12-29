@@ -38,7 +38,7 @@ The same works for `using Button = UnityEngine.UI.Button;`.
 {% endtab %}
 {% tab title="Godot" %}
 - **Simulated code uses a field that starts with `_`** (PGD0074): that field is local. Rename it to share it.
-- **A `_tick` or `_on_<signal>` function that isn't connected** (PGD0097): connect it with `Simulated.on`.
+- **A `_tick` or `_on_<signal>` function with no mark** (PGD0097): write `#@simulate` or `#@on(<signal>)` on the line above it.
 - **A helper whose name starts with `_`** (PGD0021): if it does simulation work, rename it and its calls. If it only shows something, move it to a view.
 - **An untyped `Array` or `Dictionary`** (PGD0005, PGD0008): give it an element type.
 
@@ -54,9 +54,7 @@ extends SimulatedIdentity2D
 const CELL_SIZE := 32
 var cells: Array[Vector2i] = []
 
-func _ready() -> void:
-	Simulated.on(spawned, _fill)
-
+#@on(spawned)
 func _fill() -> void:
 	cells.append(Vector2i(0, 0))
 	cells.append(Vector2i(1, 0))

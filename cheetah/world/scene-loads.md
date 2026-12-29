@@ -43,17 +43,14 @@ class_name Arena
 extends SimulatedIdentity
 
 
-func _ready() -> void:
-	Simulated.command(restart).with_sender()
-	Simulated.command(next).with_sender()
-
-
 # The level again: everything in it is where the scene has it, and each player gets a body again
+#@command @sender
 func restart(_sender: int) -> void:
 	get_tree().reload_current_scene()
 
 
 # The next level, by its scene's path
+#@command @sender
 func next(_sender: int) -> void:
 	get_tree().change_scene_to_file("res://level_2.tscn")
 ```
@@ -161,10 +158,7 @@ extends SimulatedIdentity
 var points := 0
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _setup)
-
-
+#@on(early_spawned)
 func _setup() -> void:
 	# This node starts in the opening scene and lives for the whole match.
 	if Match.tick > 0:
@@ -406,10 +400,7 @@ var wave := 0
 var level := ""
 
 
-func _ready() -> void:
-	Simulated.on(tick, _spawning)
-
-
+#@simulate
 func _spawning(_delta: float) -> void:
 	if get_tree().current_scene.scene_file_path != "res://arena.tscn":   # or .name
 		return
@@ -599,7 +590,7 @@ Each of these is an error that tells you what to write instead:
 | `Time.timeSinceLevelLoad` | Write `Match.timeSinceLevelLoad` |
 {% endtab %}
 {% tab title="Godot" %}
-**A scene change in local code.** It gives an error in a view (`Simulated.view(...)`), in `_process`, in a `Simulated.local` handler, and in `_ready` past its bindings. It would change the scene on one machine only. Change it in a function `Simulated.on` runs, or send a command whose function changes it.
+**A scene change in local code.** It gives an error in a view (`Simulated.view(...)`), in `_process`, in a function with `@local` above it, and in `_ready`. It would change the scene on one machine only. Change it in a function with `#@simulate` or `#@on(...)` above it, or send a command whose function changes it.
 
 **A scene change in plain GDScript**, such as a menu, is allowed and changes only this machine. If it is one of the match's scenes, the Output says once that the copy is local and shows nothing of the match.
 {% endtab %}

@@ -52,7 +52,7 @@ Every object of the scene is created again where the scene puts it. What was spa
 An object kept with `DontDestroyOnLoad` stays.
 {% endtab %}
 {% tab title="Godot" %}
-Call `get_tree().reload_current_scene()` in a command's function, or in any function `Simulated.on` runs.
+Call `get_tree().reload_current_scene()` in a command's function, or in any function with `#@simulate` or `#@on(...)` above it.
 
 Every node of the scene is created again where the scene puts it. What was spawned in it goes. Each player joins the new scene, and its spawner gives them a body.
 {% endtab %}
@@ -109,15 +109,12 @@ signal restarted
 var home := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _setup)
-	Simulated.on(restarted, _again)
-
-
+#@on(early_spawned)
 func _setup() -> void:
 	home = position
 
 
+#@on(restarted)
 func _again() -> void:
 	position = home
 	Simulated.snap(self)   # shown there at once
@@ -264,11 +261,7 @@ extends SimulatedIdentity
 var held: Crate
 
 
-func _ready() -> void:
-	Simulated.command(take).with_ownership()
-	Simulated.command(drop).with_ownership()
-
-
+#@command @with_ownership
 func take(crate: Crate) -> void:
 	if crate == null or held != null:
 		return
@@ -277,6 +270,7 @@ func take(crate: Crate) -> void:
 	crate.position = Vector3(0.0, 1.0, 1.0)   # ...here
 
 
+#@command @with_ownership
 func drop() -> void:
 	if held == null:
 		return
@@ -599,10 +593,7 @@ class_name Lobby
 extends SimulatedIdentity
 
 
-func _ready() -> void:
-	Simulated.command(play).with_sender()
-
-
+#@command @sender
 func play(_sender: int) -> void:
 	get_tree().change_scene_to_file("res://arena.tscn")
 ```

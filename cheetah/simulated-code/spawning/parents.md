@@ -38,10 +38,7 @@ extends SimulatedIdentity
 @export var seat: Seat
 
 
-func _ready() -> void:
-	Simulated.on(spawned, _mount)
-
-
+#@on(spawned)
 func _mount() -> void:
 	if seat == null:
 		return

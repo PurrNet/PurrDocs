@@ -216,18 +216,15 @@ public class PlayerControls : MonoBehaviour             // plain Unity, every fr
 class_name Aim
 extends SimulatedInput
 
+#@absolute   # where they face: a guess keeps it
 var yaw := 0.0
 var move := Vector2.ZERO
+#@dont_extrapolate   # a guess lets go of it at once
 var jump := false
-
-
-func _init() -> void:
-	Simulated.absolute(yaw)                             # where they face: a guess keeps it
-	Simulated.dont_extrapolate(jump)                    # a guess lets go of it at once
 ```
 {% endcode %}
 
-`Simulated.absolute` and `Simulated.dont_extrapolate` say how other machines guess the field. They are explained [below](#how-a-guest-guesses-other-players-input).
+`#@absolute` and `#@dont_extrapolate` say how other machines guess the field. They are explained [below](#how-a-guest-guesses-other-players-input).
 
 **2. Fill it from a plain script**, each frame:
 
@@ -459,10 +456,7 @@ extends SimulatedIdentity
 var jumps := 0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _step)
-
-
+#@simulate
 func _step(delta: float, aim: Aim) -> void:             # the owner's, on every machine
 	var facing := Quaternion(Vector3.UP, aim.yaw)
 	position += facing * Vector3(aim.move.x, 0.0, aim.move.y) * speed * delta
@@ -539,10 +533,10 @@ You choose how each field is guessed:
 | Field | The guess | Use it for |
 |---|---|---|
 | Ordinary | Keeps the value for 0.15 seconds, then goes back to the default, as if the player let go | Movement, most buttons |
-| `Simulated.absolute(field)` | Keeps the value until a new one arrives | Where or which: the direction a player faces, a point in the world, the chosen weapon |
-| `Simulated.dont_extrapolate(field)` | Goes back to the default at once | A one-tick action, such as a jump |
+| `#@absolute` | Keeps the value until a new one arrives | Where or which: the direction a player faces, a point in the world, the chosen weapon |
+| `#@dont_extrapolate` | Goes back to the default at once | A one-tick action, such as a jump |
 
-Write the marks in the input's `_init`.
+Write the mark on the line above the field.
 {% endtab %}
 {% tab title="Three.js" %}
 | Field | The guess | Use it for |

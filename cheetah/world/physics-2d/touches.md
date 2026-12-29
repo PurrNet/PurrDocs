@@ -157,10 +157,7 @@ extends SimulatedArea2D
 var taken := false
 
 
-func _ready() -> void:
-	Simulated.on(body_entered, _entered)
-
-
+#@on(body_entered)
 func _entered(body: Node2D) -> void:
 	if body is Jumper and not taken:
 		taken = true
@@ -169,7 +166,7 @@ func _entered(body: Node2D) -> void:
 {% endcode %}
 
 - `SimulatedArea2D` is an area that is part of the match. Bodies pass through it.
-- `Simulated.on(body_entered, _entered)` runs `_entered` on every machine when a body enters.
+- `#@on(body_entered)` runs `_entered` on every machine when a body enters.
 
 ## Choose a signal
 
@@ -178,12 +175,12 @@ func _entered(body: Node2D) -> void:
 | A touch starts | `body_entered(body)` |
 | A touch ends | `body_exited(body)` |
 
-A `SimulatedRigidBody2D` and a `SimulatedArea2D` have both. Connect them with `Simulated.on` in `_ready`, as in
+A `SimulatedRigidBody2D` and a `SimulatedArea2D` have both. Write `#@on(...)` with the signal's name above your function, as in
 [3D](../physics/touches.md).
 
 ## Play a sound or a spark
 
-Connect with `Simulated.local(<signal>, fn)` in `_ready` instead. The function then runs on this machine only, and can't
+Write `#@on(<signal>) @local` above the function instead. It then runs on this machine only, and can't
 change the match. [Showing the match on screen](../../simulated-code/views.md) has more on what only this machine shows.
 
 ## Details

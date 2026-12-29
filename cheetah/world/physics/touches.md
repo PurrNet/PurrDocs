@@ -50,10 +50,7 @@ extends SimulatedArea3D
 var taken := false
 
 
-func _ready() -> void:
-	Simulated.on(body_entered, _entered)
-
-
+#@on(body_entered)
 func _entered(body: Node3D) -> void:
 	if body is Crate and not taken:
 		(body as Crate).apply_central_impulse(Vector3.UP * 5.0 * (body as Crate).mass)
@@ -63,7 +60,7 @@ func _entered(body: Node3D) -> void:
 {% endcode %}
 
 * `SimulatedArea3D` is an area that is part of the match. Bodies pass through it.
-* `Simulated.on(body_entered, _entered)` runs `_entered` when a body comes in.
+* `#@on(body_entered)` runs `_entered` when a body comes in.
 * `Crate` is the class from the [physics overview](README.md#push-it-from-code).
 {% endtab %}
 {% tab title="Godot C#" %}
@@ -172,7 +169,7 @@ Use the message you know from Unity, with the right mark:
 2D messages, such as `OnCollisionEnter2D`, work the same way for 2D bodies. See [2D collisions and triggers](../physics-2d/touches.md).
 {% endtab %}
 {% tab title="Godot" %}
-Connect the `body_exited(body)` signal with `Simulated.on` in `_ready`. It is sent when a body stops touching, or leaves the area.
+Write `#@on(body_exited)` above a function that takes the body. It runs when a body stops touching, or leaves the area.
 
 Both signals work on a `SimulatedRigidBody3D` and on a `SimulatedArea3D`.
 {% endtab %}
@@ -214,7 +211,7 @@ Here you use Unity's own objects, such as an `AudioSource`. `t.other` is `null` 
 The method can only read its own object. If the sound depends on how hard the touch was, store that in a field in the simulated handler. Then show it from a `[View]` method.
 {% endtab %}
 {% tab title="Godot" %}
-Connect the function with `Simulated.local(<signal>, fn)` in `_ready`. `Simulated.verified` also connects a handler that only shows the touch.
+Write `#@on(<signal>) @local` above the function. To wait for the server, write `#@on(<signal>) @local @verified`.
 {% endtab %}
 {% tab title="Godot C#" %}
 Mark the method `[On<Events.Touched>, Local]`. In a local handler you can check Godot's own types, such as `t.Other is StaticBody3D`. The same test in simulated code gives an error (PCS0130).
@@ -339,7 +336,7 @@ For two moving bodies, subtract one saved velocity from the other. The length of
 
 * **Layers:** an `Area3D` meets a body where the area's own mask has the body's layer. Its **Monitorable** isn't read.
 * **An area needs a script.** An `Area3D` with no script isn't in the match, since nothing would hear it.
-* **Connect the signals on the rigid body.** For a ball that hits an animatable gate, connect them on the ball.
+* **Hear the signals on the rigid body.** For a ball that hits an animatable gate, put the functions in the ball's script.
 * **A freed body still leaves the area, as `null`.** If a crate calls `queue_free()` while inside, `body_exited` runs with `body == null`. Then `body is Crate` is false. To count what is inside, lower the count before you check the type. A crate that leaves normally still matches `body is Crate`.
 * **2D can't read the mass.** The coin above uses the crate's `mass` to scale the impulse. In [2D](../physics-2d/README.md), the Inspector's **Mass** affects physics but simulated GDScript can't read it. Use a tuned impulse there instead.
 {% endtab %}

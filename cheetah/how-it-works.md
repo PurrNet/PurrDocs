@@ -109,11 +109,11 @@ Here is how you write each one:
 | Concept | How you write it |
 |---|---|
 | A simulated class | A script that extends `SimulatedIdentity` (or a simulated body) |
-| Code that runs every tick | A function connected with `Simulated.on(tick, fn)` in `_ready` |
+| Code that runs every tick | A function with `#@simulate` above it |
 | A local field | A field whose name starts with `_` |
 | A view | `_process` |
 | A view call | `Simulated.view(func(): ...)`, or `Simulated.view_verified(func(): ...)` once the tick is verified |
-| A command | A function connected with `Simulated.command` |
+| A command | A function with `#@command @with_ownership` or `#@command @sender` above it |
 {% endtab %}
 {% tab title="Godot C#" %}
 | Concept | How you write it |
