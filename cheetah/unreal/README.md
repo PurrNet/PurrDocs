@@ -117,7 +117,7 @@ Cheetah for Unreal is early. It is younger than Cheetah for Unity and Godot, and
 
 ## What it doesn't do yet
 
-* **2D physics.** Hold 3D bodies in a plane instead, with **Project Settings > Physics > Default Degrees of Freedom** or a Purr Body's **Plane**.
+* **2D physics.** Hold 3D bodies in a plane instead, with **Project Settings > Physics > Default Degrees of Freedom** or a Purr Body's **Plane**, and a character with [Constrain to Plane](physics.md#make-a-side-scroller).
 * **`ACharacter`.** Put its mesh and Animation Blueprint on a simulated Actor with a Purr Character Movement. That one walks, jumps, falls and crouches. It doesn't swim or fly.
 * **Split screen.** There is one local player per machine.
 * **Joining from another gameplay level.** A player joins from the level the match plays, or from a menu level.

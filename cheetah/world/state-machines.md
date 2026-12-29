@@ -72,11 +72,7 @@ var sees_player := false
 var speed := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _think)
-	Simulated.view_call(_play_growl)
-
-
+#@simulate
 func _think(_delta: float) -> void:
 	match mood:
 		Mood.WANDER:
@@ -97,6 +93,7 @@ func change_mood(next: Mood) -> void:
 		_play_growl()
 
 
+#@view_call
 func _play_growl() -> void:
 	(get_node("Growl") as AudioStreamPlayer3D).play()
 ```
@@ -230,7 +227,7 @@ public:
 {% endtab %}
 {% endtabs %}
 
-The growl is a [view call](../simulated-code/views.md#reuse-an-effect-from-several-places): simulated code calls it, and each machine plays it once, even if the tick is replayed. Do the same for animations and UI.
+The growl is a [view call](../simulated-code/views/reuse-an-effect.md): simulated code calls it, and each machine plays it once, even if the tick is replayed. Do the same for animations and UI.
 
 ## Use a class for each state
 
@@ -396,8 +393,8 @@ Use the **State Machine** node, under **Cheetah > Match**:
 
 Don't play a sound directly when you enter a state. Entering is part of the match, and the match can replay a tick. Use one of these instead:
 
-* **From the code that enters the state:** call a [view call](../simulated-code/views.md#reuse-an-effect-from-several-places), as the examples above do.
-* **When the state field changes:** a local field-change handler. It gets the old state and the new one, and runs once for each change. Mark it verified for things you can't take back, such as a death screen. See [Reacting when a field changes](../simulated-code/views.md#reacting-when-a-field-changes).
+* **From the code that enters the state:** call a [view call](../simulated-code/views/reuse-an-effect.md), as the examples above do.
+* **When the state field changes:** a local field-change handler. It gets the old state and the new one, and runs once for each change. Mark it verified for things you can't take back, such as a death screen. See [When a field changes](../simulated-code/views/field-changes.md).
 * **Every frame:** read the state in a [view](../simulated-code/views.md#update-the-ui-every-frame), like any other field.
 
 The field-change handler isn't called for the state an object spawns in, because the field didn't change.

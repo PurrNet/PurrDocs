@@ -52,10 +52,7 @@ var grounded := false
 var stomped := false
 
 
-func _ready() -> void:
-	Simulated.on(tick, _look)
-
-
+#@simulate
 func _look(_delta: float) -> void:
 	var space := get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(position, position + Vector3.DOWN * 1.1, 1)
@@ -198,10 +195,7 @@ var near := 0
 var drop := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _probe)
-
-
+#@simulate
 func _probe(_delta: float) -> void:
 	var space := get_world_3d().direct_space_state
 	var ball := SphereShape3D.new()

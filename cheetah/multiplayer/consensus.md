@@ -55,10 +55,16 @@ Match->Leave();
 {% endtab %}
 {% endtabs %}
 
-* Opening a room starts a **new match** in it. What you played alone before isn't kept.
-* Your current match keeps running until the room lets you in. If the room can't open, you stay in your match and hear why.
+* Opening a room starts a **new match** in it. You don't need to start one first.
+* If you're already playing alone, that match keeps running until the room lets you in, and isn't kept after that. If the room can't open, you stay in it and hear why.
 * After a lost connection, join with the same code to get your seat back. A game that was restarted counts as a new player.
 * To end the match for everyone, finish it in simulated code. No player's machine can end it alone.
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+While you test, you don't need these calls. Pressing Play opens a test room for you, and other copies of the game on this computer join it. See [What starts a match](where-a-match-is-played.md#what-starts-a-match).
+{% endtab %}
+{% endtabs %}
 
 ## Link a project before you release
 
@@ -66,11 +72,11 @@ While you work on the game, rooms need no linked project. A released game can't 
 
 {% tabs %}
 {% tab title="Unity" %}
-Use **Sign In & Link Free Project** in **Project Settings > PurrNet Cheetah**.
+Link a project in **Project Settings > PurrNet Cheetah** before you build.
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
-Link a project at the top of the **Cheetah** panel before you export.
+Link a project at the top of the **Cheetah** panel, at the bottom of the editor, before you export.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -86,14 +92,16 @@ Before you package, copy the key from your project's page on [purrnet.dev](https
 {% endtab %}
 {% endtabs %}
 
+[Link your project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) has the steps for each engine, and how to use a project you already have.
+
 ## Choose the hosting mode and region
 
-* **Hosting Mode** is **Consensus** or **Player Hosted**. If your project was set to Player Hosted, change it back to use Consensus.
+* **[Hosting Mode](README.md#hosting-mode)** says who runs the match. It is **Consensus** unless you changed it.
 * **Region** is where the room runs. Leave it empty to use the region that answers first.
 
 {% tabs %}
 {% tab title="Unity" %}
-Both are in **Project Settings > PurrNet Cheetah**. If your game uses Lion's NetworkManager, its PurrTransport has a **Hosting Mode** of its own. See [With Lion's NetworkManager](#with-lions-networkmanager).
+Both are in **Project Settings > PurrNet Cheetah**, and on the `PurrRunner`'s Inspector. If your game uses Lion's NetworkManager, its PurrTransport has a **Hosting Mode** of its own. See [With Lion's NetworkManager](#with-lions-networkmanager).
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}
@@ -137,7 +145,7 @@ When the last player leaves on purpose, the room closes at once. After a lost co
 {% tab title="Godot / Godot C#" %}
 ## When a room won't open
 
-* **No project.** Rooms without one work only while you play from the editor. Link one at the top of the Cheetah panel
+* **No project.** Rooms without one work only while you play from the editor. [Link one](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release)
   and export again. Rooms made with a project and rooms made without one are apart.
 * **Unregistered build.** A room takes only builds its project knows. Sign in at the top of the panel as a member of the
   project. Then opening a room in Play registers what you play, and an export registers what it carries.
@@ -260,7 +268,7 @@ A PurrTransport saved before Local Discovery existed keeps its Room Name until y
 
 Store the winner in simulated state and call `Match.Finish()`. It ends the match for everyone. `View(verified: true, ...)` presents the result once the local simulation has applied the relay's closed tick.
 
-Competitive rewards still need independent validation.
+Before you grant competitive rewards, have your server [check the match](check-match.md).
 
 ### How the sample's game code works
 
@@ -306,6 +314,8 @@ For the relay itself, linking projects and picking a region, see [PurrRelay with
 
 ## Next
 
+* [Check a finished match](check-match.md): find out who won without trusting a player's machine.
+* [Ranked matches: choose who plays](ranked-matches.md): a pass for each account your matchmaker put together.
 * [Host, join and leave](where-a-match-is-played.md): a whole menu, and the connection's status.
 * [Match settings](settings.md): the tick rate and the player limit.
 * [When the host leaves](where-a-match-is-played/when-the-host-leaves.md): how Player Hosted rooms differ.

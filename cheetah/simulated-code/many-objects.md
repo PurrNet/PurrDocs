@@ -48,10 +48,7 @@ class_name StunSystem
 extends SimulatedSystem
 
 
-static func _ready() -> void:
-	Simulated.on(Simulated.tick, recover).before(Stages.PHYSICS)
-
-
+#@simulate @before(Stages.PHYSICS)
 static func recover(guard: Guard, stunnable: Stunnable, delta: float) -> void:   # each node with both
 	stunnable.seconds_left = maxf(0.0, stunnable.seconds_left - delta)
 ```
@@ -402,18 +399,22 @@ public struct PlayerState : IComponent
     public int Health;
 }
 
+[With(typeof(PlayerState))]                             // only a player's entity, whose state isn't read
 public struct PlayerRow : IRow
 {
     public Entity entity;                               // a row's entity field is named `entity`
-    public PlayerState Player;
     public Owner Owner;
 }
 
 public static class ArenaSystems
 {
     [On<Events.PlayerJoined>]
-    public static void OnJoined(Events.PlayerJoined e) =>
+    public static void OnJoined(Events.PlayerJoined e, Query<PlayerRow> players)
+    {
+        foreach (var row in players)
+            if (row.Owner.player == e.Player) return;   // they came back, and still have theirs
         Match.Spawn(new PlayerState { Health = 3 }, new Owner { player = e.Player });
+    }
 
     [On<Events.PlayerLeft>]
     public static void OnLeft(Events.PlayerLeft e, Query<PlayerRow> players)

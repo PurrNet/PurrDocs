@@ -146,18 +146,14 @@ var facing := Vector3.FORWARD
 var spawn_point := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _begin)
-	Simulated.on(tick, _control)
-	Simulated.on(tick, _respawn)
-
-
 # Where it was made (by the spawner, or placed in a scene): where it comes back to
+#@on(early_spawned)
 func _begin() -> void:
 	spawn_point = position
 
 
 # Once a tick, on every machine, with the keys of the player who owns this node
+#@simulate
 func _control(_delta: float) -> void:
 	var move := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Vector3(move.x, 0.0, move.y)
@@ -180,6 +176,7 @@ func take_hit() -> bool:
 
 
 # Once a tick, for every player: back to the spawn point at 0 health
+#@simulate
 func _respawn(_delta: float) -> void:
 	if health > 0:
 		return
@@ -588,11 +585,7 @@ var direction := Vector3.FORWARD
 var shooter: Player
 
 
-func _ready() -> void:
-	Simulated.on(tick, _fly)
-	Simulated.on(body_entered, _touched)
-
-
+#@simulate
 func _fly(delta: float) -> void:
 	position += direction * speed * delta
 	age += delta
@@ -600,6 +593,7 @@ func _fly(delta: float) -> void:
 		queue_free()
 
 
+#@on(body_entered)
 func _touched(body: Node3D) -> void:
 	if body == shooter:
 		return
@@ -899,6 +893,9 @@ public class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
+        foreach (var theirs in FindAll<Player>())
+            if (theirs.player == e.player) return; // They came back, and still have it
+
         var point = spawnPoints[joined % spawnPoints.Length];
         var body = Instantiate(playerPrefab, point, Quaternion.identity);
         body.player = e.player;
@@ -934,12 +931,12 @@ extends SimulatedIdentity
 var joined := 0
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _join)
-	Simulated.on(Simulated.player_left, _leave)
-
-
+#@on(Simulated.player_joined)
 func _join(player: int) -> void:
+	for theirs: Player in Simulated.find_all(Player):
+		if theirs.owner_id == player:
+			return   # They came back, and still have it
+
 	var body := player_scene.instantiate() as Player
 	body.position = spawn_point(joined)
 	body.give_ownership(player)
@@ -947,6 +944,7 @@ func _join(player: int) -> void:
 	joined += 1
 
 
+#@on(Simulated.player_left)
 func _leave(player: int) -> void:
 	for body: Player in Simulated.find_all(Player):
 		if body.owner_id == player:
@@ -984,6 +982,9 @@ public partial class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
+        foreach (var theirs in FindAll<Player>())
+            if (theirs.OwnerId == e.Player) return;   // They came back, and still have it
+
         var body = PlayerScene.Instantiate<Player>();
         body.Position = SpawnPoint(Joined);
         body.GiveOwnership(e.Player);
@@ -1027,6 +1028,9 @@ export class Spawner extends Simulated {
     static joined: i32 = 0;
 
     @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
+        for (const theirs of Player.findAll())
+            if (theirs.owner === e.player) return;   // They came back, and still have it
+
         const i: i32 = Spawner.joined;
         Player.spawn({ owner: e.player, position: new Vec3(i % 2 === 0 ? -6 : 6, 1, i % 4 < 2 ? -6 : 6) });
         Spawner.joined += 1;
@@ -1087,6 +1091,11 @@ And `Arena.cpp`:
 
 void AArena::Join(FPlayerID Player)
 {
+	for (AHero* Theirs : Match::FindAll<AHero>())
+	{
+		if (Theirs->OwnerId == Player) return; // They came back, and still have it
+	}
+
 	const FVector At = Corner(Joined);
 	AHero* Hero = Match::Spawn<AHero>(At, FVector(-At.X, -At.Y, 0).Rotation());
 	Hero->Number = Joined;
@@ -1126,7 +1135,7 @@ What's new here:
 {% endtab %}
 {% endtabs %}
 
-The join handler runs on every machine, so each one makes the same player at the same corner. The host is a player too, and joins as Play starts.
+The join handler runs on every machine, so each one makes the same player at the same corner. It also runs when someone [comes back](../simulated-code/events.md#players-who-come-back) after losing their connection, so it first looks for the player they already have.
 
 **What you should see:** once the scene is set up, a player for you in the first corner.
 
@@ -1368,7 +1377,7 @@ document.body.append(renderer.domElement);
 const scores = document.querySelector<HTMLElement>("#scores")!;
 const health = document.querySelector<HTMLElement>("#health")!;
 
-const sim = await Simulation.load(game, { scene, canvas: renderer.domElement });
+const sim = await Simulation.load(game, { scene, canvas: renderer.domElement, start: true });
 sim.models(Player, () => new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1), new THREE.MeshStandardMaterial()));
 sim.models(Shot, () => new THREE.Mesh(new THREE.SphereGeometry(0.2), new THREE.MeshStandardMaterial()));
 
@@ -1479,5 +1488,5 @@ It keeps the task in a `UPROPERTY() FMatchTask Rising`, so `Reset` can stop it w
 
 * [Test your game](../testing/README.md): play this arena in automated tests, which press keys and check what happened.
 * [Simulated scripts](../simulated-code/simulated-scripts.md): the rules the scripts above follow.
-* [Spawning, owners and finding objects](../simulated-code/spawning.md): more on step 3.
+* [Spawning objects](../simulated-code/spawning.md): more on step 3.
 * [Showing the match on screen](../simulated-code/views.md): more on local code like the particles and the HUD.

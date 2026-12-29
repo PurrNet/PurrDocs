@@ -12,7 +12,7 @@ If that doesn't help, read the message. It names what differs, and [Find your me
 
 ## Show the message to players
 
-A refused join is a disconnect with the reason "wrong build". Show its message in your join panel:
+A refused join is a disconnect with the reason "wrong build". Show its message in your join panel. If you wait for the join, its result has the same message: [Know how a join went](where-a-match-is-played.md#know-how-a-join-went).
 
 {% tabs %}
 {% tab title="Unity" %}

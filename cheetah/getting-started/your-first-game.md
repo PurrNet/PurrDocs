@@ -10,12 +10,12 @@ You will make a small multiplayer game: each player gets a cube and moves it wit
 
 {% tabs %}
 {% tab title="Unity" %}
-Unity 6000.0 or newer, and [git](https://git-scm.com/downloads), which Unity uses to install packages.
+Unity 2022.3 or newer, and [git](https://git-scm.com/downloads), which Unity uses to install packages.
 
 {% embed url="https://youtu.be/omXKnPN6Cb8" when="available" %}
 {% endtab %}
 {% tab title="Godot" %}
-Godot 4.4 or newer. This walkthrough uses GDScript. To write the game in C#, pick **Godot C#** in the engine picker at the top of the page.
+Godot 4.5 or newer. This walkthrough uses GDScript. To write the game in C#, pick **Godot C#** in the engine picker at the top of the page.
 {% endtab %}
 {% tab title="Godot C#" %}
 Godot's .NET build and the .NET SDK 8.0.400 or newer. This walkthrough uses C#. To write the game in GDScript, pick **Godot** in the engine picker at the top of the page.
@@ -111,11 +111,8 @@ extends SimulatedIdentity
 @export var speed := 5.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
 # Once a tick, on every machine, with the input of the player who owns this node
+#@simulate
 func _move(delta: float) -> void:
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	advance(input, delta)
@@ -130,7 +127,7 @@ func advance(direction: Vector2, delta: float) -> void:
 What's new here:
 
 * `SimulatedIdentity` replaces `Node3D`. It makes the script part of the match.
-* `Simulated.on(tick, _move)` makes `_move` run once every *tick*, a fixed step of the match's time.
+* `#@simulate` makes `_move` run once every *tick*, a fixed step of the match's time. To Godot, that line is a comment. Cheetah reads it.
 * Input is read from **the player who owns this node**, on every machine.
 * `delta` is the length of one tick.
 {% endtab %}
@@ -254,6 +251,11 @@ void ARunner::Move()
 
 void AGameStart::Join(FPlayerID Player)
 {
+	for (ARunner* Theirs : Match::FindAll<ARunner>())
+	{
+		if (Theirs->OwnerId == Player) return; // They came back, and still have it
+	}
+
 	ARunner* One = Match::Spawn(Runner, GetActorLocation());
 	One->GiveOwnership(Player); // Part of the spawn: it needs no null check
 }
@@ -291,6 +293,9 @@ public class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
+        foreach (var mover in FindAll<Mover>())
+            if (mover.owner == e.player) return; // They came back, and still have theirs
+
         var body = Instantiate(playerPrefab, new Vector3(joined * 2, 0, 0), Quaternion.identity);
         // Set any initial fields here, before giving ownership.
         body.GiveOwnership(e.player); // Their input steers it
@@ -314,11 +319,12 @@ extends SimulatedIdentity
 var joined := 0
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _join)
-
-
+#@on(Simulated.player_joined)
 func _join(player: int) -> void:
+	for mover: Mover in Simulated.find_all(Mover):
+		if mover.owner_id == player:
+			return   # They came back, and still have theirs
+
 	var body := player_scene.instantiate() as Mover
 	body.position = Vector3(joined * 2.0, 0.0, 0.0)
 	body.give_ownership(player)   # Their input moves it
@@ -327,7 +333,7 @@ func _join(player: int) -> void:
 ```
 {% endcode %}
 
-`Simulated.on(Simulated.player_joined, _join)` runs `_join` each time a player joins. `give_ownership` makes that player the cube's owner, so their keys move it.
+`#@on(Simulated.player_joined)` runs `_join` each time a player joins. `give_ownership` makes that player the cube's owner, so their keys move it.
 {% endtab %}
 {% tab title="Godot C#" %}
 Save this as `Spawner.cs`:
@@ -345,6 +351,9 @@ public partial class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
+        foreach (var mover in FindAll<Mover>())
+            if (mover.OwnerId == e.Player) return;   // They came back, and still have theirs
+
         var body = PlayerScene.Instantiate<Mover>();
         body.Position = new Vector3(Joined * 2f, 0f, 0f);
         body.GiveOwnership(e.Player);   // Their input moves it
@@ -369,6 +378,9 @@ export class Spawner extends Simulated {
     static joined: i32 = 0;
 
     @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
+        for (const mover of Mover.findAll())
+            if (mover.owner === e.player) return;   // They came back, and still have theirs
+
         Mover.spawn({ position: new Vec3(Spawner.joined * 2, 0, 0), owner: e.player });   // Their input moves it
         Spawner.joined += 1;
     }
@@ -397,7 +409,7 @@ Now add a **runner**, the component that runs the match:
 
 {% tabs %}
 {% tab title="Standalone" %}
-4. Choose **GameObject > PurrNet Cheetah > Runner**, then save the scene.
+4. Choose **GameObject > PurrNet Cheetah > Runner**, then save the scene. The runner starts a match when you press Play.
 
 Don't put a `NetworkManager` in the scene. The runner connects the players itself.
 {% endtab %}
@@ -437,8 +449,8 @@ const camera = new THREE.PerspectiveCamera(50, canvas.clientWidth / canvas.clien
 camera.position.set(0, 8, 8);
 camera.lookAt(0, 0, 0);
 
-// Starts a match on this page, as its host
-const sim = await Simulation.load(game, { scene, canvas });
+// Starts a match on this page, as its host. Without `start`, the page is in no match until it calls Session
+const sim = await Simulation.load(game, { scene, canvas, start: true });
 
 // A model for each Mover, yours in another colour
 const box = new THREE.BoxGeometry();
@@ -474,7 +486,7 @@ Press **Play**.
 
 {% tabs %}
 {% tab title="Standalone" %}
-You are now playing a match, alone for the moment.
+The runner starts a match, which takes about a second. You are alone in it for the moment.
 {% endtab %}
 {% tab title="With Lion" %}
 The match starts when your `NetworkManager` does. With its standard settings, that's at once. If your game has its own **Host** button, press that.
@@ -483,10 +495,10 @@ The match starts when your `NetworkManager` does. With its standard settings, th
 
 Your cube appears in the middle. Move it with the arrow keys.
 
-If it doesn't, look in the Console: a mistake in a simulated script shows there, at its line.
+If it doesn't, look in the Console: a mistake in a simulated script shows there, at its line. If there is none, check that you added the runner in step 4.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-Press **F5**. Your cube appears in the middle. Move it with the arrow keys. You are now playing a match, alone for the moment.
+Press **F5**. After about a second, your cube appears in the middle. Move it with the arrow keys. You are now playing a match, alone for the moment.
 
 If the game doesn't start, look in the **Cheetah** panel. It lists mistakes in your scripts. Double-click one to open its line.
 {% endtab %}
@@ -494,7 +506,7 @@ If the game doesn't start, look in the **Cheetah** panel. It lists mistakes in y
 Open the address `npm run dev` printed (`http://localhost:5173`). Your cube appears in the middle. Move it with the arrow keys. You are now playing a match, alone for the moment.
 {% endtab %}
 {% tab title="Unreal" %}
-Press **Play**. A runner is spawned for you at the `GameStart`, and WASD moves it.
+Press **Play**. After about a second, a runner is spawned for you at the `GameStart`, and WASD moves it.
 
 If it doesn't start, look in the Output Log: a mistake in your simulated code shows there, at its line.
 {% endtab %}
@@ -508,9 +520,10 @@ Now run two copies of the game and put them in the same match.
 {% tab title="Unity" %}
 {% tabs %}
 {% tab title="Standalone" %}
-1. In **File > Build Profiles**, add your scene to the scene list and make a **Development Build**.
-2. Press **Play** in the editor. The editor hosts the match.
-3. Start the build on the same computer. It joins by itself.
+1. In **Project Settings > PurrNet Cheetah**, press **Sign In & Link Free Project**. A build can't join a room without a project.
+2. In **File > Build Profiles**, add your scene to the scene list and make a **Development Build**.
+3. Press **Play** in the editor.
+4. Start the build on the same computer. It joins by itself.
 
 A second cube appears, and each copy moves its own.
 
@@ -550,6 +563,9 @@ func _ready() -> void:
 	box.add_child(_code)
 	_button(box, "Host", func() -> void: Session.open())
 	_button(box, "Join", func() -> void: Session.join(_code.text.strip_edges()))
+	Session.room_changed.connect(func(room: String) -> void:
+		if room != "":
+			_line.text = "Room: " + room)
 	Session.disconnected.connect(func(_reason: Session.Reason, message: String) -> void: _line.text = message)
 
 
@@ -559,11 +575,6 @@ func _button(box: Control, text: String, pressed: Callable) -> void:
 	button.focus_mode = Control.FOCUS_NONE   # The arrow keys stay the cube's
 	button.pressed.connect(pressed)
 	box.add_child(button)
-
-
-func _process(_delta: float) -> void:
-	if Session.room != "":
-		_line.text = "Room: " + Session.room
 ```
 {% endcode %}
 
@@ -592,10 +603,20 @@ public partial class Menu : CanvasLayer
         box.AddChild(code);
         AddButton(box, "Host", () => Session.Open());
         AddButton(box, "Join", () => Session.Join(code.Text.StripEdges()));
+        Session.RoomChanged += Opened;
         Session.Disconnected += Gone;
     }
 
-    public override void _ExitTree() => Session.Disconnected -= Gone;
+    public override void _ExitTree()
+    {
+        Session.RoomChanged -= Opened;
+        Session.Disconnected -= Gone;
+    }
+
+    void Opened(string room)
+    {
+        if (room != "") line.Text = "Room: " + room;
+    }
 
     void Gone(DisconnectReason reason, string message) => line.Text = message;
 
@@ -604,11 +625,6 @@ public partial class Menu : CanvasLayer
         var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };   // The arrow keys stay the cube's
         button.Pressed += pressed;
         box.AddChild(button);
-    }
-
-    public override void _Process(double delta)
-    {
-        if (Session.Room != "") line.Text = "Room: " + Session.Room;
     }
 }
 ```
@@ -633,7 +649,7 @@ document.body.append(menu);
 Session.onDisconnected(({ reason, message }) => {
     line.textContent = message || (reason === "server-left" ? "The host left." : "Disconnected: " + reason);
 });
-setInterval(() => { if (Session.room !== "") line.textContent = "Room: " + Session.room; }, 250);
+Session.onRoomChanged(room => { if (room !== "") line.textContent = "Room: " + room; });
 
 function button(text: string, pressed: () => void): HTMLButtonElement {
     const b = document.createElement("button");
@@ -647,7 +663,12 @@ function button(text: string, pressed: () => void): HTMLButtonElement {
 The menu is ordinary code: it runs only on this player's machine.
 {% endtab %}
 {% tab title="Unreal" %}
-One player opens the match, and the others join it by its room code. Call these from a button, in C++ or Blueprint:
+To try it now, on this computer:
+
+1. Press **Play** once, so the match of this level is built. Stop.
+2. Open the menu beside **Play** and pick **Standalone Game**, twice. Two windows open, and both show two runners. While you test, copies of the game on one computer [join the same match](../multiplayer/where-a-match-is-played.md#what-starts-a-match) by themselves.
+
+In a real game, one player opens the match, and the others join it by its room code. Call these from a button, in C++ or Blueprint:
 
 ```cpp
 UPurrMatch* Match = GetGameInstance()->GetSubsystem<UPurrMatch>();
@@ -655,7 +676,7 @@ Match->Open();               // lets others in: show them Match->GetRoom()
 Match->Join(TEXT("CODE"));   // on a friend's machine
 ```
 
-[Host and join in Unreal](../unreal/playing-together.md) shows it in full. Before you release, set your project's key in **Project Settings > Plugins > PurrNet Cheetah**. Until then, matches use a shared test relay.
+[Host and join in Unreal](../unreal/playing-together.md) shows it in full. It also says what to set before you package the game.
 {% endtab %}
 {% endtabs %}
 
@@ -664,11 +685,14 @@ Match->Join(TEXT("CODE"));   // on a friend's machine
 Now run two copies of the game:
 
 1. Open **Debug > Customize Run Instances...**, tick **Enable Multiple Instances** and set it to 2.
-2. Press Play. Two windows open, each playing its own match.
-3. In one, press **Host**. After a moment it shows a room code.
-4. In the other, type the code and press **Join**.
+2. Press Play. Two windows open, and both show two cubes. While you test, copies of the game on one computer [join the same match](../multiplayer/where-a-match-is-played.md#what-starts-a-match) by themselves. Each window moves its own cube.
 
-Both windows show two cubes, and each moves its own.
+Now try the menu, as your players will use it:
+
+1. In **Project Settings > Cheetah > Testing**, untick everything in **Start Server Flags** and **Start Client Flags**.
+2. Press Play again. There are no cubes yet, because neither window is in a match.
+3. In one, press **Host**. After a moment it shows a room code, and its cube.
+4. In the other, type the code and press **Join**. Both windows show two cubes.
 {% endtab %}
 {% tab title="Three.js" %}
 Now run two copies of the game:
@@ -689,10 +713,10 @@ This also works between two computers anywhere in the world. Both need the same 
 
 {% tabs %}
 {% tab title="Godot / Godot C#" %}
-For now, your rooms use a shared test relay. Before you release, link your PurrNet project at the top of the Cheetah panel.
+Before you export the game, leave those boxes unticked, and [link a free PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) at the top of the **Cheetah** panel, at the bottom of the editor. Without one, rooms work only while you play from the editor.
 {% endtab %}
 {% tab title="Three.js" %}
-For now, your rooms use a shared test relay. Before you release, give `Simulation.load` your PurrNet project's key (`projectKey`).
+Before you release the page, [link a free PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release): give `Simulation.load` its key (`projectKey`). Without one, rooms work only on the pages of `npm run dev` and in a [temporary link](../multiplayer/where-a-match-is-played/relay-rooms.md).
 {% endtab %}
 {% endtabs %}
 
@@ -708,7 +732,7 @@ That's a multiplayer game, and you wrote no networking code.
 4. **If you write something the match can't run, you get an error** at that line, with what to write instead.
 {% endtab %}
 {% tab title="Godot" %}
-1. **Simulated code changes the match.** Functions connected with `Simulated.on` or `Simulated.command`.
+1. **Simulated code changes the match.** Functions with `#@simulate`, `#@on(...)` or `#@command` above them.
 2. **Ordinary code only shows it.** Sounds, particles, UI and cameras go in `_process` or plain scripts.
 3. **To change the match from UI, send a command.** A plain script can read the match, but not write to it.
 4. **If you write something the match can't run, you get an error** at that line, with what to write instead.

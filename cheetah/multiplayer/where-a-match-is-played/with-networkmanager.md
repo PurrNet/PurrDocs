@@ -26,8 +26,9 @@ networkManager.StartClient();  // Join button on the second machine
 networkManager.StopClient();   // Leave button on the client
 ```
 
-The match follows the connection. The server starts the match, and each client joins it once Lion has given the client its player ID. With the standard editor start flags, pressing Play starts the host.
+The match follows the connection. The server starts the match, and each client joins it once Lion has given the client its player ID. With the manager's standard start flags, pressing Play in the editor starts the host. With none set, nothing starts until your code calls the `NetworkManager`.
 
+* **`StartHost()` runs the match and plays in it.** `StartServer()` runs it with no player on that machine.
 * **Leave with `StopClient()`, not `Session.Leave()`.** If you call `Session.Leave()` while Lion is still connected, the client joins again.
 * **Players keep their Lion IDs.** In a view, compare a simulated object's `owner` directly with `networkManager.localPlayer`.
 * **Everything shares one connection.** Your `NetworkIdentity` objects, RPCs and SyncVars travel beside the match.

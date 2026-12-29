@@ -52,10 +52,7 @@ var time := ""
 var board := ""
 
 
-func _ready() -> void:
-	Simulated.on(tick, _write)
-
-
+#@simulate
 func _write(delta: float) -> void:
 	seconds += delta
 	var minutes := int(seconds / 60.0)

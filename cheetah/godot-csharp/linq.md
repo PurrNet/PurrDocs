@@ -23,16 +23,16 @@ public partial class Squad : SimulatedIdentity
 {
     public List<Unit> Units = new List<Unit>();
     public List<string> Names = new List<string>();
-    public int Alive, Health, NearestTeam;
+    public int Living, Health, NearestTeam;
     public string First = "";
 
     [Simulate]
     void Tally()
     {
-        Alive = Units.Count(u => u.Hp > 0);                                   // one loop that counts
+        Living = Units.Count(u => u.Hp > 0);                                  // one loop that counts
         Health = Units.Where(u => u.Team == 1).Sum(u => u.Hp);                // one loop that adds
         NearestTeam = Units.OrderBy(u => u.Distance).FirstOrDefault().Team;   // the nearest: no list, no sort
-        First = Names.OrderBy(n => n).FirstOrDefault() ?? "";                 // "Banana" before "apple", everywhere
+        First = Names.OrderBy(n => n).FirstOrDefault();                       // "Banana" before "apple", everywhere
     }
 }
 ```

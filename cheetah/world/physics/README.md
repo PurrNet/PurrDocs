@@ -20,6 +20,8 @@ A **body** is an object the physics knows about. Its **colliders** give it a sha
 
 {% tabs %}
 {% tab title="Unity" %}
+{% embed url="https://youtu.be/1JigD9rcuPI" when="available" %}
+
 1. Make a floor: any object with a collider and no `PurrRigidbody`. It is static scenery, so it needs nothing else.
 2. Make a cube above it. It already has a `BoxCollider`.
 3. On the cube, choose **Add Component > PurrNet Cheetah > Purr Rigidbody**.
@@ -122,10 +124,7 @@ extends SimulatedRigidBody3D
 var wants_to_jump := false
 
 
-func _ready() -> void:
-	Simulated.on(tick, _jump)
-
-
+#@simulate
 func _jump(_delta: float) -> void:
 	if wants_to_jump:
 		apply_central_impulse(Vector3.UP * 5.0)
@@ -133,7 +132,7 @@ func _jump(_delta: float) -> void:
 {% endcode %}
 
 * `SimulatedRigidBody3D` replaces `RigidBody3D`. It lets the crate's script run in the match.
-* `Simulated.on(tick, _jump)` runs `_jump` once every *tick*, a fixed step of the match's time.
+* `#@simulate` runs `_jump` once every *tick*, a fixed step of the match's time.
 * `apply_central_impulse` pushes the crate upward, on every tick while `wants_to_jump` is true. It starts false, so set it to true to see the crate jump.
 {% endtab %}
 {% tab title="Godot C#" %}
@@ -213,6 +212,7 @@ The first three pages cover what most games need.
 | Choose what collides with what | [Layers](layers.md) |
 | Walk a player or an NPC | [Characters](character.md) |
 | Hold bodies together with hinges, springs or ropes | [Joints](joints.md) |
+| Drive a car | [Cars](cars.md) |
 | Make shooting fair for players with network delay | [Lag compensation](hitting-what-a-player-saw.md) |
 | Read a body from a HUD or a camera, or use your engine's own physics | [Physics outside simulated code](plain-code.md) |
 | Compare the behavior with your engine's physics | [Differences from your engine](differences.md) |

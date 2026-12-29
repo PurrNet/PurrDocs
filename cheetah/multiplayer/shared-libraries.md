@@ -89,9 +89,7 @@ stats.health -= Combat.CalculateDamage(10, stats.armor);
 ```gdscript
 var stats: Combat.Stats
 
-func _ready() -> void:
-    Simulated.on(tick, _tick)
-
+#@simulate
 func _tick(_delta: float) -> void:
     stats = Combat.create_stats(100)
     stats.health -= Combat.calculate_damage(10, stats.armor)

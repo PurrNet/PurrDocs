@@ -67,7 +67,7 @@ The Output Log says where the two runs of a tick came out differently, on `LogPu
 {% endtab %}
 {% endtabs %}
 
-To fix it, look at the code that writes that field. [Simulated scripts](../simulated-code/simulated-scripts.md) has the rules that keep code the same on every machine.
+To fix it, look at the code that writes that field. [Simulated scripts](../simulated-code/simulated-scripts.md) shows what is the same on every machine, and what is only on one.
 
 ## Make a test fail on a desync
 

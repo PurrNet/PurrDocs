@@ -10,6 +10,8 @@ This object moves or turns when its player presses the keys:
 
 {% tabs %}
 {% tab title="Unity" %}
+{% embed url="https://youtu.be/aBgGFdXmb5k" when="available" %}
+
 ```csharp
 public class Turret : SimulatedIdentity
 {
@@ -34,17 +36,14 @@ extends SimulatedIdentity
 @export var speed := 5.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
+#@simulate
 func _move(delta: float) -> void:                    # reads the owner's actions
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	position += Vector3(input.x, 0.0, input.y) * speed * delta
 ```
 {% endcode %}
 
-`Simulated.on(tick, _move)` runs `_move` once every *tick*, a fixed step of the match's time. `Input` works as in any Godot script, except that it reads **the player who owns the node**.
+`#@simulate` runs `_move` once every *tick*, a fixed step of the match's time. `Input` works as in any Godot script, except that it reads **the player who owns the node**.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Mover.cs" %}
@@ -152,6 +151,9 @@ public class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void AddPlayer(Events.PlayerJoined joined)
     {
+        foreach (var theirs in FindAll<Turret>())
+            if (theirs.owner == joined.player) return;   // they came back, and still have it
+
         var turret = Instantiate(turretPrefab);
         turret.GiveOwnership(joined.player);         // their input turns it
     }
@@ -167,11 +169,12 @@ extends SimulatedIdentity
 @export var player_scene: PackedScene
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _join)
-
-
+#@on(Simulated.player_joined)
 func _join(player: int) -> void:
+	for theirs: Mover in Simulated.find_all(Mover):
+		if theirs.owner_id == player:
+			return                                   # they came back, and still have it
+
 	var body := player_scene.instantiate() as Mover
 	body.give_ownership(player)                      # their input moves it
 	add_sibling(body)
@@ -190,6 +193,9 @@ public partial class Spawner : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void AddPlayer(Events.PlayerJoined joined)
     {
+        foreach (var theirs in FindAll<Mover>())
+            if (theirs.OwnerId == joined.Player) return;   // they came back, and still have it
+
         var body = PlayerScene.Instantiate<Mover>();
         body.GiveOwnership(joined.Player);           // their input moves it
         AddSibling(body);
@@ -206,6 +212,9 @@ import { Mover } from "./mover.js";
 
 export class Spawner extends Simulated {
     @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
+        for (const theirs of Mover.findAll())
+            if (theirs.owner === e.player) return;                  // they came back, and still have it
+
         Mover.spawn({ position: Vec3.zero, owner: e.player });      // their input moves it
     }
 }
@@ -246,7 +255,7 @@ public:
 {% endtab %}
 {% endtabs %}
 
-See [Spawning, owners and finding objects](../../simulated-code/spawning.md) for more.
+See [Spawning objects](../../simulated-code/spawning.md) for more.
 
 ## Input or a command
 

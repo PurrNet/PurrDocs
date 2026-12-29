@@ -420,7 +420,7 @@ class USteamAuth : public UMatchAuthenticator
 * **Don't trust the proof** until you've checked it. Anyone can send anything.
 * **Keep to the limits.** Each half may take up to 30 seconds. The proof can be up to 4,096 bytes.
 * **If the check throws,** the player is refused, and the error goes in the host's log.
-* **The host is checked too.** When you open a room, your own player makes a proof and your game checks it before anyone can join. If it is refused, you hear a denied disconnect with the reason. Your solo match keeps running, and you can try again.
+* **The host is checked too.** When you open a room, your own player makes a proof and your game checks it before anyone can join. If it is refused, you hear a denied disconnect with the reason. A match you were playing alone keeps running, and you can try again.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -432,7 +432,7 @@ On a player host, `ValidateClientPayload` runs on the game's main thread, betwee
 
 ## Show why a join failed
 
-When a machine leaves a match, is removed from it or can't join it, your menu can show why:
+When a machine leaves a match, is removed from it or can't join it, your menu can show why. This hears all of them, whenever they happen. For the join you are making, you can also wait for the call: [Know how a join went](where-a-match-is-played.md#know-how-a-join-went).
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -470,7 +470,7 @@ func _ready() -> void:
 			($Why as Label).text = message    # "Steam didn't recognise you."
 		elif reason == Session.Reason.FULL or reason == Session.Reason.CLOSED:
 			($Why as Label).text = message
-			Session.start())    # This menu returns to solo after a room refusal.
+			Session.start())    # Refused leaves you in no match: this menu plays alone then
 ```
 {% endcode %}
 {% endtab %}
@@ -489,7 +489,7 @@ public partial class Menu : Control
     {
         GetNode<Label>("Why").Text = message;
         if (reason == DisconnectReason.Full || reason == DisconnectReason.Closed)
-            Session.Start();    // This menu returns to solo after a room refusal.
+            Session.Start();    // Refused leaves you in no match: this menu plays alone then
     }
 }
 ```

@@ -109,11 +109,11 @@ Here is how you write each one:
 | Concept | How you write it |
 |---|---|
 | A simulated class | A script that extends `SimulatedIdentity` (or a simulated body) |
-| Code that runs every tick | A function connected with `Simulated.on(tick, fn)` in `_ready` |
+| Code that runs every tick | A function with `#@simulate` above it |
 | A local field | A field whose name starts with `_` |
 | A view | `_process` |
 | A view call | `Simulated.view(func(): ...)`, or `Simulated.view_verified(func(): ...)` once the tick is verified |
-| A command | A function connected with `Simulated.command` |
+| A command | A function with `#@command @with_ownership` or `#@command @sender` above it |
 {% endtab %}
 {% tab title="Godot C#" %}
 | Concept | How you write it |
@@ -171,7 +171,7 @@ You don't need to memorize this. If you use something the match can't, you get a
 
 **Hiding information.** A game can keep parts of the match from some players, so they can't read them from the game's memory. See [Hide information from players](multiplayer/hiding-state.md).
 
-**Other ways to keep up.** Rollback is the default. In some engines you can delay input and never guess, or predict only near this machine's player. See [Match settings](multiplayer/settings.md).
+**Other ways to keep up.** Rollback is the default. You can also delay input and never guess, or predict only what this machine's player owns. See [Prediction](multiplayer/settings.md#prediction).
 
 ## Next
 

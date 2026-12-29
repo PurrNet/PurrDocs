@@ -59,17 +59,14 @@ var snapped := false
 var held := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(joint_broke, _on_joint_broke)
-
-
+#@on(joint_broke)
 func _on_joint_broke(_other: Node3D, force: Vector3, _torque: Vector3) -> void:
 	snapped = true
 	held = force.length()
 ```
 {% endcode %}
 
-`Simulated.on(joint_broke, ...)` runs the function when the joint breaks, on every machine. `force` is the pull that broke it.
+`#@on(joint_broke)` runs the function when the joint breaks, on every machine. `force` is the pull that broke it.
 {% endtab %}
 {% tab title="Godot C#" %}
 1. Add a `HingeJoint3D` to your scene. Its place and rotation are the hinge.
@@ -463,7 +460,7 @@ Simulated code can't add or remove a single joint between existing bodies. It al
 
 On the joint's `PurrJoint3D` child, set **Break Force** (newtons), **Break Torque** (newton meters), or both. The body in **Node B** hears the break:
 
-* **In GDScript:** `Simulated.on(joint_broke, fn)`, with `fn(other, force, torque)`. The body is a `SimulatedRigidBody3D` or a `SimulatedAnimatableBody3D`.
+* **In GDScript:** `#@on(joint_broke)` above a function that takes `other`, `force` and `torque`. The body is a `SimulatedRigidBody3D` or a `SimulatedAnimatableBody3D`.
 * **In C#:** `[On<Events.JointBroke>]`, with `e.Joint`, `e.Other`, `e.Force` and `e.Torque`.
 
 `other` is the body in **Node A**. If both bodies need to react, have B tell A from this handler. If one end is the world, leave A empty and put the body that needs the event in B.

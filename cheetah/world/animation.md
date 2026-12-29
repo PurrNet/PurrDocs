@@ -66,16 +66,12 @@ var idle := false
 var swing_hits := 0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _drive)
-	Simulated.on(swing_hit, _on_swing_hit)
-	Simulated.command(swing).with_sender()
-
-
+#@command @sender
 func swing(_sender: int) -> void:
 	swing_queued = true
 
 
+#@simulate
 func _drive(_delta: float) -> void:
 	anim.set_float("speed", move_speed)
 	if swing_queued:
@@ -85,6 +81,7 @@ func _drive(_delta: float) -> void:
 
 
 # A Call Method key on the Swing animation that names swing_hit
+#@on(swing_hit)
 func _on_swing_hit() -> void:
 	swing_hits += 1
 ```
@@ -356,7 +353,7 @@ The event's float, int and string go into the struct's one field of each kind.
 {% tab title="Godot" %}
 1. Declare a signal in your script, such as `swing_hit`.
 2. Add a **Call Method** track key to the animation that names the signal.
-3. Connect it with `Simulated.on(swing_hit, _on_swing_hit)`.
+3. Write `#@on(swing_hit)` above the function to run.
 {% endtab %}
 {% tab title="Godot C#" %}
 1. Declare an `IEvent` struct, such as `SwingHit`.

@@ -222,7 +222,8 @@ The build shows a warning on the object for each of these. The rest of the game 
 
 * A `MeshCollider` that isn't **Convex** on or under a `PurrRigidbody`.
 * A terrain's trees, where they have colliders.
-* `WheelCollider`, `ArticulationBody`, `Cloth` and `ConstantForce`.
+* `ArticulationBody`, `Cloth` and `ConstantForce`.
+* `WheelCollider`. Use `PurrWheelCollider` instead ([Cars](cars.md)).
 * A `BoxCollider` turned under an unevenly scaled object, such as a child turned 45 degrees under a parent scaled (2, 1, 1). It would no longer be a box. Scale the parent the same on every axis, or don't turn the child.
 * A dynamic `PurrRigidbody` with no collider. It falls and can be pushed, but nothing turns it and nothing bumps into it.
 
