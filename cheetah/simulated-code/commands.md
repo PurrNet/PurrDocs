@@ -70,18 +70,14 @@ var cheers := 0
 var last_cheer := 0
 
 
-func _ready() -> void:
-	Simulated.command(rename).with_ownership()    # Only the player who owns this racer may rename it
-	Simulated.command(claim).with_sender()        # Any player, and the first parameter says who
-	Simulated.command(cheer).with_sender()
-
-
+#@command @with_ownership   # Only the player who owns this racer may rename it
 func rename(new_name: String) -> void:
 	if new_name.length() == 0 or new_name.length() > 16:
 		return
 	display_name = new_name
 
 
+#@command @sender   # Any player, and the first parameter says who
 func claim(sender: int) -> void:
 	if taken:
 		return
@@ -89,15 +85,16 @@ func claim(sender: int) -> void:
 	give_ownership(sender)
 
 
+#@command @sender
 func cheer(sender: int) -> void:
 	cheers += 1
 	last_cheer = sender
 ```
 {% endcode %}
 
-- `Simulated.command(fn)` makes the function a command. Write it at the top of `_ready()`.
-- `.with_ownership()` lets only the racer's owner send it. The *owner* is the player whose input moves the node.
-- `.with_sender()` lets any player send it. The function's first parameter tells you who did.
+- `#@command` makes the function below it a command.
+- `@with_ownership` lets only the racer's owner send it. The *owner* is the player whose input moves the node.
+- `@sender` lets any player send it. The function's first parameter tells you who did.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Racer.cs" %}
@@ -448,10 +445,7 @@ var last_operator := 0
 var stale_requests := 0
 
 
-func _ready() -> void:
-	Simulated.command(flip).with_sender()
-
-
+#@command @sender
 func flip(sender: int, expected: int) -> void:
 	if expected != revision:
 		stale_requests += 1
@@ -667,8 +661,8 @@ A headless test can run hundreds of frames between ticks. Send the request once,
 {% tab title="Godot" %}
 | Error | What happened | Fix |
 |---|---|---|
-| PGD0097 | `Simulated.command(fn)` has neither `.with_sender()` nor `.with_ownership()`, or isn't at the top of `_ready()` | Add one of them, and move the line to the top of `_ready()` |
-| PGD0096 | `@rpc` on a simulated script | Register the function with `Simulated.command` instead |
+| PGD0097 | `#@command` has neither `@sender` nor `@with_ownership` | Add one of them |
+| PGD0096 | `@rpc` on a simulated script | Write `#@command` above the function instead |
 | PGD0072 | Simulated code calls a command | Call a shared helper |
 {% endtab %}
 {% tab title="Godot C#" %}

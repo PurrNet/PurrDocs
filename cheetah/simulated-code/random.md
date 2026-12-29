@@ -51,10 +51,7 @@ var kind := 0
 var bonus := false
 
 
-func _ready() -> void:
-	Simulated.on(tick, _pick)
-
-
+#@simulate
 func _pick(_delta: float) -> void:
 	target = Vector3(randf_range(-arena_half_size, arena_half_size), 0.0, randf_range(-arena_half_size, arena_half_size))
 	kind = randi_range(0, 2)          # 0, 1 or 2: both ends in, as Godot's
@@ -213,7 +210,7 @@ Local code is:
 
 {% tab title="Godot" %}
 - `_process`.
-- A function connected with `Simulated.local(<signal>, fn)` in `_ready`.
+- A function with `#@on(<signal>) @local` above it.
 {% endtab %}
 
 {% tab title="Godot C#" %}

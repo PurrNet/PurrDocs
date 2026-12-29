@@ -21,6 +21,36 @@ run your project's authenticator yet, and the names of these tools may still cha
 {% endtab %}
 {% endtabs %}
 
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+## Test with a server as you make the game
+
+While you work on the game, you don't build the server yourself:
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
+1. On your `PurrRunner`, set **Hosting Mode** to **Dedicated Server**.
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+1. Set **Project Settings > Cheetah > Hosting Mode** to **Dedicated Server**.
+{% endtab %}
+
+{% tab title="Unreal" %}
+1. Set **Project Settings > Plugins > PurrNet Cheetah > Hosting Mode** to **Dedicated Server**.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+2. Press Play. The editor builds the server and runs it while you play, and your game joins it.
+
+This needs the [start flags](../where-a-match-is-played.md#start-flags-in-detail), which are on unless you turned them off. If the server stops, the editor's log says why.
+{% endtab %}
+{% endtabs %}
+
 ## 1. Build the server
 
 {% tabs %}
@@ -59,6 +89,7 @@ Start the built program with these options:
 * `--port <n>`: the port it listens on.
 * `--anonymous`: anyone may make and join matches. You don't need it if your game has an [authenticator](../who-may-join.md), which checks players instead.
 * `--udp-only`: direct UDP, with no room on the relay.
+* `--one-match`: the server runs a single match, for everybody who connects.
 
 `--help` lists the rest.
 
@@ -70,8 +101,12 @@ Start the built program with these options:
 
 ## Join a match on the server
 
+A server runs many matches, so players say which one they join:
+
 1. The first player adds `/0` to the server's address. The server makes a new match, and the player's room now names it.
 2. Everyone else joins with that room.
+
+If you started the server with `--one-match`, skip this: everybody joins with the server's address alone.
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -135,7 +170,7 @@ export function others(room: string) {
 {% endtab %}
 {% endtabs %}
 
-A join without `/<match>` at the end gets no match.
+Without `--one-match`, a join with no `/<match>` at the end gets no match.
 
 {% tabs %}
 {% tab title="Unity" %}

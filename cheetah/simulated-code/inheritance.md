@@ -42,14 +42,11 @@ class_name Pickup
 extends SimulatedIdentity
 
 
-func _ready() -> void:
-	Simulated.on(tick, _spin)
-
-
 func points() -> int:
 	return 0
 
 
+#@simulate
 func _spin(delta: float) -> void:
 	rotate_y(delta)
 ```
@@ -302,7 +299,7 @@ The override of a `[Simulate]` method is marked `[Simulate]` too.
 {% endtab %}
 
 {% tab title="Godot" %}
-The base's `Simulated.on(tick, _spin)` calls the new `_spin`, so you don't register it again. A script can still have a `_ready()` of its own, for what only it registers.
+The base's `#@simulate` runs the new `_spin`, so the new one takes no mark.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -350,10 +347,7 @@ var score := 0
 var boosted := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _collect)
-
-
+#@simulate
 func _collect(_delta: float) -> void:
 	for pickup: Pickup in Simulated.find_all(Pickup):        # every Coin and every JumpBoost
 		if pickup.global_position.distance_to(global_position) > 1.0:

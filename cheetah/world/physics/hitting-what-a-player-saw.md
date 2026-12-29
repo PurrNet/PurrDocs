@@ -46,10 +46,7 @@ extends SimulatedRigidBody3D
 var hit_y := 0.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _fire)
-
-
+#@simulate
 func _fire(_delta: float) -> void:
 	var space := Simulated.rewind_3d()
 	if space == null:
@@ -77,7 +74,8 @@ public partial class Marksman : SimulatedRigidBody3D
     void Fire()
     {
         var space = Simulated.Rewind3D();
-        var shot = space.IntersectRay(PhysicsRayQueryParameters3D.Create(Position, Position + Vector3.Forward * 50f));
+        var ray = PhysicsRayQueryParameters3D.Create(Position, Position + Vector3.Forward * 50f);
+        var shot = space.IntersectRay(ray);
         HitAny = shot.Count > 0;
     }
 }

@@ -30,7 +30,7 @@ public class Lobby : MonoBehaviour
     public void JoinRoom(string code) => Session.Join(code);       // join the match with that code
     public void Direct(string address) => Session.Connect(address); // join a machine at that address, like "192.168.1.20"
     public void Leave() => Session.Leave();                // leave it
-    public void Alone() => Session.Start();                // a match of this machine's own again, as Play starts one
+    public void Alone() => Session.Start();                // a match of this machine's own
 
     void OnEnable()
     {
@@ -73,7 +73,7 @@ func _on_leave_pressed() -> void:
 
 
 func _on_alone_pressed() -> void:
-	Session.start()                                 # a match of this machine's own again, as Play starts one
+	Session.start()                                 # a match of this machine's own
 ```
 {% endcode %}
 {% endtab %}
@@ -92,7 +92,7 @@ public partial class Lobby : Control
     public void JoinRoom() => Session.Join(Code.Text);          // join the match with that code
     public void Direct() => Session.ConnectTo(Code.Text, 7777); // join a machine at that address, like "192.168.1.20"
     public void Leave() => Session.Leave();                     // leave it
-    public void Alone() => Session.Start();                     // a match of this machine's own again, as Play starts one
+    public void Alone() => Session.Start();                     // a match of this machine's own
 
     public override void _Ready() => Session.RoomChanged += Show;
     public override void _ExitTree() => Session.RoomChanged -= Show;
@@ -114,7 +114,7 @@ const room = document.querySelector("#room")!;
 document.querySelector("#host")!.addEventListener("click", () => Session.open());          // others can join
 document.querySelector("#join")!.addEventListener("click", () => Session.join(code.value)); // join the match with that code
 document.querySelector("#leave")!.addEventListener("click", () => Session.leave());        // leave it
-document.querySelector("#alone")!.addEventListener("click", () => Session.start());        // a match of this page's own again
+document.querySelector("#alone")!.addEventListener("click", () => Session.start());        // a match of this page's own
 
 Session.onRoomChanged(code => { room.textContent = code; });   // what others join with
 ```
@@ -153,7 +153,7 @@ public:
 	UFUNCTION(BlueprintCallable) void JoinRoom(const FString& Code) { Match()->Join(Code); }     // join the match with that code
 	UFUNCTION(BlueprintCallable) void Direct(const FString& Address) { Match()->ConnectTo(Address); }    // join a machine at that address, like "192.168.1.20"
 	UFUNCTION(BlueprintCallable) void Leave() { Match()->Leave(); }                              // leave it
-	UFUNCTION(BlueprintCallable) void Alone() { Match()->Start(FString()); }                     // a match of this machine's own again, as Play starts one
+	UFUNCTION(BlueprintCallable) void Alone() { Match()->Start(FString()); }                     // a match of this machine's own
 };
 ```
 
@@ -162,7 +162,7 @@ public:
 {% endtab %}
 {% endtabs %}
 
-To try it, run the same build of the game twice:
+To try it, make sure nothing else [starts a match](#what-starts-a-match), and run the same build of the game twice:
 
 1. In the first game, press the host button. The label shows the room code.
 2. In the second game, type that code and press the join button. Both players are now in one match.
@@ -171,7 +171,7 @@ Good to know about these calls:
 
 * **The room is empty until the match is open.** Show it when it changes, as the example does, not on the line after the call.
 * **Rooms are on PurrNet's relay by default.** Players can be anywhere, and nobody forwards a port. [Ways to connect players](README.md) lists the other choices.
-* **You start in a match of your own.** When you press Play, nobody else is in it yet. The "alone" button starts one like that again.
+* **Before these calls, and after you leave, the game is in no match.** No player is spawned until something [starts a match](#what-starts-a-match).
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -182,42 +182,17 @@ In plain C#, the room is `PurrRunner.current.room`. In a `[View]` method or an `
 The package's **Host and Join** sample is a menu with a Host button, a box for the code or address, a Join button and a Leave button. It uses Unity UI. In a minimal Unity 6 project, install **Unity UI** (`com.unity.ugui` 2.0.0) by package name first.
 
 1. In the Package Manager, select **PurrNet Cheetah**, open **Samples** and import **Host and Join**.
-2. Open the sample's `HostAndJoin` scene, select its `Menu` object and copy it (Ctrl+C).
+2. Open the sample's `HostAndJoin` scene, select its **Host and Join** object and copy it (Ctrl+C).
 3. Open your own scene, paste the menu (Ctrl+V) and save. A built player starts with your scene alone, so the menu has to be in it.
-4. On your `PurrRunner`, set **Start Server Flags** and **Start Client Flags** to **None**. The game then starts alone and the menu decides.
-5. Make a build, press Play in the editor and press **Host**. The menu shows the room code.
-6. Start the built player, on this computer or another. Type the code and press **Join**.
-
-Until you link a PurrNet project (**Project Settings > PurrNet Cheetah**), rooms are on PurrNet's shared test relay. It is not for a released game.
-
-### Start flags, for testing
-
-A `PurrRunner` can host or join when the game starts, so you can test two players with no menu. Add one with **GameObject > PurrNet Cheetah > Runner**. A new runner already works: the editor hosts, and clones and built players join it.
-
-Two fields decide this:
-
-* **Start Server Flags** says where the game hosts and plays. It starts with **Editor** and **Server Build**.
-* **Start Client Flags** says where the game joins. It starts with **Editor**, **Clone** and **Client Build**. If both fields name the same place, the game hosts there.
-
-| Flag | Where it applies |
-| --- | --- |
-| **Editor** | The editor, when you press Play |
-| **Clone** | Another editor on a copy of the project (ParrelSync, Multiplayer Play Mode) |
-| **Client Build** | A built player with a window |
-| **Server Build** | A server build, or a built player run with `-batchmode` |
-
-They work like the start flags of Lion's `NetworkManager`. `Session.Open`, `Session.Join` and `Session.Connect` work whatever the flags say.
-
-{% hint style="warning" %}
-Before you release, set both fields to **None** or remove the runner. Every player's build has the same Room Name, so with the flags on they would all go to one room. Without them, `Session.Open()` gives each game its own code.
-{% endhint %}
-
-[Start flags in detail](#start-flags-in-detail) explains how the games find each other.
+4. Turn off your runner's [start flags](#start-flags-for-testing), so that the menu decides.
+5. [Link a free PurrNet project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release). The editor opens rooms without one, but a build can't.
+6. Make a build, press Play in the editor and press **Host**. The menu shows the room code.
+7. Start the built player, on this computer or another. Type the code and press **Join**.
 
 ### See what the match is doing
 
-* **The runner's Inspector** says how this editor starts when you press Play: as a **HOST**, a **CLIENT**, in **CONSENSUS** or **ALONE**. In Play, it shows the room's code and buttons to host, join and leave.
-* **The editor's main toolbar** shows the same, with **S** to host and **C** to join.
+* **The runner's Inspector** says what pressing Play does in this editor. In Play, it says whether you host, joined, are alone or are in no match. It also has the room's **Join Code**, and buttons to start, host, join and leave.
+* **The editor's main toolbar** shows the same, with the same buttons.
 * **Any object of the match** shows its **Owner** under its name when you select it in Play.
 * **Cheetah Statistics** (**Add Component > PurrNet Cheetah**) shows ping, upload and download, ticks simulated again and desyncs on the screen. It works in builds too.
 {% endtab %}
@@ -229,7 +204,7 @@ A guest can read the code it joined in `Session.room` (C# `Session.Room`) once i
 {% endtab %}
 
 {% tab title="Three.js" %}
-A page joins by room code. If you start a join yourself, call `await Simulation.load(game)` before `Session.join(code)`.
+A page joins by room code. If you start a join yourself, call `await Simulation.load(game)` before `Session.join(code)`. Without `start: true`, the page is in no match until then.
 {% endtab %}
 {% tab title="Unreal" %}
 **From a menu level.** `Open` and `Join` also work in a level with no simulated Actors. They wait for the level your menu opens next, and its match starts in that room:
@@ -238,8 +213,49 @@ A page joins by room code. If you start a join yourself, call `await Simulation.
 2. Call `UGameplayStatics::OpenLevel(this, TEXT("Arena"))`.
 
 `Leave` takes the first call back. To stay in the menu until this machine is in the match, name the level in the call instead: [Open a level from a menu](../world/scenes.md#open-a-level-from-a-menu).
+{% endtab %}
+{% endtabs %}
 
-**To test without a menu:** in **Project Settings > Plugins > PurrNet Cheetah**, under **Testing**, tick **Editor** in **Start Server Flags** and **Standalone Game** in **Start Client Flags**. Press Play, then pick **Standalone Game** in the menu beside it. Both windows are in one match. Clear the flags before you release.
+## What starts a match
+
+Your code starts a match, with one of the calls above.
+
+{% tabs %}
+{% tab title="Unity" %}
+### Start flags, for testing
+
+While you test, a *runner* can start the match for you. Add one with **GameObject > PurrNet Cheetah > Runner** and press Play. Builds you start on the same computer join that match by themselves, so you can test two players with no menu. In the default Consensus mode, builds need a [linked project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release) for this.
+
+**When your game has a menu, turn this off,** and always before you release. On the runner, set **Auto Start** to **Nothing**. If it shows **Start Server Flags** and **Start Client Flags** instead, set both to **None**.
+
+[Start flags in detail](#start-flags-in-detail) shows how to choose which editors and builds do this.
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+While you test, pressing Play also starts one for you. Another copy of the game on the same computer joins it by itself, so you can test two players with no menu:
+
+1. Open **Debug > Customize Run Instances...**, tick **Enable Multiple Instances** and set it to 2.
+2. Press Play. Both windows are in one match.
+
+**When your game has a menu, turn this off,** and always before you release. In **Project Settings > Cheetah > Testing**, untick everything in **Start Server Flags** and **Start Client Flags**.
+
+[Start flags in detail](#start-flags-in-detail) shows how to choose which copies of the game do this.
+{% endtab %}
+
+{% tab title="Three.js" %}
+To start one as the page loads, with no menu, ask for it:
+
+```ts
+const sim = await Simulation.load(game, { start: true });
+```
+{% endtab %}
+
+{% tab title="Unreal" %}
+While you test, pressing Play also starts one for you. Another copy of the game on the same computer joins it by itself, so you can test two players with no menu: press Play, then pick **Standalone Game** in the menu beside it.
+
+**When your game has a menu, turn this off,** and always before you release. In **Project Settings > Plugins > PurrNet Cheetah**, under **Testing**, clear **Start Server Flags** and **Start Client Flags**.
+
+[Start flags in detail](#start-flags-in-detail) shows how to choose which copies of the game do this.
 {% endtab %}
 {% endtabs %}
 
@@ -654,7 +670,7 @@ label.text = $"Player {status.player}  {status.pingMs} ms  " +
              $"Verified {status.verifiedTick}  Predicted {status.predictedTick}";
 ```
 
-`running` tells you the game has started. `state` tells you about the connection. Read `status` once for each sample. To see whether the server has confirmed more ticks, wait a frame and read it again. [Status fields](#status-fields) lists what it holds.
+`running` tells you the game is loaded and can play a match. `state` tells you whether this machine is in one. Read `status` once for each sample. To see whether the server has confirmed more ticks, wait a frame and read it again. [Status fields](#status-fields) lists what it holds.
 
 After a refused join, read `(PurrDisconnect)status.reason` and `runner.message`.
 {% endtab %}
@@ -664,44 +680,43 @@ Read `Purr.status` every frame. In C#, that is `GetNode<Node>("/root/Purr").Get(
 
 | Who | `state` | `server` |
 |---|---|---|
-| Offline | 0 | |
+| In no match | 0 | |
 | Connecting | 1 | |
 | A guest who is playing | 2 | false |
-| A solo player | 2 | true |
+| A player in a match of their own | 2 | true |
 
 On a host, `open` tells you whether it accepts new players.
 
 **Show an invite** when `Session.room_changed` (C# `Session.RoomChanged`) brings a code, because the host can be open before the room is ready. Hide the invite when the host closes the room. The address can stay visible until the last guest leaves.
 
-**Go back to solo.** `Session.leave()` (C# `Session.Leave()`) starts a new solo match for you, with you as host and the tick back at 0. Don't call start as well. The old room clears at once. Wait for `state` 2 and a nonzero `player` before you use the new player, because the new match can briefly show `state` 1.
-
-**Handle a refused join.** You are then offline (`state` 0), and your old solo match is gone.
+**After you leave, or a join is refused,** you are in no match (`state` 0). The room clears, and the match's nodes go.
 
 * Keep the menu outside the match, so it can still show the message and let the player try again.
 * Handle `Session.disconnected` (C# `Session.Disconnected`) to get the reason and the message. By a later frame, the status may already describe another match.
-* To play solo again after a refusal such as Full or Closed, call `Session.start()` (C# `Session.Start()`) from that handler. Skip the call when the reason is Left, because leaving already starts a match.
-* Wait for `state` 2 before you look for the new match's objects.
+* To let the player go on alone, call `Session.start()` (C# `Session.Start()`). The new match begins at tick 0.
+* Wait for `state` 2 and a nonzero `player` before you look for the new match's objects. The new match can briefly show `state` 1.
 
 **Leave after an important action.** An action can show on this machine while it is still on its way to the host. If a player's last action matters, wait for its verified result before you leave. Allow for a timeout or a lost connection.
 {% endtab %}
 
 {% tab title="Three.js" %}
-Read `sim.status.state` to know whether the page is connected.
+Read `sim.status.state` to know whether the page is in a match.
 
 | Who | `sim.status.state` | `sim.status.server` |
 |---|---|---|
+| In no match | `"offline"` | |
 | Connecting | `"connecting"` | |
-| Playing solo | `"connected"` | `true` |
+| Playing alone | `"connected"` | `true` |
 | A guest who is playing | `"connected"` | `false` |
 
 During [host migration](where-a-match-is-played/when-the-host-leaves.md), the new host can briefly be `"connecting"` again.
 
-**When the page goes offline.** This happens after `Session.leave()` or a refused join. `sim.status.room` and `Session.room` both clear.
+**When the page goes offline.** This happens after `Session.leave()` or a refused join, and leaves the page in no match. `sim.status.room` and `Session.room` both clear.
 
 * Stop drawing the match. The last entities you displayed can still be there for a frame or more.
 * Keep calling `sim.frame()`, and show the reason from `Session.onDisconnected`.
 * Read `sim.status.reason` only once the page is offline. It is `"left"` by default, even while connected.
-* Call `Session.start()` to play solo again.
+* Call `Session.start()` to play alone.
 
 **To test this cleanup,** wait, with a deadline, for the callback and for the old player to disappear from `sim.entities(...)`. To check that the match itself processed the departure, watch for the player's removal on another connected page before you close the first browser.
 {% endtab %}
@@ -709,7 +724,7 @@ During [host migration](where-a-match-is-played/when-the-host-leaves.md), the ne
 * `GetState()` is `Offline`, `Connecting` or `Connected`.
 * `IsServer()` says whether this machine runs the match. A guest is `Connected`, with `IsServer()` false.
 
-After `Leave` or a refused join, this machine is `Offline` and the Actors stay where they were. Keep the menu outside the match, so it can show the message and let the player try again. To play alone again, call `Start(FString())`.
+After `Leave` or a refused join, this machine is `Offline` and the Actors stay where they were. Keep the menu outside the match, so it can show the message and let the player try again. To play alone, call `Start(FString())`.
 {% endtab %}
 {% endtabs %}
 
@@ -824,24 +839,85 @@ A dedicated server can keep the same room open after the last player leaves. Cle
 {% endtabs %}
 
 {% tabs %}
-{% tab title="Unity" %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
 ### Start flags in detail
 
-**A scene with no runner** gets one from Cheetah, with neither flag set, so it starts alone. To add that runner to the scene, select it while you play and press **Add Runner to Scene**. It is there when you stop.
+There are two start flags. **Start Server Flags** says which copies of the game host the match, and **Start Client Flags** says which ones join it. You choose from these:
+{% endtab %}
+{% endtabs %}
 
-**Room Name** is how the games find each other. A new runner has one filled in, and it is the same in every copy and every build of the project. So a build finds your editor, on this computer or someone else's. With no name, games only meet on this computer.
+{% tabs %}
+{% tab title="Unity" %}
+| Choice | What it is | On by default for |
+| --- | --- | --- |
+| **Editor** | The editor, when you press Play | Both |
+| **Clone** | Another editor on a copy of the project (ParrelSync, Multiplayer Play Mode) | Client |
+| **Client Build** | A built player with a window | Client |
+| **Server Build** | A server build, or a built player run with `-batchmode` | Server |
+{% endtab %}
 
-What happens next depends on **Hosting Mode**:
+{% tab title="Godot / Godot C#" %}
+| Choice | What it is | On by default for |
+| --- | --- | --- |
+| **Editor** | A game you run from the editor | Both |
+| **Client Build** | An exported game with a window | Client |
+| **Server Build** | An exported game run with `--headless`, or exported as a dedicated server | Server |
+{% endtab %}
 
-* **Player Hosted**: a game that joins looks on this computer first, and connects directly with no relay. If nobody hosts here, it joins the room of that name on PurrNet's relay. One player can host the name at a time. If someone else has it, the Console tells you, and you still host for this computer.
-* **Consensus**: nobody hosts. Whoever starts first opens the room, and everyone else joins it, in any order. If the room is running another build of the game, yours meets in a room of its own, and the Console tells you to rebuild.
+{% tab title="Unreal" %}
+| Choice | What it is | On by default for |
+| --- | --- | --- |
+| **Editor** | Play in the editor | Both |
+| **Standalone Game** | **Standalone Game** in the menu beside Play | Client |
+| **Client Build** | A packaged game with a window | Client |
+| **Server Build** | A packaged server, or a packaged game that draws nothing | Server |
+{% endtab %}
+{% endtabs %}
 
-Teammates who test at the same time share the name too. To stay apart, give your runner another name.
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+What happens then depends on the [Hosting Mode](README.md#hosting-mode):
 
-**Hosting Mode**, the relay's **Region** and the linked PurrNet project are set once for the project, in **Project Settings > PurrNet Cheetah**. Start flags and Player Hosted rooms work without a linked project. Consensus rooms work without one in the editor, but a build needs one, and tells you if it was made without it.
+* **Consensus**: nobody hosts, so either flag does the same. The first copy opens a match, and the others join it.
+* **Player Hosted**: a copy with both flags hosts and plays. With the server flag alone, it hosts with no player of its own, and waits for the first one to join.
+* **Dedicated Server**: the server flag makes the editor [build your server and run it](where-a-match-is-played/dedicated-servers.md) while you play. Copies with the client flag join it.
+* **Single Player**: each copy plays alone, with no network.
+{% endtab %}
+{% endtabs %}
 
-With Lion's `NetworkManager` in the scene, its own start flags apply and the runner's aren't used.
+{% tabs %}
+{% tab title="Unity" %}
+In Consensus and Single Player, the runner shows one field, **Auto Start**, in place of the two.
 
+**Who meets whom.** Your editor, its clones and your builds on the same computer meet in one match. A development build on another device, such as a phone, joins it too. Your teammates' editors don't. To play with a teammate:
+
+1. Press Play, copy the **Join Code** from your runner and send it to them.
+2. They press Play, then **Leave** (or **Stop Hosting**) on their runner.
+3. They paste your code in **Join Code** and press **Join**.
+
+**If a build doesn't join,** build it again: every copy must be the same version of the game. If the Console says that the room can't open, it also says why, and you play alone meanwhile.
+
+**A scene with no runner** starts no match by itself. While you play, Cheetah offers to add one: select the runner it made and press **Add Runner to Scene**.
+
+**With Lion's `NetworkManager`** in the scene, its own start flags apply and the runner's aren't used.
+
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+In Player Hosted, a copy joins if another one on this computer already hosts. In Dedicated Server, the address to join is in **Server Address** and **Server Port**, beside the flags.
+
+A test you run with `--script` ignores the flags. It calls `Session.start()` itself.
+{% endtab %}
+
+{% tab title="Unreal" %}
+In Dedicated Server, the address to join is in **Server Address** and **Server Port**, beside the flags.
+
+The flags also apply to each level your own code opens, unless it asked for a match first.
+{% endtab %}
+{% endtabs %}
+
+{% tabs %}
+{% tab title="Unity" %}
 ### Status fields
 
 These are the fields of `PurrEmbedStatus`, in `PurrNet.Cheetah.Unity`:
@@ -849,7 +925,7 @@ These are the fields of `PurrEmbedStatus`, in `PurrNet.Cheetah.Unity`:
 | Field | What it measures |
 |---|---|
 | `player` | This machine's player number in the match, zero if none is assigned yet |
-| `server`, `open` | Nonzero when this machine runs the server, and when the match accepts joins. Solo play has `server != 0` and `open == 0` |
+| `server`, `open` | Nonzero when this machine runs the server, and when the match accepts joins. A match you play alone has `server != 0` and `open == 0` |
 | `verifiedTick`, `predictedTick` | Ticks confirmed by the server, and ticks run locally including prediction |
 | `delayTicks`, `pingMs` | Local input delay in ticks, and the network round trip in milliseconds |
 | `sentBytes`, `receivedBytes` | Bytes sent and received by the session |

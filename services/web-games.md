@@ -18,7 +18,7 @@ A small HTML and JavaScript game is sent directly. For anything larger the assis
 
 ## From Unity
 
-You need the [PurrServices](backend/getting-started.md) package, and the **Web Build Support** module of your Unity version (add it in the Unity Hub).
+You need the [PurrServices](install-purrservices.md) package, and the **Web Build Support** module of your Unity version (add it in the Unity Hub).
 
 1. Open **Tools → PurrNet → Publish Web Game**.
 2. Pick a project, or publish without one for a temporary link.
@@ -115,7 +115,7 @@ Hidden files such as `.env` and `.git` are never uploaded.
 - **UDP.** Browsers only open WebSocket and WebRTC connections. Use [PurrTransport](../systems-and-modules/transports/purr-transport.md) for online play.
 - **Dedicated servers.** A player's tab can host through the relay, and the game ends when they close it.
 - **Native plugins** (`.dll`, `.so`, `.dylib`).
-- **Threads in Safari.** They work in Chrome, Edge and Firefox. Make them optional.
+- **Some files from other sites, in Safari.** A script or picture from another site loads there, and in any iPhone browser, only if that site allows it. Files in your build always load.
 - **Sound before a click.** Browsers start sound and lock the pointer only after the player clicks in the game.
 
 Phones run out of memory much sooner than computers: keep the build small and try it on one.

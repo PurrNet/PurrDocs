@@ -14,7 +14,7 @@ Before shipping, check the **Player Builds** profile in PurrServices. Link your 
 
 ## Rooms and regions
 
-One player hosts the match. Use a unique room name for each session in your project. If the host disconnects, the session ends unless you’ve configured host migration. The host can select **Auto (best region)** or choose a region when creating a room. Players joining an existing room use that room’s region.
+One player hosts the match. Use a unique room name for each session in your project. If the host disconnects, the session ends unless you’ve configured host migration. The host can select **Auto (best region)** or choose a region when creating a room. Players joining an existing room use that room’s region. The [status page](https://purrnet.dev/status) has a map of every relay.
 
 [Watch the PurrRelay setup walkthrough](https://purrnet.dev/free/relay).
 

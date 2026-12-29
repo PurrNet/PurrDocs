@@ -64,4 +64,4 @@ An array in an asset is never null in the match. Read `spec.tierMultipliers.Leng
 
 ## Next
 
-* [Simulated scripts](../simulated-code/simulated-scripts.md#the-types-a-field-may-have): the types a simulated field can have.
+* [What a field can hold](../simulated-code/simulated-scripts/field-types.md): the types a simulated field can have.

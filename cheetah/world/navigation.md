@@ -63,17 +63,14 @@ var next_corner := Vector3.ZERO
 var blocked := false
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _build_nav)
-	Simulated.on(tick, _walk)
-
-
+#@on(early_spawned)
 func _build_nav() -> void:
 	var ground := Geometry.MeshData.new()
 	ground.add_grid(Vector3.ZERO, Vector2(20.0, 20.0), Vector2i(8, 8))
 	nav = Navigation.NavMesh.from_mesh(ground)          # built and ready
 
 
+#@simulate
 func _walk(_delta: float) -> void:
 	var corners: Array[Vector3] = []
 	var status := nav.find_path(position, goal, corners)
@@ -286,11 +283,7 @@ var reached := false
 var turns := 0
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _build_nav)
-	Simulated.on(tick, _plan)
-
-
+#@on(early_spawned)
 func _build_nav() -> void:
 	var floor := Geometry.MeshData.new()
 	for z in 5:
@@ -301,6 +294,7 @@ func _build_nav() -> void:
 
 
 # From one side of the wall to the other: COMPLETE, around the wall through the gap
+#@simulate
 func _plan(_delta: float) -> void:
 	var corners: Array[Vector3] = []
 	reached = nav.find_path(Vector3(0.5, 0.0, 0.5), Vector3(4.5, 0.0, 0.5), corners) == Navigation.PathStatus.COMPLETE

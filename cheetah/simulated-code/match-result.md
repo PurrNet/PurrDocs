@@ -45,7 +45,7 @@ public class Racer : SimulatedIdentity
 {% endtab %}
 
 {% tab title="Godot" %}
-Name the script's `static var`s that are the result, once, at the top of `_ready`, with `Simulated.match_result`.
+Write `#@match_result` above each `static var` that is part of the result. Keep them all in one script.
 
 {% code title="racer.gd" %}
 ```gdscript
@@ -54,17 +54,15 @@ extends SimulatedIdentity
 
 signal lap_done                                          # your finish line emits it on the racer
 
+#@match_result
 static var winner := 0
+#@match_result
 static var laps: Dictionary[int, int] = {}
 
 var lap := 0
 
 
-func _ready() -> void:
-	Simulated.match_result(winner, laps)
-	Simulated.on(lap_done, _count_lap)
-
-
+#@on(lap_done)
 func _count_lap() -> void:
 	lap += 1
 	laps[owner_id] = lap                                 # the standings, as the match goes on

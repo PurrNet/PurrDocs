@@ -49,13 +49,10 @@ class_name Platformer
 extends SimulatedCharacterBody2D
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
+#@simulate
 func _move(delta: float) -> void:
 	if not is_on_floor():
-		velocity.y += 980.0 * delta
+		velocity += get_gravity() * delta
 	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
 		velocity.y = -400.0
 	velocity.x = Input.get_axis("ui_left", "ui_right") * 300.0
@@ -63,7 +60,7 @@ func _move(delta: float) -> void:
 ```
 {% endcode %}
 
-`Simulated.on(tick, _move)` runs `_move` once every *tick*, a fixed step of the match's time.
+`#@simulate` runs `_move` once every *tick*, a fixed step of the match's time.
 {% endtab %}
 {% tab title="Godot C#" %}
 This one walks to the right by itself. To steer it, set `vel.X` from input.
@@ -79,7 +76,7 @@ public partial class Walker2D : SimulatedCharacterBody2D
     void Step()
     {
         var vel = Velocity;
-        if (!IsOnFloor()) vel.Y += 980f * Match.DeltaTime;
+        if (!IsOnFloor()) vel += GetGravity() * Match.DeltaTime;
         vel.X = Speed;
         Velocity = vel;
         MoveAndSlide();

@@ -242,10 +242,7 @@ var seeker: int
 var has_seeker := false
 
 
-func _ready() -> void:
-	Simulated.on(Simulated.player_joined, _on_player_joined)
-
-
+#@on(Simulated.player_joined)
 func _on_player_joined(player: int) -> void:
 	if not has_seeker:
 		seeker = player

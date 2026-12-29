@@ -271,17 +271,14 @@ public class VrPlayer : SimulatedIdentity
 class_name VrPlayer
 extends SimulatedIdentity
 
+#@position
 var hand_at := Vector3.ZERO
+#@rotation
 var hand_turn := Quaternion.IDENTITY
 
 
-func _ready() -> void:
-	Simulated.position(hand_at)
-	Simulated.rotation(hand_turn)
-	Simulated.on(tick, _follow)
-
-
 # The owner's input, on every machine
+#@simulate
 func _follow(_delta: float, input: VrInput) -> void:
 	hand_at = input.hand.position
 	hand_turn = input.hand.rotation

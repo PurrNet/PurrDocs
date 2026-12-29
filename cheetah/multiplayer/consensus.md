@@ -55,10 +55,16 @@ Match->Leave();
 {% endtab %}
 {% endtabs %}
 
-* Opening a room starts a **new match** in it. What you played alone before isn't kept.
-* Your current match keeps running until the room lets you in. If the room can't open, you stay in your match and hear why.
+* Opening a room starts a **new match** in it. You don't need to start one first.
+* If you're already playing alone, that match keeps running until the room lets you in, and isn't kept after that. If the room can't open, you stay in it and hear why.
 * After a lost connection, join with the same code to get your seat back. A game that was restarted counts as a new player.
 * To end the match for everyone, finish it in simulated code. No player's machine can end it alone.
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+While you test, you don't need these calls. Pressing Play opens a test room for you, and other copies of the game on this computer join it. See [What starts a match](where-a-match-is-played.md#what-starts-a-match).
+{% endtab %}
+{% endtabs %}
 
 ## Link a project before you release
 
@@ -90,12 +96,12 @@ Before you package, copy the key from your project's page on [purrnet.dev](https
 
 ## Choose the hosting mode and region
 
-* **Hosting Mode** is **Consensus** or **Player Hosted**. If your project was set to Player Hosted, change it back to use Consensus.
+* **[Hosting Mode](README.md#hosting-mode)** says who runs the match. It is **Consensus** unless you changed it.
 * **Region** is where the room runs. Leave it empty to use the region that answers first.
 
 {% tabs %}
 {% tab title="Unity" %}
-Both are in **Project Settings > PurrNet Cheetah**. If your game uses Lion's NetworkManager, its PurrTransport has a **Hosting Mode** of its own. See [With Lion's NetworkManager](#with-lions-networkmanager).
+Both are in **Project Settings > PurrNet Cheetah**, and on the `PurrRunner`'s Inspector. If your game uses Lion's NetworkManager, its PurrTransport has a **Hosting Mode** of its own. See [With Lion's NetworkManager](#with-lions-networkmanager).
 {% endtab %}
 
 {% tab title="Godot / Godot C#" %}

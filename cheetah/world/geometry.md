@@ -49,10 +49,7 @@ var triangles := 0
 var middle := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _build)
-
-
+#@on(early_spawned)
 func _build() -> void:
 	var heights: Array[float] = []
 	for z in 9:
@@ -77,10 +74,13 @@ func _build() -> void:
 ```csharp
 using System.Collections.Generic;
 
-public partial class Island : SimulatedIdentity
+public partial class Island : SimulatedStaticBody3D
 {
     public int Triangles;
     public Vector3 Middle;
+
+    [On<Events.EarlySpawned>]
+    void Prepare() => AddComponent(new PurrMeshCollider());
 
     [On<Events.Spawned>]
     void Build(PurrMeshCollider collider)
@@ -197,7 +197,7 @@ Call `PurrMeshCollider.set_mesh(node, mesh)`. For your own lists, call `set_tria
 Only a `StaticBody3D` collides with a mesh. To spawn pieces of ground:
 
 1. Make a scene with a `SimulatedIdentity` root, a `StaticBody3D` child and a `SimulatedComponent` child.
-2. Set the mesh from a `SimulatedSystem` registered with `.before(Stages.PHYSICS)`.
+2. Set the mesh from a `SimulatedSystem` function with `#@simulate @before(Stages.PHYSICS)` above it.
 {% endtab %}
 {% tab title="Godot C#" %}
 1. Give the entity a `PurrMeshCollider`: `Spawn(new Island(), new PurrMeshCollider())`, or a `PurrMeshCollider` child node.

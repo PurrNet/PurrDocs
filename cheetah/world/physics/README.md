@@ -124,10 +124,7 @@ extends SimulatedRigidBody3D
 var wants_to_jump := false
 
 
-func _ready() -> void:
-	Simulated.on(tick, _jump)
-
-
+#@simulate
 func _jump(_delta: float) -> void:
 	if wants_to_jump:
 		apply_central_impulse(Vector3.UP * 5.0)
@@ -135,7 +132,7 @@ func _jump(_delta: float) -> void:
 {% endcode %}
 
 * `SimulatedRigidBody3D` replaces `RigidBody3D`. It lets the crate's script run in the match.
-* `Simulated.on(tick, _jump)` runs `_jump` once every *tick*, a fixed step of the match's time.
+* `#@simulate` runs `_jump` once every *tick*, a fixed step of the match's time.
 * `apply_central_impulse` pushes the crate upward, on every tick while `wants_to_jump` is true. It starts false, so set it to true to see the crate jump.
 {% endtab %}
 {% tab title="Godot C#" %}

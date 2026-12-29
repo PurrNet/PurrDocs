@@ -54,10 +54,7 @@ extends SimulatedIdentity
 var ticks := 0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _fire)
-
-
+#@simulate
 func _fire(_delta: float) -> void:
 	ticks += 1
 	if ticks % 30 != 0:

@@ -9,7 +9,7 @@ You can move everyone to another level, or start the same one again, with your e
 {% tabs %}
 {% tab title="Three.js" %}
 {% hint style="info" %}
-Not available in Three.js. A Three.js game has no scenes made in an editor, so there is none for the match to load. It spawns its entities in code. See [Spawning and finding objects](../simulated-code/spawning.md).
+Not available in Three.js. A Three.js game has no scenes made in an editor, so there is none for the match to load. It spawns its entities in code. See [Spawning objects](../simulated-code/spawning.md).
 {% endhint %}
 {% endtab %}
 {% endtabs %}
@@ -43,17 +43,14 @@ class_name Arena
 extends SimulatedIdentity
 
 
-func _ready() -> void:
-	Simulated.command(restart).with_sender()
-	Simulated.command(next).with_sender()
-
-
 # The level again: everything in it is where the scene has it, and each player gets a body again
+#@command @sender
 func restart(_sender: int) -> void:
 	get_tree().reload_current_scene()
 
 
 # The next level, by its scene's path
+#@command @sender
 func next(_sender: int) -> void:
 	get_tree().change_scene_to_file("res://level_2.tscn")
 ```
@@ -161,10 +158,7 @@ extends SimulatedIdentity
 var points := 0
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _setup)
-
-
+#@on(early_spawned)
 func _setup() -> void:
 	# This node starts in the opening scene and lives for the whole match.
 	if Match.tick > 0:
@@ -267,7 +261,7 @@ public class Shop : SimulatedIdentity
 Players don't join again for these scenes. Their objects find the players with `FindAll<Player>()`.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-Godot has one current scene, so a change always replaces it. For a part of a level that comes and goes, instantiate a `PackedScene` and free it when you are done. See [Spawning and finding objects](../simulated-code/spawning.md).
+Godot has one current scene, so a change always replaces it. For a part of a level that comes and goes, instantiate a `PackedScene` and free it when you are done. See [Spawning objects](../simulated-code/spawning.md).
 {% endtab %}
 {% tab title="Unreal" %}
 `LoadStreamLevel` adds a level beside the current one, and `UnloadStreamLevel` removes it. Nobody joins again for these.
@@ -406,10 +400,7 @@ var wave := 0
 var level := ""
 
 
-func _ready() -> void:
-	Simulated.on(tick, _spawning)
-
-
+#@simulate
 func _spawning(_delta: float) -> void:
 	if get_tree().current_scene.scene_file_path != "res://arena.tscn":   # or .name
 		return
@@ -533,7 +524,7 @@ Write the name in the call itself. The build puts each level your simulated code
 * **Its GameObject moves to Unity's DontDestroyOnLoad**, and its entity leaves its scene.
 * **It must be a root.** `DontDestroyOnLoad` on an object under another stops the build, and names the object and its root. Call it on that root, or move the object to the top of its scene. If the object was created under another while the game runs, the Console shows the same message, and the object stays in its scene.
 
-Keep a persistent menu or test driver on a separate plain root GameObject. Don't call `DontDestroyOnLoad(gameObject)` from plain code on a root with a `SimulatedIdentity`. Joining can then leave the old solo copy beside the joined one, and a search of the scene can return the old score.
+Keep a persistent menu or test driver on a separate plain root GameObject. Don't call `DontDestroyOnLoad(gameObject)` from plain code on a root with a `SimulatedIdentity`. Joining can then leave the last match's copy beside the joined one, and a search of the scene can return the old score.
 
 If players can join without ever loading the scene a kept object came from, make that object a prefab the match instantiates. The guest can then create it without opening the original level or running its startup scripts.
 
@@ -547,7 +538,7 @@ A spawner kept across loads belongs to no scene, so its cars stay until they are
 
 * **A menu with no simulated objects**, loaded additively, stays open when the match changes levels. That works before or after the runner starts, and even if the menu is in the build's list. If simulated code loads that same scene, the match has its own copy.
 * **A scene with simulated objects that is open when the editor starts the runner** joins the match.
-* **A scene with simulated objects, loaded while this machine is in no match**, starts a match with it. See [Open the game in a menu](scenes.md#open-the-game-in-a-menu).
+* **A scene with simulated objects, loaded while this machine is in no match**, is what the next match starts with. Loading it starts no match by itself, unless a runner in it has [start flags](../multiplayer/where-a-match-is-played.md#what-starts-a-match) for this machine. See [Open the game in a menu](scenes.md#open-the-game-in-a-menu).
 * **A scene with simulated objects, loaded during a match**, gives this machine a separate copy and a warning.
 
 ### Test a reload
@@ -561,7 +552,7 @@ Save the old camera reference. Wait, with a timeout, until it compares equal to 
 3. Wait, with a deadline, for the race and one live score. Check the score on the guest before the guest changes the match.
 4. Have the guest earn a second point, and check for two on both machines.
 
-Run this once with the guest connecting from `Start`, and once after its solo lobby has shown a frame.
+Run this once with the guest connecting from `Start`, and once after it has played a match alone in the lobby for a frame.
 
 An object found by name can still hold its Inspector values while Unity loads the level. In plain Unity code, check `score.TryGetComponent<PurrNet.Cheetah.Unity.PurrEntity>(out var view) && view.showing` before reading the score.
 {% endtab %}
@@ -599,7 +590,7 @@ Each of these is an error that tells you what to write instead:
 | `Time.timeSinceLevelLoad` | Write `Match.timeSinceLevelLoad` |
 {% endtab %}
 {% tab title="Godot" %}
-**A scene change in local code.** It gives an error in a view (`Simulated.view(...)`), in `_process`, in a `Simulated.local` handler, and in `_ready` past its bindings. It would change the scene on one machine only. Change it in a function `Simulated.on` runs, or send a command whose function changes it.
+**A scene change in local code.** It gives an error in a view (`Simulated.view(...)`), in `_process`, in a function with `@local` above it, and in `_ready`. It would change the scene on one machine only. Change it in a function with `#@simulate` or `#@on(...)` above it, or send a command whose function changes it.
 
 **A scene change in plain GDScript**, such as a menu, is allowed and changes only this machine. If it is one of the match's scenes, the Output says once that the copy is local and shows nothing of the match.
 {% endtab %}

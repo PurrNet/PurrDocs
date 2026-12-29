@@ -129,10 +129,7 @@ extends SimulatedRigidBody2D
 var wants_to_jump := false
 
 
-func _ready() -> void:
-	Simulated.on(tick, _jump)
-
-
+#@simulate
 func _jump(_delta: float) -> void:
 	if wants_to_jump:
 		apply_central_impulse(Vector2.UP * 500.0)
@@ -140,7 +137,7 @@ func _jump(_delta: float) -> void:
 {% endcode %}
 
 - `SimulatedRigidBody2D` makes the script part of the match.
-- `Simulated.on(tick, _jump)` runs `_jump` once every *tick*, a fixed step of the match's time.
+- `#@simulate` runs `_jump` once every *tick*, a fixed step of the match's time.
 - While `wants_to_jump` is set, the body is pushed up every tick. Set it from your game's input.
 - The impulse is in pixels, so its number is large.
 {% endtab %}

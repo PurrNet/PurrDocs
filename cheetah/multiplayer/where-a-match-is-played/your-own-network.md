@@ -31,7 +31,7 @@ If you have [PurrNet Lion](../../README.md#cheetah-and-lion) installed, its **UD
 2. On the host, call `Session.Open()`. It listens on the transport's **Server Port** (5000 as Lion ships it). `Session.Open(9000)` listens on another port. The room is this machine's address on its network, like `192.168.1.20:5000`.
 3. On another machine, call `Session.Join("192.168.1.20:5000")`. You can also give a name (`host.example`), or an address with no port to use the transport's own.
 
-Until the game opens or joins a match, nothing listens and the game plays alone.
+Until the game opens or joins a match, nothing listens.
 
 An editor script that adds the UDP Transport names its type `PurrNet.Transports.UDPTransport`.
 

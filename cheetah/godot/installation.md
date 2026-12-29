@@ -16,7 +16,7 @@ It needs no account. The address is also an [MCP server](../../services/ai-assis
 
 ## Install Cheetah
 
-You need Godot 4.4 or newer.
+You need Godot 4.5 or newer.
 
 1. Download [the addon's zip](https://github.com/PurrNet/Cheetah-Godot/archive/refs/heads/main.zip).
 2. Open your project in Godot, then open the **AssetLib** tab at the top.
@@ -46,12 +46,20 @@ Check that there is only one copy. A folder one level too deep, such as `addons/
 
 On a machine that never opens the editor, such as a CI runner, you set the plugin up in `project.godot`. See [Test your game](../testing/README.md).
 
+## Upgrade
+
+1. Close Godot.
+2. Delete `addons/purr` and `addons/purrnet`.
+3. Copy the new version's two folders in their place, and open the project.
+
+Don't copy the new folders over the old ones: old files would stay behind.
+
 ## Stay on one version
 
-The zip above is the newest addon, from its main branch. To stay on one release until you choose to upgrade, copy the addon of that release's tag instead. This example uses `v0.3.0`:
+The zip above is the newest addon, from its main branch. To stay on one release until you choose to upgrade, copy the addon of that release's tag instead. This example uses `v0.57.0`:
 
 ```
-git clone --depth 1 --branch v0.3.0 https://github.com/PurrNet/Cheetah-Godot.git
+git clone --depth 1 --branch v0.57.0 https://github.com/PurrNet/Cheetah-Godot.git
 cp -R Cheetah-Godot/addons/purr Cheetah-Godot/addons/purrnet <your project>/addons/
 ```
 
@@ -68,4 +76,3 @@ To change where the addon keeps its downloads, set the `PURR_TOOLCHAINS` environ
 ## Next
 
 * [Your first game](../getting-started/your-first-game.md): two scripts, two scenes, Play, and a second player.
-* [Upgrade Cheetah](../getting-started/upgrading.md): move to a new version, or from PurrNet Simulation.

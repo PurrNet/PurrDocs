@@ -1,12 +1,12 @@
 ---
-description: PurrNet provides free, open-source multiplayer networking for Unity, Godot, Unreal Engine, Three.js and custom engines. Relay, voice chat and backend services are free in production.
+description: PurrNet provides free, open-source multiplayer networking for Unity, Godot, Unreal Engine, Three.js, Phaser, PixiJS, Babylon.js and custom engines. Relay, voice chat and backend services are free in production.
 ---
 
 # 🐈 Introduction
 
 PurrNet provides free, open-source multiplayer networking under the [MIT license](https://github.com/PurrNet/PurrNet/blob/dev/LICENSE). You can ship commercial games with no license fees or revenue share. It has two networking libraries, which share the same relay and services:
 
-* [PurrNet Cheetah](cheetah/README.md) runs your game as a deterministic match with prediction and rollback, in Unity, Godot, Unreal Engine, Three.js or [your own engine](cheetah/custom-engine.md).
+* [PurrNet Cheetah](cheetah/README.md) runs your game as a deterministic match with prediction and rollback, in Unity, Godot, Unreal Engine, Three.js, [React Three Fiber](cheetah/three-js/react-three-fiber.md), [Babylon.js](cheetah/three-js/babylon-js.md), [Phaser](cheetah/three-js/phaser.md), [PixiJS](cheetah/three-js/pixijs.md) or [your own engine](cheetah/custom-engine.md).
 * [PurrNet Lion](getting-started/README.md) syncs Unity game objects, and lets you choose which changes players share. Lion is the library long known simply as PurrNet: its package, menus and code still use that name.
 
 [Cheetah and Lion](cheetah/README.md#cheetah-and-lion) compares the two.

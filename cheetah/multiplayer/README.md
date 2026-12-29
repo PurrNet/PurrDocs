@@ -4,7 +4,7 @@ description: Choose how players find each other and which machine, if any, runs 
 
 # Ways to connect players
 
-When you press Play, a match starts on your machine, with only you in it. To play together, other machines join that match. This page helps you choose how.
+To play together, one machine starts a match and the others join it. This page helps you choose how they find each other, and who runs the match.
 
 ## Choose a way
 
@@ -22,7 +22,7 @@ When you press Play, a match starts on your machine, with only you in it. To pla
 
 ## Relay rooms: Consensus or a player as host
 
-A *relay* is a server that passes the match's traffic between players, so nobody has to forward a port. A relay room works in one of two ways. You choose with the **Hosting Mode** setting:
+A *relay* is a server that passes the match's traffic between players, so nobody has to forward a port. A relay room works in one of two ways:
 
 * **Consensus** (the default): every player is a client, and the relay settles each tick's inputs. The player who made the room can leave, and everyone else keeps playing.
 * **Player Hosted**: the player who opens the room runs the match on their machine. When they leave, the match ends, unless [host migration](where-a-match-is-played/when-the-host-leaves.md) hands it to another player.
@@ -30,6 +30,31 @@ A *relay* is a server that passes the match's traffic between players, so nobody
 Some features need a host or a dedicated server, such as hiding state from players. [What a room can hold](consensus.md#what-a-room-can-hold) lists them.
 
 Before you release, [link a free PurrNet project](where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release).
+
+## Hosting Mode
+
+**Hosting Mode** is the setting that says who runs the match. **Consensus** and **Player Hosted** are the two kinds of relay room above. There are two more:
+
+* **Dedicated Server**: [a server you deploy](where-a-match-is-played/dedicated-servers.md) runs the match, and players join by its address.
+* **Single Player**: this machine plays alone, with no network.
+
+{% tabs %}
+{% tab title="Unity" %}
+Set it for the whole project on your `PurrRunner`, or in **Project Settings > PurrNet Cheetah**. To change it for one runner only, open its **Advanced Settings**.
+{% endtab %}
+
+{% tab title="Godot / Godot C#" %}
+Set it in **Project Settings > Cheetah > Hosting Mode**.
+{% endtab %}
+
+{% tab title="Three.js" %}
+Set it as the page loads the game: `Simulation.load(game, { hosting: "player-hosted" })`. The others are `"consensus"`, `"dedicated-server"` and `"single-player"`.
+{% endtab %}
+
+{% tab title="Unreal" %}
+Set it in **Project Settings > Plugins > PurrNet Cheetah > Hosting Mode**.
+{% endtab %}
+{% endtabs %}
 
 ## Next
 

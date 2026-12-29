@@ -12,22 +12,27 @@ A test plays the game and checks the result. This page takes the [smallest test]
 {% tab title="Unity" %}
 Load your scene, then add a `PurrRunner`, as the `Open` method of the smallest test does. The *runner* plays the match on this machine. Pressing Play adds one for you, but a test that loads its own scene adds its own.
 
-`runner.running` is true once the match has started. If it hasn't, `runner.message` says why.
+`runner.running` is true once the game is loaded and can play a match. If it isn't, `runner.message` says why.
+
+Then call `Session.Start()`, which starts a match with no network.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 * **Open the main scene with `change_scene_to_file`.** The match takes its nodes from the current scene. A scene you add with `root.add_child(...)` isn't the current scene, so the match runs without its nodes and makes no player.
+* **Then call `Session.start()`,** which starts the match. Pressing Play does this for you, but `--script` doesn't.
 * **Run the test from `_run.call_deferred()`.** `Purr` isn't ready inside `_initialize()`.
 * **Get `Purr` with `root.get_node("Purr")`.** Godot reads a `--script` file before it adds the autoloads, so the name `Purr` isn't known there. `Match`, `Session` and `Simulated` are classes, so you can use them as they are.
 {% endtab %}
 {% tab title="Three.js" %}
-Open the page. A page without `?host` is a match with one player, which is enough for most of a game's rules.
+Open the page. With the [test hooks](setting-up.md), a page without `?host` or `?join` starts a match with one player, which is enough for most of a game's rules.
 
 The smallest test opens two pages, a host and a guest. [Test with two machines](two-machines.md) explains that part.
 {% endtab %}
 {% tab title="Unreal" %}
 Open the level with `FAutomationEditorCommonUtils::LoadMap`, then start Play with `FStartPIECommand`. Play builds the match first and begins at the frame after the build. So give the first wait enough time.
 
-The game instance's `UPurrMatch` subsystem tells you how the match is doing: `IsRunning()`, `GetTick()` and `GetState()`. Get it with `GetGameInstance()->GetSubsystem<UPurrMatch>()`. If the match can't start, the Output Log says why.
+Play also [starts the match](../multiplayer/where-a-match-is-played.md#what-starts-a-match). To test without the internet, set the [Hosting Mode](../multiplayer/README.md#hosting-mode) to **Single Player**.
+
+The game instance's `UPurrMatch` subsystem tells you how the match is doing: `GetState()` and `GetTick()`. Get it with `GetGameInstance()->GetSubsystem<UPurrMatch>()`. If the match can't start, the Output Log says why.
 {% endtab %}
 {% endtabs %}
 
@@ -195,7 +200,7 @@ GDScript's `Session` has no desync or checkpoint methods, so call those on the r
 
 * **`Match.tick`** is C#'s `Match.Tick`.
 * **Send a `[Command]` from C#.** A GDScript `call` runs the method only on this machine. Add a plain C# node to the scene, with a method that calls the command, and let the test call that method.
-* **Check who owns a node** with `player.get("IsOwner")`. `player.get("OwnerId")` returns `null` even for an owned player, because Godot can't pass the C# `PlayerID` struct to GDScript. For the owner's number, use the C# helper in [Simulated scripts](../simulated-code/simulated-scripts.md).
+* **Check who owns a node** with `player.get("IsOwner")`. `player.get("OwnerId")` returns `null` even for an owned player, because Godot can't pass the C# `PlayerID` struct to GDScript. For the owner's number, use the C# helper in [Fix common errors](../simulated-code/simulated-scripts/errors.md).
 * **`purr.status.player`** is this machine's player, who may not be the owner.
 {% endtab %}
 {% endtabs %}

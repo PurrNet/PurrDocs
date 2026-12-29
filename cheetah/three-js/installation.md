@@ -32,11 +32,23 @@ Next, make [your first game](../getting-started/your-first-game.md).
 
 The rest of this page is for later. Read it when you need it.
 
+## Phaser, PixiJS, Babylon.js or React Three Fiber
+
+The starter game above uses Three.js. For another framework, add `--renderer`:
+
+| Drawn with | Package | Starter game |
+|---|---|---|
+| Three.js | `@purrnet/three` | `npm create purr my-game` |
+| [React Three Fiber](react-three-fiber.md) | `@purrnet/r3f` | `npm create purr my-game -- --renderer r3f` |
+| [Babylon.js](babylon-js.md) | `@purrnet/babylon` | `npm create purr my-game -- --renderer babylon` |
+| [Phaser](phaser.md) (2D) | `@purrnet/phaser` | `npm create purr my-game -- --renderer phaser` |
+| [PixiJS](pixijs.md) (2D) | `@purrnet/pixi` | `npm create purr my-game -- --renderer pixi` |
+
 ## Add Cheetah to a Vite project you have
 
 You need Node.js 24 here too.
 
-1. Install the packages:
+1. Install the packages. These are for Three.js, and the pages above have the ones for other frameworks:
 
 ```
 npm install @purrnet/cheetah @purrnet/three three
@@ -60,6 +72,17 @@ The plugin builds the game when the dev server starts, on each save, and before 
 
 Each version of the packages has its own matching `purr`. Each `purr` is kept in its own folder under your local application data (`PurrNet/Cheetah/purr/`). Projects on different versions don't get in each other's way.
 
+## Upgrade
+
+Move the packages to the new version together:
+
+```
+npm install @purrnet/cheetah@latest @purrnet/three@latest
+npm install -D @purrnet/vite@latest
+```
+
+If you use another framework, replace `@purrnet/three` with its package.
+
 ## What the build writes
 
 The build writes the game's module and its types into `src/game`: `game.js` and `game.d.ts`. Your page imports the game from there.
@@ -75,4 +98,3 @@ To change where the plugin keeps its downloads, set the `PURR_TOOLCHAINS` enviro
 ## Next
 
 * [Your first game](../getting-started/your-first-game.md): two scripts, a page that draws them, and a second player.
-* [Upgrade Cheetah](../getting-started/upgrading.md): move to a new version, or from PurrNet Simulation.

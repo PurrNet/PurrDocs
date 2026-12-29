@@ -6,13 +6,15 @@ icon: rocket
 
 PurrBackend is free in development and production, with no player cap or usage fees. This guide covers player sign-in and cloud saves in Unity.
 
-Start with a Unity project that has [PurrNet Lion installed](../../getting-started/installation-setup.md). PurrServices currently needs Lion, which you can use [alongside Cheetah](../../cheetah/README.md#standalone-or-with-lion).
-
 ## 1. Install PurrServices
 
-1. Open **Tools → PurrNet → PurrNet Packages** (`Ctrl+Shift+Alt+P`).
-2. Find **PurrServices** in the list.
-3. Pick a version and press **Install**.
+In Unity's Package Manager, press **+**, choose the git URL option, paste this and press **Install**:
+
+```
+https://github.com/PurrNet/PurrServices.git?path=Installer#dev
+```
+
+You don't need PurrNet Lion. [Install PurrServices](../install-purrservices.md) has the details and other ways to install.
 
 ## 2. Make a project and link it
 

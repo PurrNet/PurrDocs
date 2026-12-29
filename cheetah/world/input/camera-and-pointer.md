@@ -211,10 +211,7 @@ extends SimulatedIdentity
 var target := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(tick, _aim)
-
-
+#@simulate
 func _aim(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var mouse := get_viewport().get_mouse_position()

@@ -59,6 +59,7 @@ A replay test shows that your match gives the same result every time. The test p
 ```csharp
 using System.Collections;
 using NUnit.Framework;
+using PurrNet.Cheetah;
 using PurrNet.Cheetah.Unity;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -74,6 +75,7 @@ public class ReplayTests
         yield return SceneManager.LoadSceneAsync("Arena");
         runner = Object.FindAnyObjectByType<PurrRunner>();
         if (runner == null) runner = new GameObject("Purr").AddComponent<PurrRunner>();
+        Session.Start();                                    // a match of this machine's own
     }
 
     [UnityTearDown]

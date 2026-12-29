@@ -172,7 +172,7 @@ public partial class Chunk : SimulatedIdentity
 
     // Another thread. It only has what you pass it
     [Worker]
-    static PurrTask<List<Vector3>> BuildPoints(ChunkInput input)
+    public static PurrTask<List<Vector3>> BuildPoints(ChunkInput input)
     {
         var points = new List<Vector3>();
         for (int z = 0; z <= input.Size; z++)
@@ -183,7 +183,7 @@ public partial class Chunk : SimulatedIdentity
 
     // This machine's code. A view that waits isn't called again until it is done
     [View]
-    async PurrTask Show()
+    async PurrTask ShowGround()
     {
         if (Built == Seed) return;
         int from = Seed;
@@ -272,7 +272,7 @@ async void OnClick() { preview.mesh = ToMesh(await Chunk.BuildMesh(input)); }
 ## Where you can await a worker
 
 - In `_process`.
-- In a function connected with `Simulated.local(<signal>, fn)` in `_ready`. It runs once for each event this machine hears.
+- In a function with `#@on(<signal>) @local` above it. It runs once for each event this machine hears.
 - In your own code outside the match: a button, a menu, a tool.
 
 Godot calls `_process` every frame, even while an earlier call is still waiting. Keep a flag, like `_building` above, so the same work doesn't start twice.
@@ -448,7 +448,7 @@ An object may be destroyed, or start showing another entity, while its view wait
 
 **Unloading.** When a chunk unloads, the view stops waiting. If nothing else waits for the task, pending work is cancelled and a running worker stops at a safe point.
 
-Code after the `await` can't clean up the old view. The GameObject still holds the old `filter.mesh` until you replace it. Release it in `OnDisable`. See [Showing the match on screen](views.md).
+Code after the `await` can't clean up the old view. The GameObject still holds the old `filter.mesh` until you replace it. Release it in `OnDisable`. See [Reused GameObjects](../unity/reused-gameobjects.md).
 {% endtab %}
 
 {% tab title="Godot" %}

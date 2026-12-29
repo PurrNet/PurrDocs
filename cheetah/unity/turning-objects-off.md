@@ -297,6 +297,6 @@ Whether an object is on is part of the match's state. It is rolled back, saved i
 
 ## Next
 
-* [Spawning and finding objects](../simulated-code/spawning.md): make and remove objects in the match.
+* [Spawning objects](../simulated-code/spawning.md): make and remove objects in the match.
 * [Physics](../world/physics/README.md) and [2D physics](../world/physics-2d/README.md).
 * [Timers and waiting](../simulated-code/waiting-and-timers.md): coroutines and `Invoke` in the match.

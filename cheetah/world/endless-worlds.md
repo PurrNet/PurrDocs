@@ -46,6 +46,8 @@ public class WorldStreamer : SimulatedIdentity
     [On<Events.PlayerJoined>]
     static void Join(Events.PlayerJoined e)
     {
+        if (e.rejoined) return;   // they came back, and their explorer is still there
+
         // The player's entity: two chunks to each side, one up and down, kept loaded around it
         Spawn(new Explorer(),
             new PurrNet.Cheetah.Builtins.Transform { localPosition = new Unity.Mathematics.float3(0, 0, 0) },
@@ -98,17 +100,13 @@ extends SimulatedIdentity
 static var loaded := 0
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _configure)
-	Simulated.on(Chunks.loading, _fill)
-	Simulated.on(Chunks.unloading, _empty)
-
-
+#@on(early_spawned)
 func _configure() -> void:
 	Chunks.size = 16.0     # a chunk's side, in metres
 	Chunks.linger = 60     # ticks a chunk stays after everybody has left it
 
 
+#@on(Chunks.loading)
 func _fill(chunk: Chunks.Chunk) -> void:
 	if chunk.at.y != 0:
 		return
@@ -120,6 +118,7 @@ func _fill(chunk: Chunks.Chunk) -> void:
 	add_child(island)
 
 
+#@on(Chunks.unloading)
 func _empty(chunk: Chunks.Chunk) -> void:
 	loaded -= 1
 	for island in Simulated.find_all(Island):
@@ -136,17 +135,14 @@ class_name Explorer
 extends SimulatedIdentity
 
 
-func _ready() -> void:
-	Simulated.on(early_spawned, _watch)
-
-
+#@on(early_spawned)
 func _watch() -> void:
 	# Two chunks to each side, one up and down, kept loaded around this node
 	Chunks.set_viewer(self, owner_id, Vector3i(2, 1, 2))
 ```
 {% endcode %}
 
-Spawn an `Explorer` for each player and give it its owner, as [Spawning and finding objects](../simulated-code/spawning.md) shows.
+Spawn an `Explorer` for each player and give it its owner, as [Spawning objects](../simulated-code/spawning.md) shows.
 {% endtab %}
 {% tab title="Godot C#" %}
 The explorer and the island are two small simulated classes (classes that are part of the match):
@@ -182,6 +178,8 @@ public partial class WorldStreamer : SimulatedIdentity
     [On<Events.PlayerJoined>]
     static void Join(Events.PlayerJoined e)
     {
+        if (e.Rejoined) return;   // they came back, and their explorer is still there
+
         // The player's entity: two chunks to each side, one up and down, kept loaded around it
         Spawn(new Explorer(),
             new PurrNet.Cheetah.Builtins.Transform { localPosition = Vector3.Zero },
@@ -256,6 +254,9 @@ export class WorldStreamer extends Simulated {
 
     @on(Events.PlayerJoined)
     static join(e: Events.PlayerJoined) {
+        for (const theirs of Explorer.findAll())
+            if (theirs.owner === e.player) return;   // they came back, and still have it
+
         Explorer.spawn({ owner: e.player });
     }
 
@@ -384,6 +385,9 @@ public Island islandPrefab;
 [On<Events.PlayerJoined>]
 void Join(Events.PlayerJoined e)
 {
+    foreach (var theirs in FindAll<Ship>())
+        if (theirs.player == e.player) return;   // they came back, and still have it
+
     var ship = Instantiate(shipPrefab, Vector3.zero, Quaternion.identity);
     ship.player = e.player;
     ship.GiveOwnership(e.player);
@@ -494,6 +498,9 @@ public partial class WorldStreamer : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
+        foreach (var theirs in FindAll<Explorer>())
+            if (theirs.OwnerId == e.Player) return;   // they came back, and still have it
+
         var player = ExplorerScene.Instantiate<Explorer>();
         player.Position = Vector3.Zero;
         player.GiveOwnership(e.Player);

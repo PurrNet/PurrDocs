@@ -215,10 +215,7 @@ var heading := 0.0
 var sprinting := false
 
 
-func _ready() -> void:
-	Simulated.on(tick, _aim)
-
-
+#@simulate
 func _aim(_delta: float) -> void:
 	var turn := Input.get_axis("move_left", "move_right")
 	heading -= turn * 0.05

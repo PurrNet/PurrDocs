@@ -52,23 +52,20 @@ var speed := 5.0
 var jump_speed := 6.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _step)
-
-
+#@simulate
 func _step(delta: float) -> void:
 	velocity.x = Input.get_axis("ui_left", "ui_right") * speed
 	if is_on_floor():
 		if Input.is_action_just_pressed("ui_accept"):
 			velocity.y = jump_speed
 	else:
-		velocity.y -= 9.8 * delta
+		velocity += get_gravity() * delta
 	move_and_slide()
 ```
 {% endcode %}
 
 * `SimulatedCharacterBody3D` replaces `CharacterBody3D`. It makes the character part of the match.
-* `Simulated.on(tick, _step)` runs `_step` once every *tick*, a fixed step of the match's time.
+* `#@simulate` runs `_step` once every *tick*, a fixed step of the match's time.
 * You set `velocity` and call `move_and_slide()`, as in Godot. You add gravity yourself.
 {% endtab %}
 {% tab title="Godot C#" %}
@@ -93,7 +90,7 @@ public partial class Hero : SimulatedCharacterBody3D
         }
         else
         {
-            vel.Y -= 9.8f * Match.DeltaTime;
+            vel += GetGravity() * Match.DeltaTime;
         }
         Velocity = vel;
         MoveAndSlide();
@@ -241,10 +238,7 @@ var travelled := 0.0
 var direction := 1.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _move)
-
-
+#@simulate
 func _move(delta: float) -> void:
 	position += Vector3(direction * speed * delta, 0.0, 0.0)
 	travelled += speed * delta
@@ -317,16 +311,13 @@ extends SimulatedCharacterBody3D
 @export var shove := 3.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _walk)
-
-
+#@simulate
 func _walk(delta: float) -> void:
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	velocity.x = input.x * speed
 	velocity.z = input.y * speed
 	if not is_on_floor():
-		velocity.y -= 9.8 * delta
+		velocity += get_gravity() * delta
 	move_and_slide()
 	for i in range(get_slide_collision_count()):
 		var hit := get_slide_collision(i)
@@ -350,7 +341,7 @@ public partial class Pusher : SimulatedCharacterBody3D
         var vel = Velocity;
         vel.X = input.X * Speed;
         vel.Z = input.Y * Speed;
-        if (!IsOnFloor()) vel.Y -= 9.8f * Match.DeltaTime;
+        if (!IsOnFloor()) vel += GetGravity() * Match.DeltaTime;
         Velocity = vel;
         MoveAndSlide();
         for (int i = 0; i < GetSlideCollisionCount(); i++)

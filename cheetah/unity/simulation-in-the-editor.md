@@ -1,10 +1,10 @@
 ---
-description: See in the Unity editor which components are part of the match, and read and change the match's values in Play.
+description: See in the Unity editor which components are part of the match, and change the match's values and code in Play.
 ---
 
 # Inspect the match in the editor
 
-The Unity editor shows which objects and components are part of the match. In Play, you can also read and change the match's values in the Inspector.
+The Unity editor shows which objects and components are part of the match. In Play, you can also change the match's values in the Inspector, and its code in your scripts.
 
 ## See which components take part
 
@@ -35,12 +35,31 @@ In Edit mode, the Hierarchy shows a dot beside each object that is in the match.
 
 Press Play and select an object. The Inspector shows the match's current values in your simulated scripts, and in a `PurrRigidbody` or `PurrRigidbody2D`. You see them whether or not your own code reads them.
 
-Change a value there and the match goes on with it. A body's **Info** shows its speeds and whether it sleeps.
+Change a value there and the match goes on with it. Its `[OnChanged]` methods run too. A body's **Info** shows its speeds and whether it sleeps.
 
 A component is gray where a change wouldn't reach the match:
 
-* **Your scripts and bodies**, while another machine runs the match or a recording is showing.
+* **Your scripts and bodies**, while another machine runs the match, in a Consensus room, or while a recording is showing.
 * **Colliders, joints and animators**, always. They show what the game was built with, so change them outside Play.
+
+A new project plays in a Consensus room. To change values there, first set **Project Settings > PurrNet Cheetah > Hosting mode** to **Single Player**.
+
+## Change code in Play
+
+Change the code inside a `[Simulate]` method while the game plays, and save. A moment later the match runs the new code. Nothing restarts: players, scores and positions stay as they are.
+
+<figure><img src="../../.gitbook/assets/cheetah-change-code-in-play.gif" alt="A cube jumps low. The number 5 becomes 9 in its script, and it jumps higher, without leaving Play."><figcaption></figcaption></figure>
+
+This works for all the code the match runs: `[Simulate]` and `[On<T>]` methods, commands, and the methods they call. You can add a new `[Simulate]` method too.
+
+Everything else waits until you stop Play, and the Console tells you:
+
+* A new field, command, class or script file.
+* Code that isn't part of the match: `Update`, `[View]` and `[Local]` methods, and ordinary scripts.
+
+Playing with others? They can take your changes too: see [Edit code during a shared match](../multiplayer/shared-play.md).
+
+If you want all code to wait until you stop Play, turn off **Apply simulated C#** in **Project Settings > PurrNet Cheetah**.
 
 ## Turn the marks off
 

@@ -6,7 +6,7 @@ description: Open a room on PurrNet's relay so players anywhere can join with a 
 
 With a relay room, players anywhere can join your match with a code. Nobody forwards a port or needs anyone's address.
 
-A *relay* is a server that sits between the players and passes the match's traffic along.
+A *relay* is a server that sits between the players and passes the match's traffic along. The [status page](https://purrnet.dev/status) has a map of every relay.
 
 ## Open a room
 

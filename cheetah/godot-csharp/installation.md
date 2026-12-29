@@ -78,12 +78,20 @@ You can copy the addon in without the AssetLib tab:
 
 Check that there is only one copy. A folder one level too deep, such as `addons/purr/purr/` or `addons/addons/purr/`, makes Godot load the addon twice.
 
+## Upgrade
+
+1. Close Godot.
+2. Delete `addons/purr` and `addons/purrnet`.
+3. Copy the new version's two folders in their place, and open the project.
+
+Don't copy the new folders over the old ones: old files would stay behind.
+
 ## Stay on one version
 
-The zip above is the newest addon, from its main branch. To stay on one release until you choose to upgrade, copy the addon of that release's tag instead. This example uses `v0.3.0`:
+The zip above is the newest addon, from its main branch. To stay on one release until you choose to upgrade, copy the addon of that release's tag instead. This example uses `v0.56.0`:
 
 ```
-git clone --depth 1 --branch v0.3.0 https://github.com/PurrNet/Cheetah-Godot.git
+git clone --depth 1 --branch v0.56.0 https://github.com/PurrNet/Cheetah-Godot.git
 cp -R Cheetah-Godot/addons/purr Cheetah-Godot/addons/purrnet <your project>/addons/
 ```
 
@@ -133,4 +141,3 @@ To change where the addon keeps its downloads, set the `PURR_TOOLCHAINS` environ
 ## Next
 
 * [Your first game](../getting-started/your-first-game.md): two scripts, two scenes, Play, and a second player.
-* [Upgrade Cheetah](../getting-started/upgrading.md): move to a new version, or from PurrNet Simulation.

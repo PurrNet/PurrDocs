@@ -12,11 +12,13 @@ Match->Open();               // lets others in: show them Match->GetRoom()
 Match->Join(TEXT("CODE"));   // on a friend's machine
 ```
 
-When you press Play in a level with simulated Actors, a match starts on this machine with you as its host. The **PurrMatch** subsystem (`UPurrMatch`) lets others in from there. In a Blueprint, get it with the **Get Game Instance Subsystem** node.
+The **PurrMatch** subsystem (`UPurrMatch`) has the calls. `Open` starts a match if this machine is in none. In a Blueprint, get it with the **Get Game Instance Subsystem** node.
 
 All of this is local code: a button, a widget, a HUD. It isn't simulated code, and it changes nothing in the match itself.
 
 Both machines need the same build of the game.
+
+**While you test, pressing Play starts a match for you.** Turn that off when your game has a menu, and before you release: [What starts a match](../multiplayer/where-a-match-is-played.md#what-starts-a-match).
 
 ## Open, join and leave
 
@@ -43,7 +45,7 @@ void AArenaHud::Open()
 {
 	Problem.Reset();
 	bOpened = Match()->Open();
-	if (!bOpened) Problem = TEXT("Only the player who runs the match can open it.");
+	if (!bOpened) Problem = TEXT("The match can't be opened. The Output Log says why.");
 }
 
 void AArenaHud::Join(const FString& Code)
@@ -62,9 +64,9 @@ void AArenaHud::Leave()
 ```
 {% endcode %}
 
-`Open` starts a new match in the room. That match goes on when any player leaves ([Consensus rooms](../multiplayer/consensus.md)). With **Hosting Mode** on **Player Hosted**, `Open` lets others join the match you're already in.
+`Open` starts a new match in the room. That match goes on when any player leaves ([Consensus rooms](../multiplayer/consensus.md)). With **Hosting Mode** on **Player Hosted**, `Open` lets others join the match you're already in, or starts one if you're in none.
 
-`Open` returns `false` where it can't open the match, for example where no match runs on this machine. The Arena takes that to mean another player runs it.
+`Open` returns `false` if it can't open the match, for example because another player runs it. The Output Log says why.
 
 ## Show the connection to the player
 
@@ -73,7 +75,7 @@ void AArenaHud::Leave()
 | `GetState()` | `EPurrSessionState::Offline` (in no match), `Connecting` (waiting for the server, then for its world) or `Connected` (playing) |
 | `GetRoom()` | The room's code, empty until there is a room |
 | `IsServer()` | Whether this machine runs the match's server |
-| `IsRunning()` | Whether a match runs here at all |
+| `IsRunning()` | Whether this level has a match to start, open or join. `GetState()` says whether this machine is in one |
 | `GetTick()` | The ticks the match has run, predicted ones included |
 | `OnDisconnected` | An event: this machine left a match, was sent out of it, or failed to join one |
 | `OnConnected`, `OnRoomChanged`, `OnHostChanged` | Events: this machine is in a match, the room's code came or went, another machine became the host |
@@ -92,14 +94,15 @@ void AArenaHud::Disconnected(EPurrDisconnectReason Reason, const FString& Messag
 FString AArenaHud::Status() const
 {
 	if (!Problem.IsEmpty()) return Problem;
+	const TCHAR* const Keys = TEXT("WASD to move, Space to shoot");
 	const FString Room = Match()->GetRoom();
-	if (!Room.IsEmpty()) return TEXT("Room ") + Room;
+	if (!Room.IsEmpty()) return FString::Printf(TEXT("Room %s\n%s"), *Room, Keys);
 	if (bOpened) return TEXT("Opening a room...");
 	switch (Match()->GetState())
 	{
 	case EPurrSessionState::Connecting: return TEXT("Connecting...");
-	case EPurrSessionState::Connected: return TEXT("WASD to move, Space to shoot");
-	default: return TEXT("In no match. Join a friend, or press Play again.");
+	case EPurrSessionState::Connected: return Keys;
+	default: return TEXT("Not in a match. Open one, or enter a code and Join.");
 	}
 }
 ```
@@ -126,7 +129,7 @@ void AArenaHud::Restart()
 
 ## Set your project key
 
-Until you set a key, rooms use PurrNet's shared test relay, which isn't for a released game. Set your PurrNet project's key in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
+A packaged game needs a free project key to open or join [Consensus](../multiplayer/consensus.md) rooms, which are the default. Set it in **Project Settings > Plugins > PurrNet Cheetah > Project Key**.
 
 ## Who may join
 
@@ -244,7 +247,7 @@ UnrealEditor-Cmd.exe <project>.uproject -run=PurrServer -Map=/Game/Maps/Arena -O
 
 ### Start and stop the match yourself
 
-`Start(Folder)` and `Stop()` start and end the match by hand, for a test or a tool. The editor's Play does this for you. After `Stop`, the Actors that showed the match stay, and no longer follow it.
+`Start(FString())` starts a match of this machine's own, for a menu's Play button or a test. `Stop()` ends it. After `Stop`, the Actors that showed the match stay, and no longer follow it.
 
 ### Link your PurrNet project
 

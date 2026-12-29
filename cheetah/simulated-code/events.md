@@ -57,15 +57,12 @@ var hp := 3
 var home := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(spawned, _placed)
-	Simulated.on(hit, _hurt)                       # in the match: every machine agrees on the health
-
-
+#@on(spawned)
 func _placed() -> void:
 	home = position
 
 
+#@on(hit)   # in the match: every machine agrees on the health
 func _hurt(damage: int, _from: Vector3) -> void:
 	hp -= damage
 	if hp > 0:
@@ -76,7 +73,7 @@ func _hurt(damage: int, _from: Vector3) -> void:
 {% endcode %}
 
 - `hit` is the event: a signal declared on a simulated script. Its parameters are the values it carries.
-- `Simulated.on(hit, _hurt)` connects the *handler*, the function that runs when the event arrives. Write it at the very top of `_ready()`.
+- `#@on(hit)` makes the function below it the event's *handler*: it runs when the event arrives.
 - `spawned` is a [built-in event](#built-in-events).
 {% endtab %}
 
@@ -253,10 +250,7 @@ extends SimulatedIdentity
 var reach := 1.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _prick)
-
-
+#@simulate
 func _prick(_delta: float) -> void:
 	for player: Player in Simulated.find_all(Player):
 		if player.position.distance_to(position) < reach:
@@ -378,11 +372,7 @@ var rounds := 0
 var time_left := 60.0
 
 
-func _ready() -> void:
-	Simulated.on(tick, _count)
-	Simulated.on(Events.round_over, _begin)
-
-
+#@simulate
 func _count(delta: float) -> void:
 	time_left -= delta
 	if time_left > 0.0:
@@ -391,6 +381,7 @@ func _count(delta: float) -> void:
 	Events.round_over.emit(rounds + 1)                # to the whole match
 
 
+#@on(Events.round_over)
 func _begin(number: int) -> void:
 	rounds = number
 ```
@@ -504,7 +495,7 @@ The match sends some events for you. You hear them the same way as your own.
 | `Events.EarlySpawned` | The object is made, before its first tick |
 | `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
 | `Events.Destroyed` | The object is destroyed |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.player`) joined or left |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.rejoined`) |
 | `Events.Enabled`, `Events.Disabled` | The object is turned on or off (see [Turning objects off](../unity/turning-objects-off.md)) |
 | `Events.Touched`, `Events.Parted`, `Events.Hit` | 3D bodies start touching, stop touching, or meet fast (see [Physics](../world/physics/README.md)) |
 | `Events.Touched2D`, `Events.Parted2D`, `Events.Hit2D` | The same for [2D physics](../world/physics-2d/README.md) |
@@ -522,9 +513,9 @@ Unity's own `Awake`, `Start`, `OnEnable`, `OnDisable` and `OnDestroy` still run,
 | `early_spawned` | The node is made, before its first tick |
 | `spawned` | After every `early_spawned` of what was made with it has run |
 | `destroyed` | The node is destroyed |
-| `Simulated.player_joined`, `Simulated.player_left` | A player (the handler's `int`) joined or left |
+| `Simulated.player_joined`, `Simulated.player_left` | A player (the handler's `int`) joined or left. A join's handler can take a second parameter, `rejoined: bool`: whether they [were here before](#players-who-come-back) |
 | `body_entered`, `body_exited` | On an area: a body comes in or goes out (see [Physics](../world/physics/README.md)) |
-| `shown`, `hidden` | Only with `Simulated.local` and `Simulated.verified`. This machine starts or stops showing the node (see [Shown and hidden](#shown-and-hidden)) |
+| `shown`, `hidden` | Only with `@local`. This machine starts or stops showing the node (see [Shown and hidden](#shown-and-hidden)) |
 {% endtab %}
 
 {% tab title="Godot C#" %}
@@ -533,7 +524,7 @@ Unity's own `Awake`, `Start`, `OnEnable`, `OnDisable` and `OnDestroy` still run,
 | `Events.EarlySpawned` | The node is made, before its first tick |
 | `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
 | `Events.Destroyed` | The node is destroyed |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.Player`) joined or left |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.Player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.Rejoined`) |
 | `Events.Touched`, `Events.Parted` | Bodies start or stop touching (`t.Other`, see [Physics](../world/physics/README.md)) |
 | `Events.Touched2D`, `Events.Parted2D` | The same for 2D bodies |
 | `Events.JointBroke` | A joint broke |
@@ -547,7 +538,7 @@ Godot's own `_Ready`, `_Process` and `_ExitTree` still run, but only on this mac
 | Event | When |
 |---|---|
 | `Events.Started` | On a `static` method. The match began, before any player joined |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | On a `static` method. A player (`e.player`) joined or left |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | On a `static` method. A player (`e.player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.rejoined`) |
 | `Events.EarlySpawned` | The object is made, before its first tick |
 | `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
 | `Events.Destroyed` | The object is destroyed |
@@ -562,7 +553,7 @@ Godot's own `_Ready`, `_Process` and `_ExitTree` still run, but only on this mac
 | `ON(EarlySpawned)` | The Actor is made, before its first tick |
 | `ON(Spawned)` | After every `EarlySpawned` of what was made with it has run |
 | `ON(Destroyed)` | The Actor is destroyed |
-| `ON(PlayerJoined)`, `ON(PlayerLeft)` | A player joined or left. The handler takes an `FPlayerID` |
+| `ON(PlayerJoined)`, `ON(PlayerLeft)` | A player joined or left. The handler takes an `FPlayerID`. A join's handler can take a second parameter, `bool bRejoined`: whether they [were here before](#players-who-come-back) |
 | `ON(Touched)`, `ON(Parted)` | This Actor's collision starts or stops touching another's, or one that overlaps is entered or left. `FTouched` and `FParted` have `Other` (nothing for scenery) and `bSensor` (one of the two only overlaps) |
 | `ON(Hit)` | This Actor's body meets another's faster than 1 m a second, on each tick they go on meeting that fast. `FHit` has `Other`, `ImpactPoint`, `ImpactNormal` and `Speed` |
 | `ON(Landed)` | Its Purr Character Movement comes to stand after a fall. `FLanded` has `Speed` (see [Physics](../unreal/physics.md)) |
@@ -570,6 +561,154 @@ Godot's own `_Ready`, `_Process` and `_ExitTree` still run, but only on this mac
 A Blueprint has **On Spawned (Simulated)**, **On Destroyed (Simulated)**, **On Player Joined (Simulated)** and **On Player Left (Simulated)**.
 {% endtab %}
 {% endtabs %}
+
+## Players who come back
+
+A player who loses their connection and comes back joins again, so `PlayerJoined` runs a second time for them. The event tells you whether they were in this match before.
+
+* **For someone new,** set up what you keep for each player, such as a score. They can have the number of a player who left long ago.
+* **For both,** look for the body they may still have before you spawn one.
+
+{% tabs %}
+{% tab title="Unity" %}
+{% code title="Lobby.cs" %}
+```csharp
+using System.Collections.Generic;
+using PurrNet;
+using PurrNet.Cheetah;
+
+public class Lobby : SimulatedIdentity
+{
+    public Player player;                                                       // a prefab
+    public Dictionary<PlayerID, int> scores = new Dictionary<PlayerID, int>();
+    public Dictionary<PlayerID, Player> bodies = new Dictionary<PlayerID, Player>();
+
+    [On<Events.PlayerJoined>]
+    void Joined(Events.PlayerJoined e)
+    {
+        if (!e.rejoined) scores[e.player] = 0;                                  // someone new
+        if (bodies.TryGetValue(e.player, out var body) && body != null) return; // they still have their body
+
+        var made = Instantiate(player);
+        made.GiveOwnership(e.player);
+        bodies[e.player] = made;
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Godot" %}
+{% code title="lobby.gd" %}
+```gdscript
+class_name Lobby
+extends SimulatedIdentity
+
+@export var player_scene: PackedScene
+var scores: Dictionary[int, int] = {}
+
+
+#@on(Simulated.player_joined)
+func _joined(player: int, rejoined: bool) -> void:
+	if not rejoined:
+		scores[player] = 0                     # someone new
+	for body: Runner in Simulated.find_all(Runner):
+		if body.owner_id == player:
+			return                             # they still have their body
+
+	var made := player_scene.instantiate() as Runner
+	made.give_ownership(player)
+	add_sibling(made)
+```
+{% endcode %}
+
+`Runner` is the script on the player scene's root.
+{% endtab %}
+
+{% tab title="Godot C#" %}
+{% code title="Lobby.cs" %}
+```csharp
+using System.Collections.Generic;
+using Godot;
+using PurrNet;
+using PurrNet.Cheetah;
+using static PurrNet.Cheetah.Match;
+
+public partial class Lobby : SimulatedIdentity
+{
+    [Export] public PackedScene PlayerScene;
+    public Dictionary<PlayerID, int> Scores = new Dictionary<PlayerID, int>();
+
+    [On<Events.PlayerJoined>]
+    void Joined(Events.PlayerJoined e)
+    {
+        if (!e.Rejoined) Scores[e.Player] = 0;         // someone new
+        foreach (var body in FindAll<Player>())
+            if (body.OwnerId == e.Player) return;      // they still have their body
+
+        var made = PlayerScene.Instantiate<Player>();
+        made.GiveOwnership(e.Player);
+        AddSibling(made);
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Three.js" %}
+{% code title="lobby.ts" %}
+```ts
+import { Events, on, Simulated, type i32, type PlayerID } from "@purrnet/cheetah";
+import { Player } from "./player.js";
+
+export class Lobby extends Simulated {
+    static scores = new Map<PlayerID, i32>();
+
+    @on(Events.PlayerJoined) static joined(e: Events.PlayerJoined) {
+        if (!e.rejoined) Lobby.scores.set(e.player, 0);      // someone new
+        for (const body of Player.findAll())
+            if (body.owner === e.player) return;             // they still have their body
+
+        Player.spawn({ owner: e.player });
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+
+{% tab title="Unreal" %}
+{% code title="Lobby.h" %}
+```cpp
+UCLASS()
+class ALobby : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere) TSubclassOf<AHero> HeroClass;
+	UPROPERTY() TMap<FPlayerID, int32> Scores;
+
+	ON(PlayerJoined) void Join(FPlayerID Player, bool bRejoined)
+	{
+		if (!bRejoined) Scores.Add(Player, 0);                   // someone new
+		for (AHero* Body : Match::FindAll<AHero>())
+		{
+			if (Body->OwnerId == Player) return;                 // they still have their body
+		}
+
+		AHero* Made = Match::Spawn(HeroClass, GetActorLocation());
+		Made->GiveOwnership(Player);
+	}
+};
+```
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+Someone who closes the game and starts it again comes back as a new player, unless your game [checks who joins](../multiplayer/who-may-join.md).
+
+{% hint style="info" %}
+After you load a [saved match](saved-data.md), every player who had ever joined it counts as having been here before.
+{% endhint %}
 
 ## Play a sound or an effect
 
@@ -590,10 +729,8 @@ There are two kinds of local handler. The difference is when they run, because y
 {% endtab %}
 
 {% tab title="Godot" %}
-Connect both in `_ready`:
-
-- Local handler: `Simulated.local(<signal>, fn)`.
-- Verified handler: `Simulated.verified(<signal>, fn)`.
+- Local handler: write `#@on(<signal>) @local` above the function.
+- Verified handler: write `#@on(<signal>) @local @verified` above the function.
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -619,7 +756,7 @@ In a Blueprint, the nodes are **On Damage (Local)** and so on. **Verified** and 
 {% endtab %}
 {% endtabs %}
 
-[Showing the match on screen](views.md) has more on both kinds, and on reacting when a field changes.
+[Showing the match on screen](views.md) has more on both kinds. To react to a value instead, see [When a field changes](views/field-changes.md).
 
 ### From a HUD or other plain code
 
@@ -773,8 +910,8 @@ A handler takes the event as its parameter. Leave the parameter out if you don't
 - A handler takes the signal's values as its parameters. Give each one a type.
 - A signal name stands for one event of the match. Two unrelated scripts can't declare a signal with the same name and different parameters: give them different names.
 - Godot warns while the game plays if only another script emits a signal. To silence that, put `@warning_ignore("unused_signal")` above the signal.
-- `tick` and `early_spawned` exist only in the match. Using `Simulated.local` or `Simulated.verified` with them gives an error (`PGD0097`).
-- `shown` and `hidden` exist only on this machine. Using `Simulated.on` with them gives an error too.
+- `early_spawned` exists only in the match. `#@on(early_spawned) @local` gives an error (`PGD0097`).
+- `shown` and `hidden` exist only on this machine. `#@on(shown)` or `#@on(hidden)` without `@local` gives an error too.
 - Simulated code can use the signals of the `Events` autoload and nothing else in it. The autoload's fields and functions are local to this machine.
 {% endtab %}
 {% endtabs %}
@@ -807,7 +944,7 @@ An event sent to the whole match is heard by `static` `@on(...)` methods, once.
 {% endtab %}
 
 {% tab title="Godot" %}
-A handler of `Simulated.player_joined`, `Simulated.player_left` or one of your `Events` signals runs once for every node of the script that connected it. Each time, it can:
+A handler of `Simulated.player_joined`, `Simulated.player_left` or one of your `Events` signals runs once for every node of the script it is in. Each time, it can:
 
 - read and change that node: its fields (also inherited ones), position, rotation, body and parent
 - read and change other nodes
@@ -828,25 +965,22 @@ signal sent_home
 var home := Vector3.ZERO
 
 
-func _ready() -> void:
-	Simulated.on(Events.match_restarted, _on_match_restarted)
-	Simulated.on(sent_home, _on_sent_home)
-
-
 # For every ball. It may move itself here, but it waits first, so it tells itself
+#@on(Events.match_restarted)
 func _on_match_restarted() -> void:
 	await get_tree().create_timer(1.0).timeout
 	sent_home.emit()
 
 
 # One ball's own handler, a second later
+#@on(sent_home)
 func _on_sent_home() -> void:
 	position = home
 	Simulated.snap(self)
 ```
 {% endcode %}
 
-A `static var` watched in the match with `Simulated.changed` also belongs to the whole match. Its function runs once for every node of the script, and the same rules apply.
+A `static var` watched in the match with `#@on_changed(...)` also belongs to the whole match. Its function runs once for every node of the script, and the same rules apply.
 {% endtab %}
 {% endtabs %}
 
@@ -885,6 +1019,6 @@ Keep the trophy in the match's state too. A player who joins late can then see i
 
 ## Next
 
-- [Showing the match on screen](views.md): local and verified handlers, and reacting when a field changes.
+- [Showing the match on screen](views.md): local and verified handlers.
 - [Effects and sounds](effects.md): particles and sounds made on each machine.
 - [Commands](commands.md): how a player's button press reaches the match.

@@ -86,6 +86,12 @@ Lion's `NetworkManager` connects the players, and Cheetah's match runs over that
 
 Each version of the package has its own matching `purr`. Each `purr` is kept in its own folder under your local application data (`PurrNet/Cheetah/purr/`). Projects on different versions don't get in each other's way.
 
+## Upgrade
+
+When a new version is out, an orange update button appears in the main toolbar, beside Cheetah's version. Press it. The editor does the rest.
+
+If you installed from OpenUPM, press **Update** in the Package Manager instead.
+
 ## Stay on one version
 
 To stay on one release until you choose to upgrade, add its tag to the URL: `https://github.com/PurrNet/Cheetah-Unity.git#vX.Y.Z`. A tag looks like `v0.8.0`.
@@ -93,7 +99,7 @@ To stay on one release until you choose to upgrade, add its tag to the URL: `htt
 You can also write the version in `Packages/manifest.json`, for example for a batch install. Add this line inside the existing `dependencies` object, with the release you want. Keep the project's other dependencies.
 
 ```
-"dev.purrnet.cheetah": "https://github.com/PurrNet/Cheetah-Unity.git#v0.17.0"
+"dev.purrnet.cheetah": "https://github.com/PurrNet/Cheetah-Unity.git#v0.56.0"
 ```
 
 ## If you see CS8652 the first time
@@ -116,11 +122,11 @@ Don't edit that folder or put your own scripts in it: `purr` writes it again as 
 ```csharp
 // Packages/dev.purrnet.cheetah.generated is purr's: purr unity writes it of the game's types, and an edit here
 // doesn't last. Where it doesn't compile after dev.purrnet.cheetah or purr changed, run
-// `purr unity Assets -o Library/Purr --assets Assets --once --dev` in the project's folder, with a purr built from the
+// `purr unity Assets -o Library/Purr --assets Assets --dev` in the project's folder, with a purr built from the
 // package's sources: it writes the folder again. Deleting the folder does too, where the project compiles without it.
 ```
 
-If the folder stops compiling after an upgrade, see [When the generated folder doesn't compile](../getting-started/upgrading.md#when-the-generated-folder-doesnt-compile).
+The editor writes the folder again after an upgrade. If it can't, the Console says what to do.
 
 ## Use a purr of your own
 
@@ -132,4 +138,3 @@ To change where the editor keeps its downloads, set the `PURR_TOOLCHAINS` enviro
 
 * [Your first game](../getting-started/your-first-game.md): two scripts, a scene, Play, and a second player.
 * [Convert scripts you already have](making-scripts-simulated.md): put an existing game in the match.
-* [Upgrade Cheetah](../getting-started/upgrading.md): move to a new version, or from PurrNet Simulation.
