@@ -24,7 +24,7 @@ That's because a player's machine never tells the others how much gold it has, w
 **There are two exceptions:**
 
 * **A player who hosts.** Everyone follows the host's copy of the match. If the host gives themselves a million gold, they have a million gold.
-* **A player alone in a Consensus room.** Whoever joins next starts from that player's copy of the match, so the million gold is there for them too. Players who work together and outnumber the others can do the same. [Checking the match](check-match.md) still tells you who really won, because it plays the match again from the start.
+* **A player who has been alone in a Consensus room for a while.** At first, whoever joins plays the match again from the start on their own machine, so they get the right one. Once that would take too long, they get the lone player's copy instead, million gold included. That's after ten minutes at most, and much sooner in a game that's heavy to run. Players who work together and outnumber the others can pass on a wrong copy at any time. [Checking the match](check-match.md) still tells you who really won, because it plays the match again from the start.
 {% endhint %}
 
 ## Choose who runs the match
@@ -34,7 +34,7 @@ So the first question is whether any player should be the host:
 | [Hosting Mode](README.md#hosting-mode) | Can a player change the match? | Can you hide things from players? | Can you trust the result? |
 |---|---|---|---|
 | **Player Hosted** | The host can | Yes, except from the host | No |
-| **Consensus**, the default | Only one who was alone in it | No, every machine has the whole match | Yes, once you [check it](check-match.md) |
+| **Consensus**, the default | Only one who was alone in it for a while | No, every machine has the whole match | Yes, once you [check it](check-match.md) |
 | **Dedicated Server** | No | Yes, from everyone | Yes, your own server ran it |
 
 * **Friends playing together:** any of them is fine.
