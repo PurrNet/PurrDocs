@@ -18,7 +18,7 @@ A small HTML and JavaScript game is sent directly. For anything larger the assis
 
 ## From Unity
 
-You need the [PurrServices](backend/getting-started.md) package, and the **Web Build Support** module of your Unity version (add it in the Unity Hub).
+You need the [PurrServices](install-purrservices.md) package, and the **Web Build Support** module of your Unity version (add it in the Unity Hub).
 
 1. Open **Tools → PurrNet → Publish Web Game**.
 2. Pick a project, or publish without one for a temporary link.
