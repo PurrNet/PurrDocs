@@ -4,7 +4,202 @@ description: Find paths, the nearest walkable point and blocked walks, with the 
 
 # Navigation
 
-Your AI can find its way around a level: the shortest path to a goal, the nearest walkable point, and whether a straight walk is blocked. You give `Navigation.NavMesh` the walkable triangles, and ask it from simulated code (code that is part of the match).
+Your AI can find its way around a level: the shortest path to a goal, the nearest walkable point, and whether a straight walk is blocked. You ask from simulated code (code that is part of the match), and every machine gets the same path.
+
+There are two kinds of ground:
+
+* [The navigation mesh you bake](#use-the-ground-you-bake) in Unity, Godot or Unreal.
+* [One you make in code](#make-the-ground-in-code), in any engine.
+
+## Use the ground you bake
+
+In Unity, Godot and Unreal, simulated code walks the navigation mesh you bake in the editor. You need Cheetah 0.57 or newer.
+
+1. Bake it as you would for the engine's own agents.
+2. Save the scene.
+3. Ask `Navigation` for a path, from any simulated code. There is nothing to add to the scene.
+
+{% tabs %}
+{% tab title="Unity" %}
+Bake with a **NavMesh Surface** (the AI Navigation package), or the older **Navigation** window.
+
+This guard walks to its goal:
+
+{% code title="Guard.cs" %}
+```csharp
+using System.Collections.Generic;
+
+public class Guard : SimulatedIdentity
+{
+    public Vector3 goal = new Vector3(8f, 0f, 8f);
+    public float speed = 3f;
+    public bool cutOff;
+
+    [Simulate]
+    void Walk()
+    {
+        var corners = new List<Vector3>();
+        cutOff = Navigation.FindPath(transform.position, goal, corners) != Navigation.PathStatus.Complete;
+        foreach (var corner in corners)
+        {
+            if (Vector3.Distance(transform.position, corner) < 0.05f) continue;     // it stands there already
+            transform.localPosition = Vector3.MoveTowards(transform.position, corner, speed * Match.deltaTime);
+            break;
+        }
+    }
+}
+```
+{% endcode %}
+
+| Call | Gives |
+|---|---|
+| `Navigation.FindPath(from, to, corners)` | The path's corners in `corners`, and a `Navigation.PathStatus`: `Complete`; `Partial`, as near as it gets; or `Invalid`, with no ground to walk |
+| `Navigation.Nearest(point, out onGround)` | The nearest walkable point, and `false` with no ground |
+| `Navigation.Raycast(from, to, out stop)` | `true` when the walk leaves the ground, and `stop`, where it does |
+| `Navigation.For("Large").FindPath(...)` | The same calls, over the NavMesh baked for another agent type, by its name in the Navigation window |
+
+* **To use only some areas**, give an area mask before the last argument. `1 << 3` is the area with the number 3 in the Navigation window.
+* **Area costs** count as they do for Unity's agents.
+* **A NavMesh Surface on a simulated object**, or under one, moves and turns with it.
+{% endtab %}
+{% tab title="Godot" %}
+Bake with a **NavigationRegion3D** and its **Bake NavigationMesh** button.
+
+This guard walks to its goal:
+
+{% code title="guard.gd" %}
+```gdscript
+class_name Guard
+extends SimulatedIdentity
+
+var goal := Vector3(8.0, 0.0, 8.0)
+var speed := 3.0
+var cut_off := false
+
+
+#@simulate
+func _walk(delta: float) -> void:
+	var corners: Array[Vector3] = []
+	cut_off = Navigation.find_path(position, goal, corners) != Navigation.PathStatus.COMPLETE
+	for corner in corners:
+		if position.distance_to(corner) < 0.05:     # it stands there already
+			continue
+		position = position.move_toward(corner, speed * delta)
+		break
+```
+{% endcode %}
+
+| Call | Gives |
+|---|---|
+| `Navigation.find_path(from, to, corners)` | The path's corners in `corners`, and a `Navigation.PathStatus`: `COMPLETE`; `PARTIAL`, as near as it gets; or `INVALID`, with no ground to walk |
+| `Navigation.nearest(point)` | `found`, `false` with no ground, and `point`, the nearest walkable one |
+| `Navigation.raycast(from, to)` | `hit`, true when the walk leaves the ground, and `point`, where it does |
+
+* **To use only some regions**, give a mask of navigation layers last. `1 << 1` is layer 2.
+* **Travel and enter costs** count as they do for Godot's agents.
+* **For a larger agent**, bake a region with its radius, on a layer of its own.
+{% endtab %}
+{% tab title="Godot C#" %}
+Bake with a **NavigationRegion3D** and its **Bake NavigationMesh** button.
+
+This guard walks to its goal:
+
+{% code title="Guard.cs" %}
+```csharp
+using System.Collections.Generic;
+
+public partial class Guard : SimulatedIdentity
+{
+    public Vector3 Goal = new Vector3(8f, 0f, 8f);
+    public float Speed = 3f;
+    public bool CutOff;
+
+    [Simulate]
+    void Walk()
+    {
+        var corners = new List<Vector3>();
+        CutOff = Navigation.FindPath(Position, Goal, corners) != Navigation.PathStatus.Complete;
+        foreach (var corner in corners)
+        {
+            if (Position.DistanceTo(corner) < 0.05f) continue;     // it stands there already
+            Position = Position.MoveToward(corner, Speed * Match.DeltaTime);
+            break;
+        }
+    }
+}
+```
+{% endcode %}
+
+| Call | Gives |
+|---|---|
+| `Navigation.FindPath(from, to, corners)` | The path's corners in `corners`, and a `Navigation.PathStatus`: `Complete`; `Partial`, as near as it gets; or `Invalid`, with no ground to walk |
+| `Navigation.Nearest(point, out onGround)` | The nearest walkable point, and `false` with no ground |
+| `Navigation.Raycast(from, to, out stop)` | `true` when the walk leaves the ground, and `stop`, where it does |
+
+* **To use only some regions**, give a mask of navigation layers before the last argument. `1 << 1` is layer 2.
+* **Travel and enter costs** count as they do for Godot's agents.
+* **For a larger agent**, bake a region with its radius, on a layer of its own.
+{% endtab %}
+{% tab title="Unreal" %}
+Put a **Nav Mesh Bounds Volume** round the level's ground, and use **Build > Build Paths**.
+
+This guard walks to its goal:
+
+{% code title="Guard.h" %}
+```cpp
+UCLASS()
+class AGuard : public ASimulatedActor
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere) FVector Goal = FVector(800, 800, 0);
+	UPROPERTY(EditAnywhere) float Speed = 300;
+	UPROPERTY() bool bCutOff = false;
+
+	SIMULATE() void Walk()
+	{
+		TArray<FVector> Corners;
+		bCutOff = FMatchNavigation::FindPath(GetActorLocation(), Goal, Corners) != EPathStatus::Complete;
+		for (const FVector& Corner : Corners)
+		{
+			if (FVector::Dist(GetActorLocation(), Corner) < 5) continue;     // it stands there already
+			SetActorLocation(FMath::VInterpConstantTo(GetActorLocation(), Corner, Match::DeltaTime(), Speed));
+			break;
+		}
+	}
+};
+```
+{% endcode %}
+
+| Call | Gives |
+|---|---|
+| `FMatchNavigation::FindPath(From, To, Corners)` | The path's corners in `Corners`, and an `EPathStatus`: `Complete`; `Partial`, as near as it gets; or `Invalid`, with no ground to walk |
+| `FMatchNavigation::Nearest(Point, OnGround)` | The nearest walkable point, and `false` with no ground |
+| `FMatchNavigation::Raycast(From, To, Stop)` | `true` when the walk leaves the ground, and `Stop`, where it does |
+| `FMatchNavigation::For(TEXT("Large")).FindPath(...)` | The same calls, over the ground of another agent, by its name in **Project Settings > Navigation System** |
+| `FMatchNavigation::MaskOf(UNavArea_Road::StaticClass())` | The bit of an area, for an area mask |
+
+* **To use only some areas**, give an area mask last: `MaskOf(...)` for that one, or `~MaskOf(...)` for all the others.
+* **Area costs** count as they do for Unreal's AI.
+* **C++ that names an area's class** needs `"NavigationSystem"` in the project's `.Build.cs`.
+* **In a Blueprint**, use the nodes under **Cheetah > Match > Navigation**. The agent and the area mask are pins.
+{% endtab %}
+{% tab title="Three.js" %}
+There is no editor to bake in. [Make the ground in code](#make-the-ground-in-code).
+{% endtab %}
+{% endtabs %}
+
+A search costs far more than a step. With many walkers, keep the corners in a field, and ask again only when the goal has moved.
+
+What it doesn't do:
+
+* **The ground stays as you baked it.** An obstacle or a new wall doesn't cut into it during the match.
+* **Paths don't use links**, such as a jump, a ladder or a door between two pieces of ground.
+* **Nothing moves by itself.** Your code follows the corners, and steers round others if you need that.
+
+## Make the ground in code
+
+For a level made in code, give `Navigation.NavMesh` the walkable triangles, and keep it in a field.
 
 This walker builds a flat floor when it spawns. Then each *tick*, a fixed step of the match's time, it finds the next corner on its way to a goal:
 
@@ -221,8 +416,6 @@ It does four things:
 2. It builds a navigation mesh from the ground and keeps it in a field.
 3. It asks for a path, and takes the first corner it hasn't reached yet.
 4. It checks whether the straight line to the goal is blocked, and moves the goal onto walkable ground.
-
-Every machine gets the same path, so AI that follows it moves the same way everywhere.
 
 ## Follow a path
 
@@ -465,7 +658,7 @@ The mask comes last.
 * **If the goal is in an area the mask leaves out**, it is moved to the nearest allowed triangle. The path is `Complete` up to that border.
 * **If the goal is on allowed ground that can't be reached**, the path is `Partial`. For example, two rooms of area `0` with a locked doorway of another area between them.
 
-## All the calls
+## All the calls on a mesh made in code
 
 {% tabs %}
 {% tab title="Unity / Godot C#" %}
@@ -513,18 +706,18 @@ In a Blueprint, they are the nodes under **Cheetah > Match > Navigation**.
 
 ## Details
 
-* Up is +Y (+Z in Unreal), and the triangles must face up.
+* For a mesh made in code, up is +Y (+Z in Unreal), and the triangles must face up.
 
 {% tabs %}
 {% tab title="Unity" %}
-* This isn't Unity's NavMesh. You can't use `UnityEngine.AI` in simulated code.
+* Unity's own `NavMeshAgent`, and the rest of `UnityEngine.AI`, can't be used in simulated code. Use the calls above.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-* This isn't Godot's `NavigationRegion3D` or `NavigationAgent3D`.
+* Godot's own `NavigationAgent3D` and `NavigationServer3D` can't be used in simulated code. Use the calls above.
 {% endtab %}
 {% tab title="Unreal" %}
-* This isn't Unreal's Nav Mesh Bounds Volume, or an AI Controller's **Move To**. Those run on this machine only.
-* Only triangles that face up are walked on. So a box is walked on its top.
+* Unreal's own navigation system and an AI Controller's **Move To** run on this machine only. Use the calls above in simulated code.
+* On a mesh made in code, only triangles that face up are walked on. So a box is walked on its top.
 {% endtab %}
 {% endtabs %}
 
