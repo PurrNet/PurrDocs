@@ -4,7 +4,7 @@ description: What a cheater can and can't do in your game, and how to set it up 
 
 # Cheating: what works and what doesn't
 
-Sooner or later, a player will open your game in a memory editor and give themselves a million gold. The most they get is a wrong number on their own screen. In the match, they still have 40.
+Sooner or later, a player will open your game in a memory editor and give themselves a million gold. Almost always, all they get is a wrong number on their own screen. In the match, they still have 40.
 
 That's because a player's machine never tells the others how much gold it has, where it is or who it hit. It sends only **what the player did**: the keys, the stick, the button they clicked. The same code then works out the result on every machine. If someone changes their copy of the game, it gets a different answer, and nobody else believes it.
 
@@ -12,7 +12,7 @@ That's because a player's machine never tells the others how much gold it has, w
 
 | The cheater tries to | Does it work? |
 |---|---|
-| Give themselves health, ammo or gold | **No.** Only their own screen changes |
+| Give themselves health, ammo or gold | **Almost never.** Only their own screen changes, with the two exceptions below |
 | Teleport, fly or walk through walls | **No.** Your game's rules move every player |
 | Speed up their game to act more often | **No.** The match doesn't run on their clock |
 | Skip a cooldown, or buy without paying | **Only if your code doesn't check.** See [Check what players ask for](#check-what-players-ask-for) |
@@ -21,7 +21,10 @@ That's because a player's machine never tells the others how much gold it has, w
 | Let a program aim or play for them | **Yes.** See [What Cheetah can't stop](#what-cheetah-cant-stop) |
 
 {% hint style="warning" %}
-**A player who hosts is the exception.** Everyone follows the host's copy of the match. If the host gives themselves a million gold, they have a million gold.
+**There are two exceptions:**
+
+* **A player who hosts.** Everyone follows the host's copy of the match. If the host gives themselves a million gold, they have a million gold.
+* **A player alone in a Consensus room.** Whoever joins next starts from that player's copy of the match, so the million gold is there for them too. Players who work together and outnumber the others can do the same. [Checking the match](check-match.md) still tells you who really won, because it plays the match again from the start.
 {% endhint %}
 
 ## Choose who runs the match
@@ -31,7 +34,7 @@ So the first question is whether any player should be the host:
 | [Hosting Mode](README.md#hosting-mode) | Can a player change the match? | Can you hide things from players? | Can you trust the result? |
 |---|---|---|---|
 | **Player Hosted** | The host can | Yes, except from the host | No |
-| **Consensus**, the default | No | No, every machine has the whole match | Yes, once you [check it](check-match.md) |
+| **Consensus**, the default | Only one who was alone in it | No, every machine has the whole match | Yes, once you [check it](check-match.md) |
 | **Dedicated Server** | No | Yes, from everyone | Yes, your own server ran it |
 
 * **Friends playing together:** any of them is fine.
