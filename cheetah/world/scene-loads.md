@@ -526,7 +526,7 @@ Write the name in the call itself. The build puts each level your simulated code
 
 Keep a persistent menu or test driver on a separate plain root GameObject. Don't call `DontDestroyOnLoad(gameObject)` from plain code on a root with a `SimulatedIdentity`. Joining can then leave the last match's copy beside the joined one, and a search of the scene can return the old score.
 
-**A player who joins after the first scene is gone has the kept object too.** Their machine makes it from a copy of the scene's own, with the match's values, and doesn't load the scene or run its scripts. A field that names another object of that scene is null there, as when Unity unloads the scene. A field that names one of the kept object's children, or an asset, is set.
+**A player who joins after the first scene is gone has the kept object too.** Their machine makes it from a copy of the scene's own, with the match's values, and doesn't load the scene or run its scripts. A field that names another object of that scene is null there, as when Unity unloads the scene. A field that names one of the kept object's children, or an asset, is set. A prefab the match made and kept, such as a player, is there as well. So is a scene object that a kept one picked up, where the code names its class: `item.transform.SetParent(transform)` with an `Item item`. With only a `Transform` to go by, the Console says which object is missing.
 
 This needs a version newer than v0.57.0. Up to then, the kept object's GameObject is missing for that player, though its state is in the match. Make it a prefab the match instantiates instead.
 
