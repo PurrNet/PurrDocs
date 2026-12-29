@@ -314,6 +314,7 @@
     * [Put an object under another](cheetah/simulated-code/spawning/parents.md)
     * [Teleport](cheetah/simulated-code/spawning/teleporting.md)
   * [Ownership](cheetah/simulated-code/ownership.md)
+    * [Get a player's object](cheetah/simulated-code/player-objects.md)
   * [Showing the match on screen](cheetah/simulated-code/views.md)
     * [Reuse an effect](cheetah/simulated-code/views/reuse-an-effect.md)
     * [When a field changes](cheetah/simulated-code/views/field-changes.md)

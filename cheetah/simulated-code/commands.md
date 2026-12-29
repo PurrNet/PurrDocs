@@ -607,6 +607,8 @@ void AArenaHud::Restart()
 
 ### More about the sender
 
+To change something of the sender's own, such as their coins, [get their object](player-objects.md).
+
 {% tabs %}
 {% tab title="Unity" %}
 - Put `[Sender]` last, after the values the caller passes. C# wants a parameter with a default after the others.
@@ -692,6 +694,7 @@ The page and the match share TypeScript declarations. That's why lines that give
 
 ## Next
 
+- [Get a player's object](player-objects.md): take the coins of who clicked **Buy**.
 - [Ownership](ownership.md): who owns what, and how to hand objects over.
 - [Events](events.md): tell other objects what happened.
 - [Showing the match on screen](views.md): read the match in a HUD.

@@ -356,5 +356,6 @@ void ARound::Join(FPlayerID Player)
 
 ## Next
 
+* [Get a player's object](player-objects.md): find the object a player owns, such as the one of who clicked a button.
 * [Commands](commands.md): let a player take an object, or press a button that changes the match.
 * [Player input](../world/input/README.md): read the owner's keys and sticks.

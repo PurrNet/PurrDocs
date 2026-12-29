@@ -643,8 +643,7 @@ public partial class Lobby : SimulatedIdentity
     void Joined(Events.PlayerJoined e)
     {
         if (!e.Rejoined) Scores[e.Player] = 0;         // someone new
-        foreach (var body in FindAll<Player>())
-            if (body.OwnerId == e.Player) return;      // they still have their body
+        if (Match.TryGetPlayer<Player>(e.Player, out _)) return;   // they still have their body
 
         var made = PlayerScene.Instantiate<Player>();
         made.GiveOwnership(e.Player);
