@@ -6,6 +6,8 @@ icon: door-open
 
 A lobby is a room where players meet before a match: one player creates it, others find it in a list, join it with a code or are put in one by quick join, and everyone in it sees the same players, settings and chat as they change. This page is the Unity SDK itself, `PurrServices.lobbies`. [PurrLobby](../../tools/purrlobby/README.md) gives you a ready-made lobby UI on top of it.
 
+You can use lobbies with any networking library: [install only PurrServices](getting-started.md#1-install-purrservices). When the match starts, the host puts how to join it (an address, room name or join code) in the [lobby metadata](#lobby-metadata), and the other players connect with that. PurrLobby and games over the PurrNet relay need PurrNet Lion.
+
 ```csharp
 var lobbies = PurrServices.lobbies;
 

@@ -92,7 +92,7 @@ These tools work without an account:
 
 | Tool | Does |
 | --- | --- |
-| `plan_game_setup` | the steps to set up a game, from what it should have |
+| `plan_game_setup` | the steps to set up a game, from what it should have. Also adds only the services, such as lobbies, to a game without PurrNet networking |
 | `plan_cheetah_setup` | the steps to set up PurrNet Cheetah in Unity, Godot, Unreal or a web game |
 | `plan_migration` | the steps to move a game from another networking library to PurrNet |
 | `search_docs` | finds pages, by product if you like |
