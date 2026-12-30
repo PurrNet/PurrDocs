@@ -341,6 +341,7 @@ A command can be sent and still change nothing, because your own check stopped i
 
 - **For a control the player holds**, such as a throttle, use [input](../world/input/README.md). The match reads it every tick.
 - **For a single action**, such as switching tracks, send one command when the player presses the button.
+- **For voice chat or a cursor**, which no rule of the game depends on, send a [packet](../multiplayer/packets.md). It needs a version newer than 0.58.0.
 
 Don't send a command every frame (see [Limits](#limits)).
 

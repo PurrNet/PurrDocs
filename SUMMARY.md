@@ -322,6 +322,7 @@
     * [Show many objects at once](cheetah/simulated-code/views/one-view-for-many.md)
   * [Effects and sounds](cheetah/simulated-code/effects.md)
   * [Commands: changing the match from UI](cheetah/simulated-code/commands.md)
+  * [Send packets: voice chat and cursors](cheetah/multiplayer/packets.md)
   * [Events](cheetah/simulated-code/events.md)
     * [C# events, UnityEvents and delegates](cheetah/simulated-code/events/csharp-events.md)
     * [Messages by name](cheetah/simulated-code/events/send-message.md)
