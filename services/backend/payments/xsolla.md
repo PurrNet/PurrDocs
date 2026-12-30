@@ -46,4 +46,6 @@ To charge a price you set up in Xsolla's Store, use `{ "sku": "gems_500" }` as t
 await purchases.CheckoutAsync("xsolla", "gems_500", new Dictionary<string, object> { ["country"] = "US" });
 ```
 
+The item must be enabled and shown in the store. Xsolla refuses the checkout of a hidden item with "Cart is empty", which your game gets as `store_unavailable`.
+
 The game sends this country, so a player who changes it can get another region's price. Set regional prices in Xsolla with that in mind.
