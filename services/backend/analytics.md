@@ -44,6 +44,7 @@ Every event of [rules](cloud-code/rules.md#events), with the same fields:
 | `stat.changed` | a stat's value changed |
 | `inventory.changed` | a grant, purchase, consume or revoke |
 | `payment.paid`, `payment.refunded` | a real-money order was paid, or refunded |
+| `payment.stuck` | a real-money order was paid but could not be granted (`reason`) |
 | `trade.done` | a trade was carried out |
 | `friend.added` | two players became friends |
 | `player.deleted` | an account was deleted (sent without the player's id: a count) |

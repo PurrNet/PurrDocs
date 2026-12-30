@@ -1,7 +1,5 @@
 # Steam
 
-> **Coming soon.** [Payments](README.md) are not live yet. This page shows how they will work.
-
 Players pay in the Steam overlay, in their own Steam currency, with their Steam Wallet or any method Steam offers. Steam sells to the player and handles tax.
 
 | | |
@@ -15,15 +13,9 @@ Players pay in the Steam overlay, in their own Steam currency, with their Steam 
 ## Setting it up
 
 1. Steamworks → **Users & Permissions → Manage Groups**: copy the group's **publisher** Web API key (a personal key does not work).
-2. Save it with your App ID, and `sandbox: "true"` while you test:
-
-   ```
-   set_payment_provider  provider: steam  scope: staging  enabled: true
-     settings: { appId: "480000", publisherKey: "...", sandbox: "true" }
-   ```
-
-3. `test_payment_provider` checks the key and the App ID.
-4. Add `"steam": {}` to the `stores` of each product, and give each product a price in every currency your players may have on Steam (`USD`, `EUR`, `GBP`, ...). A player whose currency the product has no price in is refused (`currency_unavailable`) before anything is charged.
+2. On your project's dashboard, **In-game purchases → Stores → Steam** in your test scope (`staging`): enter the App ID and the key, set **Sandbox** to Yes, tick **On** and save.
+3. **Test settings** checks the key and the App ID.
+4. Under **Products**, tick Steam for each product and give it a price in every currency your players may have on Steam. A player whose currency the product has no price in is refused (`currency_unavailable`) before anything is charged. The product shows which Steam currencies it still lacks; Steam has 37 of them.
 
 ## Buying
 
@@ -41,10 +33,10 @@ var done = await purchases.FinishAsync(started.data.order.id, PurchaseFields.Ste
 
 ## Testing in the sandbox
 
-With `sandbox: "true"` the backend uses Steam's sandbox API: purchases go through the overlay as usual and nobody is charged. Test with Steam accounts in your Steamworks partner group, running your app through Steam. Sandbox purchases never grant in `production`.
+With **Sandbox** on, the backend uses Steam's sandbox API: purchases go through the overlay as usual and nobody is charged. Test with Steam accounts in your Steamworks partner group, running your app through Steam. Sandbox purchases never grant in `production`.
 
 A build you start yourself with a `steam_appid.txt` next to it is not started by Steam, so Steam's overlay may not draw in it and the purchase window never appears. In our test the overlay drew in such a build when it ran on OpenGL Core (`-force-glcore`, with OpenGL Core in the Windows graphics APIs), not on Direct3D 11. Starting the game from Steam avoids this.
 
 ## Going live
 
-Save the same settings with `sandbox: "false"` in your `production` scope.
+Save the same settings in your `production` scope with **Sandbox** set to No.
