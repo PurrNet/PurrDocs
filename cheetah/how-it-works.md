@@ -6,6 +6,10 @@ description: The few ideas behind Cheetah in plain words - the match, ticks, pre
 
 You can make a game without reading this page. But a few ideas explain almost everything else in these docs, and each takes a minute.
 
+This video goes through the same ideas. It's made in Unity, but they work the same in every engine:
+
+{% embed url="https://youtu.be/K68FaBjMdlc" when="available" %}
+
 ## The match is your shared game
 
 A **match** is one running game: its objects, their fields and its players. Every machine that plays runs its own copy of the same match.
