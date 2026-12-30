@@ -182,9 +182,9 @@ To set it from plain C#, set `PurrRunner.current.tickRate` for the next match, o
 
 The rate is read as the game starts and stays the same for the whole match. Unity's **Fixed Timestep** only affects Unity's own physics.
 
-{% hint style="warning" %}
-Before v0.36.0 you set it with `tickRate` in the `Settings` attribute, or it followed Fixed Timestep. Using `tickRate` there is now a compile error. Remove it and set **Tick Rate** in the Inspector.
-{% endhint %}
+{% version range="<0.36.0" %}
+Set it with `tickRate` in the `Settings` attribute. Without it, the match follows **Fixed Timestep**. From 0.36.0 on, `tickRate` there is a compile error: remove it, and set **Tick Rate** in the Inspector.
+{% endversion %}
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -221,6 +221,10 @@ You can choose another way with `prediction`:
 | `Prediction.Owned` | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
 
 With `predictionRange`, objects farther away than the range show their last confirmed state.
+
+{% version range=">0.58.0" %}
+Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, set `earlyInputs = false` in the `Settings` attribute.
+{% endversion %}
 {% endtab %}
 
 {% tab title="Godot" %}
@@ -231,6 +235,10 @@ You can choose another way in **Project Settings > Cheetah > Prediction**:
 | **Rollback** | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
 | **Delay** | Never guesses. It delays input until it reaches the host in time |
 | **Owned** | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
+
+{% version range=">0.58.0" %}
+Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, turn off **Project Settings > Cheetah > Early Inputs**.
+{% endversion %}
 {% endtab %}
 
 {% tab title="Godot C#" %}
@@ -243,6 +251,10 @@ You can choose another way with `prediction`:
 | `Prediction.Owned` | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
 
 With `predictionRange`, objects farther away than the range show their last confirmed state.
+
+{% version range=">0.58.0" %}
+Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, set `earlyInputs = false` in the `Settings` attribute.
+{% endversion %}
 {% endtab %}
 
 {% tab title="Three.js" %}
@@ -260,9 +272,13 @@ purr({ prediction: "owned" })
 
 With `predictionRange`, entities farther away than the range show their last confirmed state. It only works with `"rollback"`.
 
-{% hint style="info" %}
-`prediction` and `predictionRange` need a version newer than v0.56.0. Up to then, clients always use rollback.
-{% endhint %}
+{% version range="<=0.56.0" %}
+`prediction` and `predictionRange` do nothing. Clients always use rollback.
+{% endversion %}
+
+{% version range=">0.58.0" %}
+Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, pass `earlyInputs: false` to `purr()`.
+{% endversion %}
 {% endtab %}
 
 {% tab title="Unreal" %}
@@ -276,9 +292,13 @@ You can choose another way in **Project Settings > Plugins > PurrNet Cheetah > P
 
 With **Prediction Range**, Actors farther away than the range show their last confirmed state. It only works with **Rollback**.
 
-{% hint style="info" %}
-**Prediction** and **Prediction Range** need a version newer than v0.56.0. Up to then, clients always use rollback.
-{% endhint %}
+{% version range="<=0.56.0" %}
+**Prediction** and **Prediction Range** do nothing. Clients always use rollback.
+{% endversion %}
+
+{% version range=">0.58.0" %}
+Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, turn off **Early Inputs** in the same place.
+{% endversion %}
 {% endtab %}
 {% endtabs %}
 

@@ -29,7 +29,7 @@ match's 2D physics behaves.
 ## Not supported yet
 
 - Turning a collider off when its object has another one. Put it on a child object.
-- Changing tiles from code while the game runs.
+- Changing a tilemap's colliders from code during a match. [Use prefabs](bodies-and-colliders.md#tilemaps-and-composites) for tiles that can break or appear.
 - Effectors other than `PlatformEffector2D`. From code, only its `rotationalOffset` can change.
 - `AddComponent<Purr*Joint2D>()`, and moving 2D joint anchors or a slider's angle from code.
 - `OnJointBreak2D`, `TargetJoint2D` and `RelativeJoint2D`.

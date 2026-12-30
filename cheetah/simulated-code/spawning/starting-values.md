@@ -8,7 +8,7 @@ You give a new object its values as part of the spawn. They replace the ones fro
 
 {% tabs %}
 {% tab title="Unity" %}
-Set its fields, its transform and its owner on the lines **directly after `Instantiate`**:
+Set its fields, its transform, its body and its owner after `Instantiate`:
 
 ```csharp
 var player = Instantiate(playerPrefab, new Vector3(0, 1, 0), Quaternion.identity);
@@ -16,12 +16,20 @@ player.number = joined;
 player.GiveOwnership(e.player);
 ```
 
-Any other line between them gives an error (PCS0524). If a value takes a calculation, do it before `Instantiate` and keep the result in a local.
+The code that made the object can also keep it in a field, to use it on a later tick.
+
+{% version range=">0.58.0" %}
+That code can use the new object at once, as any other: read its fields, call its methods and use its children.
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Until the end of the tick, that code can't read the new object's fields or call its methods (PCS0524). Do the rest in an `[On<Events.EarlySpawned>]` method of the object's own.
+{% endversion %}
 
 The object's own `[On<Events.EarlySpawned>]` and `[On<Events.Spawned>]` methods see these values. Unity's `Awake` runs before you set them.
 {% endtab %}
 {% tab title="Godot" %}
-Always in this order: make it, set it up, add it.
+Make it, set it up, and add it:
 
 ```gdscript
 var p := player_scene.instantiate() as Player
@@ -39,9 +47,19 @@ The line that adds the node decides its parent:
 | `course.add_child(p)`, `course` another simulated node | `course` | `course` |
 
 A child moves with its parent. If it shouldn't move with its spawner, use `add_sibling`.
+
+After that line, you can keep the new node in a field to use it on a later tick: `last_player = p`.
+
+{% version range=">0.58.0" %}
+The code that made the node can use it at once, as any other: call its functions, and use the nodes in its exported fields (`p.gun.ammo = 3`).
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Before you add the node, you can only set it up. Until the end of the tick, you can't call its functions or use the nodes under it (PGD0065). Do the rest in an `#@on(early_spawned)` function of its own.
+{% endversion %}
 {% endtab %}
 {% tab title="Godot C#" %}
-Always in this order: make it, set it up, add it.
+Make it, set it up, and add it:
 
 ```csharp
 var player = PlayerScene.Instantiate<Player>();
@@ -50,7 +68,15 @@ player.GiveOwnership(e.Player);
 AddChild(player);
 ```
 
-Keep these lines together. Decide whether to spawn, and work out any value, before `Instantiate<T>()`.
+{% version range=">0.58.0" %}
+The code that made the node can use it at once, as any other, and call its methods. The nodes under it can't be used before the end of the tick (PCS0524).
+
+Once it's made, always add it, or free it with `QueueFree()` (PGC0003).
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Keep these lines together. Decide whether to spawn, and work out any value, before `Instantiate<T>()`. Until the end of the tick, you can't call the node's methods or use the nodes under it (PCS0524).
+{% endversion %}
 
 `AddChild` puts it under this node, and it moves with it. `AddSibling` puts it beside this node.
 {% endtab %}
@@ -61,10 +87,18 @@ Pass them in the `spawn` call. It takes the class's fields, `position`, `rotatio
 Player.spawn({ number: 1, position: new Vec3(4, 1, 0), owner: e.player });
 ```
 
-Don't set a field on the line after `spawn`. The new object's fields exist from the end of the tick, so it would come too early.
+You can also set its fields, its place and its body after `spawn` (`puck.body.velocity = new Vec3(3, 0, 0)`), and keep it in a field to use it on a later tick.
+
+{% version range=">0.58.0" %}
+The code that spawned the object can also call its methods at once.
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Until the end of the tick, you can't call the new object's methods (PTS0002). Do the rest in an `@on(Events.EarlySpawned)` method of its own.
+{% endversion %}
 {% endtab %}
 {% tab title="Unreal" %}
-Set its fields, its place and its owner on the lines **directly after `Match::Spawn`**:
+Set its fields, its place, its body and its owner after `Match::Spawn`:
 
 ```cpp
 AHero* Hero = Match::Spawn<AHero>(At);
@@ -72,7 +106,15 @@ Hero->Number = Joined;
 Hero->GiveOwnership(Player);
 ```
 
-You can't use the new Actor in any other way before the end of the tick (PUE0010). Do the rest in an `ON(EarlySpawned)` method of its own.
+The code that spawned the Actor can also keep it in a field, to use it on a later tick.
+
+{% version range=">0.58.0" %}
+That code can use the new Actor at once, as any other: call its methods, and use its wheels, colliders and constraints.
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Until the end of the tick, you can't call the new Actor's methods or use its wheels, colliders and constraints (PUE0010). Do the rest in an `ON(EarlySpawned)` method of its own.
+{% endversion %}
 
 To spawn a class picked in the Details panel, often a Blueprint, keep it in a `TSubclassOf` field:
 
@@ -94,7 +136,6 @@ In a Blueprint, the node is **Match Spawn**. See [Blueprints](../../unreal/bluep
 * **You can't copy an object that is already in the match** (PCS0523). Instantiate a prefab instead.
 {% endtab %}
 {% tab title="Godot" %}
-* **You can't keep the new node in a field** (PGD0065). To find it later, save a number on it, and look for that number with `Simulated.find_all(Player)` on a later tick.
 * **Its place** comes from the scene, unless you set it. You can set only the position or only the rotation, and the other keeps the scene's value.
 * **Under a physics body,** the new node doesn't move with it. It stays at the top of the scene.
 * **A spawner and what it spawns shouldn't look each other up.** That cycle can crash Godot 4.7.2 at exit. Put what both need, such as a scoreboard, in a third script.

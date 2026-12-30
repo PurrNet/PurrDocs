@@ -232,7 +232,20 @@ public class Skater : SimulatedIdentity
 | **Is Trigger** | A sensor: bodies pass through it. Beside a solid collider it weighs nothing, as in Unity |
 | A collider on a child of a `PurrRigidbody2D`'s object, at any depth | A part of that body, placed and turned as the child and the objects in between put it |
 | A collider with no `PurrRigidbody2D` on or above it | Scenery: a static body. Where your code moves its object (`transform.position += ...`, `transform.rotation = ...`), the body goes where the Transform is at each step, as Unity moves the collider: what rests on it is woken, pushed up or left to fall after it, and isn't carried along, as in Unity. A static `PurrRigidbody2D` goes where its Transform goes too, and where your code sets its `position` or `rotation`, its Transform goes there |
-| A `TilemapCollider2D` or `CompositeCollider2D` of a scene | Its shapes, exported by the editor as it builds the game |
+
+#### Tilemaps and composites
+
+The match has the shapes of a `TilemapCollider2D` or `CompositeCollider2D` as they are when the game is built. Tiles that code changes during a match don't change them. Make each tile that can break or appear a prefab with a simulated class and a collider, and destroy or spawn it.
+
+{% version range=">0.58.0" %}
+They work in a scene and in a prefab.
+
+To move an object with a `CompositeCollider2D`, [convert it](#convert-objects-that-use-unitys-physics). It gets a `PurrRigidbody2D`, and the match moves it as one body. Leave Unity's `Rigidbody2D` beside it: the composite requires one, and the match doesn't use it.
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+They work in a scene. In a prefab they are left out of the match, with a warning. A `CompositeCollider2D` whose `Rigidbody2D` is Kinematic or Dynamic stays with Unity's physics: set its **Body Type** to Static.
+{% endversion %}
 
 ### Project settings
 
@@ -317,7 +330,7 @@ The build says nothing about a Unity `Rigidbody2D`, except in these cases:
 
 | You have | The build says |
 |---|---|
-| A `Rigidbody2D` and a `PurrRigidbody2D` on one object | A warning: Unity's physics moves the `Rigidbody2D`, so the object's physics stays Unity's own and the `PurrRigidbody2D` is left out of the match. Remove the `Rigidbody2D` for the match to have the body, or the `PurrRigidbody2D` to keep it Unity's |
+| A `Rigidbody2D` and a `PurrRigidbody2D` on one object, without a [`CompositeCollider2D`](#tilemaps-and-composites) | A warning: Unity's physics moves the `Rigidbody2D`, so the object's physics stays Unity's own and the `PurrRigidbody2D` is left out of the match. Remove the `Rigidbody2D` for the match to have the body, or the `PurrRigidbody2D` to keep it Unity's |
 | A Dynamic `Rigidbody2D` on an object the match places (one with a `PurrEntity` or a simulated class) | A warning: Unity's physics and the match would both move it. Convert it to a `PurrRigidbody2D` (the right-click), or, to keep the `Rigidbody2D` for something only shown, make it Kinematic (its **Body Type**) |
 | A simulated class whose code reaches its body, on an object whose body (or one above it) is Unity's own | An error, naming the object and the right-click that converts it |
 
@@ -377,8 +390,6 @@ you can also put `UnityOnlyPhysics` on the object to keep its physics in Unity o
 | You have | What happens, and what to do |
 |---|---|
 | `CustomCollider2D` | Left out of the match. Use `BoxCollider2D`, `CircleCollider2D`, `CapsuleCollider2D`, `PolygonCollider2D` and `EdgeCollider2D` in its place |
-| A `TilemapCollider2D` or `CompositeCollider2D` in a prefab | Left out of the match: the editor only exports the shapes of a scene's own. Put the object in the scene itself |
-| A `CompositeCollider2D` whose `Rigidbody2D` is Kinematic or Dynamic | The object stays with Unity's physics. Set its Body Type to Static for a level the match has |
 | A `PolygonCollider2D` whose path crosses itself or another | It's cut into convex pieces as far as possible, and some of what it fills may be left out. Make each path one that crosses no path |
 | A `PolygonCollider2D` no wider anywhere than a centimeter | Box2D makes nothing of it, so it's left out. Give it a path around some room |
 | An `EdgeCollider2D`'s **Use Adjacent Start Point** or **End Point** | Not read: a body sliding off an end can catch on its corner. Turn them off |
@@ -389,9 +400,11 @@ you can also put `UnityOnlyPhysics` on the object to keep its physics in Unity o
 |---|---|
 | **Layer Overrides** (Include and Exclude Layers), on a collider or a `PurrRigidbody2D` | It meets what its layer's row of the Layer Collision Matrix says. Set both to Nothing, and put the object on a layer that meets what it should |
 | **Use Full Kinematic Contacts** | The kinematic body meets dynamic bodies only. Turn it off |
-| A dynamic `PurrRigidbody2D` with no collider the match has | Box2D gives it no mass: it doesn't fall, and nothing bumps into it. Give it a box, circle, capsule or polygon collider (a trigger, if nothing should bump into it), or make it Kinematic |
-| A dynamic `PurrRigidbody2D` whose colliders are all `EdgeCollider2D`s | Edges weigh nothing, so Box2D gives it no mass and it doesn't fall, where Unity's falls by its **Mass**. Give it a box, circle, capsule or polygon collider too, or make it Kinematic |
 | A `PurrRigidbody2D` on an object turned about X or Y | It starts where Unity has it, and as it moves its object shows only its turn about z. Flip its sprite (the `SpriteRenderer`'s Flip) or a child object rather than turn the body's |
+
+{% version range="<=0.58.0" %}
+A dynamic `PurrRigidbody2D` with no collider, or with only `EdgeCollider2D`s, has no mass, so it doesn't fall. Give it a box, circle, capsule or polygon collider (a trigger, if nothing should bump into it), or make it Kinematic.
+{% endversion %}
 
 ### Joints
 

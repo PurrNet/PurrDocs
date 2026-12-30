@@ -255,9 +255,15 @@ public class Sticky : SimulatedIdentity
 ```
 
 * You can add a `PurrFixedJoint`, `PurrHingeJoint`, `PurrSpringJoint` or `PurrCharacterJoint`. Each starts with Unity's defaults.
-* The joint is made at the end of the *tick*, a fixed step of the match's time. From the next tick, `GetComponent<PurrFixedJoint>()` finds it.
-* Set it only in the lines right after `AddComponent`. A line further down in the same tick gives an error that says where to move it.
-* `Destroy(joint)` removes it at the end of the tick.
+* The joint starts to hold at the end of the *tick*, a fixed step of the match's time. `Destroy(joint)` removes it at the end of the tick too.
+
+{% version range=">0.58.0" %}
+The code that adds a joint can use it at once: any later line can read it, set it, or find it with `GetComponent<PurrFixedJoint>()`.
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Set the joint only in the lines right after `AddComponent`. A line further down in the same tick gives an error that says where to move it. From the next tick, `GetComponent<PurrFixedJoint>()` finds it.
+{% endversion %}
 
 You can keep a joint in a field, such as `PurrHingeJoint door;`. Make it private or `[NonSerialized]`. The field is part of the match, so a rollback and a player who joins later have it too.
 
