@@ -1,4 +1,8 @@
-# Payments
+# Payments (coming soon)
+
+{% hint style="info" %}
+**Coming soon.** In-game purchases are not live on PurrNet Backend yet, so the dashboard has nothing to set up. These pages show how they will work.
+{% endhint %}
 
 Sell things for real money (gems, a starter pack, a membership) and the backend checks the payment with the store and gives the player what they bought, once. Your game needs no server of its own for it.
 
@@ -11,7 +15,7 @@ Sell things for real money (gems, a starter pack, a membership) and the backend 
 | [Apple App Store](apple.md) (coming soon) | Apple's purchase sheet (Unity IAP) | iOS | one product per product |
 | [Google Play](google-play.md) (coming soon) | Google's purchase sheet (Unity IAP) | Android | one product per product |
 
-Apple and Google Play are **coming soon**: they are built, but no real sandbox purchase has gone through them yet, so the dashboard does not switch them on. Stripe, Xsolla and Steam have each been tried with a real sandbox purchase.
+Stripe, Xsolla and Steam come first. Each has been tried with a real sandbox purchase. Apple and Google Play follow later: they are built, but no real sandbox purchase has gone through them yet.
 
 ## Products
 
