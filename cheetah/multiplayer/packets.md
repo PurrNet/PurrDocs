@@ -272,7 +272,7 @@ A short burst can go over. A packet that can't be sent returns `false`, and a wa
 
 ## Good to know
 
-* **Packets can be late or lost.** With a host or a dedicated server, they can also arrive out of order. In a [Consensus](consensus.md) room they arrive in order, but on a bad connection several can come late and at once. Number them, as `VoiceFrame` does, and skip those that are too old to play.
+* **Packets can be late, lost or out of order**, however the match is hosted. Number them, as `VoiceFrame` does, and skip those that are too old to play.
 * **Don't send one from simulated code.** Every machine runs that code, so each would send its own. It gives an error when you build.
 * **Add-ons don't clash.** A packet type is known by its full name and its fields. Two add-ons that each have a `VoiceFrame` ignore each other's, and so do two versions of one add-on. A changed packet type never stops two builds from playing together.
 
