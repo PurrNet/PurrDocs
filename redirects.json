@@ -58,5 +58,6 @@
   "systems-and-modules/client-side-prediction": "client-side-prediction",
   "systems-and-modules/network-manager/transports": "systems-and-modules/transports",
   "tools/client-side-prediction/installation": "client-side-prediction/installation",
-  "tools/host-migration": "systems-and-modules/host-migration"
+  "tools/host-migration": "systems-and-modules/host-migration",
+  "tools/purrchat-ai-copilot": "services/ai-assistants"
 }

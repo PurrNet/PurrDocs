@@ -135,7 +135,6 @@
   * [Type Hash Resolver](tools/type-hash-resolver.md)
   * [Conversion Tool](tools/conversion-tool/README.md)
     * [Creating your own converter](tools/conversion-tool/creating-your-own-converter.md)
-  * [PurrChat (AI assistant)](tools/purrchat-ai-copilot/README.md)
   * [PurrVoice for PurrNet Lion](tools/purrvoice-voice-chat/README.md)
     * [Getting started](tools/purrvoice-voice-chat/getting-started.md)
     * [Voice Player](tools/purrvoice-voice-chat/voice-player.md)
