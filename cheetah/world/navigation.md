@@ -191,10 +191,16 @@ There is no editor to bake in. [Make the ground in code](#make-the-ground-in-cod
 
 A search costs far more than a step. With many walkers, use [agents](#use-an-agent), which search only when they have to.
 
+{% version range=">0.58.0" %}
+Paths go around closed doors and over links: see [Doors, jumps and other characters](#doors-jumps-and-other-characters).
+{% endversion %}
+
+{% version range="<=0.58.0" %}
 What it doesn't do:
 
 * **The ground stays as you baked it.** An obstacle or a new wall doesn't cut into it during the match.
 * **Paths don't use links**, such as a jump, a ladder or a door between two pieces of ground.
+{% endversion %}
 
 ## Use an agent
 
@@ -393,10 +399,59 @@ public:
 
 A HUD or an animation can read an agent on any machine. To send it somewhere from there, use a [command](../simulated-code/commands.md).
 
+{% version range="<=0.58.0" %}
 What agents don't do yet:
 
 * **They pass through each other.**
 * **They don't use links**, such as a jump, a ladder or a door between two pieces of ground.
+{% endversion %}
+
+{% version range=">0.58.0" %}
+## Doors, jumps and other characters
+
+Agents use your engine's own obstacles and links. Put them in your scene as you would for its own agents:
+
+{% tabs %}
+{% tab title="Unity" %}
+* **A door or a crate** gets a **NavMesh Obstacle** with **Carve** ticked. Paths go around it. Turn it off when the door opens: `blocks.enabled = !open;`.
+* **A gap, a ladder or a drop** gets a **NavMesh Link**. Agents cross it by themselves, one at a time. To close it, write `link.activated = false;`.
+* **Other agents** are walked around. The one with the lower `avoidancePriority` goes first.
+
+To make a character leap over a link in your own way, untick **Auto Traverse Off Mesh Link** on its agent. While `agent.isOnOffMeshLink` is true, move it to `agent.currentOffMeshLinkData.endPos`. Then call `agent.CompleteOffMeshLink()`.
+{% endtab %}
+{% tab title="Godot" %}
+* **A door or a crate** gets a **NavigationObstacle3D** with **Affect Navigation Mesh** ticked. Paths go around it. Turn it off when the door opens: `block.affect_navigation_mesh = not open`.
+* **A gap, a ladder or a drop** gets a **NavigationLink3D**. Paths go over it. To close it, write `$Bridge.enabled = false`.
+* **Other agents** are walked around once you tick **Avoidance Enabled** on each. Set `agent.velocity` to the speed you want, and move the character in `#@on(agent.velocity_computed)`.
+
+To make a character leap over a link, start the jump in `#@on(agent.link_reached)`. The other side is at `details.link_exit_position`.
+{% endtab %}
+{% tab title="Godot C#" %}
+* **A door or a crate** gets a **NavigationObstacle3D** with **Affect Navigation Mesh** ticked. Paths go around it. Turn it off when the door opens: `Block.AffectNavigationMesh = !Open;`.
+* **A gap, a ladder or a drop** gets a **NavigationLink3D**. Paths go over it. To close it, write `Bridge.Enabled = false;`.
+* **Other agents** are walked around once you tick **Avoidance Enabled** on each. Set `agent.Velocity` to the speed you want, and move the character in `[On<Events.VelocityComputed>]`.
+
+To make a character leap over a link, start the jump in `[On<Events.LinkReached>]`. The other side is at `e.LinkExitPosition`.
+{% endtab %}
+{% tab title="Three.js" %}
+* **A door or a crate** gets a `PurrNavMeshObstacle` with `carving: true`. Paths go around it. Turn it off when the door opens: `obstacle.enabled = !this.open;`.
+* **A gap, a ladder or a drop** gets a `PurrNavMeshLink`, with a `startPoint` and an `endPoint`. Agents cross it by themselves. To close it, write `link.activated = false;`.
+* **Other agents** are walked around. The one with the lower `avoidancePriority` goes first.
+
+To make a character leap over a link in your own way, give its agent `autoTraverseOffMeshLink: false`. While `agent.isOnOffMeshLink` is true, move it to `agent.currentOffMeshLinkData.endPos`. Then call `agent.completeOffMeshLink()`.
+{% endtab %}
+{% tab title="Unreal" %}
+* **A door or a crate** gets a box component with **Dynamic Obstacle** ticked and the area **NavArea_Null**. Paths go around it. Turn it off when the door opens: `Box->bDynamicObstacle = !bOpen;`. For this, set **Runtime Generation** on the level's RecastNavMesh to **Dynamic Modifiers Only**.
+* **A drop** gets a **Nav Link Proxy** with a simple link. Characters walk off the edge by themselves.
+* **A gap or a way up** gets a **Nav Link Proxy** with **Smart Link Is Relevant** ticked. The character hears `ON(SmartLinkReached)` when it gets there, and your code makes it jump to `Link.Destination` with `Movement->Launch`. To close it, write `Gate->SetSmartLinkEnabled(false);`.
+* **Other characters** are walked around once you tick **Use RVOAvoidance** on the Purr Character Movement of each.
+{% endtab %}
+{% endtabs %}
+
+When a door shuts or a link closes, agents on their way find another path by themselves. If there is none, they go as near as they can and wait.
+
+Many agents sent to the same spot push each other and never settle. Give each one a place of its own.
+{% endversion %}
 
 ## Give an object its own ground
 
