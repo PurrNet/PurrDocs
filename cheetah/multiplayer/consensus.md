@@ -117,6 +117,7 @@ Opening a room with a port, such as 7777, is always Player Hosted.
 
 ## Late joiners
 
+{% version range=">=0.58.0" %}
 Someone who joins a match under way has to get its state from somewhere. If another player simply sent theirs, a cheater could send a changed one. So the late joiner's machine plays the match again from its start, in the background and much faster than it was played, and gets the right one by itself. In a long match that takes a while. You choose what matters more:
 
 | Late Joiners | What a late joiner does | Good for |
@@ -218,6 +219,11 @@ With **Always Checked**, a join can fail, and the player is told why:
 
 * **The match has gone on too long.** The relay keeps a match's inputs for hours, not forever: about two and a half hours for 16 players who aim all the time, and many more with fewer players or with keys alone.
 * **Their machine is too slow** to ever catch up with the match.
+{% endversion %}
+
+{% version range="<0.58.0" %}
+A late joiner's machine plays the match again from its start. In a match that has gone on for ten minutes, or less in a game that's heavy to run, it takes a player's copy instead. You can't choose.
+{% endversion %}
 
 ## What a room can hold
 
