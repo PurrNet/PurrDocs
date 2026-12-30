@@ -14,6 +14,8 @@ This racer can be claimed, renamed and cheered for:
 
 {% tabs %}
 {% tab title="Unity" %}
+{% embed url="https://youtu.be/5C3n--WSLAM" when="available" %}
+
 ```csharp
 using PurrNet;
 using PurrNet.Cheetah;
