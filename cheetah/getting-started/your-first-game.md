@@ -24,7 +24,7 @@ Godot's .NET build and the .NET SDK 8.0.400 or newer. This walkthrough uses C#. 
 [Node.js](https://nodejs.org) 24.
 {% endtab %}
 {% tab title="Unreal" %}
-Unreal Engine 5.8 and its C++ build tools. On Windows, install **Game development with C++** in Visual Studio.
+Unreal Engine 5.6 to 5.9 (5.8 or 5.9 with Cheetah 0.58.0 and older) and its C++ build tools. On Windows, install **Game development with C++** in Visual Studio.
 {% endtab %}
 {% endtabs %}
 
