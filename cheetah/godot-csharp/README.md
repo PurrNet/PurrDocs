@@ -16,7 +16,7 @@ To write your game in GDScript, pick **Godot** in the engine picker and see [Abo
 ## What you need
 
 * Godot's .NET build.
-* The .NET SDK 8.0.400 or newer.
+* The .NET SDK 8.0.400 or newer (10 or newer for Godot 4.8).
 
 ## Your scripts
 
