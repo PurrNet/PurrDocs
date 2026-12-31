@@ -31,13 +31,13 @@ Opens, joins, leaves and manages the page's match. Call `await Simulation.load(g
 {% version range=">=0.57.0" %}
 | Method | What it does |
 |---|---|
-| `open(options?: { code?: string }): Promise<SessionResult>` | Lets others join this machine's match. In no match, it starts one that others can join. The code appears in `Session.room`. To know how it went, await it: the result comes once others can join, with the code in `room`, or `ok` false and why in `message`.<br>const result = await Session.open(); label.textContent = result.ok ? result.room : result.message;<br>`code` is a room code of your own instead of a random one: 6 letters and digits, without I, O, 0 and 1. If another room has it, `message` says so.<br>const result = await Session.open({ code: "K7QF2M" }); |
+| `open(options?: { code?: string }): Promise<SessionResult>` | Lets others join this machine's match. In no match, it starts one that others can join. The code appears in `Session.room`. To know how it went, await it: the result comes once others can join, with the code in `room`, or `ok` false and why in `message`.<br>`const result = await Session.open();`<br>`label.textContent = result.ok ? result.room : result.message;`<br>`code` is a room code of your own instead of a random one: 6 letters and digits, without I, O, 0 and 1. If another room has it, `message` says so.<br>`const result = await Session.open({ code: "K7QF2M" });` |
 {% endversion %}
 
 {% version range=">=0.53.0" %}
 | Method | What it does |
 |---|---|
-| `join(code: string): Promise<SessionResult>` | Joins a match by `code`: its `Session.room`, or the pass your own server made for this player. To know how it went, await it. A join that fails gives a result with `ok` false and why in `message`, and `onDisconnected` hears it too.<br>const result = await Session.join(code); if (!result.ok) label.textContent = result.message; |
+| `join(code: string): Promise<SessionResult>` | Joins a match by `code`: its `Session.room`, or the pass your own server made for this player. To know how it went, await it. A join that fails gives a result with `ok` false and why in `message`, and `onDisconnected` hears it too.<br>`const result = await Session.join(code);`<br>`if (!result.ok) label.textContent = result.message;` |
 {% endversion %}
 
 | Method | What it does |
@@ -55,7 +55,7 @@ Opens, joins, leaves and manages the page's match. Call `await Simulation.load(g
 | Method | What it does |
 |---|---|
 | `onConnected(listener: () => void): () => void` | Calls `listener` once this machine is in a match, one it starts alone included. `Session.players` already has everyone in it. You can call this before the game loads. Returns a function that removes the listener. |
-| `onRoomChanged(listener: (room: string) => void): () => void` | Calls `listener` when `Session.room` changes: with the code once others can join, and with "" once they can't. Returns a function that removes the listener.<br>Session.onRoomChanged(room => { label.textContent = room; }); |
+| `onRoomChanged(listener: (room: string) => void): () => void` | Calls `listener` when `Session.room` changes: with the code once others can join, and with "" once they can't. Returns a function that removes the listener.<br>`Session.onRoomChanged(room => { label.textContent = room; });` |
 | `onPlayerJoined(listener: (player: PlayerID) => void): () => void` | Calls `listener` when another player joins the match this machine is in. Those who were there before this machine are in `Session.players` once `onConnected` is heard. Returns a function that removes the listener. |
 | `onPlayerLeft(listener: (player: PlayerID) => void): () => void` | Calls `listener` when another player leaves the match this machine is in. Returns a function that removes the listener. |
 | `onHostChanged(listener: (here: boolean) => void): () => void` | Calls `listener` when another machine takes over the match, as its host left: with true if it's this one. A Consensus room has no host, so it's never heard in one. Returns a function that removes the listener. |
@@ -63,19 +63,19 @@ Opens, joins, leaves and manages the page's match. Call `await Simulation.load(g
 
 | Method | What it does |
 |---|---|
-| `onDisconnected(listener: (gone: Disconnected) => void): () => void` | Calls `listener` when this machine leaves a match, is removed from it, or can't join it. You can call this before the game loads. Returns a function that removes the listener.<br>Session.onDisconnected(({ reason, message }) => { if (reason === "denied") login.showError(message); }); |
+| `onDisconnected(listener: (gone: Disconnected) => void): () => void` | Calls `listener` when this machine leaves a match, is removed from it, or can't join it. You can call this before the game loads. Returns a function that removes the listener.<br>`Session.onDisconnected(({ reason, message }) => { if (reason === "denied") login.showError(message); });` |
 
 {% version range=">0.58.0" %}
 | Method | What it does |
 |---|---|
-| `sendPacket(packet: MatchPacket): boolean`<br>`sendPacket(packet: MatchPacket, to: PlayerID \| Iterable<PlayerID>): boolean` | Sends `packet` to other players' pages at once, outside the match: voice, a cursor, a ping on a map. It may not arrive, or arrive after a later one. Give a player or a list of them, or leave it out for everyone else. An empty list is nobody. A page only gets the classes it hears with `onPacket`.<br>Session.sendPacket(frame); Session.sendPacket(frame, teammates);<br>False when it can't go, with a warning in the console: this page is in no match, the packet is larger than 512 bytes, or more than 60 of its class went out in a second. |
-| `onPacket<T extends MatchPacket>(type: PacketClass<T>, listener: (sender: PlayerID, packet: T) => void): () => void` | Calls `listener` for each packet of the class `type` that another player's page sends this one. Don't trust what's in it: a player can send anything. You can call this before the game loads. Returns a function that removes the listener.<br>const stop = Session.onPacket(VoiceFrame, (sender, frame) => { play(sender, frame.data); }); |
+| `sendPacket(packet: MatchPacket): boolean`<br>`sendPacket(packet: MatchPacket, to: PlayerID \| Iterable<PlayerID>): boolean` | Sends `packet` to other players' pages at once, outside the match: voice, a cursor, a ping on a map. It may not arrive, or arrive after a later one. Give a player or a list of them, or leave it out for everyone else. An empty list is nobody. A page only gets the classes it hears with `onPacket`.<br>`Session.sendPacket(frame);`<br>`Session.sendPacket(frame, teammates);`<br>False when it can't go, with a warning in the console: this page is in no match, the packet is larger than 512 bytes, or more than 60 of its class went out in a second. |
+| `onPacket<T extends MatchPacket>(type: PacketClass<T>, listener: (sender: PlayerID, packet: T) => void): () => void` | Calls `listener` for each packet of the class `type` that another player's page sends this one. Don't trust what's in it: a player can send anything. You can call this before the game loads. Returns a function that removes the listener.<br>`const stop = Session.onPacket(VoiceFrame, (sender, frame) => { play(sender, frame.data); });` |
 {% endversion %}
 
 {% version range="[0.53.0,0.57.0)" %}
 | Method | What it does |
 |---|---|
-| `open(): Promise<SessionResult>` | Lets others join this machine's match. In no match, it starts one that others can join. The code appears in `Session.room`. To know how it went, await it: the result comes once others can join, with the code in `room`, or `ok` false and why in `message`.<br>const result = await Session.open(); label.textContent = result.ok ? result.room : result.message; |
+| `open(): Promise<SessionResult>` | Lets others join this machine's match. In no match, it starts one that others can join. The code appears in `Session.room`. To know how it went, await it: the result comes once others can join, with the code in `room`, or `ok` false and why in `message`.<br>`const result = await Session.open();`<br>`label.textContent = result.ok ? result.room : result.message;` |
 {% endversion %}
 
 {% version range="<0.53.0" %}
@@ -373,7 +373,12 @@ The result of checking a joining player: `AuthenticationResult.accept(account)` 
 
 A packet that goes from one player's page to others' outside the match, as soon as it can and with no promise that it arrives: voice, a cursor, a ping on a map. Extend it and add fields. Each needs a type or a value to start with, and a `#` field isn't sent. All of it together is 512 bytes at most.
 
-export class VoiceFrame extends MatchPacket { sequence: i32 = 0; data = new Uint8Array(); }
+```ts
+export class VoiceFrame extends MatchPacket {
+    sequence: i32 = 0;
+    data = new Uint8Array();
+}
+```
 
 Send one with `Session.sendPacket(frame)` and hear it with `Session.onPacket(VoiceFrame, (sender, frame) => { ... })`.
 {% endversion %}

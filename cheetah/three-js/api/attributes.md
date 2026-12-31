@@ -152,7 +152,13 @@ Long work off the page's thread, as building a terrain's heights: a `static asyn
 
 Declares an entity made of components: [`Simulated`](match.md#simulated) classes and physics components like [`Physics3D.Body`](physics.md#physics3dbody). Declare it at the top level of a module:
 
-export const Crate = defineEntity({ crate: CrateBehavior, body: new Physics3D.Body({ type: "dynamic" }), box: new Physics3D.BoxCollider({ size: new Vec3(1, 1, 1) }), });
+```ts
+export const Crate = defineEntity({
+    crate: CrateBehavior,
+    body: new Physics3D.Body({ type: "dynamic" }),
+    box: new Physics3D.BoxCollider({ size: new Vec3(1, 1, 1) }),
+});
+```
 
 ## noPlayer
 

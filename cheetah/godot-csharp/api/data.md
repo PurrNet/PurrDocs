@@ -12,7 +12,7 @@ To learn how to use this, read [Save data on a player's device](../../simulated-
 
 What [`Results.Fail`](#results) returns: the error of a method that failed.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `Failure(E error)` | A failure with this error. |
 

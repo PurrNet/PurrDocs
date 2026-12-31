@@ -288,7 +288,7 @@ On a `[Command]`: only the player who owns the object can send it. On a `[View]`
 
 Marks a static method that does long work on a worker thread, such as building a chunk's mesh: `[Worker] static PurrTask<ChunkMesh> BuildMesh(ChunkInput input)`. Its call starts it, and `await BuildMesh(input)` in a `[View]` or an `[On<T>, Local]` method gives its result. It gets its own copy of what it is passed and has nothing else: none of the engine's objects, nothing of the match.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `Worker(WorkerPriority priority)` | Its calls start before, or after, other waiting calls, unless one says its own with `.With(...)`. |
 

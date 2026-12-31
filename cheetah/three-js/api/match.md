@@ -192,13 +192,13 @@ What `entities`, `get` and a binding's `models` take: one of the module's compon
 A batch of blended values. No entity array, models or per-row records.
 
 {% version range=">=0.47.0" %}
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `new ComponentRows(packet: FramePacket, type: number, layout: SchemaType, shapes: readonly SchemaShape[], refresh: () => void)` | @internal |
 {% endversion %}
 
 {% version range="<0.47.0" %}
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `new ComponentRows(packet: FramePacket, type: number, layout: SchemaType, refresh: () => void)` | @internal |
 {% endversion %}

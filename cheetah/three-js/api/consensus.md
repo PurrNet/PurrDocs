@@ -228,7 +228,7 @@ A build of the game that matches can be played in: its replay file (`.prw`), mad
 
 A match between two ticks. A player is their [`PlayerID`](match.md#playerid)'s number, from 1. Each call that can't be done throws why.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `new PlayedMatch(guest: Guest, controls: Controls, of: Omit<ReplayMatch, "ticks" \| "inputs">, options: PlayOptions = {})` | @internal |
 

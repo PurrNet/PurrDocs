@@ -424,7 +424,11 @@ A deterministic behavior tree declared as a `static readonly` field on a [`Simul
 
 A state machine over an enum field of a [`Simulated`](match.md#simulated) class, declared as a `static readonly` field:
 
-static readonly machine = StateMachine.of&lt;Guard, Mode>(g => g.mode) .state(Mode.Patrol, { simulate: g => g.patrol() }) .state(Mode.Chase, { enter: g => g.shout(), simulate: g => g.chase(), exit: g => g.calm() });
+```ts
+static readonly machine = StateMachine.of<Guard, Mode>(g => g.mode)
+    .state(Mode.Patrol, { simulate: g => g.patrol() })
+    .state(Mode.Chase, { enter: g => g.shout(), simulate: g => g.chase(), exit: g => g.calm() });
+```
 
 Set the field to change state: the change is entered at the next `run` (the old state's exit, the new one's enter, then its simulate).
 {% endversion %}

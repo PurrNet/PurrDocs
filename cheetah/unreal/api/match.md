@@ -354,7 +354,9 @@ How players' machines keep up with the match.
 
 Where something tracked in the real world is and how it's turned (a headset, a hand, a phone), as a UPROPERTY of your FMatchInput. It's sent in small steps, a tenth of a millimetre unless meta = (Precision = 0.001) says coarser, in metres from 0.0001 to 0.1. On a bad connection it stays where it was last known, and other players' follow their motion for a moment. Set it from the tracked component's relative transform, so it's relative to the play area:
 
+```cpp
 Rig.LeftHand = FTrackedTransform(LeftController->GetRelativeTransform());
+```
 
 | Property | What it is |
 |---|---|
@@ -380,7 +382,10 @@ What a simulated method that waits returns: FMatchTask Reload() { co_await Match
 
 What the match's result derives from: who won, the scores, how long it took. A game has one. Simulated code sets it, or changes it as the match goes on, and what the tick of Match::Finish() leaves in it is final.
 
-USTRUCT(BlueprintType) struct FRaceResult : public FMatchResult { GENERATED_BODY()  UPROPERTY() FPlayerID Winner; }; Match::Result&lt;FRaceResult>().Winner = OwnerId;   // In simulated code
+```cpp
+USTRUCT(BlueprintType) struct FRaceResult : public FMatchResult { GENERATED_BODY()  UPROPERTY() FPlayerID Winner; };
+Match::Result<FRaceResult>().Winner = OwnerId;   // In simulated code
+```
 
 Tick, a widget and other code of this machine's read it by the same line, still after the match. It holds what means something then: players, numbers, bool, text, enums, vectors, and structs, arrays, sets and maps of those. An Actor is gone by then.
 {% endversion %}

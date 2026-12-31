@@ -175,7 +175,7 @@ The response to a web request: its status, like 200 or 404, and its body.
 
 What [`Results.Fail`](#results) returns: the error of a method that failed.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `Failure(E error)` | A failure with this error. |
 

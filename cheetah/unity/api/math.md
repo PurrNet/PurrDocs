@@ -114,7 +114,7 @@ Math functions that give the same results on every machine.
 
 A random number generator. Keep it in a field or a local. It gives the same numbers on every machine.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `Random(int seed)` | Creates a generator. The same seed always gives the same numbers. |
 
@@ -204,7 +204,7 @@ A mesh made in code: add shapes to it, then give it to a [`PurrMeshCollider`](ph
 
 A 2D grid of cells with a fixed or open size: `cells[x, y]`, `cells.size`.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `Grid2(int width, int height)` | Creates a grid with this many cells. A size of 0 leaves that axis open. |
 
@@ -227,7 +227,7 @@ A 2D grid of cells with a fixed or open size: `cells[x, y]`, `cells.size`.
 
 A 3D grid of cells: `cells[x, y, z]`, `cells.size`.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `Grid3(int width, int height, int depth)` | Creates a grid with this many cells. A size of 0 leaves that axis open. |
 

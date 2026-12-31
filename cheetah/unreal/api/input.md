@@ -12,7 +12,11 @@ To learn how to use this, read [Player input](../../world/input/README.md).
 
 What the game's own input derives from: what its player does, as this machine's code says it, where devices alone don't, such as the way the camera looks. A game has one.
 
-USTRUCT() struct FAim : public FMatchInput { GENERATED_BODY()  UPROPERTY() float Yaw = 0; }; Session::SetInput(Aim);                          // In Tick, or wherever it's known SIMULATE(WithOwner) void Move(const FAim& In);   // In the match, on every machine
+```cpp
+USTRUCT() struct FAim : public FMatchInput { GENERATED_BODY()  UPROPERTY() float Yaw = 0; };
+Session::SetInput(Aim);                          // In Tick, or wherever it's known
+SIMULATE(WithOwner) void Move(const FAim& In);   // In the match, on every machine
+```
 
 Each UPROPERTY is sent each tick: numbers, bool, enums, vectors, rotators, players, pointers to simulated Actors and structs of those. A member without one stays on this machine.
 

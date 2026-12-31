@@ -153,7 +153,7 @@ It has everything [`SimulatedComponent`](#simulatedcomponent) has.
 
 An entity of the match, the same on every machine. Keep one in a field to remember a target. The default is no entity.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `Entity(ulong birth, ulong lineage)` | An entity from its two halves, like one you saved. |
 
@@ -174,7 +174,7 @@ An entity of the match, the same on every machine. Keep one in a field to rememb
 
 A player of the match. The default is nobody.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `PlayerID(ulong id)` | The player with this number. |
 
@@ -535,7 +535,7 @@ An entity of the local world. Only local code can store it.
 
 An entity that exists only on this machine, made with [`Local.Spawn`](attributes.md#local). The default is no entity.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `LocalEntity(ulong birth, ulong lineage)` | An entity from its two halves. |
 
@@ -573,7 +573,7 @@ Shows a jump, like a teleport or a camera cut, right away instead of blending to
 
 Where something tracked in the real world is and how it's turned (a headset, a hand, a phone), as a field of your [`IInput`](input.md#iinput) struct. It's sent in small steps, a tenth of a millimetre unless `[Precision]` says coarser. On a bad connection it stays where it was last known, and other players' follow their motion for a moment. Set it from the tracked node's own Position and Quaternion, so it's relative to the play area.
 
-| Constructor | What it function Object() { [native code] } |
+| Constructor | What it does |
 |---|---|
 | `TrackedTransform(Vector3 position, Quaternion rotation)` | A tracked place and rotation, relative to the play area. |
 
