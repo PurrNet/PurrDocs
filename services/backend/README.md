@@ -37,7 +37,7 @@ New here? [Getting started](getting-started.md) goes from an empty project to a 
 | [Friends](friends.md)                             | two-way friends, one-way follows, blocks, and a friends leaderboard                                                             |
 | [Lobbies](lobbies.md)                             | rooms where players meet before a match: list, codes, quick join, metadata, chat                                                |
 | [Matchmaking](matchmaking.md)                     | queues that put players and parties in matches, ready checks, dedicated or player hosts, Elo ratings                            |
-| [Payments](payments/README.md)                    | sell products for real money through Stripe, Xsolla, Steam, Apple and Google Play, and test each in its sandbox                 |
+| [Payments](payments/README.md)                    | sell products for real money through Stripe, Xsolla and Steam, and test each in its sandbox (Apple and Google Play are coming)   |
 | [Cloud code](cloud-code/README.md)                | your own C#, TypeScript or JavaScript functions the game (or only your servers) calls by name, acting for the player who called |
 | [AI assistants (MCP)](ai-assistants.md)           | change your configuration in plain words from Claude, Cursor or another MCP client                                              |
 | [Deleting & exporting accounts](accounts.md)      | what the app stores require, and what is kept                                                                                   |

@@ -11,7 +11,27 @@ Sell things for real money (gems, a starter pack, a membership) and the backend 
 | [Apple App Store](apple.md) (coming soon) | Apple's purchase sheet (Unity IAP) | iOS | one product per product |
 | [Google Play](google-play.md) (coming soon) | Google's purchase sheet (Unity IAP) | Android | one product per product |
 
-Apple and Google Play are **coming soon**: they are built, but no real sandbox purchase has gone through them yet, so the dashboard does not switch them on. Stripe, Xsolla and Steam have each been tried with a real sandbox purchase.
+Stripe, Xsolla and Steam have each been tried with a real sandbox purchase. Apple and Google Play follow later: they are built, but no real sandbox purchase has gone through them yet, so they can't be switched on.
+
+You are the seller. The store pays you directly, under your own agreement with it. PurrNet never holds the money. Taxes, refunds and what the law asks of a shop are between you, the store and your players.
+
+## Setting up
+
+On your project's dashboard, open **In-game purchases** and pick the scope: a test scope such as `staging` for sandbox accounts, `production` for live ones. Each scope has its own settings.
+
+1. **Stores**: click a store, fill in its settings, tick **On** and save. **Test settings** then checks them with the store. Each store's page says where to find its settings.
+2. **Products**: add what you sell, with its prices and the stores that sell it.
+3. **Purchases**: every purchase, newest first, once players buy.
+
+Keys are stored encrypted and never shown again. From your own tooling, the admin key does the same:
+
+```bash
+curl -X PUT https://backend.purrnet.dev/api/admin/payments/stripe \
+  -H "authorization: Bearer ak_..." -H "x-purr-scope: staging" \
+  -d '{"enabled":true,"settings":{"secretKey":"sk_test_..."}}'
+```
+
+Removing a store's settings is refused while a purchase there is still open (`purchases_open`), because its payment could no longer be granted. Switch the store off first and remove it a day later.
 
 ## Products
 
@@ -32,7 +52,7 @@ A **product** is what money buys. It lives in your item catalog next to your ite
 - `grants`: any items or currencies of your catalog, so money can buy gems, an item directly, or both.
 - `prices`: in cents (the smallest unit of each currency). Stripe, Xsolla and Steam charge these, so `{}` under `stores` is all they need.
 - Apple and Google set prices in their own consoles: their entry names the product id you created there.
-- `limit`: how many times one player may buy it (a starter pack: `1`). Nobody is sent to pay for one past the limit. A checkout still waiting counts too. On Stripe and Xsolla, where the player pays on the store's page and the store tells us later, a waiting checkout keeps counting until the store says it was paid or ended, however long that takes: a payment heard late is still granted. An Xsolla checkout the player left open is never ended by Xsolla, so it keeps its place.
+- `limit`: how many times one player may buy it (a starter pack: `1`). Nobody is sent to pay for one past the limit. A checkout still waiting counts too, until it is paid or ends. One the player left open ends after about a day; if the store can't be reached to end it, it counts for up to 20 days.
 
 Mark a currency players buy with `"paid": true`. Nothing changes in how it works; your shop can then show what an item priced in it costs in real money. The EU's consumer authorities ask for that when a currency is sold for money (their [key principles on in-game virtual currencies](https://esportslegal.news/wp-content/uploads/2025/03/Key-principles-on-in-game-virtual-currencies.pdf), March 2025).
 
@@ -85,6 +105,8 @@ Every purchase is an order the player can list (`ListAsync`):
 | `refunded` | the store gave the money back; what the player still held of it was taken back, and anything already spent is listed as `owed` |
 
 - **A store's payment grants once**: a receipt sent twice, by anyone, grants nothing more, in any scope of your project (one redeemed in `staging` is `receipt_used` in `production`). That stays true after the account is deleted.
+- **A late payment is never lost**: one that arrives after its order ended is still granted.
+- **Paid twice**: a second payment on the same checkout becomes an order of its own.
 - **Restores never grant twice**: an App Store non-consumable restored on another device is still one purchase (it is keyed on its `originalTransactionId`).
 - **Family Sharing**: a purchase shared with the family is not redeemed (`receipt_family_shared`); only the buyer's own grants.
 - **Refunds** take back what was granted, as far as the player still has it, never below zero. Stripe chargebacks count once you lose the dispute.
@@ -105,6 +127,16 @@ if (retried.success && retried.data.order.state == PurchaseOrderState.Granted) D
 
 A `granted` order answers as it is; any other state than `paid` fails with `order_closed`.
 
+To hear about it right away, use the `payment.stuck` event in [cloud code rules](../cloud-code/rules.md) or your [analytics](../analytics.md). It is raised once per purchase, with the `reason`. The dashboard's **Purchases** tab lists these under "Paid, not granted".
+
+**Paid something else than asked.** When the amount, currency or item the store reports is not what the checkout asked for, the order stays `paid` with `payment_mismatch`, and trying again does not grant it. Look at the payment in the store, then refund it, or accept it from your server:
+
+```bash
+curl -X POST https://backend.purrnet.dev/api/server/players/<player id>/purchases/<order id>/grant \
+  -H "authorization: Bearer sk_..." -H "x-purr-scope: production" \
+  -d '{"acceptAmount":true}'
+```
+
 ### Refunds
 
 A refund made through the store's own notification (Apple, Stripe, Xsolla) needs no call: the order turns `refunded` by itself. For one made elsewhere (in a store's dashboard, or by you to settle a support ticket), record it from your server:
@@ -119,18 +151,15 @@ The order becomes `refunded`, what the player still holds of what it granted is 
 
 `PlayerServerClient.Purchases(playerId)` (secret key) lists a player's orders (`ListAsync`, `GetAsync`), retries a `paid` one (`RetryGrantAsync`) and records a refund made elsewhere (`RefundAsync`).
 
+To find who bought something, for example from the transaction id in a support mail, list the purchases of every player:
+
+```bash
+curl "https://backend.purrnet.dev/api/server/purchases?transactionId=pi_..." \
+  -H "authorization: Bearer sk_..." -H "x-purr-scope: production"
+```
+
+It also takes `state`, `provider`, `playerId`, `id`, `limit` (1 to 100) and `before` (the `next` of the page before). The dashboard's **Purchases** tab shows the same list without the players.
+
 ### The buyer token
 
 `PrepareStoreAsync` handles the buyer token for you. If you call the store yourself, `PurrServices.purchases.GetBuyerToken(provider)` gives the signed-in player's token for that store from the options last read (`GetOptionsAsync`); `null` before they were read, or for a store without one. PurrServices reads the options again by itself whenever another player signs in, so the token is always the current player's.
-
-## Setting a provider up
-
-There is no dashboard page for payments yet: set providers up from your [AI assistant](../ai-assistants.md) (`set_payment_provider`, then `test_payment_provider`), or with the admin key:
-
-```bash
-curl -X PUT https://backend.purrnet.dev/api/admin/payments/stripe \
-  -H "authorization: Bearer ak_..." -H "x-purr-scope: staging" \
-  -d '{"enabled":true,"settings":{"secretKey":"sk_test_..."}}'
-```
-
-Secrets are stored encrypted and never shown again. The answer gives the provider's **webhook URL**, for the stores where you paste it yourself. Settings are per scope: set up your sandbox accounts in `staging`, and your live accounts in `production`.

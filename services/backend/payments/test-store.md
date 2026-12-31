@@ -10,13 +10,7 @@ A pretend store: the player presses Approve or Cancel instead of paying. Use it 
 
 ## Setting it up
 
-Switch it on in a scope you test in, for example `staging`:
-
-```
-set_payment_provider  provider: test  scope: staging  enabled: true
-```
-
-and add `"test": {}` to the `stores` of each product it should sell (the product needs `prices`).
+On your project's dashboard, **In-game purchases → Stores → Test store** in a scope you test in, for example `staging`: tick **On** and save. Then tick the test store under **Products** for each product it should sell (the product needs a price).
 
 ## Buying
 

@@ -314,6 +314,45 @@ PurrServices checks names, player ids, `ifVersion`, stat values and leaderboard 
 
 ### Payments
 
+Buying:
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 402 | `payment_pending` | the store has not confirmed the payment yet | finish again in a moment, or use `WaitForOrderAsync` |
+| 404 | `unknown_product` | this store sells no such product here (`product`) | check the product's id and the stores ticked for it |
+| 409 | `provider_unavailable` | the store is not switched on in this project and scope (`provider`) | switch it on, or offer only what `GetOptionsAsync` lists |
+| 409 | `currency_unavailable` | the product has no price in the player's store currency | add a price in that currency |
+| 409 | `product_limit` | the player bought this product as often as its `limit` allows (`product`, `limit`) | hide the product for this player |
+| 409 | `too_many_pending_orders` | the player has 10 checkouts waiting | finish one, or wait: each ends after a day |
+| 409 | `sandbox_payment` | a test payment in the `production` scope: it never grants there | test in another scope, or save the store's live settings |
+| 409 | `payment_mismatch` | what was paid is not what the checkout asked for; the order stays `paid` | look at it in the store, then [accept or refund it](payments/README.md#a-paid-order-that-wasnt-granted) |
+| 409 | `product_unavailable` | a paid order's product is no longer in the catalog; the order stays `paid` | put the product back with the same id |
+| 502 | `store_unavailable` | the store could not be reached, or answered something unexpected; nothing was granted | try again in a moment |
+| 502 | `store_auth_failed` | the store refused your credentials | **Test settings** on the dashboard |
+| 503 | `payments_unavailable` | payments are off, or the store has no valid settings here | check the store's settings |
+| 503 | `payments_closed`, `project_payments_closed` | PurrNet closed new purchases for now, everywhere or for this project. Nothing was charged, and purchases already started still finish | try again later, or [ask us](https://purrnet.dev/contact) |
+
+Setting a store up:
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 400 | `settings_refused` | the store refused the key, or the key may not do what is needed; nothing was saved | copy the key again; for a Stripe restricted key see [its permissions](payments/stripe.md#setting-it-up) |
+| 400 | `settings_incomplete` | a store switched on without its required settings (`missing`) | fill in what `missing` names |
+| 400 | `unknown_setting`, `invalid_setting` | a setting the store does not have, or a value that breaks its rules (`setting`) | fix that setting |
+| 409 | `provider_closed` | this store can't be switched on yet (`provider`) | use another store |
+| 409 | `purchases_open` | the store's settings can't be removed while a purchase there is open (`provider`); nothing was removed | switch the store off and remove it a day later |
+| 409 | `settings_changed` | somebody else saved these settings at the same moment; nothing was changed | save again |
+
+Listing purchases (`GET /api/server/purchases`):
+
+| Status | `code` | Means | What to do |
+| --- | --- | --- | --- |
+| 400 | `invalid_state` | `state` is not `pending`, `paid`, `granted`, `failed` or `refunded` | use one of them |
+| 400 | `invalid_order_id`, `invalid_transaction_id` | `id` or `transactionId` is not one | check what was pasted |
+| 400 | `invalid_before` | `before` is not the `next` of an earlier page | pass `next` as you got it |
+
+Receipts and orders:
+
 | Status | `code` | Means | What to do |
 | --- | --- | --- | --- |
 | 400 | `receipt_other_buyer` | the purchase carries another player's buyer token: it was bought for another account. Nothing was granted, the purchase stays its buyer's | don't confirm it; `PurchaseReceipt.NextStep` says `Refused` |

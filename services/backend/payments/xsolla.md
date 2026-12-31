@@ -15,17 +15,10 @@ Players pay on Xsolla's Pay Station, with hundreds of local payment methods. Xso
 1. Sign up at [publisher.xsolla.com](https://publisher.xsolla.com/signup) and create a project.
 2. Note two numbers. Both are in the address bar once you open the project: `publisher.xsolla.com/<merchant id>/projects/<project id>`.
 3. **Company settings → API keys → Create API key** (for all projects). Copy it at once: Xsolla shows it only once.
-4. Save them, with sandbox on, in the scope you test in:
-
-   ```
-   set_payment_provider  provider: xsolla  scope: staging
-     settings: { merchantId: "...", projectId: "...", apiKey: "...", sandbox: "true" }
-   ```
-
-   The answer gives you the **webhook URL**.
-5. In Xsolla, your project → **Project settings → Webhooks**: turn webhooks on, paste the webhook URL, save. Copy the **secret key** shown there and save it as `webhookSecret`, with `enabled: true`.
-6. `test_payment_provider` checks the API key and the project.
-7. Add `"xsolla": {}` to the `stores` of each product.
+4. On your project's dashboard, **In-game purchases → Stores → Xsolla** in your test scope (`staging`): enter both numbers and the API key, set **Sandbox mode** to Yes and save. The page then shows the **webhook URL**.
+5. In Xsolla, your project → **Project settings → Webhooks**: turn webhooks on, paste the webhook URL, save. Copy the **secret key** shown there into **Webhook secret key** on the dashboard, tick **On** and save.
+6. **Test settings** checks the API key and the project.
+7. Under **Products**, tick Xsolla for each product.
 
 The project's **"Use external ID"** option (Integration settings → Payments) can stay as it is: either way works.
 
@@ -43,7 +36,7 @@ Good to know:
 
 ## Going live
 
-When Xsolla has approved your account, save the same settings with `sandbox: "false"` in your `production` scope. Sandbox payments never grant in `production`.
+When Xsolla has approved your account, save the same settings in your `production` scope with **Sandbox mode** set to No. Sandbox payments never grant in `production`.
 
 ## Selling Xsolla Store items instead
 
@@ -52,3 +45,7 @@ To charge a price you set up in Xsolla's Store, use `{ "sku": "gems_500" }` as t
 ```csharp
 await purchases.CheckoutAsync("xsolla", "gems_500", new Dictionary<string, object> { ["country"] = "US" });
 ```
+
+The item must be enabled and shown in the store. Xsolla refuses the checkout of a hidden item with "Cart is empty", which your game gets as `store_unavailable`.
+
+The game sends this country, so a player who changes it can get another region's price. Set regional prices in Xsolla with that in mind.
