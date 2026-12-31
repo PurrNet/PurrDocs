@@ -1,5 +1,7 @@
 # Test store
 
+> **Coming soon.** [Payments](README.md) are not live yet. This page shows how they will work.
+
 A pretend store: the player presses Approve or Cancel instead of paying. Use it to build and try your shop before you have any store account.
 
 | | |

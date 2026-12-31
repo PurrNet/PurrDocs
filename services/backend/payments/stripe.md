@@ -1,5 +1,7 @@
 # Stripe
 
+> **Coming soon.** [Payments](README.md) are not live yet. This page shows how they will work.
+
 Players pay on Stripe's checkout page in their browser: cards, Apple Pay, Google Pay, PayPal and local methods, whatever your Stripe account has on.
 
 | | |

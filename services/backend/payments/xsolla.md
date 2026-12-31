@@ -1,5 +1,7 @@
 # Xsolla
 
+> **Coming soon.** [Payments](README.md) are not live yet. This page shows how they will work.
+
 Players pay on Xsolla's Pay Station, with hundreds of local payment methods. Xsolla is the merchant of record: it sells to the player and handles sales tax and VAT, for a share of each sale.
 
 | | |

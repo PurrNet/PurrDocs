@@ -1,5 +1,7 @@
 # Steam
 
+> **Coming soon.** [Payments](README.md) are not live yet. This page shows how they will work.
+
 Players pay in the Steam overlay, in their own Steam currency, with their Steam Wallet or any method Steam offers. Steam sells to the player and handles tax.
 
 | | |
