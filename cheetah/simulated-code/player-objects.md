@@ -100,6 +100,29 @@ public class Shop : SimulatedIdentity
 The button leaves it out: `shop.Buy(5)`. The match fills in the object of whoever clicked.
 {% endtab %}
 {% tab title="Godot" %}
+{% version range=">0.58.0" %}
+Take the sender, and get their node with `Simulated.find_player`:
+
+{% code title="shop.gd" %}
+```gdscript
+class_name Shop
+extends SimulatedIdentity
+
+var sold := 0
+
+
+#@command @sender
+func buy(sender: int, price: int) -> void:
+	var buyer: WalletPlayer = Simulated.find_player(WalletPlayer, sender)
+	if buyer == null or buyer.coins < price:
+		return
+	buyer.coins -= price
+	sold += 1
+```
+{% endcode %}
+{% endversion %}
+
+{% version range="<=0.58.0" %}
 Take the sender, and look for the node they own:
 
 {% code title="shop.gd" %}
@@ -121,6 +144,7 @@ func buy(sender: int, price: int) -> void:
 		return
 ```
 {% endcode %}
+{% endversion %}
 
 The button sends the price alone: `Simulated.send_command(shop.buy, [5])`.
 {% endtab %}
@@ -147,6 +171,29 @@ public partial class Shop : SimulatedIdentity
 The button leaves it out: `shop.Buy(5)`. The match fills in the node of whoever clicked.
 {% endtab %}
 {% tab title="Three.js" %}
+{% version range=">0.58.0" %}
+Take the sender, and get their object with `Match.findPlayer`:
+
+{% code title="shop.ts" %}
+```ts
+import { command, Match, Simulated, type i32, type Sender } from "@purrnet/cheetah";
+import { Player } from "./player.js";
+
+export class Shop extends Simulated {
+    sold: i32 = 0;
+
+    @command buy(price: i32, sender?: Sender) {
+        const buyer = Match.findPlayer(Player, sender!);
+        if (!buyer || buyer.coins < price) return;
+        buyer.coins -= price;
+        this.sold += 1;
+    }
+}
+```
+{% endcode %}
+{% endversion %}
+
+{% version range="<=0.58.0" %}
 Take the sender, and look for the object they own:
 
 {% code title="shop.ts" %}
@@ -170,10 +217,44 @@ export class Shop extends Simulated {
 }
 ```
 {% endcode %}
+{% endversion %}
 
 The button sends the price alone: `shop.buy(5)`.
 {% endtab %}
 {% tab title="Unreal" %}
+{% version range=">0.58.0" %}
+Take the sender, and get their Actor with `Match::FindPlayer`:
+
+{% code title="Shop.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "WalletPlayer.h"
+#include "Shop.generated.h"
+
+UCLASS()
+class AShop : public ASimulatedActor
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY() int32 Sold = 0;
+
+	COMMAND(WithSender) void Buy(FPlayerID Sender, int32 Price)
+	{
+		AWalletPlayer* Buyer = Match::FindPlayer<AWalletPlayer>(Sender);
+		if (!Buyer || Buyer->Coins < Price) return;
+		Buyer->Coins -= Price;
+		Sold++;
+	}
+};
+```
+{% endcode %}
+{% endversion %}
+
+{% version range="<=0.58.0" %}
 Take the sender, and look for the Actor they own:
 
 {% code title="Shop.h" %}
@@ -209,6 +290,7 @@ public:
 };
 ```
 {% endcode %}
+{% endversion %}
 
 The button sends the price alone: `Shop->SendCommand<&AShop::Buy>(5)`.
 {% endtab %}
@@ -244,6 +326,33 @@ public class CoinLabel : MonoBehaviour
 * `Match.AllPlayers<Mover>()`
 * `Match.TryGetLocalPlayer<Mover>(out var mover)`
 {% endtab %}
+{% tab title="Godot" %}
+{% version range=">0.58.0" %}
+| To get | Write | Where |
+|---|---|---|
+| A player's node | `Simulated.find_player(WalletPlayer, player_id)` | Anywhere |
+| Everyone's | `Simulated.all_players(WalletPlayer)` | Anywhere |
+| Your own | `Simulated.local_player(WalletPlayer)` | `_process`, a function with `@local` or a HUD |
+
+A HUD that shows your own coins:
+
+{% code title="coin_label.gd" %}
+```gdscript
+extends Label
+
+
+func _process(_delta: float) -> void:
+	var me: WalletPlayer = Simulated.local_player(WalletPlayer)
+	if me != null:
+		text = str(me.coins)
+```
+{% endcode %}
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Use the same loop as in the command, and compare the owner with the player you want. For your own object in a HUD, test `is_owner` instead.
+{% endversion %}
+{% endtab %}
 {% tab title="Godot C#" %}
 | To get | Write | Where |
 |---|---|---|
@@ -265,8 +374,47 @@ public partial class CoinLabel : Label
 ```
 {% endcode %}
 {% endtab %}
-{% tab title="Godot / Three.js / Unreal" %}
-Use the same loop as in the command, and compare the owner with the player you want. For your own object in a HUD, test `is_owner` (Godot), `isOwner` (Three.js) or `IsOwner()` (Unreal) instead.
+{% tab title="Three.js" %}
+{% version range=">0.58.0" %}
+| To get | In simulated code | On the page |
+|---|---|---|
+| A player's object | `Match.findPlayer(Player, player)` | `sim.findPlayer(Player, player)` |
+| Everyone's | `Match.allPlayers(Player)` | `sim.allPlayers(Player)` |
+| Your own | | `sim.localPlayer(Player)` |
+
+A HUD that shows your own coins, each frame:
+
+```ts
+const me = sim.localPlayer(Player);
+if (me) label.textContent = String(me.coins);
+```
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Use the same loop as in the command, and compare the owner with the player you want. For your own object in a HUD, test `isOwner` instead.
+{% endversion %}
+{% endtab %}
+{% tab title="Unreal" %}
+{% version range=">0.58.0" %}
+| To get | Write | Where |
+|---|---|---|
+| A player's Actor | `Match::FindPlayer<AWalletPlayer>(Player)` | Anywhere |
+| Everyone's | `Match::AllPlayers<AWalletPlayer>()` | Anywhere |
+| Your own | `Match::LocalPlayer<AWalletPlayer>()` | `Tick`, a widget and other code of this machine's |
+
+A HUD that shows your own coins, in a widget's `NativeTick`:
+
+```cpp
+if (const AWalletPlayer* Me = Match::LocalPlayer<AWalletPlayer>())
+{
+	Label->SetText(FText::AsNumber(Me->Coins));
+}
+```
+{% endversion %}
+
+{% version range="<=0.58.0" %}
+Use the same loop as in the command, and compare the owner with the player you want. For your own object in a HUD, test `IsOwner()` instead.
+{% endversion %}
 {% endtab %}
 {% endtabs %}
 
@@ -279,6 +427,33 @@ Use the same loop as in the command, and compare the owner with the player you w
 * **More than one?** You get the oldest object of that class the player owns, the same one on every machine. `allPlayers` has one for each player, the oldest first.
 * **An object that is turned off** is still found.
 * **Your own object in simulated code** gives an error (PCS0587), because each machine would answer differently. Use `[Sender]` in a command, or look up a player you know.
+{% endtab %}
+{% tab title="Godot" %}
+* **Nothing to register.** You always get what the player owns now. Give the object to someone else, and it is theirs.
+
+{% version range=">0.58.0" %}
+* **Test for none.** You get `null` before a player's object is spawned and after it is destroyed.
+* **More than one?** You get the oldest object of that class the player owns, the same one on every machine. `all_players` has one for each player, the oldest first.
+* **Your own object in simulated code** gives an error (PGD0100), because each machine would answer differently. Look up the sender of a command, or a player you know.
+{% endversion %}
+{% endtab %}
+{% tab title="Three.js" %}
+* **Nothing to register.** You always get what the player owns now. Give the object to someone else, and it is theirs.
+
+{% version range=">0.58.0" %}
+* **Test for none.** You get `null` before a player's object is spawned and after it is destroyed.
+* **More than one?** You get the oldest object of that class the player owns, the same one on every machine. `allPlayers` has one for each player, the oldest first.
+* **Your own object** is only on `sim`, for the page. Simulated code has no such lookup, because each machine would answer differently.
+{% endversion %}
+{% endtab %}
+{% tab title="Unreal" %}
+* **Nothing to register.** You always get what the player owns now. Give the object to someone else, and it is theirs.
+
+{% version range=">0.58.0" %}
+* **Test for none.** You get `nullptr` before a player's object is spawned and after it is destroyed.
+* **More than one?** You get the oldest object of that class the player owns, the same one on every machine. `AllPlayers` has one for each player, the oldest first.
+* **Your own object in simulated code** gives an error (PUE0006), because each machine would answer differently. Look up the sender of a command, or a player you know.
+{% endversion %}
 {% endtab %}
 {% endtabs %}
 
