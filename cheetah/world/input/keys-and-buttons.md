@@ -152,6 +152,45 @@ Subscribe in `OnEnable` instead. That subscription is ordinary Unity code and ru
 
 Every machine has a copy of every player's object, and each copy hears this machine's keys. On a player's object, start the handler with `if (!isOwner) return;`. Otherwise your jump sound plays once per player.
 
+## Typing in a chat box
+
+The match reads the keyboard while a player types too, so a "w" in a chat message also walks. Let go of the keys while the text field has the focus. Put this script on an object in the match's scene, beside the chat box:
+
+{% code title="ChatFocus.cs" %}
+```csharp
+using PurrNet.Cheetah.Unity;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class ChatFocus : MonoBehaviour
+{
+    public InputField field;          // or a TMP_InputField
+    PurrRunner runner;
+
+    void Start()                      // in OnEnable the runner may not be there yet
+    {
+        runner = PurrRunner.current;
+        if (runner != null) runner.editInput += LetGo;
+    }
+
+    void OnDestroy()
+    {
+        if (runner != null) runner.editInput -= LetGo;
+    }
+
+    void LetGo(ref PurrEmbedInput input)
+    {
+        if (!field.isFocused) return;
+        foreach (string key in PurrInputReader.Keys) input.Hold(key, false);
+    }
+}
+```
+{% endcode %}
+
+This is for `Input`, `Keyboard.current` and `Devices`. The mouse and the gamepad still work.
+
+With Input System actions, turn their map off in your UI's code when the field gets the focus: `InputSystem.actions.FindActionMap("Player").Disable()`. Call `Enable()` on it when the field loses the focus.
+
 ## Choose a key, a button or a tag in the Inspector
 
 A field can hold the key, the Input Manager name or the tag an object uses. Each object can then have its own:

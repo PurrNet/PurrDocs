@@ -27,7 +27,7 @@ Put the game's scripts in `Assets/Game` and the tests in `Assets/Tests`. Then ad
 ```json
 {
   "name": "Game",
-  "references": ["PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime"]
+  "references": ["PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime", "Unity.Mathematics"]
 }
 ```
 
@@ -36,7 +36,7 @@ Put the game's scripts in `Assets/Game` and the tests in `Assets/Tests`. Then ad
 ```json
 {
   "name": "Tests",
-  "references": ["Game", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime"],
+  "references": ["Game", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime", "Unity.Mathematics"],
   "optionalUnityReferences": ["TestAssemblies"]
 }
 ```
@@ -50,7 +50,7 @@ The [arena](../getting-started/arena-shooter.md)'s HUD uses Unity UI. For a stan
 ```json
 {
   "name": "Game",
-  "references": ["PurrNet.Runtime", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime", "UnityEngine.UI"]
+  "references": ["PurrNet.Runtime", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime", "Unity.Mathematics", "UnityEngine.UI"]
 }
 ```
 
@@ -59,7 +59,7 @@ The [arena](../getting-started/arena-shooter.md)'s HUD uses Unity UI. For a stan
 ```json
 {
   "name": "Tests",
-  "references": ["Game", "PurrNet.Runtime", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime", "UnityEngine.UI"],
+  "references": ["Game", "PurrNet.Runtime", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime", "Unity.Mathematics", "UnityEngine.UI"],
   "optionalUnityReferences": ["TestAssemblies"]
 }
 ```
@@ -68,6 +68,7 @@ What each reference is for:
 
 * **`PurrNet.Cheetah.Api`**: what simulated scripts use.
 * **`PurrNet.Cheetah.Runtime`**: has `PurrRunner`, which a test starts the match with. Plain scripts use it too, for example `PurrRunner.current.room` for a menu's room code.
+* **`Unity.Mathematics`**: has `float2` and `float3`, which `devices.mouse.position` and others are. It is installed with Cheetah.
 * **`UnityEngine.UI`**: Unity UI. Leave it out if neither assembly uses it.
 * **`PurrNet.Runtime`**: supplies `PlayerID` when you use Lion. Standalone projects get `PlayerID` from `PurrNet.Cheetah.Runtime`, so leave this one out. Scripts that name `PlayerID` still need `using PurrNet;`.
 

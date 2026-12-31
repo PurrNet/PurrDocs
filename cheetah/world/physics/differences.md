@@ -20,6 +20,7 @@ Three.js has no physics engine of its own, so there is nothing to compare. The o
 |---|---|---|
 | A bouncy ball bounces higher | The [larger bounciness](#bodies-and-forces) is used, not the average | Halve its Bounciness, or change the floor's material |
 | A kinematic body with a velocity moves | Unity ignores the velocity | Move it with `MovePosition` |
+| A barrel with a frozen rotation axis can't roll on its side | [Freeze Rotation](#bodies-and-forces) locks the world's axes, not the object's own | Choose the axes by the way it lies in the world |
 | A raycast in the first tick finds nothing | The scene's colliders enter the match at its [first step](#timing) | Ask from the second tick on |
 | An overlap finds a body once, not once per collider | [Overlaps](#queries) give bodies, not colliders | Expect one result per body |
 | Raycasts meet triggers, though **Queries Hit Triggers** is off | The project setting isn't read | Pass `QueryTriggerInteraction.Ignore` |
@@ -51,6 +52,7 @@ A *tick* is a fixed step of the match's time. The *step* is the physics step ins
 * **`ForceMode.Acceleration` and `VelocityChange` change the speed at once.** `rb.linearVelocity` shows the new speed in the same tick. Unity shows it after the step. `Force` and `Impulse` are given at the step, as in Unity.
   * To limit the speed as Unity does, limit it before the push. Write `if (rb.linearVelocity.magnitude > max) rb.linearVelocity = rb.linearVelocity.normalized * max;`, then `rb.AddForce(dir, ForceMode.VelocityChange);`. Unity's own code does it in the other order.
 * **A kinematic body moves by its velocity.** Unity ignores `rb.linearVelocity = v` on one. To make a platform, use [`MovePosition`](moving-bodies.md#make-a-moving-platform), as in Unity. Making a body kinematic stops it, as in Unity.
+* **Freeze Rotation locks the world's axes.** Unity's locks the object's own. For a body that isn't turned they are the same.
 * **Static Friction isn't read.** The Dynamic Friction is used both at rest and when sliding.
 * **`FindObjectsByType<PurrRigidbody>(...)` has a fixed order.** It is the same on every machine and in every run. Unity's goes by instance IDs.
 

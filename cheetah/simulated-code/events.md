@@ -504,6 +504,11 @@ The match sends some events for you. You hear them the same way as your own.
 | `Events.Disconnected` | Only in `[On<T>, Local]`. This machine left a match or couldn't join it (see [When a join is refused](../multiplayer/refused-joins.md)) |
 
 Unity's own `Awake`, `Start`, `OnEnable`, `OnDisable` and `OnDestroy` still run, but only on this machine and outside the match. For the match, use the events above on a method with a name of your own. If you mix them up, you get `PCS0584` and a quick fix.
+
+`EarlySpawned`, `Spawned` and `Destroyed` are about the whole object, not one script:
+
+* **A script added later with `AddComponent` doesn't hear `Spawned`.** Its object was made before. Set the script up on the lines after `AddComponent`.
+* **A script removed with `Destroy(this)` doesn't hear `Destroyed`.** Its object is still there. Clean up on the line before.
 {% endtab %}
 
 {% tab title="Godot" %}

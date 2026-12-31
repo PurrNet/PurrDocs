@@ -16,7 +16,7 @@ It needs no account. The address is also an [MCP server](../../services/ai-assis
 
 ## Install Cheetah
 
-You need Godot's .NET build and the .NET SDK 8.0.400 or newer.
+You need Godot's .NET build and the .NET SDK 8.0.400 or newer (10 or newer for Godot 4.8).
 
 ### Add the addon
 

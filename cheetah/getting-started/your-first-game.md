@@ -18,7 +18,7 @@ Unity 2022.3 or newer, and [git](https://git-scm.com/downloads), which Unity use
 Godot 4.5 or newer. This walkthrough uses GDScript. To write the game in C#, pick **Godot C#** in the engine picker at the top of the page.
 {% endtab %}
 {% tab title="Godot C#" %}
-Godot's .NET build and the .NET SDK 8.0.400 or newer. This walkthrough uses C#. To write the game in GDScript, pick **Godot** in the engine picker at the top of the page.
+Godot's .NET build and the .NET SDK 8.0.400 or newer (10 or newer for Godot 4.8). This walkthrough uses C#. To write the game in GDScript, pick **Godot** in the engine picker at the top of the page.
 {% endtab %}
 {% tab title="Three.js" %}
 [Node.js](https://nodejs.org) 24.
