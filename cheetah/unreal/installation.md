@@ -1,5 +1,5 @@
 ---
-description: Install the PurrNet Cheetah plugin in an Unreal Engine 5.8 project, from a ZIP or with git.
+description: Install the PurrNet Cheetah plugin in an Unreal Engine 5 project, from a ZIP or with git.
 ---
 
 # Installation
@@ -14,7 +14,7 @@ It needs no account. The address is also an [MCP server](../../services/ai-assis
 
 ## What you need
 
-* Unreal Engine 5.8.
+* Unreal Engine 5.6, 5.7, 5.8 or 5.9. Unreal 5.6 and 5.7 need a Cheetah version newer than 0.58.0, and are tested on Linux only. 5.8 and 5.9 are tested on Windows and Linux.
 * Its C++ build tools, even if you only write Blueprints. On Windows, install **Game development with C++** in Visual Studio.
 
 ## Install the plugin

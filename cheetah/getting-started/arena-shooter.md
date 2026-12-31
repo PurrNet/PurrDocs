@@ -31,7 +31,7 @@ In Unreal, this game is ready to open: the **Arena** sample, written in C++. Her
 2. Open `PurrArena.uproject` and accept the prompt to rebuild the modules.
 3. Press **Play**. WASD or the arrow keys move your hero, and Space or the left mouse button shoots.
 
-You need Unreal Engine 5.8 and, on Windows, Visual Studio with **Game development with C++**.
+You need Unreal Engine 5.6 to 5.9 (5.8 or 5.9 with Cheetah 0.58.0 and older) and, on Windows, Visual Studio with **Game development with C++**.
 
 The sample differs a little from the game described above. Heroes can also shoot crates, which are pushed about, and targets that slide back and forth. Hits show a flash of colour, not particles. There is no Blueprint version.
 
