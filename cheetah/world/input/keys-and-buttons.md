@@ -88,6 +88,58 @@ You can read `IsPressed`, `WasPressedThisFrame`, `WasReleasedThisFrame`, `WasPer
 * **Mouse movement**, such as a Look action, is everything the mouse moved since the last tick, at any frame rate.
 * **Bindings stay Unity's.** Composites, Hold and Tap interactions, rebinding while playing and switching action maps all work.
 
+### Example: a player that walks, sprints and jumps
+
+This uses the actions a new Unity 6 project comes with: `Assets/InputSystem_Actions`, whose **Player** map already has Move, Jump and Sprint for the keyboard and the gamepad.
+
+1. In **Project Settings > Input System Package**, check that your actions asset is the one set under **Project-wide Actions**. `InputSystem.actions` is that asset, and Unity turns it on for you.
+2. Add a `CharacterController` and this script to your player prefab:
+
+{% code title="Player.cs" %}
+```csharp
+using PurrNet.Cheetah;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class Player : SimulatedIdentity
+{
+    public float speed = 5, sprintSpeed = 8, jumpSpeed = 6, gravity = -20;
+    InputAction move, jump, sprint;
+    CharacterController controller;
+    float fall;
+
+    void Awake()
+    {
+        move = InputSystem.actions.FindAction("Move");
+        jump = InputSystem.actions.FindAction("Jump");
+        sprint = InputSystem.actions.FindAction("Sprint");
+    }
+
+    [On<Events.EarlySpawned>]
+    void OnEarlySpawned() => controller = GetComponent<CharacterController>();
+
+    [Simulate]
+    void OnTick()
+    {
+        Vector2 stick = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f); // no faster diagonally
+        float pace = sprint.IsPressed() ? sprintSpeed : speed;
+
+        if (controller.isGrounded) fall = jump.WasPressedThisFrame() ? jumpSpeed : -2;
+        fall += gravity * Match.deltaTime;
+
+        Vector3 step = new Vector3(stick.x * pace, fall, stick.y * pace);
+        controller.Move(step * Match.deltaTime);
+    }
+}
+```
+{% endcode %}
+
+3. [Give each player one](../../simulated-code/spawning.md#give-each-player-an-object) when they join, with `GiveOwnership`.
+
+Each player now moves their own character. You don't check who owns it: `move`, `jump` and `sprint` always give the owner's input, on every machine.
+
+To change a key, edit its binding in the actions asset. To add an action, such as Dash, add it to the **Player** map and find it in `Awake` the same way.
+
 ### Stop listening
 
 A subscription made in simulated code ends when the object is destroyed. You don't need an `OnDestroy`. While the object or its script is turned off, its handlers don't run.
