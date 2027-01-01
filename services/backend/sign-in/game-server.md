@@ -1,36 +1,53 @@
 ---
 icon: server
+description: Let your own server sign a player in by an id from your own accounts, and hand the session to the game.
 ---
 
 # Your game server
 
-Your own server signs a player in by an id of its own accounts, like PlayFab's server custom id, and hands the session to the game.
+If you have your own accounts and your own server, the server can sign players in by any id you choose. It gives the session to the player's game. PlayFab calls this a server custom id.
 
 | | |
 | --- | --- |
 | Player id | `server:<hash of your id>` |
-| You need | a server of your own holding the project's **secret** key |
-| Tested | yes |
+| You need | A server with your project's [secret key](../README.md#three-keys-three-jobs) |
+| In the browser | No |
 
-## Switch it on only if you run such a server
+## Turn it on
 
-With **Your game server** on, anyone holding the project's secret key can sign in as any of these players. It never reaches players of the other ways in: a `server:` id cannot be a Steam or Google player. It is off by default, so a leaked secret key does nothing to a game that never used it.
+On the dashboard, go to **Players → Sign-in** and turn **Server sign-in** on.
+
+{% hint style="warning" %}
+Leave it off if you don't use it. While it is on, someone who has your secret key can sign in as any of these players. They can't reach players who signed in another way.
+{% endhint %}
 
 ## On your server
 
 ```csharp
-// The secret key comes from the server's environment: never ship it in a game build.
-var server = ServerSignInClient.ForProject(Environment.GetEnvironmentVariable("PURR_SECRET_KEY"));
-var session = await server.SignInPlayerAsync("account-42", "Mittens");
-// Send session.data.sessionToken to that player's game only.
+var secretKey = Environment.GetEnvironmentVariable("PURR_SECRET_KEY");
+var signIn = ServerSignInClient.ForProject(secretKey);
+
+var session = await signIn.SignInPlayerAsync("account-42", "Mittens");
+if (session.success)
+    SendToPlayer(session.data.sessionToken);
 ```
 
-Ids are 1 to 128 characters: letters, digits and `_` `.` `:` `@` `+` `-`. The same id is the same player every time.
+Send the token to that player's game only. The same id is always the same player.
 
 ## In the game
 
 ```csharp
-var result = await PurrServices.auth.UseSessionAsync(sessionToken);
+await PurrServices.auth.UseSessionAsync(sessionToken);
 ```
 
-The game keeps the token only after PurrNet confirms it is a live session of this project.
+The player is now signed in, like with every other way in.
+
+## Good to know
+
+* **An id has 1 to 128 characters:** letters, digits and `_ . : @ + -`.
+* **Use the same scope on both sides.** `ForProject` uses `production`, unless you pass another [scope](../README.md#scopes).
+
+## Next
+
+* [Game servers](../game-servers.md): change a player's data, stats and items from your server.
+* [Your own accounts](your-own-openid.md): if your accounts have OpenID Connect, you need no server for this.

@@ -1,105 +1,97 @@
-# Best Practices
+---
+description: >-
+  Rules that keep predicted gameplay correct: what may change in a tick, what
+  to use instead of RPCs and SyncVars, and what to test.
+---
 
-Prediction failures usually come from state that cannot be restored, simulation code with hidden side effects, or a client timeline that does not match the object's gameplay role.
+# Best practices
 
-## Put every mutable simulation value in state
+When a predicted object jitters, repeats a sound or differs between machines, one of these rules is usually the reason.
 
-`INPUT` and `STATE` must be structs implementing the appropriate `IPredictedData` interface. State should include every value that can change a later simulation result: position, velocity, cooldowns, counters, targets, random state, active modes, and stable predicted object IDs.
+## Put everything that changes in state
 
-```csharp
-public struct PlayerInput : IPredictedData
-{
-    public Vector2 move;
-    public bool jump;
-    public void Dispose() { }
-}
+Every value that changes during the game and affects a later tick belongs in `STATE`: velocity, cooldowns, counters, targets, the current mode. A normal field keeps its new value after a rollback, so the replay starts from something wrong. [State handling](state-handling.md) shows where the line is.
 
-public struct PlayerState : IPredictedData<PlayerState>
-{
-    public Vector3 position;
-    public Vector3 velocity;
-    public float jumpCooldown;
-    public void Dispose() { }
-}
-```
-
-Inspector fields are configuration, not mutable simulation state. If a serialized value can change at runtime and affect gameplay, copy it into state or change it through a predicted operation.
-
-## Initialize and bridge state deliberately
-
-Use `GetInitialState` for a complete starting snapshot. Use `GetUnityState` and `SetUnityState` when state lives partly in Unity components such as Transform or Rigidbody.
-
-Do not change a Unity component during simulation without ensuring the corresponding state captures and restores that change. Built-in transform and physics components already implement this bridge.
+Set Inspector fields once and leave them alone. If a value can change during the game, copy it into state.
 
 ## Keep simulation replay-safe
 
-`Simulate` and `LateSimulate` can execute more than once for the same tick. They may mutate predicted state, create objects through `PredictedHierarchy`, and use deterministic built-in systems. They must not directly perform irreversible work such as:
+`Simulate` can run several times for the same tick. Inside it, change only state and predicted objects. Anything that can't be undone has to happen elsewhere:
 
-* Playing audio or particles
-* Sending analytics or achievements
-* Writing save data
-* Calling external services
-* Sending ordinary RPCs on every replay
+| What | Where |
+| --- | --- |
+| Sounds, particles, UI | `UpdateView`, or a [Predicted Event](effects-and-sounds.md) |
+| Rewards, saving, analytics | On the server, behind `isServer` |
+| Something every machine does once | Behind `predictionManager.isVerifiedView` |
 
-Use `PredictedEvent`, `predictionManager.isVerifiedView`, or view callbacks for one-shot presentation. Do not skip deterministic state mutations merely because `isCatchingUpFrames` is true.
+```csharp
+public struct GoalState : IPredictedData<GoalState>
+{
+    public int score;
+    public void Dispose() { }
+}
+
+public class Goal : PredictedIdentity<GoalState>
+{
+    private PredictedEvent _scored;
+
+    protected override void LateAwake()
+    {
+        _scored = new PredictedEvent(predictionManager, this);
+        _scored.AddListener(() => Debug.Log("Cheer!"));
+    }
+
+    // Call this from Simulate in another predicted script
+    public void Score()
+    {
+        // Runs on every replay
+        currentState.score++;
+
+        // The listener runs once
+        _scored.Invoke();
+    }
+}
+```
 
 ## Don't mix regular networking into predicted gameplay
 
-A `PredictedIdentity` is not a `NetworkIdentity`. Predicted gameplay is synced by input, state and reconciliation, and the usual PurrNet tools either don't work on it or fight with rollback. Inside predicted gameplay, use the predicted equivalent:
+A predicted script is not a Network Identity. Lion's usual tools don't take part in a rollback, so inside predicted gameplay use the predicted version:
 
 | Instead of | Use |
 | --- | --- |
-| `ServerRpc`, `ObserversRpc`, `TargetRpc` to change gameplay | Input for player intent, state for the result. PurrNet's codegen rejects a non-static RPC on a class that is not a `NetworkIdentity` or `NetworkClass`, and an RPC sent from `Simulate` goes out again on every replay. |
-| `SyncVar` and other sync types | Fields in your predicted state. Sync types only sync through a spawned `NetworkIdentity`. |
-| `Instantiate` and `Destroy` | `predictionManager.hierarchy.Create` and `Delete` (see [Predicted Hierarchy](predicted-hierarchy.md)). |
-| `NetworkTransform` | `PredictedTransform`, or `PredictedRigidbody` / `PredictedRigidbody2D` for physics. Two components writing the same Transform will fight. |
-| `NetworkAnimator` | Set `Animator` parameters from the view state in `UpdateView` (see [Views and Interpolation](views-and-interpolation.md)). |
-| A `Transform`, `GameObject` or `PredictedIdentity` reference in state, input or an RPC | A `PredictedObjectID` or `PredictedComponentID`, resolved back when needed (see [Predicted Object References](predicted-object-references.md)). Instances can be recreated or pooled across rollbacks, so a direct reference can point at the wrong object or nothing. PurrNet also can't pack a Transform that is not under a spawned `NetworkIdentity`; it sends it as null and logs a `packed as null` warning. |
+| RPCs that change gameplay | [Input](input-handling.md) for what the player wants, state for the result |
+| `SyncVar` and other sync types | Fields in your state |
+| `Instantiate` and `Destroy` | [`hierarchy.Create` and `hierarchy.Delete`](predicted-hierarchy.md) |
+| Network Transform | [Predicted Transform](built-in-components/predicted-transform.md) or [Predicted Rigidbody](built-in-components/predicted-rigidbody-2d-and-3d.md). Never put both on one object. |
+| Network Animator | Set the Animator's parameters [in `UpdateView`](views-and-interpolation.md) |
+| A reference to a Transform, GameObject or script | [Its ID](predicted-object-references.md) |
 
-This also applies to the component returned by `TryCreateAndGet`: use it right away in the same tick, and store its ID if you need it later.
+RPCs and sync types are still fine for chat, menus or a player's name. If a predicted prefab needs them, put a [Network Identity](built-in-components/predicted-identity-spawner.md) on it.
 
-You can still use RPCs and sync types for things outside the simulation, such as chat, lobby, menus, or a display name. If a predicted prefab needs them, put a `NetworkIdentity` on it; the prediction system spawns and despawns it with the predicted object (see [Network Identities in Predicted Prefabs](built-in-components/predicted-identity-spawner.md)). Keep gameplay decisions in predicted state.
+## Read time and random numbers from PurrDiction
 
-## Read time and randomness from the predicted world
+A replay has to see the same time and the same random numbers as the first run. So don't use `Time` or `UnityEngine.Random` in `Simulate`:
 
-Do not use `Time.deltaTime`, `Time.time`, `UnityEngine.Random`, frame count, or wall-clock time in tick simulation. Use the callback's `delta`, `PredictedTime`, and `PredictedRandom` so rollback recreates the same sequence.
+| Instead of | Use |
+| --- | --- |
+| `Time.deltaTime` | The `delta` that `Simulate` gets |
+| `Time.time` | `predictionManager.time.time` |
+| `Random.Range` | `predictionManager.random.Next(min, max)` or `NextFloat(min, max)` |
 
-For strict cross-platform determinism, use `DeterministicIdentity`, `sfloat`, or fixed-point types. Unity physics is rollback-compatible through the built-in components but not guaranteed bit-identical across machines.
+## Test as a client, with a bad connection
 
-## Validate input on the server
+A host is the server and never has to correct itself, so most mistakes only show on a client. Test with a second editor and [simulated latency and packet loss](../systems-and-modules/transports/simulating-latency.md), and try:
 
-Implement `SanitizeInput` to clamp ranges and remove impossible values. Validate resulting actions against authoritative state as well: a sanitized fire button still needs a server-side cooldown, ammo check, and ownership check.
+* spawning and deleting objects while latency is high
+* a player who joins in the middle of the match, and one who leaves and comes back
+* a change of owner
+* different frame rates
+* a teleport or a big correction
 
-Remove one-shot edges such as jump or fire from extrapolated input in `ModifyExtrapolatedInput`; otherwise a missing packet can repeat them.
+The profiler under **Tools > PurrDiction > Analysis > Profiler** shows which state takes the most bandwidth.
 
-## Choose the cheapest correct policy
+## Next
 
-* Use `FullPrediction` when the object affects local gameplay and must reconcile exact interactions.
-* Use `PredictedIfOwned` for locally controlled actors when remote copies can follow verified state.
-* Use `ServerRelay` for server-driven objects where client latency is acceptable.
-* Use `SoftCorrection` only for supported, non-critical objects that may converge over time.
-
-Avoid using soft correction merely to hide a broken deterministic simulation. It changes consistency guarantees, not just visuals.
-
-## Treat history data as owned memory
-
-PurrDiction copies and disposes states frequently. Use PurrNet disposable collections for variable-sized state, implement `Dispose`, and implement `IDuplicate<T>` when a state contains owned buffers that need deep copying. Never retain a disposable collision contact list beyond its callback.
-
-Implement `IEquatable<T>` for complex input or state when equality checks would otherwise be expensive or ambiguous.
-
-## Use stable predicted references
-
-Store `PredictedObjectID` in state instead of direct GameObject references for predicted objects that can be created, deleted, pooled, or recreated during rollback. Resolve the object through `PredictedHierarchy` when needed.
-
-## Test the failure modes
-
-Test as a remote client, not only as host. Exercise:
-
-* Latency, jitter, and packet loss
-* Ownership transfer and reconnect
-* Spawn/despawn during rollback
-* Pool reuse under every configured policy
-* Different render frame rates and tick rates
-* Large corrections, teleports, and late joiners
-
-Use the bandwidth and prediction profilers to verify history size, correction frequency, and per-tick state cost before optimizing individual fields.
+* [Security](security.md): what a modified client can and can't do.
+* [Prediction policies](prediction-policies.md): choose the cheapest one that feels right.
+* [Development shortcuts](development-shortcuts.md): what you can get away with in a prototype.

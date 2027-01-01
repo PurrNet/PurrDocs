@@ -40,7 +40,7 @@ import purr from "@purrnet/vite";
 export default defineConfig({ plugins: [purr()] });
 ```
 
-[Installation](installation.md) explains the plugin and what it downloads.
+[Add Cheetah to a Vite project](install-options.md#add-cheetah-to-a-vite-project-you-have) says more about the plugin.
 
 ## Draw the match
 

@@ -1,50 +1,60 @@
 ---
 icon: diamonds-4
+description: Find the NetworkManager, your GameManager or any other single object from any script with the Instance Handler.
 ---
 
 # Instance Handler
 
-In many games you'll have managers or systems (like a GameManager, ScoreManager, etc.) that need to be accessed from all sorts of places in your code. Without a clean way to find these instances, you end up with messy singleton patterns, static references, or FindObjectOfType calls scattered everywhere. The Instance Handler gives you a simple, centralized way to register and retrieve any instance from anywhere.
+The Instance Handler finds objects that exist once, such as your GameManager, from any script. You don't need a reference in the Inspector, and you don't have to write a singleton.
 
-The Instance Handler allows you to easily get access the [Network Manager](network-manager/) from anywhere, even non [Network Identity ](network-identity/)or [Network Behaviour ](network-identity/networkbehaviour.md)scripts:
+## Find the NetworkManager
 
-<pre class="language-csharp"><code class="lang-csharp"><strong>var nm = InstanceHandler.NetworkManager;
-</strong></code></pre>
+It's always there, also in scripts that aren't networked:
 
-But more importantly, it allows you to easily register, unregister and get instances yourself!\
-Below is an example of registering and unregistering the instance, as well as the instances being used from static methods. Mind that  you can also get the instances from other scripts, whether they are MonoBehaviour or not.
+```csharp
+var manager = InstanceHandler.NetworkManager;
+```
+
+## Register your own
+
+Register the object when it's created, and remove it when it's destroyed:
 
 ```csharp
 public class GameManager : NetworkBehaviour
 {
-    private void Awake() 
+    private void Awake()
     {
-        //We register the GameManager instance
         InstanceHandler.RegisterInstance(this);
     }
-    
-    private void OnDestroy() 
+
+    protected override void OnDestroy()
     {
-        //Upon being destroyed, we unregister the game manager instance
+        base.OnDestroy();
         InstanceHandler.UnregisterInstance<GameManager>();
     }
 
-    private static void GetInstanceExample() 
-    {
-        //This will fail if the manager isn't registered
-        InstanceHandler.GetInstance<GameManager>().Success();
-    }
-    
-    private static void  TryGetInstanceExample() 
-    {
-        //This will only run if we get the manager. Potentially invert the if statement and log and error if you don't get it
-        if(InstanceHandler.TryGetInstance(out GameManager manager))
-            manager.Success();
-    }
-
-    private void Success() 
-    {
-        Debug.Log("Now we're logging from the GameManager instance!", this);
-    }
+    public void EndRound() { }
 }
 ```
+
+Then get it anywhere:
+
+```csharp
+private void OnTimeUp()
+{
+    if (InstanceHandler.TryGetInstance(out GameManager game))
+        game.EndRound();
+}
+```
+
+`GetInstance<GameManager>()` returns it directly, and throws an exception if nothing is registered.
+
+## Good to know
+
+* **One object per type.** It isn't meant for things that exist several times, such as players.
+* **It works on this machine only.** Nothing is sent, so register the object on every machine that needs it.
+
+## Next
+
+* [Network Manager](network-manager/README.md): what you can do with it.
+* [NetworkBehaviour](network-identity/networkbehaviour.md): the base class of networked scripts.

@@ -1,34 +1,24 @@
 ---
 title: "Rollback netcode for Three.js: PurrNet Cheetah"
-description: Free rollback netcode for Three.js games in TypeScript. What Cheetah needs, and what is special about it on the web.
+description: What Cheetah needs on the web, the renderers and browsers it works with, and how to serve your game.
 ---
 
-# About Cheetah for Three.js
+# What Cheetah supports on the web
 
-PurrNet Cheetah is a free, MIT-licensed set of npm packages that adds rollback netcode to a Three.js game. Every browser runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
-
-You write the match in TypeScript, and Three.js draws it. A class is part of the match when it extends `Simulated`. A Vite plugin builds your simulated code into the game each time you save.
+PurrNet Cheetah is free rollback netcode for browser games, with an MIT license. You write your game in TypeScript, and Three.js or another renderer draws it.
 
 New here? [Install Cheetah](installation.md), then make [your first game](../getting-started/your-first-game.md).
 
 ## What you need
 
-* [Node.js](https://nodejs.org) 24.
-* A Vite project, or a new one made with `npm create purr`.
+* [Node.js](https://nodejs.org) 24.22.1 or newer.
+* A [Vite](https://vite.dev) project. `npm create purr` makes one.
 
-## The packages
+## Pick a renderer
 
-| Package | What it does |
-|---|---|
-| `@purrnet/cheetah` | Runs the match |
-| `@purrnet/three` | Draws it with Three.js |
-| `@purrnet/vite` | The Vite plugin that builds the game |
+Your match is the same code with each of them:
 
-## Other web frameworks
-
-The match is the same code whatever draws it. Each of these has its own package and starter game:
-
-| Drawn with | Package | Starter game |
+| Renderer | Package | New project |
 |---|---|---|
 | Three.js | `@purrnet/three` | `npm create purr my-game` |
 | [React Three Fiber](react-three-fiber.md) | `@purrnet/r3f` | `npm create purr my-game -- --renderer r3f` |
@@ -36,29 +26,32 @@ The match is the same code whatever draws it. Each of these has its own package 
 | [Phaser](phaser.md) (2D) | `@purrnet/phaser` | `npm create purr my-game -- --renderer phaser` |
 | [PixiJS](pixijs.md) (2D) | `@purrnet/pixi` | `npm create purr my-game -- --renderer pixi` |
 
-For another renderer, [use your own engine](../custom-engine.md#connect-a-browser-engine).
+Each project also has `@purrnet/cheetah`, which runs the match, and `@purrnet/vite`, which builds it when you save.
 
-## Your code
+Do you use something else? [Connect your own renderer](../custom-engine.md#connect-a-browser-engine).
 
-* **There is no scene editor.** Your code spawns the objects of the match, and the page draws a model for each.
-* **Decorators mark what a method does.**
-  * `@simulate` runs every tick, a fixed step of the match's time.
-  * `@on(...)` runs on an event.
-  * `@command` is a request from a button or menu.
-  * `@view` and `@local` are for this machine only.
-* **Input is a class.** A class that extends `Input` says what a player presses. Its `sample(devices)` runs once a tick on the player's own machine, and the match reads the result ([Player input](../world/input/README.md)).
-* **Code for the whole match** goes in `static` methods and fields of a simulated class, because there is no scene object to put it on.
-* **Settings** are options of `purr()` in `vite.config.ts` ([Match settings](../multiplayer/settings.md)).
+## Where your game can run
 
-## Connecting players
+Chrome, Edge, Firefox and Safari. We haven't tested browsers on real phones.
 
-Cheetah needs no other networking library. Players connect with a room code through PurrNet's free relay ([Host, join and leave](../multiplayer/where-a-match-is-played.md)).
+When you put the game on your own server, send two HTTP headers with the page:
 
-## Is it the right pick?
+```
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
 
-Cheetah suits games where players act on the same world and it has to feel responsive: fighting games, shooters, sports and physics games. Before you start, know that:
+On itch.io, turn on **SharedArrayBuffer support** instead. Without them, the game still runs, but slower, and the browser's console says why. `npm run dev` sends them for you.
 
-* only the code and objects that are part of the match are rolled back
-* the match uses Cheetah's own physics, because Three.js has none ([Physics](../world/physics/README.md))
+## Good to know
 
-[Is it right for your game?](../README.md#is-it-right-for-your-game) says more.
+* **There is no scene editor.** Your code spawns the objects, and you draw a model for each. Cheetah can read collision shapes from glTF files.
+* **Physics is included,** in 3D and 2D. You don't need another physics library. See [Physics](../world/physics/README.md).
+* **Agents walk through each other.** They find their way, but they don't avoid other agents.
+* **Time can't run faster.** You can slow the match down or [pause it](../simulated-code/time-scale.md).
+* **A room holds 2 to 64 players** if [nobody hosts](../multiplayer/consensus.md#what-a-room-can-hold).
+
+## Next
+
+* [Match settings](../multiplayer/settings.md): change the tick rate and the number of players.
+* [Host, join and leave](../multiplayer/where-a-match-is-played.md): let friends join with a code.

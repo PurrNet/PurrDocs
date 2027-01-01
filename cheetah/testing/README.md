@@ -1,21 +1,23 @@
 ---
-description: Write an automated test that starts your match, presses keys like a player and checks what happened.
+description: Play your game with two players on one PC, and write a test that presses the keys for you.
 ---
 
 # Test your game
 
-A test plays your game like a player does. It starts the match, presses keys, waits, and checks what happened. You can run it as often as you like, with nobody at the keyboard.
+Two windows on one PC show you what another player sees. [Add a second player](../getting-started/your-first-game.md#5-add-a-second-player) has the steps for your engine.
 
-## The smallest test
+A **test** plays the game for you. It starts a match, presses keys like a player would, and checks what happened. You can run it after every change.
+
+## Write a small test
+
+This test plays [Your first game](../getting-started/your-first-game.md). It holds a key for a second and checks that the character moved.
 
 {% tabs %}
 {% tab title="Unity" %}
-This is a PlayMode test for the [arena shooter](../getting-started/arena-shooter.md). If you haven't built the arena, change the scene, the class names and the keys to those of your game.
+1. [Set up a test project](setting-up.md): an assembly for your game, and one for the tests.
+2. Save this as `Assets/Tests/MoverTests.cs`:
 
-1. [Set up a test project](setting-up.md). Your scripts need an assembly of their own, and the project needs Unity's Test Framework.
-2. Save this in your tests folder:
-
-{% code title="ArenaTests.cs" %}
+{% code title="MoverTests.cs" %}
 ```csharp
 using System.Collections;
 using NUnit.Framework;
@@ -25,469 +27,287 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-public class ArenaTests
+public class MoverTests
 {
-    PurrRunner runner;
-    string held;
-    bool tapSpace;
-
-    // The keys the test holds, given to the match as this machine's input each frame
-    void Press(ref PurrEmbedInput input)
-    {
-        input = default; // This test supplies all the devices
-        if (held != null) Assert.IsTrue(input.Hold(held), $"Unknown key '{held}'");
-        if (tapSpace)
-        {
-            Assert.IsTrue(input.Hold("space"));
-            tapSpace = false; // Clear the request. Leave Space in this frame's input.
-        }
-    }
-
-    [UnitySetUp]
-    public IEnumerator Open()
-    {
-        yield return SceneManager.LoadSceneAsync("Arena");
-        // Play makes the runner for you; a test makes its own
-        runner = Object.FindAnyObjectByType<PurrRunner>();
-        if (runner == null) runner = new GameObject("Purr").AddComponent<PurrRunner>();
-        runner.editInput += Press;
-        Assert.IsTrue(runner.running, $"the game loads: {runner.message}");
-        Session.Start(); // a match of this machine's own, whatever the runner's start flags say
-    }
-
-    [UnityTearDown]
-    public IEnumerator Close()
-    {
-        runner.editInput -= Press;
-        Object.Destroy(runner.gameObject);
-        yield return null;
-    }
-
     [UnityTest]
-    public IEnumerator TheHostsPlayerWalksRight()
+    public IEnumerator HoldingDMovesTheCharacter()
     {
-        // The match makes the host's player as it starts: wait for it
-        Player me = null;
-        var until = Time.realtimeSinceStartup + 10;
-        while (me == null)
-        {
-            Assert.Less(Time.realtimeSinceStartup, until, "a player was made for the host");
-            yield return null;
-            foreach (var p in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
-                if (p.isOwner) me = p;
-        }
+        yield return SceneManager.LoadSceneAsync("Game");
+        Session.Start();    // A match for one player
 
+        // Wait for this player's character, for at most ten seconds
+        Mover me = null;
+        var end = Time.realtimeSinceStartup + 10;
+        while (me == null && Time.realtimeSinceStartup < end)
+        {
+            yield return null;
+            foreach (var mover in Object.FindObjectsByType<Mover>(FindObjectsSortMode.None))
+                if (mover.isOwner) me = mover;
+        }
+        Assert.IsNotNull(me, "no character appeared");
+
+        // Hold D for a second
         var from = me.transform.position.x;
-        held = "d";
+        PurrRunner.current.editInput += HoldD;
         yield return new WaitForSeconds(1);
-        held = null;
-        Assert.Greater(me.transform.position.x, from + 2, "D moved the player right");
+        PurrRunner.current.editInput -= HoldD;
+        Assert.Greater(me.transform.position.x, from + 2);
     }
 
-    [UnityTest]
-    public IEnumerator OneFrameOfSpaceFiresAShot()
-    {
-        var until = Time.realtimeSinceStartup + 10;
-        while (!System.Array.Exists(Object.FindObjectsByType<Player>(FindObjectsSortMode.None), p => p.isOwner))
-        {
-            Assert.Less(Time.realtimeSinceStartup, until, "waiting for the host's player");
-            yield return null;
-        }
-        tapSpace = true;
-        while (Object.FindObjectsByType<Projectile>(FindObjectsSortMode.None).Length == 0)
-        {
-            Assert.Less(Time.realtimeSinceStartup, until, "waiting for the shot");
-            yield return null;
-        }
-    }
+    static void HoldD(ref PurrEmbedInput input) => input.Hold("d");
 
-    [UnityTest]
-    public IEnumerator SpaceFiresAShotThatGoesAfterTwoSeconds()
+    // The next test starts with its own runner
+    [UnityTearDown]
+    public IEnumerator End()
     {
-        yield return new WaitForSeconds(0.5f);
-        held = "space";
-        yield return new WaitForSeconds(0.2f);
-        held = null;
-        Assert.AreEqual(1, Object.FindObjectsByType<Projectile>(FindObjectsSortMode.None).Length, "one shot, however long Space is held");
-        yield return new WaitForSeconds(2.5f);
-        Assert.AreEqual(0, Object.FindObjectsByType<Projectile>(FindObjectsSortMode.None).Length, "the shot is gone after 2 seconds");
+        Object.Destroy(PurrRunner.current.gameObject);
+        yield return null;
     }
 }
 ```
 {% endcode %}
 
-3. Open **Window > General > Test Runner**, choose **PlayMode** and run the tests.
+3. Open **Window > General > Test Runner**, pick **PlayMode** and press **Run All**.
 
-Each test loads the `Arena` scene and plays for a few seconds:
-
-* `TheHostsPlayerWalksRight` holds D for a second and checks that the host's player moved right.
-* `OneFrameOfSpaceFiresAShot` taps Space for one frame and waits for a shot.
-* `SpaceFiresAShotThatGoesAfterTwoSeconds` holds Space. It checks that only one shot is fired, and that the shot is gone after two seconds.
-
-What's new here:
-
-* `PurrRunner` plays the match on this machine. Pressing Play makes one for you, but a test makes its own.
-* `Session.Start()` starts the match, with no network.
-* `runner.editInput` calls `Press` every frame, so the test can hold keys for this machine's player.
+`"Game"` is the name of your scene. It needs a runner, as [step 3](../getting-started/your-first-game.md#3-set-up-the-scene) of your first game says.
 {% endtab %}
 {% tab title="Godot" %}
-This is a script Godot runs with `--script`, with no window and no editor. It plays the [arena shooter](../getting-started/arena-shooter.md). If you haven't built the arena, change the script path and the keys to those of your game.
+1. Save this as `tests/test_move.gd`:
 
-Save this as `tests/test_arena.gd`:
-
-{% code title="tests/test_arena.gd" %}
+{% code title="tests/test_move.gd" %}
 ```gdscript
-# tests/test_arena.gd
 extends SceneTree
-
-var failed := false
 
 
 func _initialize() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
-	Session.start()                 # A match of this process's own: the start flags don't start one for a test
+	change_scene_to_file("res://main.tscn")
+	Session.start()    # A match for one player
 	_run.call_deferred()
 
 
 func _run() -> void:
-	# The main scene and the match: both are there once the match has ticked
-	var startup_deadline := Time.get_ticks_msec() + 30000
-	while current_scene == null or Match.tick < 1:
-		if Time.get_ticks_msec() >= startup_deadline:
-			printerr("Timed out waiting for the main scene and the first match tick")
-			quit(1)
-			return
-		await process_frame
-	var purr := root.get_node("Purr")
-	purr.set_time_travel(10.0)      # pause() is time travel's: keep the last ten seconds first
-
-	# The match makes the host's player as it starts: wait for it
-	# Resolve the script after autoloads are ready, even if it uses an Events singleton.
-	var player_script := load("res://player.gd")
+	# Wait for this player's character, for at most ten seconds
 	var me: Node3D = null
-	var deadline := Time.get_ticks_msec() + 10000
-	while me == null and Time.get_ticks_msec() < deadline:
-		await process_frame
-		for p: Node3D in Simulated.find_all(player_script):
-			if p.get("is_owner"):
-				me = p
+	for i in 600:
+		await create_timer(1.0 / 60).timeout
+		for mover: Node3D in Simulated.find_all(load("res://mover.gd")):
+			if mover.get("is_owner"):
+				me = mover
+		if me != null:
+			break
 	if me == null:
-		_check(false, "a player was made for the host")
-		quit(1)
-		return
+		return _end("FAIL: no character appeared")
 
+	# Hold the right arrow for a second
 	var from := me.position.x
-	_key(KEY_D, true)
-	await _ticks(60)                # a second of ticks
-	_key(KEY_D, false)
-	_check(me.position.x > from + 2.0, "D moves the player right")
-
-	purr.pause()
-	await process_frame
-	var paused_at := Match.tick
-	await _ticks(10, 1.0)
-	_check(Match.tick == paused_at, "a paused match doesn't tick")
-	purr.resume()
-	if not failed:
-		print("ARENA PASS")
-	quit(1 if failed else 0)
-
-
-# Waits until `count` more ticks have run, or `limit` seconds have passed
-func _ticks(count: int, limit := 10.0) -> void:
-	var until := Match.tick + count
-	var deadline := Time.get_ticks_msec() + int(limit * 1000.0)
-	while Match.tick < until and Time.get_ticks_msec() < deadline:
-		await process_frame
+	_key(KEY_RIGHT, true)
+	await create_timer(1.0).timeout
+	_key(KEY_RIGHT, false)
+	_end("PASS" if me.position.x > from + 2.0 else "FAIL: it didn't move")
 
 
 func _key(key: Key, pressed: bool) -> void:
 	var event := InputEventKey.new()
-	event.physical_keycode = key
 	event.keycode = key
+	event.physical_keycode = key
 	event.pressed = pressed
 	Input.parse_input_event(event)
 
 
-func _check(ok: bool, what: String) -> void:
-	print(("ok   " if ok else "FAIL ") + what)
-	failed = failed or not ok
+func _end(result: String) -> void:
+	print(result)
+	quit(0 if result == "PASS" else 1)
 ```
 {% endcode %}
 
-Then follow [Run tests from the command line and CI](running-tests.md). It has the script that builds the game and the commands to run, in order.
+2. Press **F5** once and stop, so the game is built.
+3. Run it from a terminal in your project's folder. `godot` is your Godot program:
 
-The test holds D for a second and checks that the player moved right. Then it pauses the match and checks that it stops ticking. A *tick* is a fixed step of the match's time.
+```bash
+godot --headless --path . --script res://tests/test_move.gd
+```
 
-It prints `ok` or `FAIL` for each check. When everything passed, it prints `ARENA PASS` and exits with code 0. On any failure it exits with code 1.
+It prints `PASS`, or what went wrong. A test script loads your scripts with `load("res://mover.gd")` and reads their fields with `get`.
 {% endtab %}
 {% tab title="Godot C#" %}
-This is a script Godot runs with `--script`, with no window and no editor. It plays the [arena shooter](../getting-started/arena-shooter.md). If you haven't built the arena, change the script name and the keys to those of your game.
+The test itself is a small GDScript file. It works with your C# scripts.
 
-The test is written in GDScript, because `godot --script` runs GDScript. Your game stays in C#. The keys the test presses reach your C# code like a player's keys, and `get("Field")` reads a C# field by its name.
+1. Save this as `tests/test_move.gd`:
 
-Save this as `tests/drive.gd`:
-
-{% code title="tests/drive.gd" %}
+{% code title="tests/test_move.gd" %}
 ```gdscript
-# tests/drive.gd
 extends SceneTree
-
-var failed := false
 
 
 func _initialize() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
-	Session.start()                 # A match of this process's own: the start flags don't start one for a test
+	change_scene_to_file("res://main.tscn")
+	Session.start()    # A match for one player
 	_run.call_deferred()
 
 
 func _run() -> void:
-	# The main scene and the match: both are there once the match has ticked, the host's player soon after
-	var deadline := Time.get_ticks_msec() + 10000
-	while _players().is_empty() and Time.get_ticks_msec() < deadline:
-		await process_frame
-	if _players().is_empty():
-		_check(false, "a player was made for the host")
-		quit(1)
-		return
+	# Wait for this player's character, for at most ten seconds
+	var me: Node3D = null
+	for i in 600:
+		await create_timer(1.0 / 60).timeout
+		for mover: Node3D in Simulated.find_all(load("res://Mover.cs")):
+			if mover.get("IsOwner"):
+				me = mover
+		if me != null:
+			break
+	if me == null:
+		return _end("FAIL: no character appeared")
 
-	var me: Node3D = _players()[0]
+	# Hold the right arrow for a second
 	var from := me.position.x
-	_key(KEY_D, true)               # held across ticks, as a player holds it
-	await _ticks(60)                # a second of ticks
-	_key(KEY_D, false)
-	_check(me.position.x > from + 2.0, "D moves the player right")
-	_check(me.get("Health") == 3, "nobody hit the player")    # a C# field, by its name
-	if not failed:
-		print("ARENA PASS")
-	quit(1 if failed else 0)
-
-
-# The shooter's players: the nodes whose script is Player.cs
-func _players() -> Array:
-	if current_scene == null or Match.tick < 1:
-		return []
-	return current_scene.find_children("*", "RigidBody3D", true, false).filter(
-		func(n: Node) -> bool: return n.get_script() != null and n.get_script().resource_path.ends_with("Player.cs"))
-
-
-# Waits until `count` more ticks have run, or `limit` seconds have passed
-func _ticks(count: int, limit := 10.0) -> void:
-	var until := Match.tick + count
-	var deadline := Time.get_ticks_msec() + int(limit * 1000.0)
-	while Match.tick < until and Time.get_ticks_msec() < deadline:
-		await process_frame
+	_key(KEY_RIGHT, true)
+	await create_timer(1.0).timeout
+	_key(KEY_RIGHT, false)
+	_end("PASS" if me.position.x > from + 2.0 else "FAIL: it didn't move")
 
 
 func _key(key: Key, pressed: bool) -> void:
 	var event := InputEventKey.new()
-	event.physical_keycode = key
 	event.keycode = key
+	event.physical_keycode = key
 	event.pressed = pressed
 	Input.parse_input_event(event)
 
 
-func _check(ok: bool, what: String) -> void:
-	print(("ok   " if ok else "FAIL ") + what)
-	failed = failed or not ok
+func _end(result: String) -> void:
+	print(result)
+	quit(0 if result == "PASS" else 1)
 ```
 {% endcode %}
 
-Then follow [Run tests from the command line and CI](running-tests.md). It has the commands that build the C# assembly and the game, and run the test, in order.
+2. Press **F5** once and stop, so the game is built.
+3. Run it from a terminal in your project's folder. `godot` is your Godot program:
 
-The test holds D for a second. It checks that the player moved right and that nobody hit it.
+```bash
+godot --headless --path . --script res://tests/test_move.gd
+```
 
-It prints `ok` or `FAIL` for each check. When everything passed, it prints `ARENA PASS` and exits with code 0. On any failure it exits with code 1.
+It prints `PASS`, or what went wrong. The test reads your C# fields with `get`, by their C# name.
 {% endtab %}
 {% tab title="Three.js" %}
-A web game's match runs in its page. So a test opens the page in a real browser with no window, and presses real keys. This one uses the `Runner` of the starter project (`npm create purr`) and [Playwright](https://playwright.dev). Any tool that drives Chrome headless works the same way.
-
-1. [Set up a test project](setting-up.md). The page needs a few lines that let the test read the match, and you install Playwright.
+1. [Set up a test project](setting-up.md): install Playwright, and add a few lines the test reads.
 2. Save this as `tests/play.mjs`:
 
 {% code title="tests/play.mjs" %}
 ```js
-// node tests/play.mjs: two machines, a real key, the match checked on both
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
-const server = await createServer({ server: { host: "127.0.0.1", port: 4173, strictPort: true } });
+const server = await createServer({ server: { port: 4173 } });
 await server.listen();
-const url = "http://127.0.0.1:4173/";
-const launch = () => chromium.launch({ args: ["--mute-audio", "--enable-unsafe-swiftshader"] });
-const errors = [];
-
-async function open(browser, query) {
+const browser = await chromium.launch({ args: ["--mute-audio"] });
+try {
     const page = await browser.newPage();
+    const errors = [];
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto(url + query);
-    await page.waitForFunction(() => typeof window.check === "function");
-    return page;
-}
-const read = (page) => page.evaluate(() => window.check());
+    await page.goto("http://localhost:4173");
 
-// One browser per machine: a tab in the background stops its frames, and with them its input
-const one = await launch(), two = await launch();
-try {
-    const host = await open(one, "?host&desync");
-    await host.waitForFunction(() => window.check().status.room !== "", null, { timeout: 30000 });
-    const code = (await read(host)).status.room;
-    const guest = await open(two, `?join=${code}&desync`);
-    await guest.waitForFunction(() => window.check().status.state === "connected" && !window.check().status.server, null, { timeout: 30000 });
-    for (const page of [host, guest]) {
-        await page.waitForFunction(() => window.check().runners.length === 2 && window.check().runners.some((r) => r.mine));
-    }
+    // Wait for this page's character
+    const mine = () => window.check?.().find((m) => m.mine);
+    await page.waitForFunction(mine);
+    const from = (await page.evaluate(mine)).x;
 
-    // The guest holds D for half a second: its runner goes right on both machines
-    const start = (await read(guest)).runners.find((r) => r.mine).x;
-    await guest.keyboard.down("KeyD");
-    await guest.waitForTimeout(500);
-    await guest.keyboard.up("KeyD");
-    await host.waitForFunction((x) => window.check().runners.some((r) => !r.mine && r.x > x + 1), start);
+    // Hold the right arrow until the character has moved
+    await page.keyboard.down("ArrowRight");
+    await page.waitForFunction((x) => window.check().find((m) => m.mine).x > x + 1, from);
+    await page.keyboard.up("ArrowRight");
 
-    if (errors.length) throw new Error(`the pages logged errors:\n${errors.join("\n")}`);
-    console.log("ok: two machines, one room, the guest's move seen by the host");
+    if (errors.length) throw new Error(errors.join("\n"));
+    console.log("ok: the right arrow moves the character");
 } finally {
-    await one.close();
-    await two.close();
+    await browser.close();
     await server.close();
 }
 ```
 {% endcode %}
 
-3. Run `node tests/play.mjs`. It starts Vite's development server itself, which builds the game.
+3. Run it:
 
-The test opens two machines in one room. The guest holds D, and the test checks that the host sees the guest's runner move. When it passes, it prints `ok: two machines, one room, the guest's move seen by the host`. Otherwise it throws with what went wrong, including any error either page logged.
+```bash
+node tests/play.mjs
+```
 
-`window.check()` reads the match through the `Simulation` that `Simulation.load` returned, as the page's HUD does. The page's own loop keeps calling `sim.frame()`, and the match ticks by the clock. You can't run the match from Node without a browser.
+It starts Vite itself, which builds your game. It opens a browser with no window, and prints `ok` or the error.
 {% endtab %}
 {% tab title="Unreal" %}
-This is an Unreal Automation test. It plays the [Arena sample](../getting-started/arena-shooter.md). For a game of your own, change the level, the class names and the keys.
+1. [Set up a test project](setting-up.md): one line in your game's `Build.cs`.
+2. Save this beside `Runner.cpp`:
 
-1. [Set up a test project](setting-up.md). The test goes in an editor module of your project.
-2. Save this in that module:
-
-{% code title="ArenaTest.cpp" %}
+{% code title="RunnerTests.cpp" %}
 ```cpp
-#include "Editor.h"
+#include "Runner.h"
+
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
-#include "Hero.h"
-#include "InputKeyEventArgs.h"
 #include "Misc/AutomationTest.h"
+
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+#include "Editor.h"
 #include "Tests/AutomationEditorCommon.h"
 
-template <typename T>
-static TArray<T*> All(UWorld* World)
+// This player's character. Null until the match has one
+static ARunner* FindMine()
 {
-	TArray<T*> Found;
-	for (T* One : TActorRange<T>(World)) Found.Add(One);
-	return Found;
+	if (!GEditor->PlayWorld) return nullptr;
+	for (TActorIterator<ARunner> It(GEditor->PlayWorld); It; ++It)
+		if (It->IsOwner()) return *It;
+	return nullptr;
 }
 
-struct FArenaPlay
+static void SendKey(const FKey& Key, EInputEvent Event)
 {
-	int32 Step = 0;
-	double Since = 0; // When this step began
-	FVector At = FVector::ZeroVector;
-};
-DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FArenaPlayed, FAutomationTestBase*, Test, TSharedRef<FArenaPlay>, Its);
-
-bool FArenaPlayed::Update()
-{
-	const double Now = FPlatformTime::Seconds();
-	if (!Its->Since) Its->Since = Now;
-	const double Took = Now - Its->Since;
-	UWorld* World = GEditor->PlayWorld;
-	APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
-	const TArray<AHero*> Heroes = World ? All<AHero>(World) : TArray<AHero*>();
-	if (!Player || Heroes.IsEmpty())
-	{
-		if (!Its->Step && Took < (World ? 120 : 5)) return false; // Play begins at the next frame, which takes as long as the build
-		Test->AddError(TEXT("nobody has a hero"));
-		return true;
-	}
-	AHero* Hero = Heroes[0];
-	const auto Key = [Player](const FKey& Of, EInputEvent Event) { Player->PlayerInput->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, Of, Event, 1.0f, false, 0)); };
-	const auto Next = [this, Now] { Its->Step++; Its->Since = Now; return false; };
-	switch (Its->Step)
-	{
-	case 0:
-		if (Took < 1) return false;
-		Test->TestTrue(TEXT("the one player has the one hero"), Heroes.Num() == 1 && Hero->IsOwner());
-		Its->At = Hero->GetActorLocation();
-		Key(EKeys::W, IE_Pressed);
-		return Next();
-	default:
-		if (Took < 0.5) return false;
-		Key(EKeys::W, IE_Released);
-		Test->TestTrue(FString::Printf(TEXT("W walks away from the camera: %s"), *Hero->GetActorLocation().ToString()), Hero->GetActorLocation().X > Its->At.X + 100);
-		return true;
-	}
+	APlayerController* Player = GEditor->PlayWorld->GetFirstPlayerController();
+	Player->PlayerInput->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, Key, Event, 1.0f, false, 0));
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FArenaTest, "Purr.Arena", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunnerMoves, "MyGame.HoldingDMovesTheCharacter",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FArenaTest::RunTest(const FString&)
+bool FRunnerMoves::RunTest(const FString& Parameters)
 {
-	FAutomationEditorCommonUtils::LoadMap(TEXT("/Game/Arena"));
-	ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
-	ADD_LATENT_AUTOMATION_COMMAND(FArenaPlayed(this, MakeShared<FArenaPlay>()));
-	ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+	// Each command waits its turn, over as many frames as it needs
+	const TSharedRef<double> From = MakeShared<double>(0);
+	AddCommand(new FEditorLoadMap(TEXT("/Game/Game")));
+	AddCommand(new FStartPIECommand(false));
+	AddCommand(new FUntilCommand([] { return FindMine() != nullptr; },
+		[this] { AddError(TEXT("no character appeared")); return true; }, 30));
+	AddCommand(new FFunctionLatentCommand([From]
+	{
+		if (!FindMine()) return true;
+		*From = FindMine()->GetActorLocation().Y;
+		SendKey(EKeys::D, IE_Pressed);
+		return true;
+	}));
+	AddCommand(new FUntilCommand([From] { return FindMine() && FindMine()->GetActorLocation().Y > *From + 100; },
+		[this] { AddError(TEXT("holding D didn't move it")); return true; }, 5));
+	AddCommand(new FEndPlayMapCommand());
 	return true;
 }
+#endif
 ```
 {% endcode %}
 
-3. Run it from Unreal's automation window, or [from a command line](running-tests.md).
+3. Build, then open **Tools > Session Frontend > Automation**, tick `MyGame` and press **Start Tests**.
 
-The test opens the level, starts Play and waits for the player's hero. It holds W for half a second and checks that the hero walked away from the camera.
-
-Starting Play builds the match first, as pressing **Play** does. So the first wait allows time for the build.
-
-To test without the internet, set the [Hosting Mode](../multiplayer/README.md#hosting-mode) to **Single Player**.
+`/Game/Game` is your level. An error in the Output Log fails the test too. Set the [Hosting Mode](../multiplayer/README.md#hosting-mode) to **Single Player** to test without the internet.
 {% endtab %}
 {% endtabs %}
 
-## Write your own
+## Good to know
 
-Every test follows the same steps:
+* **Give every wait a time limit.** Then a broken game fails the test, and doesn't hang it.
+* **One player is enough for most rules.** Use [two players](two-machines.md) for what happens between them, such as joining and leaving.
 
-1. **Start the match** in the scene, level or page your game plays.
-2. **Wait** until what you need exists, such as the host's player. Give every wait a time limit, so a broken test fails instead of hanging.
-3. **Press keys** for as long as a player would hold them.
-4. **Wait** for some ticks, or for the result you expect.
-5. **Read** the match's objects and check them.
+## Next
 
-[Press keys and read the match](pressing-keys.md) shows each step in detail.
-
-## Which page do you need?
-
-| You want to | Open |
-|---|---|
-| Prepare your project, so a test can reach your classes and start the match | [Set up a test project](setting-up.md) |
-| Hold or tap keys, move the mouse, or read a position | [Press keys and read the match](pressing-keys.md) |
-| Run tests without a window, on your machine or on every change | [Run tests from the command line and CI](running-tests.md) |
-| Check that a host and a guest see the same thing | [Test with two machines](two-machines.md) |
-| Find out why a character snaps back or a shot vanishes | [Find a desync](desync-check.md) |
-| Start a test from a known state | [Save and restore the match](checkpoints.md) |
-| Look at an earlier moment, or check that a whole match replays the same | [Record, replay and go back in time](time-travel.md) |
-
-Start with one machine. It is enough for most of a game's rules. Use two for what only happens between machines, such as joining, leaving and wrong predictions.
-
-{% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-In Unreal, a test can't start a second machine for you. Start two processes of the project yourself, as [Test with two machines](two-machines.md) shows.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
-
-## Why test a multiplayer game
-
-Every machine in a match runs the same code and must get the same result every tick. When two machines disagree, the server corrects them. The player sees a jump: a character snaps back, or a shot vanishes.
-
-These bugs are hard to find by hand, because they depend on timing. A test can repeat them. It can hold a key for exactly a second, or compare two machines at the same tick.
+* [Press keys and read the match](pressing-keys.md): taps, the mouse and values of your scripts.
+* [Run tests from the command line and CI](running-tests.md): on every change, with no window.
+* [Test with two players](two-machines.md): a host and a guest in one test.
+* [Find a desync](desync-check.md): when a character snaps back or a shot vanishes.

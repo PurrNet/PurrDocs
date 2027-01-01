@@ -1,99 +1,52 @@
 ---
+description: Finished lobby and matchmaking menus for games made with PurrNet Lion in Unity, on PurrNet Services, Steam or Nakama.
 icon: users
 ---
 
 # PurrLobby for PurrNet Lion
 
-**PurrLobby** is a drop-in lobby and matchmaking front-end for [PurrNet Lion](../../cheetah/README.md#cheetah-and-lion). It gives you the multiplayer menu flow most games need: create a lobby, share a code, browse open lobbies, chat, ready up, matchmake, and move everyone into a game scene together.
-
-The UI is already built. You choose a backend, assign your game scene, and customize the prefabs as needed.
-
-{% hint style="info" %}
-PurrLobby replaces the older [Lobby System](../../addons/lobby-system.md) addon. New projects should use PurrLobby.
-{% endhint %}
+PurrLobby gives a game made with [PurrNet Lion](../../getting-started/README.md) finished multiplayer menus: players create a lobby, share a code, chat, ready up, and enter your game scene together. You pick a backend, set your scene and restyle the screens.
 
 {% embed url="https://youtu.be/7LYEeXx0ZBo" %}
 
-## Requirements
+## What you get
 
-* Unity **2022.3** or newer.
+* **The screens**: main menu, create a lobby, join with a code, lobby browser, matchmaking, and the lobby with its player list and chat.
+* **The way into the game**: it loads your scene, connects everyone, and brings them back to the menu afterwards.
+* **In the game**: a pause menu, reconnecting, and ending the match for everyone.
+* **Your look**: every screen is a prefab, and the colors come from one asset.
 
-* [PurrNet Lion](https://github.com/PurrNet/PurrNet) (the **PurrNet** package) and [PurrUI](https://github.com/PurrNet/PurrUI).
+## Choose a backend
 
-* PurrServices when using the PurrNet Services lobby provider.
+| Backend | Lobby browser | Matchmaking | What to install |
+| --- | --- | --- | --- |
+| [PurrNet Services](providers.md#purrnet-services) | ✓ | ✓, with [queues and ranks](matchmaking.md) | [PurrServices](../../services/install-purrservices.md) |
+| [Steam](providers.md#steam) | ✓ | ✓ | [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) |
+| [Nakama](nakama.md) | Shows ids only | ✓ | [Nakama Unity](https://github.com/heroiclabs/nakama-unity) |
 
-* Optional, depending on backend:
+Not sure? Start with PurrNet Services, which the sample uses. Changing it later means assigning another asset.
 
-  * [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) for the Steam providers.
+## Install
 
-  * [Nakama Unity](https://github.com/heroiclabs/nakama-unity) for the Nakama providers.
+1. In Unity (2022.3 or newer), open **Tools → PurrNet → PurrNet Packages** (`Ctrl+Shift+Alt+P`).
+2. Find **PurrLobby**, pick a version and click **Install**. Do the same for the package of your backend.
 
-Provider code is compiled out when its SDK is absent, so you only need the packages for the backends you actually use.
+These pages are for PurrLobby 2.0, which is in beta. Then [run the sample](getting-started.md).
 
-## Installing
-
-Install through the PurrNet package manager.
-
-1. Open **Tools → PurrNet → PurrNet Packages** (`Ctrl+Shift+Alt+P`).
-2. Find **PurrLobby** in the list.
-3. Pick a version from the dropdown and hit **Install**.
-
-PurrUI is listed as a dependency and is installed alongside it. The package page is at [purrnet.dev/packages/purrlobby](https://purrnet.dev/packages/purrlobby).
-
-## Updating
+## Keep your changes when you update
 
 {% hint style="warning" %}
-**Updating replaces the contents of the package.** Any edits you have made to the shipped prefabs, scenes, materials, or scripts are overwritten.
+An update replaces the files in `Assets/PurrLobby`, including prefabs you edited there.
 {% endhint %}
 
-Two ways to keep your customizations:
+Copy a prefab or asset to your own folder before you change it, and use the copy. If you did edit files of the package, uncheck them in Unity's import window when you update.
 
-* **Deselect your files during import.** PurrLobby imports into `Assets/PurrLobby`, so updating opens Unity's interactive import window. Uncheck anything you have modified to keep your version and take the rest of the update.
+## Coming from 1.x
 
-* **Duplicate before you edit.** Copy any prefab or asset you plan to change into your own folder outside `Assets/PurrLobby` and point your scenes at the copy. Updates then never touch your version.
+From 2.0 on, PurrLobby has its own UI kit and doesn't need PurrUI anymore. If you built your own screens, commit your project, then run **Tools → PurrNet → PurrLobby → Move Screens Off PurrUI...**. In your code, replace `using PurrNet.UI;` with `using PurrNet.Lobby.UI;`, and reference the `PurrNet.Lobby.UI` assembly.
 
-The second approach is worth doing up front if you expect to restyle the UI heavily, since it keeps your work fully separate from the package.
+## Next
 
-## What's included
-
-* Menu flow: main menu, create lobby, join by code, lobby browser, matchmaking, and an in-lobby view with a player list and chat.
-
-* Ready-up and owner-driven game start.
-
-* A scene handoff that loads the game scene, connects the network transport, and returns to the menu on leave, game over, or connection loss.
-
-* A ready-made pause menu and server-driven game over for the game scene.
-
-* Swappable provider interfaces for sessions, lobbies, matchmaking, and game allocation.
-
-* Prefabs and sample scenes under `Assets/PurrLobby`.
-
-## Providers
-
-A backend is four ScriptableObjects assigned to a `GameOrchestrator`: session, lobby, matchmaking and game allocation. PurrLobby ships working sets for **PurrNet Services**, **Steam** and **Nakama**, each with preset assets and a pre-filled orchestrator.
-
-The slots are independent, so you can take the best part of each. Providers also advertise their optional lobby actions through `LobbyCapabilities`, and the menu hides unsupported buttons automatically, so a backend without lobby browsing simply shows no browser entry point.
-
-{% hint style="warning" %}
-`NakamaGameAllocator` runs gameplay over a WebSocket relay, which suits turn-based games rather than fast-paced ones. A common setup is Nakama for session, lobby and matchmaking with `PurrTransportGameAllocator` or `SteamGameAllocator` for the match itself.
-{% endhint %}
-
-Full settings for every backend are on the [Providers](providers.md) page.
-
-## Getting started
-
-Open `Assets/PurrLobby/Scenes/MenuScene.unity`, add it and `GameScene.unity` to Build Settings, and press play. From there, [Getting started](getting-started.md) walks through pointing it at your own game scene.
-
-## Customizing
-
-Every screen is a PurrUI view prefab, and every colour comes from a shared `ColorPalette` asset. Restyling can be as small as swapping the palette or as deep as replacing view prefabs and adding your own screens.
-
-See [Customizing the UI](customizing-the-ui.md), and read [Updating](./#updating) first.
-
-## Writing your own backend
-
-Implement the provider base classes in `Assets/PurrLobby/Runtime/Providers`: `SessionProvider`, `LobbyProvider`, `MatchmakingProvider`, `GameAllocatorProvider`.
-
-The PurrNet provider under `Assets/PurrLobby/Providers/PurrNet` is the smallest complete example. Nakama is a fuller reference for relayed-match lobby state.
-
-If all you want is a different network path, a custom `GameAllocatorProvider` swaps the transport while leaving the rest of PurrLobby untouched. See [Custom providers](custom-providers.md).
+* [Getting started](getting-started.md): run the sample, then use your own game scene.
+* [Matchmaking queues](matchmaking.md): press one button and get a match.
+* [Lobbies](../../services/backend/lobbies.md): build your own lobby screens in code instead.

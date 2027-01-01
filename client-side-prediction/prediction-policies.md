@@ -1,79 +1,67 @@
-# Prediction Policies
+---
+description: >-
+  Choose for each object whether clients predict it, follow the server, or
+  predict only their own.
+---
 
-A prediction policy controls how one `PredictedIdentity` participates in client simulation and reconciliation. Policies do not change server authority: the server always simulates every identity normally.
+# Prediction policies
 
-## Choosing a policy
+A prediction policy decides what clients do with an object: predict it, or show what the server sent. Predicting responds instantly but costs CPU time, and other players' objects are sometimes guessed wrong. The policy never changes the server, which always simulates everything.
 
-| Policy | Client behavior | Good fit |
+## Choose a policy
+
+| Policy | What clients do | Good for |
 | --- | --- | --- |
-| `FullPrediction` | Simulates every local tick, restores verified state, then replays newer ticks. | Local players, gameplay-critical physics, combat state, and objects that must interact accurately with the predicted world. |
-| `ServerRelay` | Runs only verified server ticks on clients and never predicts into the local future. Relay rigidbodies are kinematic on clients and act as verified geometry for predicted objects. | Remote actors, server-driven hazards, or objects where latency is acceptable and rollback cost is not. |
-| `SoftCorrection` | Keeps simulating locally, skips live rollback, compares verified state with client history, and blends the error into the current simulation. | Debris, props, ragdolls, and other physics where convergence matters more than an exact historical pose. |
-| `PredictedIfOwned` | Resolves to `FullPrediction` for the local owner and `ServerRelay` for everyone else, including unowned copies. | Player pawns and vehicles that should feel immediate only to their controller. |
-| `PredictedIfOwnedWithSoftFallback` | Resolves to `FullPrediction` for the local owner and `SoftCorrection` for everyone else, including unowned copies. Identities that do not support soft correction use `ServerRelay` for the non-owner branch. | Player pawns and vehicles whose remote copies should keep simulating locally and converge smoothly instead of replaying only verified ticks. |
+| `FullPrediction` (default) | Predict it, and correct it when the server disagrees. | Physics that players push, projectiles, anything your player touches |
+| `PredictedIfOwned` | Predict your own object. Show other players' objects a little in the past, as the server sent them. | Players and vehicles |
+| `PredictedIfOwnedWithSoftFallback` | Predict your own object. Use soft correction for the others. | Players and vehicles that should keep moving between updates |
+| `ServerRelay` | Never predict it. Show it a little in the past, as the server sent it. | Enemies, moving platforms and other things the server controls |
+| `SoftCorrection` | Keep simulating it, and pull it towards the server's result without a rollback. | Debris, props and ragdolls |
 
-`ServerRelay` intentionally lives behind the local predicted timeline by roughly network latency plus buffering. `SoftCorrection` stays responsive but is convergent rather than historically exact, so it is a poor choice for gameplay-critical collision or hit validation.
+Under `ServerRelay`, an object is behind your own player by about a round trip plus a small buffer. A rigidbody is kinematic on clients, so when your player pushes it, it only moves once the server's update arrives.
 
-{% hint style="warning" %}
-`SoftCorrection` is supported only by identities that implement verified-state correction. The built-in `PredictedTransform`, `PredictedRigidbody`, `PredictedRigidbody2D`, and `PredictedProjectile3D` support it. Unsupported and deterministic identities keep `SoftCorrection` as their configured policy but behave as `ServerRelay` on clients; the fallback is automatic and no error is logged.
-{% endhint %}
+Don't use `SoftCorrection` for hits and collisions that matter. It gets close to the server's result but doesn't reproduce it.
 
-When a Rigidbody or projectile shares a GameObject with `PredictedTransform`, the physics component controls the transform's effective policy so pose and velocity follow the same timeline.
+## Set it on one object
 
-## Configure one identity
+Select the object's predicted script and choose its **Prediction Policy**. If the object is below a scope (see the next section), also set **Prediction Policy Source** to **Override Scope**.
 
-Every Predicted Identity inspector has two policy fields:
+A Predicted Transform next to a predicted rigidbody or projectile takes over that component's policy, so that position and velocity stay together.
 
-* **Prediction Policy Source** uses the nearest active scope or overrides scopes for this identity.
-* **Prediction Policy** is the local configured policy. It is also the fallback when no scope exists.
+## Set it for a group
 
-Use an override for an exceptional object. Use a scope when a prefab hierarchy or group of objects shares the same policy.
+Add a **Prediction Policy Scope** to a parent object and choose the policy there. Every predicted script on it and below it uses that policy, unless its source is **Override Scope**.
 
-## Policy scopes
+When scopes are inside each other, the nearest one counts. With **Inherit From Parent** turned on, a scope uses the policy of the scope above it.
 
-Add **PurrDiction > Prediction Policy Scope** to a GameObject. Descendant identities using scopes resolve the nearest active scope, including one on their own GameObject.
-
-A child scope can enable **Inherit From Parent**. It then resolves the nearest active scope above it instead of its own configured value. Reparenting an identity, enabling or disabling a scope, or changing a scope's policy refreshes affected identities.
+## Change it during the game
 
 ```csharp
-public PredictionPolicyScope remoteActors;
-
-private void Awake()
+public class Turret : StatelessPredictedIdentity
 {
-    remoteActors.SetPredictionPolicy(PredictionPolicy.ServerRelay);
+    // A player takes control
+    public void Mount()
+    {
+        SetPredictionPolicyOverride(PredictionPolicy.PredictedIfOwned);
+    }
+
+    // Follow the nearest scope again
+    public void Dismount()
+    {
+        UsePredictionPolicyScope();
+    }
 }
 ```
 
-`PredictionPolicyScope` can be subclassed. Override `protected virtual PredictionPolicy ResolveLocalPolicy(PredictedIdentity identity)` to pick a policy per descendant identity, for example by team or by distance. **Inherit From Parent** and automatic descendant refresh keep working, and ownership changes cause registered identities to resolve the method again.
+For a whole group, call `SetPredictionPolicy` on the scope.
 
-## Runtime switching
+## Good to know
 
-There are three deliberately different APIs:
+* **Soft correction needs support from the script.** Predicted Transform, Predicted Rigidbody (2D and 3D) and Predicted Projectile 3D have it. Other scripts act as `ServerRelay` instead, without an error.
+* **A policy doesn't make a client trusted.** The server's result counts under every policy.
 
-```csharp
-// Change the applied policy only. A later scope refresh can replace it.
-identity.SetPredictionPolicy(PredictionPolicy.ServerRelay);
+## Next
 
-// Configure a persistent per-identity override.
-identity.SetPredictionPolicyOverride(PredictionPolicy.SoftCorrection);
-
-// Remove the override and resolve the nearest active scope again.
-identity.UsePredictionPolicyScope();
-```
-
-`configuredPredictionPolicy` changes the serialized/local fallback policy. `predictionPolicy` is the currently applied result, and `GetResolvedPredictionPolicy()` returns the active or currently resolvable value.
-
-Policy changes are safest at ownership or gameplay phase boundaries. The next reconciliation aligns the identity with its new timeline. Persistent overrides and scope configuration are restored correctly when pooled objects are reused.
-
-Override `OnPredictionPolicyChanged` on an identity to react to policy transitions. It also fires when the resolved behavior changes without a configuration change, such as an ownership flip under `PredictedIfOwned` or `PredictedIfOwnedWithSoftFallback`; in that case the arguments are the resolved old and new behaviors, so read the `predictionPolicy` property inside the callback when you need the configured value.
-
-## Soft-correction tuning
-
-Built-in pose components expose:
-
-* **Correction Rate**: exponential rate used to consume the remaining error each second.
-* **Snap Position Threshold**: remaining position error that applies immediately instead of blending.
-* **Snap Rotation Threshold**: equivalent angular threshold in degrees.
-* **Soft Velocity Correction Rate** on Rigidbody and projectile components: rate used to blend verified velocity error.
-
-Start with the defaults, then tune while testing real latency and packet loss. A high rate converges faster but looks more like a snap; a low rate looks smoother but leaves the client divergent for longer.
+* [More about policies](prediction-policies/details.md): tune soft correction, choose a policy per object in code, and react to changes.
+* [Predicted Rigidbody](built-in-components/predicted-rigidbody-2d-and-3d.md): what each policy does to physics.
+* [Lag compensation](lag-compensation.md): hit players who are shown in the past.

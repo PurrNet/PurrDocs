@@ -1,145 +1,86 @@
 ---
+description: The events and properties of host migration in PurrNet Lion, and when a migration starts or fails.
 icon: list-check
 ---
 
-# Events & state
+# Events and state
+
+Everything here is on the `HostMigrationOrchestrator`. For an example that shows a message to your players, see [Getting started](getting-started.md#4-tell-your-players).
 
 ## Events
 
-The `HostMigrationOrchestrator` raises events for every step of a migration:
-
-| Event | When |
+| Event | When it runs |
 | --- | --- |
-| `planSelected` | The new host has been decided and the transport is prepared. |
-| `beforePromote` | Right before this player becomes the new host. |
-| `beforeTransfer` | Right before this player reconnects to the new host. |
-| `migrationCompleted` | The migration succeeded. On the new host this is once the server is up, on other players once they're connected again. On a host that [handed off](graceful-handoff.md), it's once it has fully stopped. |
-| `migrationHostReady` | On the new host, once it's fully back as host: `isHost` is true and the local player has its `PlayerID` again. |
-| `migrationFailed` | The migration didn't work out. Gives you the reason as a `string`. |
-| `migrationAborted` | A [graceful handoff](graceful-handoff.md) was cancelled by the host before it went through. |
-| `migrationPlayerReady` | On the new host, a player from the old session reconnected. |
-| `migrationPlayerDeparted` | On the new host, a player from the old session is no longer waited for. |
-| `migrationRosterCompleted` | On the new host, every player from the old session came back or left. |
+| `planSelected` | The new host is chosen, and the transport is ready to reach it. |
+| `beforePromote` | On the new host, right before it starts its server. |
+| `beforeTransfer` | On the others, right before they reconnect. |
+| `migrationCompleted` | It worked. The new host's server is running, or this player is connected again. After a [handoff](graceful-handoff.md), it also runs on the old host, once it has stopped. |
+| `migrationHostReady` | On the new host, once its own player is back too. |
+| `migrationFailed` | It didn't work. You get the reason as a `string`. |
+| `migrationAborted` | The host called off a handoff. Nothing changes. |
+| `migrationPlayerReady` | On the new host, a player has returned. |
+| `migrationPlayerDeparted` | On the new host, a player is no longer waited for. |
+| `migrationRosterCompleted` | On the new host, nobody is waited for any more. |
 
-{% hint style="warning" %}
-With **Migrate As Host** enabled, the new host's server starts first and its client logs in right after. `migrationCompleted` fires in between, so anything that needs `isHost` or `localPlayer`, like host-only UI, should wait for `migrationHostReady` instead.
-{% endhint %}
+`planSelected` can run some seconds after the host was lost. To show a message right away, check `isMigrating`.
 
-Most events give you the `HostMigrationPlan`, which tells you what's happening:
+On the new host, `migrationCompleted` runs before its own player is back. For anything that uses `isHost` or `localPlayer`, such as host-only buttons, wait for `migrationHostReady`.
 
-* `shouldPromote` / `shouldTransfer`: whether this player becomes the host or moves to the new one
-* `promotedPlayer`: the player that becomes the new host
-* `localPlayer`: this player
-* `expectedPlayers`: the players the migration expects to come along
-* `endpoint` and `target`: where the new host can be reached, if the adapter provides it
-* `reason`: why this plan was picked
+## The plan
+
+The first five events give you a `HostMigrationPlan`:
+
+| Property | What it is |
+| --- | --- |
+| `shouldPromote`, `shouldTransfer` | Whether this player becomes the host, or moves to it |
+| `promotedPlayer` | The new host |
+| `localPlayer` | This player |
+| `expectedPlayers` | The players who should come along |
+| `endpoint`, `target` | Where the new host is, if the [adapter](transport-adapters.md) says so |
+| `reason` | Why this plan was chosen, for your logs |
 
 ## State
 
-You can check the current state on the orchestrator at any time:
+| Property | What it is |
+| --- | --- |
+| `isMigrating` | A migration is running |
+| `isOutgoingHostHandoff` | This host is handing the game over |
+| `currentHostPlayer` | The player who is the host |
+| `currentHostTerm` | Goes up by one with each migration |
+| `currentSessionId` | An ID for this game, the same for everyone in it |
+| `lastPlan` | The last plan |
 
-* `isMigrating`: a migration is running right now
-* `isOutgoingHostHandoff`: this host is handing the session over
-* `currentHostPlayer`: the player that is currently the host
-* `currentHostTerm`: goes up by one with every migration
-* `currentSessionId`: an ID for the current session, shared by everyone in it
-* `lastPlan`: the last plan that was made
+## Players who haven't returned
 
-## Returning players
-
-After a migration, the new host remembers which players from the old session haven't reconnected yet. They get **Migration Timeout Seconds** to come back before they count as gone.
+The new host waits up to **Migration Timeout Seconds** for the others. Until then you can see who is missing:
 
 ```csharp
-// Who are we still waiting for?
-if (_orchestrator.isHostMigrationRosterPending)
-{
-    foreach (var player in _orchestrator.pendingHostMigrationPlayers)
-        Debug.Log($"Waiting for {player}");
-}
+foreach (var player in _orchestrator.pendingHostMigrationPlayers)
+    Debug.Log($"Waiting for {player}");
 ```
 
-If you already know a player won't come back, for example because your lobby says they left, you can stop waiting for them:
+If you know that a player won't come back, for example from your lobby, stop waiting for them:
 
 ```csharp
 _orchestrator.ConfirmHostMigrationPlayerDeparture(player);
 ```
 
-A new [graceful handoff](graceful-handoff.md) can't start while the new host is still waiting for players.
+Bots don't reconnect, so nobody waits for them.
 
-{% hint style="info" %}
-Players only keep their `PlayerID` when **Share Player Cookies With Peers** is enabled and your cookie scope isn't `LiveWithConnection`. See [Getting started](getting-started.md#3-network-rules). Bots don't reconnect, so the new host doesn't wait for them.
-{% endhint %}
+## When a migration starts
 
-## State continuity
+A player starts one when they lose the host, unless they left themselves or were kicked. To decide this in your code, turn off **Migrate Automatically On Disconnect** and call `BeginMigration()`.
 
-The new host can only keep what its own client had. When it takes over, Lion turns its current world into the authoritative one, and the other players reconnect and receive it as if they were joining.
+It fails when:
 
-That means anything the new host never received is lost, like:
+* the connection was lost before the player had fully joined
+* nobody else can be the host
+* the transport can't reach the new host
+* it takes longer than **Migration Timeout Seconds**
 
-* Private scenes they weren't in
-* Owner-only objects of other players
-* Objects that were hidden from them by [visibility](../network-manager/network-visibility/)
-* State from other packages that was only kept on the server
+The player's world is then cleaned up, and `migrationFailed` runs.
 
-If your game needs these to survive, either only let players that have everything become host (using a [custom strategy](#custom-strategy)), or save your own checkpoint that the new host can load.
+## Next
 
-[PurrDiction](../../client-side-prediction/) supports host migration: the new host continues from its current predicted world, and the other players get a full frame when they reconnect.
-
-## Custom strategy
-
-By default, the connected client with the lowest player ID becomes the new host. To pick differently, inherit from `HostMigrationStrategy` and assign an asset of it to the **Strategy** field:
-
-```csharp
-using PurrNet;
-using PurrNet.HostMigration;
-using UnityEngine;
-
-[CreateAssetMenu(menuName = "Game/Highest Player ID Strategy")]
-public class HighestPlayerIdStrategy : HostMigrationStrategy
-{
-    public override bool TrySelectPromotedPlayer(HostMigrationContext context, out PlayerID promotedPlayer)
-    {
-        promotedPlayer = default;
-        bool found = false;
-
-        foreach (var player in context.players)
-        {
-            if (player.isServer || player.isBot)
-                continue;
-
-            if (!found || player.id.value > promotedPlayer.id.value)
-            {
-                promotedPlayer = player;
-                found = true;
-            }
-        }
-
-        return found;
-    }
-}
-```
-
-Every client runs the strategy on its own, so make sure it gives the **same answer on every client**. Only base it on information every client has, like the player list in `context.players`. Don't use random values or anything local.
-
-The default strategy is also available as an asset from **Assets → Create → PurrNet → Host Migration → Lowest Player ID Strategy**, and from code as `HostMigrationStrategy.TrySelectLowestClientPlayer(context, out player)`.
-
-## When migration happens
-
-A client starts a migration automatically when it loses the connection to the host, as long as:
-
-* It was connected and had a local player
-* It knew who the host was
-* The disconnect wasn't requested locally (when **Ignore Client Requested Disconnects** is on)
-
-It then waits **Migration Delay Seconds** and starts. You can also start one yourself with `BeginMigration()` if you turn off **Migrate Automatically On Disconnect**.
-
-While the new host is being set up, the client keeps its world alive, so your spawned objects don't get destroyed and respawned. If the migration fails, the world is cleaned up and `migrationFailed` is raised.
-
-A migration can fail when:
-
-* The client disconnected before it received the player list or knew who the host was
-* There's nobody that can become the new host
-* The transport adapter can't prepare a route
-* Lion can't promote or reconnect within **Migration Timeout Seconds**
-
-After a graceful handoff has been committed, clients keep trying past the timeout, since the old host is gone either way.
+* [Choose the new host](choose-the-new-host.md): decide who takes over.
+* [Transports](transport-adapters.md): how players find the new host.

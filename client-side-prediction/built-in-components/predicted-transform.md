@@ -1,39 +1,62 @@
+---
+description: Predict an object's position and rotation, and smooth its graphics after a correction.
+---
+
 # Predicted Transform
 
-`PredictedTransform` stores position and rotation in prediction history, restores them during rollback, and renders a smoothed graphics transform after reconciliation. It works with a plain Transform and automatically bridges an attached 3D Rigidbody, Rigidbody2D, or Character Controller when present.
+`PredictedTransform` makes an object's position and rotation part of the simulation. When the server corrects a client, the object moves to the right place immediately and its graphics glide there. Add one to every predicted object that moves.
 
-## Inspector settings
+## Set it up
 
-| Setting | Effect |
-| --- | --- |
-| Graphics | Optional visual transform updated by the view pass. Keep gameplay colliders and simulation on the root. |
-| Float Accuracy | `Purrfect` sends full values, `Medium` uses compressed position/rotation, and `Low` uses half-precision state. Lower precision saves bandwidth at the cost of visible accuracy. |
-| Interpolation Settings | `TransformInterpolationSettings` asset controlling normal rollback correction. A default asset ships with PurrDiction. |
-| Unparent Graphics | Temporarily separates graphics from the root so predicted hierarchy pooling and replay enable/disable operations do not disturb the visual transform. The detached graphics are hidden when the root is still disabled at the end of a frame, for example after `hierarchy.Delete`, and shown again when it comes back. |
-| Character Controller Patch | Temporarily disables an attached Character Controller while applying restored state. |
-| Soft Correction | Correction rate and snap thresholds used when the resolved [prediction policy](../prediction-policies.md) is `SoftCorrection`. |
-
-## Graphics and simulation roots
-
-The root transform is simulation state. Assign a child to **Graphics** when meshes, cameras, particles, or animation should be smoothed independently. Game logic and collision must read the predicted root, not the interpolated graphics child.
+1. Put your meshes, particles and animator on a child object.
+2. Add **PurrDiction > Predicted Transform** to the root, next to your collider and your scripts.
+3. Drag the child into **Graphics**.
 
 ```text
-PlayerRoot                  <- PredictedTransform and collision
-└── Graphics                <- mesh/animator, assigned to Graphics
+Player              <- Predicted Transform, collider, scripts
+└── Graphics        <- mesh and animator
 ```
 
-`updateGraphics` can temporarily disable view writes from code. Call `ResetInterpolation()` after a teleport or other intentional discontinuity to discard accumulated visual error.
+Then move the root in `Simulate`, with its `transform`, its Character Controller or a [predicted rigidbody](predicted-rigidbody-2d-and-3d.md). The graphics follow on their own.
 
-## Interpolation asset
+## Teleport
 
-Create an asset through **Assets > Create > PurrNet > Purrdiction > InterpolationSettings**. Position and rotation each expose:
+After you move an object far on purpose, call `ResetInterpolation()` so the graphics jump there instead of gliding:
 
-* **Correction Rate Min Max**: how quickly accumulated error is consumed.
-* **Correction Blend Min Max**: error range used to move between the minimum and maximum rate.
-* **Teleport Threshold Min Max**: ignore correction below the lower value and snap above the upper value.
+```csharp
+transform.position = respawnPoint;
+predictedTransform.ResetInterpolation();
+```
 
-Normal rollback interpolation and `SoftCorrection` solve different problems. The asset smooths visible error after full rollback; soft-correction settings converge an identity whose live client simulation was not rolled back.
+## Settings
 
-## Policy ownership
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Graphics | None | The child that is smoothed. |
+| Float Accuracy | Medium | `Purrfect` sends full precision. `Medium` and `Low` send less data and are less exact. |
+| Interpolation Settings | The asset PurrDiction ships with | How the graphics catch up after a correction. |
+| Unparent Graphics | Off | Keeps the graphics outside the root, so they don't switch off and on with it during a correction. They hide when the object is deleted. |
+| Character Controller Patch | On | Turns the Character Controller off while a corrected position is applied. Unity can ignore the new position otherwise. |
+| Soft Correction | Rate 8, snap at 3 units or 75° | How fast a client moves toward the server's position with the `SoftCorrection` [policy](../prediction-policies.md). |
 
-When `PredictedTransform` shares a GameObject with `PredictedRigidbody`, `PredictedRigidbody2D`, or `PredictedProjectile3D`, that component owns the transform policy. Configure the policy on the physics component or on their shared scope so pose and velocity cannot end up on different client timelines.
+## Change the smoothing
+
+Create your own asset with **Assets > Create > PurrNet > PurrDiction > InterpolationSettings** and set it as **Interpolation Settings**. Position and rotation have the same three values:
+
+| Value | Default position | Default rotation | What it does |
+| --- | --- | --- | --- |
+| Correction Rate Min Max | 3.3 to 10 | 3.3 to 10 | The slowest and fastest catching up. |
+| Correction Blend Min Max | 0 to 4 units | 5° to 30° | The size of the error at which it is slowest and fastest. |
+| Teleport Threshold Min Max | 0.025 to 5 units | 1.5° to 52° | Smaller errors are ignored, larger ones snap. |
+
+## Good to know
+
+* **Read the root, not the graphics.** The graphics are a little behind, so game logic that reads them gives different results on each machine.
+* **Move the graphics yourself** by setting `updateGraphics` to `false`. Set it back to `true` when you're done.
+* **The physics component decides the policy.** With a predicted rigidbody or projectile on the same object, set the [prediction policy](../prediction-policies.md) there.
+
+## Next
+
+* [Predicted Rigidbody](predicted-rigidbody-2d-and-3d.md): move the object with Unity physics.
+* [Views and interpolation](../views-and-interpolation.md): draw your own state smoothly.
+* [Predicted Parent](predicted-parent.md): attach the object to another one while the game runs.

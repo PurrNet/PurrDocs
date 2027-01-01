@@ -1,7 +1,7 @@
 ---
-description: Maintain the Unity Lobby provider of the legacy Lobby System addon. Start new lobbies with PurrLobby.
+description: Use Unity's Lobby service with the old Lobby System addon. New games should use PurrLobby.
 ---
 
 # Unity Lobby Provider
 
-This is a community made provider, so use it at your own. It should plug seamlessly into the Lobby system as a provider, and make your life as a developer easy when working with Unity's lobby setup!
+This provider uses Unity's Lobby service. The community made it, so we can't promise that it works with every version. Add it to the **LobbyManager** object and pick it in the dropdown, as with [any provider](../lobby-system.md#choosing-a-provider).

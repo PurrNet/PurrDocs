@@ -1,19 +1,19 @@
 ---
-description: Turn on the desync check to find code that doesn't give the same result on every machine.
+description: Turn on the desync check to find the field that doesn't come out the same for every player.
 ---
 
 # Find a desync
 
-The desync check finds code that would make two machines disagree. You need only one machine. It runs every tick twice and names the field that came out differently the second time.
+A *desync* is when two players' computers get a different result for the same moment. The server then corrects one of them, and that player sees a jump: a character snaps back, or a shot vanishes.
 
-A *tick* is a fixed step of the match's time. A *desync* is when two machines get a different result for the same tick. The server then corrects one of them, and its player sees a jump.
+The desync check finds the cause, and you need only one player. It runs every tick twice, and names the field that came out differently.
 
 ## Turn it on
 
 {% tabs %}
 {% tab title="Unity" %}
 ```csharp
-runner.SetDesyncCheck(true); // re-simulates each tick and logs any divergence
+PurrRunner.current.SetDesyncCheck(true);
 ```
 {% endtab %}
 {% tab title="Godot" %}
@@ -25,93 +25,100 @@ Purr.set_desync_check(true)
 ```csharp
 Session.SetDesyncCheck(true);
 ```
-
-In a GDScript test of a C# game, call `purr.set_desync_check(true)` on the runner instead. See [Test a C# game from GDScript](pressing-keys.md#test-a-c-game-from-gdscript).
 {% endtab %}
 {% tab title="Three.js" %}
 ```ts
 sim.setDesyncCheck(true);
 ```
 
-To turn it on from the start, pass `desyncCheck: true` to `Simulation.load`. The [test hooks](setting-up.md) do this when the page's URL has `?desync`.
+Or have it on from the start, with `desyncCheck: true` in `Simulation.load`.
 {% endtab %}
 {% tab title="Unreal" %}
-Tick **Project Settings > Plugins > PurrNet Cheetah > Debug > Desync Check**. Every match then starts with the check on.
+Tick **Project Settings > Plugins > PurrNet Cheetah > Debug > Desync Check**.
 
-To turn it on or off for the match that's running, from C++ or a Blueprint:
+To turn it on for one match, call this, from C++ or a Blueprint:
 
 ```cpp
 GetGameInstance()->GetSubsystem<UPurrMatch>()->SetDesyncCheck(true);
 ```
 
-A Shipping game never runs the check, whatever the setting says. `SetDesyncCheck` does nothing there.
+A Shipping game never runs the check.
 {% endtab %}
 {% endtabs %}
 
-Then play. The check slows the game down, so turn it on only when you're looking for a problem, or in a test.
+Then play. The check slows your game down, so turn it off when you're done.
 
 ## Read the result
 
 {% tabs %}
 {% tab title="Unity" %}
-The check logs every tick that came out differently.
+The Console names each tick that came out differently, and the fields. It says nothing if all is well.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-Godot prints an error such as `Purr: Tick 148 gave a different result`, with the fields that differ when they're available. If nothing is wrong, it prints nothing.
+The Output panel shows an error such as `Purr: Tick 148 gave a different result`, with the fields. It says nothing if all is well.
 {% endtab %}
 {% tab title="Three.js" %}
-A field that came out differently is reported as an error in the browser's console.
+The browser's console shows an error with the field. It says nothing if all is well.
 {% endtab %}
 {% tab title="Unreal" %}
-The Output Log says where the two runs of a tick came out differently, on `LogPurr` lines.
+The Output Log shows an error on a `LogPurr` line, with the fields. It says nothing if all is well.
 {% endtab %}
 {% endtabs %}
 
-To fix it, look at the code that writes that field. [Simulated scripts](../simulated-code/simulated-scripts.md) shows what is the same on every machine, and what is only on one.
+Then look at the code that writes that field. It reads something that isn't the same for everyone, such as the computer's clock or a value from an ordinary script. [Simulated scripts](../simulated-code/simulated-scripts.md) shows what you can use instead.
 
 ## Make a test fail on a desync
 
 {% tabs %}
 {% tab title="Unity" %}
-Turn the check on in the test's setup, once the runner exists. Check the test's log after the run.
+Turn the check on in your test, once the match has started. It logs a desync as an error, and Unity's test runner fails a test that logs one.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-In a `SceneTree` test, call `watch_match` once, after the runner has started and before you send input. End the test with `finish_test`. The test then fails on any problem the runner reports, including a desync:
+Collect what the runner reports, and fail if there's anything. In [your test](README.md#write-a-small-test):
 
 ```gdscript
 var problems: Array[String] = []
 
-func watch_match() -> void:
+
+# Call this once, after the match has started
+func _watch() -> void:
 	var purr := root.get_node("Purr") as PurrRunner
 	purr.logged.connect(func(kind: int, text: String) -> void:
 		if kind == PurrRunner.Log.PROBLEM:
 			problems.append(text))
 	purr.set_desync_check(true)
 
-func finish_test(assertion_failed: bool) -> void:
-	quit(1 if assertion_failed or not problems.is_empty() else 0)
+
+func _end(result: String) -> void:
+	print(result, "\n".join(problems))
+	quit(0 if result == "PASS" and problems.is_empty() else 1)
 ```
 {% endtab %}
 {% tab title="Three.js" %}
-Make the test fail on console errors, as the [smallest test](README.md#the-smallest-test) does.
+[The first test](README.md#write-a-small-test) fails on every error in the browser's console. So you only need to turn the check on in your page:
+
+```ts
+const sim = await Simulation.load(game, {
+    scene, canvas, start: true,
+    desyncCheck: new URLSearchParams(location.search).has("desync"),
+});
+```
+
+Then open the page with `?desync`.
 {% endtab %}
 {% tab title="Unreal" %}
-Turn the check on with the setting, or call `SetDesyncCheck(true)` once Play has started. Then fail the run on the plugin's errors and warnings. See [Run tests from the command line and CI](running-tests.md).
+Turn on the setting, or call `SetDesyncCheck(true)` once Play has started. An error in the Output Log fails the test, and that includes a desync.
 {% endtab %}
 {% endtabs %}
 
-{% tabs %}
-{% tab title="Godot / Godot C#" %}
-## Limits
+## Good to know
 
-* The runner reports up to three mismatches each time you turn the check on.
-* `Purr.status` doesn't say whether the check is on, or how many ticks passed.
-* Changing the setting clears the live history. Turn it on before the part you want to record.
-* The check needs a recorded input history. Sharded matches, and guests of a match with hidden state, keep only snapshots.
-{% endtab %}
-{% endtabs %}
+* **It helps with real players too.** Turn it on for a guest, and it names the fields each time the server corrects that guest.
+* **You get three reports at most.** Turn the check off and on again for more.
+* **Turn it on before you record.** Changing it clears what [time travel](time-travel.md) has kept.
+* **It can't check everything.** It skips a guest that you [hide state from](../multiplayer/hiding-state.md), and a world split between servers with [`shards`](../multiplayer/settings.md).
 
 ## Next
 
-* [Simulated scripts](../simulated-code/simulated-scripts.md): what you can write in simulated code.
-* [Test with two machines](two-machines.md): compare the world on two real machines.
+* [What you can write in simulated scripts](../simulated-code/simulated-scripts.md): shared and local fields.
+* [Check that two real players have the same world](two-machines/same-world.md): compare every value in one line.

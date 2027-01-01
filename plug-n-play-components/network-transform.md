@@ -1,115 +1,72 @@
 ---
+description: Sync an object's position, rotation, scale and parent with PurrNet Lion's Network Transform.
 icon: maximize
 ---
 
 # Network Transform
 
-Network Transform synchronizes a GameObject's position, rotation, scale, and optional parent. Add it to the object that should move over the network, then choose which peer has authority and which transform properties should be synchronized.
+Network Transform syncs an object's position, rotation, scale and parent. Use it for everything that moves, except for bodies that players push around: those need a [Network Rigidbody](network-rigidbody.md).
 
-## Settings
+## Add it
 
-| Setting | Effect |
-| --- | --- |
-| Sync Position | `No`, `Local`, or `World`. Local positions are relative to the active parent; world positions use world space. |
-| Sync Rotation | `No`, `Local`, or `World`, with the same space rules as position. |
-| Sync Scale | Synchronizes `localScale`. |
-| Sync Parent | Synchronizes `SetParent` changes when the new parent has a Network Identity. |
-| Force Sleep Rigidbody | Forces an attached non-controller Rigidbody to sleep so physics does not fight received transform updates. |
-| Interpolate Settings | Chooses whether received position, rotation, and scale values are smoothed. |
-| Min Buffer Size | Minimum number of ticks retained for interpolation. |
-| Max Buffer Size | Maximum number of ticks retained for interpolation. A larger range absorbs more jitter but can add visual delay. |
-| Character Controller Patch | Coordinates a 3D Character Controller while applying received transforms. On the current `dev` branch it preserves trigger contacts; older versions toggle the controller and can repeat callbacks. |
-| Owner Auth | When enabled, the owning client controls the transform. When disabled, the server controls it. |
-| Interpolation Timing | Applies interpolation during the selected Unity update phase. Match this to the system that reads or moves the transform. |
-| Adaptive Sync | Reduces the send rate while motion can be reconstructed accurately. See [Adaptive sync](network-transform/adaptive-sync.md). |
-
-<figure><img src="../.gitbook/assets/image (4) (1) (1).png" alt="Network Transform inspector"><figcaption><p>The Network Transform component</p></figcaption></figure>
-
-## Character Controller observers
-
-Run your movement/input script on the controlling peer. Other peers should display the received pose through Network Transform; a second script calling `CharacterController.Move` there can fight those updates. Choose authority using your game's ownership/controller rules, including server-controlled characters.
-
-On the current PurrNet `dev` branch, the Character Controller Patch applies movement through the active controller without disabling and re-enabling it. An unchanged pose does not rebuild contacts, so staying inside one trigger does not repeatedly produce `OnTriggerEnter`. The received pose remains authoritative when local geometry or `Min Move Distance` prevents the controller from reaching it. The patch preserves the controller's enabled state and its movement/collision settings.
-
-Movement applied to an observer can still produce local Unity collision/trigger callbacks. Gate gameplay effects to the peer responsible for them. Shape changes, removal, and actual exits/re-entries can legitimately change contacts.
-
-For versions where the patch toggles the controller, repeated trigger entry is a known limitation of that patch. A workaround is to disable the Character Controller on observers and use an ordinary collider for the interactions those observers need. Follow Unity's collider/Rigidbody requirements for that setup; do not add a Rigidbody to an active Character Controller. Keep Network Transform and its interpolation enabled, and check that no observer movement script still writes the transform. The controller/collider choice does not require removing network interpolation.
-
-## Position transforms (floating origin / large worlds)
-
-By default, an unparented Network Transform sends its raw Unity position. If each peer shifts its own world origin, that position means something different on every peer: a player who is far away but close to their own origin shows up near `0, 0, 0` for everyone else.
-
-A **position transform** fixes this. It converts this peer's Unity position to a shared absolute position (a `double3`) before sending, and back to the receiving peer's Unity position when applying it. Only positions are converted. With Sync Position set to `Local`, a parented object keeps sending its parent-relative position, which doesn't depend on the origin.
-
-Implement `INetworkTransformPositionTransform`. This example goes on the same GameObject as the Network Transform and registers itself in `Awake`:
+1. Add a **Network Transform** to the object that moves (**Add Component > PurrNet > Network Transform**).
+2. Leave **Owner Auth** on if the owner moves the object, such as a player's character. Turn it off if the server moves it.
+3. Move the object only on the machine that controls it. Everyone else sees it move.
 
 ```csharp
 using PurrNet;
-using Unity.Mathematics;
 using UnityEngine;
 
-[RequireComponent(typeof(NetworkTransform))]
-public class NetworkTransformOriginShift : MonoBehaviour, INetworkTransformPositionTransform
+public class Mover : NetworkBehaviour
 {
-    private void Awake()
-    {
-        GetComponent<NetworkTransform>().SetPositionTransform(this);
-    }
+    [SerializeField] private float _speed = 5f;
 
-    // This peer's Unity position -> shared absolute position.
-    public double3 ToAbsolute(NetworkTransform self, Vector3 localWorldPos)
+    private void Update()
     {
-        var origin = WorldOrigin.Current; // your peer's double3 origin offset
-        return new double3(localWorldPos.x, localWorldPos.y, localWorldPos.z) + origin;
-    }
+        // On other machines, Network Transform moves it
+        if (!isOwner)
+            return;
 
-    // Shared absolute position -> this peer's Unity position.
-    // Must be the exact inverse of ToAbsolute for the current origin.
-    public Vector3 ToLocal(NetworkTransform self, double3 absolutePosition)
-    {
-        var local = absolutePosition - WorldOrigin.Current;
-        return new Vector3((float)local.x, (float)local.y, (float)local.z);
+        var input = new Vector3(Input.GetAxisRaw("Horizontal"), 0f,
+            Input.GetAxisRaw("Vertical"));
+        transform.position += input.normalized * (_speed * Time.deltaTime);
     }
 }
 ```
 
-The position transform is chosen when the object spawns, first match wins:
+## Settings
 
-1. The one set with `networkTransform.SetPositionTransform(transform)`. Call it before the object spawns, like the example does.
-2. The static `NetworkTransform.defaultPositionTransform`, used by every Network Transform without one of its own. Set it once at startup.
+The defaults are right for most objects.
 
-A position transform has to be set in one of these two ways. Adding a component that implements `INetworkTransformPositionTransform` doesn't register it, even on the same GameObject: Network Transform doesn't look for one. Any script can pass it to `SetPositionTransform` or assign it to `defaultPositionTransform`; if neither happens, the object sends its raw Unity position.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Sync Position, Sync Rotation | Local | **Local** is relative to the parent, **World** is in world space, **No** doesn't sync it. |
+| Sync Scale | On | Syncs `localScale`. |
+| Sync Parent | On | Syncs a new parent, if the parent has a Network Identity. |
+| Interpolate Settings | All | Which of the three are smoothed on other machines. |
+| Min / Max Buffer Size | 1 / 2 | Only used when Adaptive Sync is off. How many ticks other machines keep to smooth with. More hides a bad connection better, and shows the object later. |
+| Character Controller Patch | Off | Turn it on for an object with a Character Controller, see below. |
+| Owner Auth | On | The owner moves the object. When off, or when nobody owns it, the server does. |
+| Interpolation Timing | Update | When the smoothed position is applied: `Update`, `LateUpdate` or `LateLateUpdate`. Pick the one your camera or other scripts need. |
+| Adaptive Sync | Balanced | Sends less while the movement is easy to predict. See [Adaptive sync](network-transform/adaptive-sync.md). |
 
-{% hint style="info" %}
-Position transforms need PurrNet 1.20.0 or newer (the first beta with them is 1.20.0-beta.171).
-{% endhint %}
+Character Controller Patch, Interpolation Timing and Adaptive Sync can change while you play. The others are fixed once the object has spawned.
 
-{% hint style="warning" %}
-Every peer needs a position transform for the same objects, and they must all agree on the absolute position. When you shift the origin, update the offset and move your objects in the same frame.
+## Characters with a Character Controller
 
-Keep `Position` enabled in **Interpolate Settings** on these objects. Without it, an observer that shifts its origin puts the object back at its old Unity position until the next position update arrives.
+Turn on **Character Controller Patch**. On other machines, Lion then moves the object through its Character Controller, so a player standing in a trigger doesn't enter it again and again.
 
-Network Rigidbody uses its own interface, see [its position transforms](network-rigidbody.md#position-transforms-origin-shifted-large-worlds).
-{% endhint %}
+Call `CharacterController.Move` only on the machine that controls the character, or your script and Network Transform work against each other. Triggers and collisions still run on every machine, so check who controls the character before you give out a pickup or deal damage.
 
-## Delivery and packet loss
+## Good to know
 
-Regular transform updates are batched and sent over an unreliable channel to avoid reliable-channel backlog during continuous movement. Current state is delta-compressed against receiver-acknowledged baselines. If a packet is lost, a later update can recover from an acknowledged state instead of permanently applying a delta to the wrong baseline.
+* **Rigidbodies.** On a body with a Network Transform, physics moves it only on the machine that controls it. The others hold it where the network says it is.
+* **Lost packets.** You never have to send a position again yourself. The next update puts it right.
+* **Send it all now.** `networkTransform.ForceSync()` sends the whole state to everyone, and `ForceSync(player)` to one player. It's for rare cases, not for every frame.
+* **Jump without smoothing.** `networkTransform.ClearInterpolation(position, rotation, scale)` puts the object somewhere right away, on this machine only. Pass `null` for what should stay as it is.
 
-PurrNet sends authoritative full-state updates when needed, such as when an observer is added, control changes, or you call `ForceSync`. In normal use, you do not need to manually resend transforms after packet loss.
+## Next
 
-`ForceSync` sends the latest complete state and bypasses the normal compression optimizations:
-
-```csharp
-// Send a full state to every observer.
-networkTransform.ForceSync();
-
-// Send a full state to one player.
-networkTransform.ForceSync(targetPlayer);
-```
-
-Use it for exceptional state changes or recovery logic, not every frame.
-
-{% hint style="info" %}
-Network Transform keeps its regular updates below the transport MTU. The Network Manager's unreliable fragmentation setting mainly matters to other oversized PurrNet messages; transform batching is already MTU-aware.
-{% endhint %}
+* [Setting up a player](../guides/setting-up-a-player.md): a character for each player who joins.
+* [Adaptive sync](network-transform/adaptive-sync.md): choose how much traffic to save.
+* [Large worlds](large-worlds.md): sync positions when each player's world has its own origin.

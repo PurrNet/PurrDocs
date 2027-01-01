@@ -1,50 +1,56 @@
+---
+description: Sign players on Quest headsets in with their Meta account.
+---
+
 # Meta Quest
 
-Players on Quest sign in with their Meta account.
+Players on Quest sign in with their Meta account, without typing anything.
 
 | | |
 | --- | --- |
 | Player id | `meta-quest:<hash>` |
-| You need | a Meta Horizon developer app with the **User ID** feature from Data Use Checkup |
-| Browser sign-in | no |
-| Tested with a real account | yes: a Quest 2 on Horizon OS v81, Platform SDK 81.0.1 |
+| You need | A Meta Horizon app that Meta approved for the **User ID** feature |
+| In the browser | No |
 
 ## Set it up at Meta
 
-1. In the Meta developer dashboard, open your app's **API** page and copy the **App ID** and **App Secret**.
-2. Complete **Data Use Checkup** for the **User ID** feature. Without it, Quest reports every user id as `0`, and those sign-ins are refused.
+1. In the Meta developer dashboard, open your app's **API** page. Copy the **App ID** and the **App Secret**.
+2. Complete **Data Use Checkup** for the feature **User ID**. Without it, every player's id is `0` and the sign-in is refused.
 
 {% hint style="info" %}
-**Budget a few days for Data Use Checkup.** Before you can request User ID, Meta asks for:
-
-- **Organization verification** (Team → Org verification): a business's documents, or, with no registered business, an admin's identity (an ID check).
-- **Age group self-certification** for the app.
-- A **privacy policy URL** and a few data-handling questions (who controls the data, who processes it).
-
-When asked how you use User ID, pick **"Use Multiplayer with Photon/Playfab"**: a backend that checks the player's user ID and nonce is exactly what that covers. Meta reviews the request before user ids work; the most common rejection is a privacy policy that does not cover the app.
+**Plan a few days for Data Use Checkup.** Meta first asks you to verify your organization (or your own identity), to certify the app's age group, and for a privacy policy that covers the app. When it asks how you use User ID, pick **Use Multiplayer with Photon/Playfab**, which describes this sign-in.
 {% endhint %}
 
-### Testing on your own headset
+## Turn it on
 
-Meta runs the Platform SDK only for accounts entitled to the app, and that includes your own development builds:
-
-- An account that is not entitled fails as soon as the SDK starts: `User is not entitled for appid ...`. Upload a build to a release channel (**Alpha** is fine; it is private and invite-only), then invite the headset's account on the channel's **Users** tab and accept the invite. Release channels need the **Developer Distribution Agreement** signed first. A build signed with the same key can then be sideloaded for every later try; you do not upload each one.
-- Meta takes only release builds signed with your own key.
-- **Use the Platform SDK version that matches the headset's Horizon OS.** On a Quest 2 with Horizon OS v81, SDK 209 started but could not get the user (`Permission Denial ... LINKED_ACCOUNTS_READ_PERMISSION` in the headset's log, and an exception inside the SDK), and its entitlement check answered `No service found`. SDK 81.0.1 worked.
-
-## On the dashboard
-
-**Auth → Meta Quest → Set up**: App ID and App Secret, **Save**, switch it on. The secret is stored encrypted.
+On the dashboard, go to **Players → Sign-in** and press **Set up** next to **Meta Quest**. Enter the App ID and the App Secret, press **Save** and turn it on.
 
 ## In the game
 
-Right before signing in, get the user id (`Users.GetLoggedInUser()`) and a nonce (`Users.GetUserProof()`) from the Platform SDK:
+Right before you sign in, get the user id and a nonce from Meta's Platform SDK, with `Users.GetLoggedInUser()` and `Users.GetUserProof()`:
 
 ```csharp
-await PurrServices.auth.SignInAsync(SignIn.MetaQuest(userId, nonce, displayName: alias));
+await PurrServices.auth.SignInAsync(
+    SignIn.MetaQuest(userId, nonce, displayName: alias));
 ```
+
+## Test on your own headset
+
+Meta's SDK only starts for accounts that own the app, also in a development build. If it says `User is not entitled for appid`:
+
+1. Sign Meta's **Developer Distribution Agreement**.
+2. Upload a release build, signed with your own key, to a private release channel such as **Alpha**.
+3. Invite the headset's account on the channel's **Users** tab, and accept the invite.
+
+After that, you can sideload every build with the same key.
 
 ## Good to know
 
-- Meta gives a server no name: pass the player's alias as the display name. The alias (`OculusID`) also needs Data Use Checkup's **User Profile** feature; with only User ID it is empty, and the sign-in still works.
-- Meta documents only its success answer, so a wrong App Secret looks like a refused sign-in for every player. If every Quest sign-in fails, check the secret first.
+* **Pass the player's alias as the name,** because Meta doesn't give it to a server. The alias needs the feature **User Profile** in Data Use Checkup. Without it the alias is empty, and the sign-in still works.
+* **If every sign-in is refused,** check the App Secret first. Meta gives the same answer for a wrong secret and a wrong player.
+* **Use the Platform SDK version of the headset's system.** SDK 209 couldn't read the user on a Quest 2 with Horizon OS v81, and SDK 81.0.1 could.
+
+## Next
+
+* [Sign-in](README.md): the saved session, and adding a second way in.
+* [PurrVoice](../../../tools/purrvoice-voice-chat/README.md): let players talk to each other.

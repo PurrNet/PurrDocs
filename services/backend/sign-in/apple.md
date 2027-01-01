@@ -1,35 +1,52 @@
+---
+description: Sign players in with Sign in with Apple, on Apple devices or in the browser.
+---
+
 # Apple
 
-Players sign in with Sign in with Apple, in the browser or on Apple devices with Apple's ID token.
+Players sign in with their Apple Account, on Apple devices or in the browser.
+
+{% hint style="info" %}
+**Coming soon.** You can't turn this on for your project yet. This page shows how it will work.
+{% endhint %}
 
 | | |
 | --- | --- |
 | Player id | `oidc-apple:<hash>` |
-| You need | an Apple Developer Program membership (paid) |
-| Browser sign-in | yes |
-| Tested with a real account | pending |
-
-We tested recorded Apple responses. Verification with a live Apple account is pending. Before release, test sign-in with your app’s Apple configuration.
+| You need | An Apple Developer Program membership (paid) |
+| In the browser | Yes |
 
 ## Set it up at Apple
 
-1. In Certificates, Identifiers & Profiles, turn on **Sign in with Apple** for your app's identifier (its bundle ID).
-2. For browser sign-in, create a **Services ID**, turn on Sign in with Apple for it, and add your domain and the dashboard's redirect URI as a return URL. Apple only accepts `https` return URLs on a domain you own.
+1. In **Certificates, Identifiers & Profiles**, turn on **Sign in with Apple** for your app's identifier.
+2. For the browser, also create a **Services ID** and turn on **Sign in with Apple** for it. Add your domain, and the redirect URI from the dashboard as the return URL. Apple only takes `https` addresses on a domain you own.
 
-## On the dashboard
+## Turn it on
 
-**Auth → Apple → Set up**: client IDs are the **Services ID** first (browser sign-in uses it), then your app's **bundle ID** (Apple signs tokens on devices for it). **Add**, switch it on, **Test sign-in**.
+On the dashboard, go to **Players → Sign-in** and press **Set up** next to **Apple**. Enter the Services ID, then a comma, then your app's bundle ID. The browser uses the first one, and your app's tokens use the second. Press **Add** and turn it on.
 
 ## In the game
 
-```csharp
-// On Apple platforms: ASAuthorizationAppleIDCredential.identityToken, as a string.
-await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Apple, identityToken));
+On Apple devices, pass the `identityToken` of the `ASAuthorizationAppleIDCredential` as a string:
 
-// Anywhere else:
-await PurrServices.auth.SignInWithBrowserAsync("apple", prompt => ShowCode(prompt));
+```csharp
+await PurrServices.auth.SignInAsync(
+    SignIn.OpenId(OpenIdProviders.Apple, identityToken, playerName));
+```
+
+Anywhere else, use the browser:
+
+```csharp
+await PurrServices.auth.SignInWithBrowserAsync(
+    OpenIdProviders.Apple,
+    prompt => codeLabel.text = prompt.userCode);
 ```
 
 ## Good to know
 
-- Apple gives the name only on a player's first sign-in, and never to a server: pass it as the display name yourself if you have it.
+* **Apple gives the player's name once,** to your app, on their first sign-in. Pass it as `playerName` then.
+
+## Next
+
+* [Sign-in](README.md): the code for the browser, the saved session, and adding a second way in.
+* [Deleting accounts](../accounts.md): Apple asks for a delete button in every app with accounts.

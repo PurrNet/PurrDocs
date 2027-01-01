@@ -1,246 +1,192 @@
 ---
-description: Run code when a field of a simulated object changes, in the match or only on this machine.
+description: Play a sound or change the match when a field of a simulated object gets a new value.
 ---
 
 # When a field changes
 
-A field-change handler runs when a simulated field gets a new value. You don't compare it with the last value yourself.
+You can run a method each time a simulated field gets a new value. You don't have to remember the old value yourself.
 
-This forge counts how often it heats up, which is part of the match. It also plays a sound when it overheats, which is local and waits for the server:
+## Play a sound when a field changes
+
+This door plays a sound on each player's screen when it opens:
 
 {% tabs %}
 {% tab title="Unity" %}
 ```csharp
-public partial class Forge : SimulatedIdentity
+public class Door : SimulatedIdentity
 {
-    public float heat;
-    public int transitions;
-    public AudioSource overheatSound;
+    public bool open;
+    public AudioSource creak;
 
-    [OnChanged(nameof(heat))]
-    void OnHeatChanged(float oldHeat, float newHeat)
+    [OnChanged(nameof(open)), Local]
+    void PlayCreak(bool nowOpen)
     {
-        if (newHeat > oldHeat) transitions++;
-    }
-
-    [OnChanged(nameof(heat)), Local, Verified]
-    void OnHeatVerified(float oldHeat, float newHeat)
-    {
-        if (newHeat >= 100f && oldHeat < 100f) overheatSound.Play();
+        if (nowOpen) creak.Play();
     }
 }
 ```
+
+Any simulated code can set `open`. `Local` runs the method on this machine only, so it can use Unity's objects.
 {% endtab %}
 {% tab title="Godot" %}
-{% code title="forge.gd" %}
+{% code title="door.gd" %}
 ```gdscript
-class_name Forge
+class_name Door
 extends SimulatedIdentity
 
-var heat := 0.0
-var transitions := 0
+var open := false
 
 
-#@on_changed(heat)
-func _on_heat_changed(old_heat: float, new_heat: float) -> void:
-	if new_heat > old_heat:
-		transitions += 1
-
-
-#@on_changed(heat) @local @verified
-func _on_heat_verified(old_heat: float, new_heat: float) -> void:
-	if new_heat >= 100.0 and old_heat < 100.0:
-		(get_node("OverheatSound") as AudioStreamPlayer3D).play()
+#@on_changed(open) @local
+func _play_creak(now_open: bool) -> void:
+	if now_open:
+		($Creak as AudioStreamPlayer3D).play()
 ```
 {% endcode %}
+
+Any simulated code can set `open`. `@local` runs the function on this machine only, so it can use Godot's nodes.
 {% endtab %}
 {% tab title="Godot C#" %}
-{% code title="Forge.cs" %}
+{% code title="Door.cs" %}
 ```csharp
-public partial class Forge : SimulatedIdentity
+public partial class Door : SimulatedIdentity
 {
-    public float Heat;
-    public int Transitions;
-    [Export] public AudioStreamPlayer3D OverheatSound;
+    public bool Open;
+    [Export] public AudioStreamPlayer3D Creak;
 
-    [OnChanged(nameof(Heat))]
-    void OnHeatChanged(float oldHeat, float newHeat)
+    [OnChanged(nameof(Open)), Local]
+    void PlayCreak(bool nowOpen)
     {
-        if (newHeat > oldHeat) Transitions++;
-    }
-
-    [OnChanged(nameof(Heat)), Local, Verified]
-    void OnHeatVerified(float oldHeat, float newHeat)
-    {
-        if (newHeat >= 100f && oldHeat < 100f) OverheatSound.Play();
+        if (nowOpen) Creak.Play();
     }
 }
 ```
 {% endcode %}
+
+Any simulated code can set `Open`. `Local` runs the method on this machine only, so it can use Godot's nodes.
 {% endtab %}
 {% tab title="Three.js" %}
+{% code title="door.ts" %}
 ```ts
-import { local, onChanged, Simulated, verified, type f32, type i32 } from "@purrnet/cheetah";
-import { hitSound } from "./ui.js";
+import { local, onChanged, Simulated } from "@purrnet/cheetah";
+import { creak } from "./ui.js";
 
-export class Forge extends Simulated {
-    heat: f32 = 0;
-    transitions: i32 = 0;
+export class Door extends Simulated {
+    open = false;
 
-    @onChanged("heat")
-    onHeatChanged(oldHeat: f32, newHeat: f32) {
-        if (newHeat > oldHeat) this.transitions += 1;
-    }
-
-    @onChanged("heat") @local @verified
-    onHeatVerified(oldHeat: f32, newHeat: f32) {
-        if (newHeat >= 100 && oldHeat < 100) hitSound.play();
+    @onChanged("open") @local
+    playCreak(nowOpen: boolean) {
+        if (nowOpen) creak.play();
     }
 }
 ```
+{% endcode %}
+
+Any simulated code can set `open`. `@local` runs the method on this page only, so it can use the page. `creak` is a sound of your page.
 {% endtab %}
 {% tab title="Unreal" %}
-{% code title="Forge.h" %}
+{% code title="Door.h" %}
 ```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/GameplayStatics.h"
+#include "Simulated.h"
+#include "Door.generated.h"
+
 UCLASS()
-class AForge : public ASimulatedActor
+class ADoor : public ASimulatedActor
 {
 	GENERATED_BODY()
+
 public:
-	UPROPERTY() float Heat = 0;
-	UPROPERTY() int32 Transitions = 0;
-	UPROPERTY(EditAnywhere) TObjectPtr<USoundBase> OverheatSound;
+	UPROPERTY() bool bOpen = false;
+	UPROPERTY(EditAnywhere) TObjectPtr<USoundBase> Creak;
 
-	ON_CHANGED(Heat) void Count(float Was)
+	ON_CHANGED(bOpen, Local) UFUNCTION() void PlayCreak(bool bWas, bool bNow)
 	{
-		if (Heat > Was) Transitions++;
-	}
-
-	ON_CHANGED(Heat, Local, Verified) UFUNCTION() void Warn(float Was, float Now)
-	{
-		if (Now >= 100 && Was < 100) UGameplayStatics::PlaySoundAtLocation(this, OverheatSound, GetActorLocation());
+		if (!bNow) return;
+		UGameplayStatics::PlaySoundAtLocation(this, Creak, GetActorLocation());
 	}
 };
 ```
 {% endcode %}
 
-In a Blueprint, use **On Heat Changed (Simulated)** or **(Local)**. There is one for each variable.
+Any simulated code can set `bOpen`. `Local` runs the method on this machine only, so it can use everything Unreal has.
+
+In a Blueprint, use the event **On Open Changed (Local)**. There is one for each variable.
 {% endtab %}
 {% endtabs %}
 
+## Choose when it runs
+
 {% tabs %}
 {% tab title="Unity" %}
-| Mark | Runs |
+| Write | It runs |
 |---|---|
-| `[OnChanged(nameof(heat))]` | In the match |
-| `[OnChanged(nameof(heat)), Local]` | On this machine, at once |
-| `[OnChanged(nameof(heat)), Local, Verified]` | On this machine, once the server has confirmed it |
+| `[OnChanged(nameof(open)), Local]` | On this machine, instantly |
+| `[OnChanged(nameof(open)), Local, Verified]` | On this machine, when the server has confirmed the change |
+| `[OnChanged(nameof(open))]` | In the match, so it can change other fields |
 {% endtab %}
 {% tab title="Godot" %}
-| Mark | Runs |
+| Write | It runs |
 |---|---|
-| `#@on_changed(heat)` | In the match |
-| `#@on_changed(heat) @local` | On this machine, at once |
-| `#@on_changed(heat) @local @verified` | On this machine, once the server has confirmed it |
+| `#@on_changed(open) @local` | On this machine, instantly |
+| `#@on_changed(open) @local @verified` | On this machine, when the server has confirmed the change |
+| `#@on_changed(open)` | In the match, so it can change other fields |
 {% endtab %}
 {% tab title="Godot C#" %}
-| Mark | Runs |
+| Write | It runs |
 |---|---|
-| `[OnChanged(nameof(Heat))]` | In the match |
-| `[OnChanged(nameof(Heat)), Local]` | On this machine, at once |
-| `[OnChanged(nameof(Heat)), Local, Verified]` | On this machine, once the server has confirmed it |
+| `[OnChanged(nameof(Open)), Local]` | On this machine, instantly |
+| `[OnChanged(nameof(Open)), Local, Verified]` | On this machine, when the server has confirmed the change |
+| `[OnChanged(nameof(Open))]` | In the match, so it can change other fields |
 {% endtab %}
 {% tab title="Three.js" %}
-| Mark | Runs |
+| Write | It runs |
 |---|---|
-| `@onChanged("heat")` | In the match |
-| `@onChanged("heat") @local` | On this machine, at once |
-| `@onChanged("heat") @local @verified` | On this machine, once the server has confirmed it |
+| `@onChanged("open") @local` | On this machine, instantly |
+| `@onChanged("open") @local @verified` | On this machine, when the server has confirmed the change |
+| `@onChanged("open")` | In the match, so it can change other fields |
 {% endtab %}
 {% tab title="Unreal" %}
-| Mark | Runs |
+| Write | It runs |
 |---|---|
-| `ON_CHANGED(Heat)` | In the match |
-| `ON_CHANGED(Heat, Local) UFUNCTION()` | On this machine, at once |
-| `ON_CHANGED(Heat, Local, Verified) UFUNCTION()` | On this machine, once the server has confirmed it |
+| `ON_CHANGED(bOpen, Local) UFUNCTION()` | On this machine, instantly |
+| `ON_CHANGED(bOpen, Local, Verified) UFUNCTION()` | On this machine, when the server has confirmed the change |
+| `ON_CHANGED(bOpen)` | In the match, so it can change other fields |
+
+In a Blueprint, **On Open Changed (Simulated)** runs in the match.
 {% endtab %}
 {% endtabs %}
 
 ## Good to know
 
+* **It doesn't run when the object spawns.** The first value isn't a change.
+
 {% tabs %}
 {% tab title="Unity / Godot / Godot C# / Three.js" %}
-* **The handler takes** nothing, the new value, or the old value and the new one.
-* **The field can hold** a number, a bool, an enum, a vector, a rotation, a color, an entity or a plain struct.
+* **The method can take** nothing, the new value, or the old value and the new value.
+* **It works for** numbers, bools, enums, vectors, rotations, colors, entities and plain structs.
 {% endtab %}
 {% tab title="Unreal" %}
-* **The handler takes** nothing, the old value, or the old value and the new one.
-* **The field can hold** a number, a `bool`, an enum, a vector, a rotation, a color, an `FPlayerID`, a pointer to a simulated Actor, or a `USTRUCT` of those.
+* **The method can take** nothing, the old value, or the old value and the new value.
+* **It works for** numbers, `bool`, enums, vectors, rotations, colors, an `FPlayerID`, a pointer to a simulated Actor, and a `USTRUCT` of those.
 {% endtab %}
 {% endtabs %}
-
-* **It doesn't run for the value an object spawns with.** Nothing changed.
 
 {% tabs %}
 {% tab title="Unity" %}
-## Watch a static field
-
-A static field of a simulated class is one value for the whole match. A static `[OnChanged]` method watches it, with the same three forms:
-
-```csharp
-public class Convoy : SimulatedIdentity
-{
-    // The match's: every machine has the same
-    public static int scrap;
-    // This machine's own
-    [Local] public static int shown;
-
-    [OnChanged(nameof(scrap))]
-    static void ScrapMatch(int now)
-    {
-        if (now >= 10) scrap = 0;
-    }
-
-    [OnChanged(nameof(scrap)), Local]
-    static void ScrapHere(int now) => shown = now;
-}
-```
-
-* The method is static when the field is static. A mix is an error that says which one to change (PCS0555).
-* **An instance `[OnChanged, Local]` method** is ordinary C# on the object that shows the entity. It can use Unity's objects and plain C#.
-* **A static `[OnChanged, Local]` method** has no object, so it can't use Unity's objects or plain C# (PCS0510). It can only change `[Local]` static fields, as above. For a sound, a HUD or a log, read the static field in a `[View]` method.
+* **For a static field,** make the method static too. With `Local`, it has no object, so it can only change `[Local]` static fields. For a sound or the UI, read the static field in a `[View]` method.
 {% endtab %}
 {% tab title="Godot C#" %}
-## Watch a static field
-
-A static field of a simulated class is one value for the whole match. A static `[OnChanged]` method watches it, with the same three forms:
-
-```csharp
-public partial class Convoy : SimulatedIdentity
-{
-    // The match's: every machine has the same
-    public static int Scrap;
-    // This machine's own
-    [Local] public static int Shown;
-
-    [OnChanged(nameof(Scrap))]
-    static void ScrapMatch(int now)
-    {
-        if (now >= 10) Scrap = 0;
-    }
-
-    [OnChanged(nameof(Scrap)), Local]
-    static void ScrapHere(int now) => Shown = now;
-}
-```
-
-* The method is static when the field is static. A mix is an error that says which one to change (PCS0555).
-* **An instance `[OnChanged, Local]` method** is ordinary C# on the node that shows the entity. It can use Godot's nodes and plain C#.
-* **A static `[OnChanged, Local]` method** has no object, so it can't use Godot's nodes or plain C# (PCS0510). It can only change `[Local]` static fields, as above. For a sound, a HUD or a log, read the static field in a `[View]` method or `_Process`.
+* **For a static field,** make the method static too. With `Local`, it has no node, so it can only change `[Local]` static fields. For a sound or the UI, read the static field in a `[View]` method.
 {% endtab %}
 {% endtabs %}
+
+* **To show a value all the time,** such as a health bar, use [a view](../views.md#update-the-ui-every-frame) instead. A player who joins late then sees it too.
 
 ## Next
 
 * [Events](../events.md): tell other objects that something happened.
-* [State machines](../../world/state-machines.md): react when a state changes.
+* [State machines](../../world/state-machines.md): run code when a state changes.

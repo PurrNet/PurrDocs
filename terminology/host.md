@@ -1,36 +1,24 @@
+---
+description: What a host is in PurrNet Lion, and why some of your code runs twice on it.
+---
+
 # Host
 
-Host means that you are running as both the server and the client.
+A host is a player who is also the server. When you press Play in the editor, you are a host by default.
 
-This is the main thing to keep in mind when working with host logic in PurrNet. A host is not a special third side. It is a server side and a client side running on the same machine.
+A host runs both sides on one machine, so everything with an `asServer` parameter runs twice there: once for the server and once for the client.
 
-Because of that, anything in PurrNet that gives you an `asServer` parameter can run twice on a host. This applies to callbacks, ticks, events, and other hooks where PurrNet gives you that bool:
-
-```csharp
-protected override void OnSpawned(bool asServer)
-{
-    base.OnSpawned(asServer);
-
-    if (asServer)
-        return;
-}
-```
-
-One call is for the server side. The other call is for the client side. The `asServer` value tells you which side that specific call belongs to.
-
-`asServer` does not mean "is this machine a host?". It means "is this call currently running as the server side?".
-
-On a dedicated server, that same callback only runs as server. On a normal remote client, it only runs as client. On a host, you get both, because the host is both.
-
-This is why host bugs often show up as logic running twice, inputs being sent twice, events being subscribed twice, or visual/audio logic also running on the server side.
+| | `OnSpawned(true)` | `OnSpawned(false)` |
+| --- | --- | --- |
+| Dedicated server | Yes | |
+| Client | | Yes |
+| Host | Yes | Yes |
 
 Use `asServer` to split the work:
 
 ```csharp
 protected override void OnSpawned(bool asServer)
 {
-    base.OnSpawned(asServer);
-
     if (asServer)
         SetupServerSide();
     else
@@ -38,8 +26,12 @@ protected override void OnSpawned(bool asServer)
 }
 ```
 
-For server-authoritative gameplay, spawning, validation, damage, score, inventory changes, and similar state changes, you usually want the server side.
+* **On the server side:** spawning, damage, score and other rules of your game.
+* **On the client side:** input, camera, UI, sound and effects.
 
-For input, camera, UI, audio, local VFX, and other player-facing logic, you usually want the client side.
+If code should run only once, use `OnSpawned()` without a parameter. A host calls that one once.
 
-If the same code should run on both sides, that is also fine. Just make sure it is intentional, because on a host that means it will run twice.
+## Good to know
+
+* **Something happens twice on the host?** If input is sent twice or a sound plays twice, your code probably doesn't check `asServer`.
+* **`asServer` doesn't mean "is this a host".** It says which side this call is for. To ask whether this machine is a host, use `isHost`.

@@ -1,29 +1,62 @@
+---
+description: Network Rules decide what clients may do in PurrNet Lion, such as spawning objects or changing who owns them. Pick a preset or make your own.
+---
+
 # Network Rules
 
-Network Rules control who can spawn and despawn objects, assign or transfer ownership, and perform other network actions.
+Network Rules decide what clients may do: spawn and destroy objects, change who owns them, or move them to another parent. In every preset, the server may do all of it.
 
 {% embed url="https://youtu.be/oa5Y46ruuGk" %}
 
-## Choose a starting preset
+## Choose a preset
 
-* `ServerStrict` keeps control on the server. Use it when the server decides gameplay outcomes.
-* `ServerOwner` allows owners to perform selected actions on their objects. Review the permissions for each action.
-* `Unsafe` gives clients broad permissions for rapid prototyping with trusted players.
+Click the circle next to **Network Rules** on your [Network Manager](README.md) and pick one:
 
-You can also create a custom rule set. Review spawn and despawn permissions, default ownership, ownership changes and synchronization settings in the Inspector.
+| Preset | Spawn | Destroy | Change the owner | Use it for |
+| --- | --- | --- | --- | --- |
+| `ServerStrict` | Server | Server | Server | Games where the server decides everything |
+| `ServerOwner` | Server | Server and owner | Server and owner | Games where players control what they own |
+| `Unsafe` | Everyone | Everyone | Everyone | Prototypes, and co-op games with friends |
 
-## Validate gameplay requests
+`Unsafe` trusts every player, so a modified game can do anything it likes. If players compete, use one of the other two. Changing later means moving that code to the server, so choose before you write a lot of it.
 
-PurrNet checks whether the sender has permission to perform a configured network action. Your server code checks the game rules.
+There are two more variants of `Unsafe`. With `Unsafe-Persistent`, objects stay when their owner leaves. `Unsafe-HostMigration` is for games that use [Host Migration](../host-migration/README.md).
 
-For example, a player who owns a weapon can request a shot through a [ServerRpc](../remote-procedure-call-rpc/README.md). On the server, check that the sender controls the weapon, the cooldown has elapsed and the weapon has ammunition. Only then consume ammunition and apply the shot.
+## Make your own rules
 
-For client-initiated spawns, [register a server validator](../network-identity/spawning-and-despawning/client-spawning-validation.md) to reject invalid requests.
+1. Create an asset with **Create > PurrNet > Network Rules**.
+2. Change what you need. [All network rules](network-rules/all-rules.md) explains every option.
+3. Drag it to **Network Rules** on the Network Manager.
+
+One prefab can have different rules than the rest. Open **Override Defaults** on its Network Identity and set **Permissions Override**.
+
+## Check requests on the server
+
+The rules check who may do something, not whether it makes sense in your game. That part is your server code:
+
+```csharp
+[ServerRpc]
+private void Shoot()
+{
+    if (_ammo <= 0 || Time.time < _nextShot)
+        return;
+
+    _ammo--;
+    _nextShot = Time.time + 0.2f;
+    // Fire the weapon
+}
+```
+
+If clients may spawn objects, you can also [check each spawn](../network-identity/spawning-and-despawning/client-spawning-validation.md).
 
 ## Include Instantiated Scene Objects
 
-When Unity processes a scene, PurrNet automatically records the root GameObjects in `PurrSceneInfo`. At runtime, PurrNet follows that order to collect `NetworkIdentity` components on those roots and their children. You don’t need to run a separate baking step.
+Objects saved in a scene are networked without any work. Your code can add more root objects to it while the scene is being set up. To count them as part of the scene too, turn on **Include Instantiated Scene Objects** in the spawn rules.
 
-Leave **Include Instantiated Scene Objects** off if your scene uses only the saved roots. If your game creates additional roots during setup and you want them treated as scene objects, enable this option in the spawn rules. Create the objects before PurrNet collects scene identities, for example before starting the `NetworkManager` for your initial scene.
+Create them before the Network Manager starts, with the same hierarchy and in the same order on the server and on every client. For anything you create later, use [network spawning](../network-identity/spawning-and-despawning/README.md).
 
-PurrNet appends the extra roots after the recorded roots. **Create the same hierarchy in the same order on the server and every client.** If the order differs, the same identity can refer to different objects. For objects that appear later during gameplay, use [network spawning](../network-identity/spawning-and-despawning/).
+## Next
+
+* [All network rules](network-rules/all-rules.md): what every option does
+* [Ownership](../network-identity/ownership.md): give a player control over an object
+* [Remote Procedure Calls](../remote-procedure-call-rpc/README.md): ask the server to do something

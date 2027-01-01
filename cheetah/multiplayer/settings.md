@@ -1,114 +1,96 @@
 ---
-description: Set the player limit, the tick rate, host migration and who may join, once for the whole game.
+description: Set how many players fit in a match, the tick rate, what happens when the host leaves, and more.
 ---
 
 # Match settings
 
-These settings are about the whole match: how many players it holds, how fast it runs, what happens when its host leaves. You set them once for the game.
+These settings are for the whole game. You change them in one place:
 
 {% tabs %}
 {% tab title="Unity" %}
-Write one line, once, in any script of the game:
+Open **Project Settings > PurrNet Cheetah**, and look under **Match**.
+
+| Setting | In C# | What it does | Default |
+|---|---|---|---|
+| **Max players** | `maxPlayers` | How many players fit in a match, from 1 to 65536 | 16 |
+| **Timeout** | `timeout` | After how many seconds without an answer a player is dropped, from 2 to 3600 | 5 |
+| **Late joiners** | `lateJoiners` | How a player who joins late gets the match. Only for Consensus rooms. See [When someone joins late](consensus/late-joiners.md) | Checked |
+| **Late join limit** | `lateJoinLimit` | With **Checked**, how many seconds a late joiner may take to catch up, from 1 to 3600 | 20 |
+| **Host migration** | `hostMigration` | When the host leaves, another player becomes the host. See [When the host leaves](where-a-match-is-played/when-the-host-leaves.md) | off |
+| **Propagate ownership** | `propagateOwnership` | Children get the same owner as their parent. See [Ownership](../simulated-code/ownership.md#children-get-the-same-owner) | on |
+| **Max rewind** | `maxRewind` | How many seconds physics queries can look back. See [Lag compensation](../world/physics/hitting-what-a-player-saw.md) | 0 |
+| **Prediction** | `prediction` | How clients keep up with the match. See [Prediction](settings/prediction.md) | Rollback |
+| **Prediction range** | `predictionRange` | With **Rollback**, how far away objects are still predicted. See [Predict only what is near](settings/prediction.md#predict-only-what-is-near) | everything |
+| **Authenticator** | `authenticator` | Your class that checks [who can join](who-may-join.md) | None |
+| | `shards` | Splits a very big world between several servers, by position | off |
+| | `reach` | With `shards`, how far anything in the game can see or act | |
+
+The tick rate is on your runner. See [The tick rate](#the-tick-rate).
+
+## Set them in code
+
+You can also write them in one line, in any script:
 
 ```csharp
-using PurrNet.Cheetah;
-using UnityEngine;
-
 [assembly: Settings(maxPlayers = 4, hostMigration = true)]
-
-public class Ship : SimulatedIdentity
-{
-    public float speed = 5;
-
-    [Simulate]
-    void Fly() => transform.localPosition += transform.localRotation * Vector3.forward * speed * Match.deltaTime;
-}
 ```
 
-The `[assembly: Settings(...)]` line is the setting. The class below it is an ordinary simulated script. A field you leave out keeps its default.
-
-You set the tick rate in the Inspector instead. See [The tick rate](#the-tick-rate).
-
-| Field | What it does | Default |
-|---|---|---|
-| `maxPlayers` | The most players in a match, from 1 to 65536 | `16` |
-| `lateJoiners` | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state: `LateJoiners.Checked`, `LateJoiners.AlwaysChecked` or `LateJoiners.NeverChecked` | `LateJoiners.Checked` |
-| `lateJoinLimit` | With `LateJoiners.Checked`, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
-| `hostMigration` | When the host leaves, another player's machine takes the match over | `false` |
-| `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
-| `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
-| `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
-| `prediction` | How clients keep up. See [Prediction](#prediction) | `Prediction.Rollback` |
-| `predictionRange` | With `Prediction.Rollback`, how far from this player's objects a client predicts, in world units. Needs a `Transform` | everything is predicted |
-| `shards` | Splits the world between several servers by position, for worlds too big for one. Needs `reach` | `false` |
-| `reach` | With `shards`, how far anything in the game can see or act, in world units | none |
-{% endtab %}
-
-{% tab title="Godot C#" %}
-Write one line, once, in any script of the game:
-
-{% code title="Ship.cs" %}
-```csharp
-using Godot;
-using PurrNet.Cheetah;
-
-[assembly: Settings(tickRate = 30, maxPlayers = 4, hostMigration = true)]
-
-public partial class Ship : SimulatedIdentity
-{
-    public float Speed = 5f;
-
-    [Simulate]
-    void Fly() => Position += Vector3.Forward * Speed * Match.DeltaTime;
-}
-```
-{% endcode %}
-
-The `[assembly: Settings(...)]` line is the setting. The class below it is an ordinary simulated script.
-
-{% hint style="warning" %}
-Once the game has this attribute, it replaces **Project Settings > Cheetah**. A field you leave out has the default below, not the Project Settings value.
-{% endhint %}
-
-| Field | What it does | Default |
-|---|---|---|
-| `tickRate` | Ticks per second. `Match.DeltaTime` is one tick | 60 Hz |
-| `maxPlayers` | The most players in a match, from 1 to 65536 | `16` |
-| `lateJoiners` | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state: `LateJoiners.Checked`, `LateJoiners.AlwaysChecked` or `LateJoiners.NeverChecked` | `LateJoiners.Checked` |
-| `lateJoinLimit` | With `LateJoiners.Checked`, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
-| `hostMigration` | When the host leaves, another player's machine takes the match over | `false` |
-| `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
-| `authenticator` | Who may join: `typeof` a `MatchAuthenticator<T>` of yours | anyone can join |
-| `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
-| `prediction` | How clients keep up. See [Prediction](#prediction) | `Prediction.Rollback` |
-| `predictionRange` | With `Prediction.Rollback`, how far from this player's objects a client predicts, in world units. Needs a node's position | everything is predicted |
-| `shards` | Splits the world between several servers by position, for worlds too big for one. Needs `reach` | `false` |
-| `reach` | With `shards`, how far anything in the game can see or act, in world units | none |
-
-**Without the attribute**, the game takes its settings from **Project Settings > Cheetah**, as GDScript does: Max Players (16 unless you change it), Late Joiners, Host Migration, Propagate Ownership, Max Rewind and Prediction. It then ticks 60 times a second.
+This line then replaces the page. A setting that you leave out has its default value.
 {% endtab %}
 
 {% tab title="Godot" %}
-Open **Project Settings > Cheetah**:
+Open **Project Settings > Cheetah**.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Max Players** | The most players in a match | `16` |
-| **Late Joiners** | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state. Each player can have their own | **Checked** |
-| **Late Join Limit** | With **Checked**, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
-| **Host Migration** | When the host leaves, another player's machine takes the match over | off |
-| **Propagate Ownership** | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | on |
-| **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
-| **Prediction** | How clients keep up. See [Prediction](#prediction) | **Rollback** |
-| **Correction Smoothing** | How softly objects move to their right place after a wrong guess. `2` takes twice as long, `0` jumps at once. Each player can have their own | `1` |
-| **Authenticator** | Who may join: the script of your `MatchAuthenticator` | anyone can join |
-| **Debug > Desync Check** | Runs each tick again to find what doesn't agree (see [Testing your game](../testing/README.md)). It shows when **Advanced Settings** is on | off |
+| **Max Players** | How many players fit in a match, from 1 to 65536 | 16 |
+| **Timeout** | After how many seconds without an answer a player is dropped, from 2 to 3600 | 5 |
+| **Late Joiners** | How a player who joins late gets the match. Only for Consensus rooms. See [When someone joins late](consensus/late-joiners.md) | Checked |
+| **Late Join Limit** | With **Checked**, how many seconds a late joiner may take to catch up, from 1 to 3600 | 20 |
+| **Host Migration** | When the host leaves, another player becomes the host. See [When the host leaves](where-a-match-is-played/when-the-host-leaves.md) | off |
+| **Propagate Ownership** | Children get the same owner as their parent. See [Ownership](../simulated-code/ownership.md#children-get-the-same-owner) | on |
+| **Max Rewind** | How many seconds physics queries can look back. See [Lag compensation](../world/physics/hitting-what-a-player-saw.md) | 0 |
+| **Prediction** | How clients keep up with the match. See [Prediction](settings/prediction.md) | Rollback |
+| **Correction Smoothing** | How softly objects move to their right place after a wrong guess. See [Prediction](settings/prediction.md#make-corrections-softer) | 1 |
+| **Separate Thread** | Runs the match beside the drawing. See [When the game stutters](settings/stutter.md#run-the-match-on-its-own-thread) | off |
+| **Authenticator** | Your class that checks [who can join](who-may-join.md) | none |
+| **Debug > Desync Check** | Finds code that gives another result on another machine. See [Find a desync](../testing/desync-check.md). It shows when **Advanced Settings** is on | off |
+{% endtab %}
 
-You set the tick rate in Godot's own settings. See [The tick rate](#the-tick-rate).
+{% tab title="Godot C#" %}
+Open **Project Settings > Cheetah**.
+
+| Setting | In C# | What it does | Default |
+|---|---|---|---|
+| **Max Players** | `maxPlayers` | How many players fit in a match, from 1 to 65536 | 16 |
+| **Timeout** | `timeout` | After how many seconds without an answer a player is dropped, from 2 to 3600 | 5 |
+| **Late Joiners** | `lateJoiners` | How a player who joins late gets the match. Only for Consensus rooms. See [When someone joins late](consensus/late-joiners.md) | Checked |
+| **Late Join Limit** | `lateJoinLimit` | With **Checked**, how many seconds a late joiner may take to catch up, from 1 to 3600 | 20 |
+| **Host Migration** | `hostMigration` | When the host leaves, another player becomes the host. See [When the host leaves](where-a-match-is-played/when-the-host-leaves.md) | off |
+| **Propagate Ownership** | `propagateOwnership` | Children get the same owner as their parent. See [Ownership](../simulated-code/ownership.md#children-get-the-same-owner) | on |
+| **Max Rewind** | `maxRewind` | How many seconds physics queries can look back. See [Lag compensation](../world/physics/hitting-what-a-player-saw.md) | 0 |
+| **Prediction** | `prediction` | How clients keep up with the match. See [Prediction](settings/prediction.md) | Rollback |
+| | `predictionRange` | With **Rollback**, how far away objects are still predicted. See [Predict only what is near](settings/prediction.md#predict-only-what-is-near) | everything |
+| | `authenticator` | Your class that checks [who can join](who-may-join.md) | none |
+| **Correction Smoothing** | | How softly objects move to their right place after a wrong guess. See [Prediction](settings/prediction.md#make-corrections-softer) | 1 |
+| **Separate Thread** | | Runs the match beside the drawing. See [When the game stutters](settings/stutter.md#run-the-match-on-its-own-thread) | off |
+| **Debug > Desync Check** | | Finds code that gives another result on another machine. See [Find a desync](../testing/desync-check.md). It shows when **Advanced Settings** is on | off |
+| | `shards` | Splits a very big world between several servers, by position | off |
+| | `reach` | With `shards`, how far anything in the game can see or act | |
+
+## Set them in code
+
+You can also write the settings that have a C# name in one line, in any script:
+
+```csharp
+[assembly: Settings(tickRate = 30, maxPlayers = 4, hostMigration = true)]
+```
+
+This line then replaces those in Project Settings. A setting that you leave out has its default value, and the tick rate is 60.
 {% endtab %}
 
 {% tab title="Three.js" %}
-Pass options to `purr()` in `vite.config.ts`:
+Give them to `purr()` in `vite.config.ts`:
 
 ```ts
 import { defineConfig } from "vite";
@@ -121,251 +103,99 @@ export default defineConfig({
 
 | Option | What it does | Default |
 |---|---|---|
-| `tickRate` | Ticks per second. `Match.deltaTime` is one tick | `60` |
-| `maxPlayers` | The most players in a match | `16` |
-| `lateJoiners` | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state: `"checked"`, `"always-checked"` or `"never-checked"` | `"checked"` |
-| `lateJoinLimit` | With `"checked"`, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
-| `hostMigration` | When the host leaves, another player's machine takes the match over. It works in relay rooms | `false` |
-| `propagateOwnership` | Children get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | `true` |
-| `authenticator` | Who may join: the module of your `MatchAuthenticator`, like `"./src/auth.ts"`. A dedicated server built with `purr-server` uses the same one | anyone can join |
-| `maxRewind` | How many seconds back physics queries can look, for lag compensation | `0` |
-| `prediction` | How clients keep up. See [Prediction](#prediction) | `"rollback"` |
-| `predictionRange` | With `"rollback"`, how far from this player's entities a client predicts, in world units | everything is predicted |
+| `tickRate` | How many ticks run each second. See [The tick rate](#the-tick-rate) | `60` |
+| `maxPlayers` | How many players fit in a match, from 1 to 65536 | `16` |
+| `timeout` | After how many seconds without an answer a player is dropped, from 2 to 3600 | `5` |
+| `lateJoiners` | How a player who joins late gets the match. Only for Consensus rooms. See [When someone joins late](consensus/late-joiners.md) | `"checked"` |
+| `lateJoinLimit` | With `"checked"`, how many seconds a late joiner may take to catch up, from 1 to 3600 | `20` |
+| `hostMigration` | When the host leaves, another player becomes the host. See [When the host leaves](where-a-match-is-played/when-the-host-leaves.md) | `false` |
+| `propagateOwnership` | Children get the same owner as their parent. See [Ownership](../simulated-code/ownership.md#children-get-the-same-owner) | `true` |
+| `maxRewind` | How many seconds physics queries can look back. See [Lag compensation](../world/physics/hitting-what-a-player-saw.md) | `0` |
+| `prediction` | How clients keep up with the match. See [Prediction](settings/prediction.md) | `"rollback"` |
+| `predictionRange` | With `"rollback"`, how far away objects are still predicted. See [Predict only what is near](settings/prediction.md#predict-only-what-is-near) | everything |
+| `authenticator` | The file with your class that checks [who can join](who-may-join.md), such as `"./src/auth.ts"` | none |
 | `title` | The game's name | the name in `package.json` |
 {% endtab %}
 
 {% tab title="Unreal" %}
-Open **Project Settings > Plugins > PurrNet Cheetah**. The next Play or package has a change.
+Open **Project Settings > Plugins > PurrNet Cheetah**.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Tick Rate** | Ticks per second. `Match::DeltaTime()` is one tick | `60` |
-| **Max Players** | The most players in a match | `16` |
-| **Late Joiners** | How a player who joins a [Consensus](consensus.md#late-joiners) match under way gets its state. Each player can have their own | **Checked** |
-| **Late Join Limit** | With **Checked**, how many seconds a late joiner may take to play the match from its start, from 1 to 3600 | `20` |
-| **Host Migration** | When the host leaves, another player's machine takes the match over. It needs **Hosting Mode** at **Player Hosted** | off |
-| **Propagate Ownership** | Attached Actors get their parent's owner too. See [Ownership](../simulated-code/ownership.md#children-get-the-owner-too) | on |
-| **Max Rewind** | How many seconds back physics queries can look, for lag compensation | `0` |
-| **Prediction** | How clients keep up. See [Prediction](#prediction) | **Rollback** |
-| **Prediction Range** | With **Rollback**, how far from this player's Actors a client predicts, in centimeters | `0`: everything is predicted |
-| **Correction Smoothing** | How softly Actors move to their right place after a wrong guess. `2` takes twice as long, `0` jumps at once. Each player can have their own | `1` |
-| **Authenticator** | Who may join: your `UMatchAuthenticator` class | anyone can join |
-| **Desync Check** | Runs each tick again to find what doesn't agree (see [Testing your game](../testing/README.md)) | off |
+| **Tick Rate** | How many ticks run each second. See [The tick rate](#the-tick-rate) | 60 |
+| **Max Players** | How many players fit in a match, from 1 to 65536 | 16 |
+| **Timeout** | After how many seconds without an answer a player is dropped, from 2 to 3600 | 5 |
+| **Late Joiners** | How a player who joins late gets the match. Only for Consensus rooms. See [When someone joins late](consensus/late-joiners.md) | Checked |
+| **Late Join Limit** | With **Checked**, how many seconds a late joiner may take to catch up, from 1 to 3600 | 20 |
+| **Host Migration** | When the host leaves, another player becomes the host. See [When the host leaves](where-a-match-is-played/when-the-host-leaves.md) | off |
+| **Propagate Ownership** | Attached Actors get the same owner as their parent. See [Ownership](../simulated-code/ownership.md#children-get-the-same-owner) | on |
+| **Max Rewind** | How many seconds physics queries can look back. See [Lag compensation](../world/physics/hitting-what-a-player-saw.md) | 0 |
+| **Prediction** | How clients keep up with the match. See [Prediction](settings/prediction.md) | Rollback |
+| **Prediction Range** | With **Rollback**, how far away Actors are still predicted. See [Predict only what is near](settings/prediction.md#predict-only-what-is-near). In centimeters | 0: everything |
+| **Correction Smoothing** | How softly Actors move to their right place after a wrong guess. See [Prediction](settings/prediction.md#make-corrections-softer) | 1 |
+| **Unreal Collision** | Simulated Actors keep Unreal's own collision too. Turn it off for a crowd that moves. See [Physics outside simulated code](../world/physics/plain-code.md#use-unreals-own-collision) | on |
+| **Separate Thread** | Runs the match beside the drawing. See [When the game stutters](settings/stutter.md#run-the-match-on-its-own-thread) | off |
+| **Authenticator** | Your class that checks [who can join](who-may-join.md) | none |
+| **Desync Check** | Finds code that gives another result on another machine. See [Find a desync](../testing/desync-check.md) | off |
 {% endtab %}
 {% endtabs %}
-
-{% hint style="info" %}
-Every machine in a match needs a build with the same settings. After you change one, build the game again for everyone.
-{% endhint %}
-
-## Pick good values
-
-* **Max players:** network traffic grows with the square of it, so set only what your game needs.
-* **Host migration:** the new host can only restore what that player could see. Leave it off in a game that [hides information from players](hiding-state.md). See [When the host leaves](where-a-match-is-played/when-the-host-leaves.md).
-* **Authenticator:** without one, anyone can join. See [Choose who can join](who-may-join.md).
-* **Max rewind:** `0` keeps no history of colliders. See [Physics](../world/physics/README.md).
 
 ## The tick rate
 
-A *tick* is a fixed step of the match's time. The tick rate is how many ticks run each second, from 1 to 1000. The match's delta time is one tick. A change takes effect in the next match.
-
-Every player uses the rate of the host.
+A *tick* is one step of the match. At 60 ticks a second, your simulated code runs 60 times a second. The rate can be from 1 to 1000, and up to 120 in a [Consensus](consensus.md) room.
 
 {% tabs %}
 {% tab title="Unity" %}
-You set it in the Inspector, in one place:
+Set **Tick Rate** on your runner. It is 60 unless you change it.
 
-* **Without a PurrNet NetworkManager in the scene**, it is the **Tick Rate** of the scene's `PurrRunner`, which is 60 unless you change it.
-* **With one**, it is the manager's **Tick Rate**. The match runs at the same rate as PurrNet's own RPCs and SyncVars. A new NetworkManager starts at 20.
+**Do you use Lion's `NetworkManager`?** The match uses the manager's **Tick Rate**, which is 20 for a new manager. To give the match another rate than your RPCs and SyncVars, turn on **Override NetworkManager** on the runner.
 
-To set it from plain C#, set `PurrRunner.current.tickRate` for the next match, or `NetworkManager.tickRate` before the manager starts.
-
-The rate is read as the game starts and stays the same for the whole match. Unity's **Fixed Timestep** only affects Unity's own physics.
-
-{% version range="<0.36.0" %}
-Set it with `tickRate` in the `Settings` attribute. Without it, the match follows **Fixed Timestep**. From 0.36.0 on, `tickRate` there is a compile error: remove it, and set **Tick Rate** in the Inspector.
-{% endversion %}
+From a script, set `PurrRunner.current.tickRate` for the next match. Unity's **Fixed Timestep** doesn't change the match.
 {% endtab %}
-
 {% tab title="Godot" %}
-Set Godot's own **Physics > Common > Physics Ticks per Second**. A tick's `delta` is one tick.
+Set Godot's **Physics > Common > Physics Ticks per Second**.
 
-To run the game at another rate, set the `Purr` runner's `tick_rate` in its Inspector. 0 keeps the game's rate.
+To run the match at another rate than Godot, set `tick_rate` on the `Purr` runner. With 0, it uses Godot's.
 {% endtab %}
-
 {% tab title="Godot C#" %}
-Set `tickRate` in the `Settings` attribute. Without the attribute, the game ticks 60 times a second.
+Set Godot's **Physics > Common > Physics Ticks per Second**. If your game sets its settings [in code](#set-them-in-code), use `tickRate` there instead.
 {% endtab %}
-
 {% tab title="Three.js" %}
 Set `tickRate` in the options of `purr()`.
 {% endtab %}
-
 {% tab title="Unreal" %}
-Set **Project Settings > Plugins > PurrNet Cheetah > Tick Rate**.
+Set **Tick Rate** in the same place as the other settings.
 {% endtab %}
 {% endtabs %}
 
-## Prediction
+Everyone in a match uses the rate of that match, whatever their own game is set to. A new rate starts with the next match.
 
-Clients keep up with the host by *rollback*. A client guesses the other players' inputs, and runs ticks again when a guess was wrong.
+## Good to know
+
+* **Everyone needs the same settings.** After you change one, build the game again for everyone.
 
 {% tabs %}
 {% tab title="Unity" %}
-You can choose another way with `prediction`:
-
-| Value | What it does |
-|---|---|
-| `Prediction.Rollback` | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
-| `Prediction.Delay` | Never guesses. It delays input until it reaches the host in time |
-| `Prediction.Owned` | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
-
-With `predictionRange`, objects farther away than the range show their last confirmed state.
-
-{% version range=">0.58.0" %}
-Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, set `earlyInputs = false` in the `Settings` attribute.
-{% endversion %}
+* **Some can differ for each player:** the timeout, and the two settings for late joiners. You can also set them on your runner, for one scene.
+* **Commit `ProjectSettings/PurrCheetahMatch.asset`.** The settings are saved in it.
 {% endtab %}
-
-{% tab title="Godot" %}
-You can choose another way in **Project Settings > Cheetah > Prediction**:
-
-| Value | What it does |
-|---|---|
-| **Rollback** | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
-| **Delay** | Never guesses. It delays input until it reaches the host in time |
-| **Owned** | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
-
-{% version range=">0.58.0" %}
-Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, turn off **Project Settings > Cheetah > Early Inputs**.
-{% endversion %}
-{% endtab %}
-
-{% tab title="Godot C#" %}
-You can choose another way with `prediction`:
-
-| Value | What it does |
-|---|---|
-| `Prediction.Rollback` | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
-| `Prediction.Delay` | Never guesses. It delays input until it reaches the host in time |
-| `Prediction.Owned` | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
-
-With `predictionRange`, objects farther away than the range show their last confirmed state.
-
-{% version range=">0.58.0" %}
-Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, set `earlyInputs = false` in the `Settings` attribute.
-{% endversion %}
-{% endtab %}
-
-{% tab title="Three.js" %}
-You can choose another way with `prediction`:
-
-```ts
-purr({ prediction: "owned" })
-```
-
-| Value | What it does |
-|---|---|
-| `"rollback"` | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
-| `"delay"` | Never guesses. It delays input until it reaches the host in time |
-| `"owned"` | Predicts what this player owns, and its children. Everything else is shown from the host's confirmed ticks |
-
-With `predictionRange`, entities farther away than the range show their last confirmed state. It only works with `"rollback"`.
-
-{% version range="<=0.56.0" %}
-`prediction` and `predictionRange` do nothing. Clients always use rollback.
-{% endversion %}
-
-{% version range=">0.58.0" %}
-Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, pass `earlyInputs: false` to `purr()`.
-{% endversion %}
-{% endtab %}
-
-{% tab title="Unreal" %}
-You can choose another way in **Project Settings > Plugins > PurrNet Cheetah > Prediction**:
-
-| Value | What it does |
-|---|---|
-| **Rollback** | Little or no input delay. A client guesses others' inputs and runs ticks again when a guess was wrong |
-| **Delay** | Never guesses. It delays input until it reaches the host in time |
-| **Owned** | Predicts the Actors this player owns, and those attached to them. Everything else is shown from the host's confirmed ticks |
-
-With **Prediction Range**, Actors farther away than the range show their last confirmed state. It only works with **Rollback**.
-
-{% version range="<=0.56.0" %}
-**Prediction** and **Prediction Range** do nothing. Clients always use rollback.
-{% endversion %}
-
-{% version range=">0.58.0" %}
-Players hear each other's inputs a little before the tick they're for, so they guess less. A cheater could use that moment to react first. If that would be unfair in your game, turn off **Early Inputs** in the same place.
-{% endversion %}
-{% endtab %}
-{% endtabs %}
-
-### Other players overshoot when they stop
-
-A client guesses that another player still holds what they last held, for up to 0.15 seconds. So when they let go, you see them go a little too far and ease back. Your own player never does this.
-
-{% tabs %}
-{% tab title="Unity / Godot C#" %}
-To have less of it:
-
-* **Show others from confirmed ticks.** Set `prediction = Prediction.Owned`. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
-* **Guess less.** Give your own input an [`Extrapolate` method](../world/input/your-own-input.md#write-your-own-guess).
-* **Ease back more softly.** Set **Correction Smoothing** to `2`. In Unity it's on the `PurrRunner`, under **Advanced Settings**. In Godot it's in **Project Settings > Cheetah**. They still go as far.
-{% endtab %}
-{% tab title="Godot" %}
-To have less of it:
-
-* **Show others from confirmed ticks.** Set **Project Settings > Cheetah > Prediction** to **Owned**. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
-* **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `#@dont_extrapolate`. Others then stop at once in a guess.
-* **Ease back more softly.** Set **Project Settings > Cheetah > Correction Smoothing** to `2`. They still go as far.
-{% endtab %}
-{% tab title="Three.js" %}
-To have less of it:
-
-* **Show others from confirmed ticks.** Set `prediction: "owned"`. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
-* **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `@dontExtrapolate`. Others then stop at once in a guess.
-* **Ease back more softly.** Pass `correctionSmoothing: 2` to `Simulation.load`. They still go as far.
-{% endtab %}
-{% tab title="Unreal" %}
-To have less of it:
-
-* **Show others from confirmed ticks.** Set **Prediction** to **Owned**. They no longer overshoot, and are shown slightly in the past. So is everything else you don't own: a ball you push moves once the host has confirmed it.
-* **Guess less.** Mark the movement in [your own input](../world/input/your-own-input.md#how-a-guest-guesses-other-players-input) with `meta = (DontExtrapolate)`. Others then stop at once in a guess.
-* **Ease back more softly.** Set **Correction Smoothing** to `2`. They still go as far.
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity" %}
-## Details
-
-The attribute has seven more fields, for games built by `purr` with no engine: `title`, `appId`, `version`, `startScene`, `stats`, `debugViews` and `ticksAlongsideViews`. In Unity they change nothing:
-
-* A Unity build's title, app ID and version are its Player Settings.
-* The match starts in the first simulated scene of the Scene List. See [Scenes in a match](../world/scenes.md).
-* The match's ticks run on Unity's frames.
-{% endtab %}
-
 {% tab title="Godot / Godot C#" %}
-## Details
-
-The game's title is Godot's **Application > Config > Name**.
-
-**For a headless build,** set the keys in `project.godot` before building. For example, to allow eight players, put `max_players=8` under `[cheetah]`. The other keys are:
-
-* `cheetah/host_migration`
-* `cheetah/max_rewind`, in seconds
-* `cheetah/prediction`: `0` Rollback, `1` Delay, `2` Owned
-* `cheetah/correction_smoothing`
-* `cheetah/authenticator`
-* `cheetah/debug/desync_check`
+* **Some can differ for each player:** the timeout, the two settings for late joiners, the correction smoothing, the separate thread and the desync check.
+{% endtab %}
+{% tab title="Three.js" %}
+* **Some can differ for each player:** the timeout, and the two settings for late joiners.
+{% endtab %}
+{% tab title="Unreal" %}
+* **Some can differ for each player:** the timeout, the two settings for late joiners, the correction smoothing, the Unreal collision, the separate thread and the desync check.
+* **A change counts from the next Play** or the next packaged game.
 {% endtab %}
 {% endtabs %}
+
+* **Set no more players than you need.** The network traffic grows with the square of it.
+* **Leave host migration off if your game [hides information](hiding-state.md).** The new host only knows what that player could see.
 
 ## Next
 
-* [Host, join and leave](where-a-match-is-played.md): open a match and let others in.
-* [Choose who can join](who-may-join.md): write an authenticator.
-* [When the host leaves](where-a-match-is-played/when-the-host-leaves.md): how host migration works.
+* [Prediction](settings/prediction.md): choose how the other players are shown.
+* [When the game stutters](settings/stutter.md): loading screens, and slow ticks.
+* [Ways to connect players](README.md): the Hosting Mode is a setting too.

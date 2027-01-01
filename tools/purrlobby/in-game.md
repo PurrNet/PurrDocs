@@ -1,112 +1,117 @@
 ---
+description: Pause, leave, end the match, reconnect, and find out which lobby player is which, in a game started by PurrLobby.
 icon: gamepad
 ---
 
 # In the game scene
 
-Once the game scene loads, PurrLobby steps back. It keeps ownership of exactly one thing: getting everyone back to the menu cleanly. Everything else is optional and opt-in.
-
-## GameSession
-
-`GameSession` is created automatically when the allocator loads your scene, so there is nothing to add. It handles three exits:
-
-* The player chooses to leave.
-* The server ends the game.
-* The connection drops, in which case clients retry before giving up.
-
-In all three it leaves the lobby, records why on the orchestrator, and loads the menu scene.
-
-### Settings
-
-Select the `GameSession` object in the loaded scene to adjust:
-
-| Field | Default | Meaning |
-| ----- | ------- | ------- |
-| `Orchestrator` | auto | Optional override. Resolved from `GameOrchestrator.active` when empty. |
-| `Menu Scene` | auto | Optional override. Captured from the launch scene when empty. |
-| `Reconnect Timeout` | 15s | How long clients retry before returning to the menu. |
-| `Reconnect Interval` | 2s | Delay between attempts. |
-
-Reconnect applies to clients only. A listen host losing its own server has nothing to reconnect to.
-
-### API
-
-```csharp
-// Leave voluntarily. Same path the pause menu uses.
-GameSession.instance.LeaveToMenu();
-
-// Per-scene lookup, preferred when you know the scene.
-if (GameSession.TryGet(gameObject.scene, out var session))
-{
-    session.onReconnectingChanged += reconnecting => _spinner.SetActive(reconnecting);
-    session.onExiting += reason => Debug.Log($"Leaving because {reason}");
-}
-```
-
-`isReconnecting` and `isExiting` are readable at any time. `onExiting` fires once with a `GameExitReason`:
-
-| Reason | Meaning |
-| ------ | ------- |
-| `None` | Normal launch, nothing to report |
-| `LeftByChoice` | The player left |
-| `GameOver` | The server ended the game |
-| `ConnectionLost` | Disconnected and reconnects were exhausted |
-
-The menu reads `GameOrchestrator.active.lastExitReason` after the return, so you can show a "connection lost" message on the main menu without passing state yourself.
+When your game scene loads, PurrLobby adds a `GameSession` to it, which brings everyone back to the menu at the end. The pause menu and ending the match need the **SessionManager** prefab from `Assets/PurrLobby/Prefabs/Setup` in the scene.
 
 ## Pause menu
 
-Drop the **SessionManager** prefab into your scene and you have a working pause menu. It carries a `ViewStack` for the in-game canvases and a `PushPauseMenu` component wired to it.
-
-`PushPauseMenu` is the sole Escape owner in the game scene, and it is deliberately careful about it:
-
-* Nothing on the stack: Escape opens `PauseMenuView`.
-* Pause menu topmost: Escape closes it.
-* Any other view topmost: the press is left alone, because that view's own back handler owns it.
-
-The `BackInput` latch guarantees a single consumer per frame regardless of `Update` order, so your own views can use Escape without fighting the pause menu.
-
-### Reacting to pause
-
-Two UnityEvents sit on the `PushPauseMenu` component, `On Pause Opened` and `On Pause Closed`, which is the no-code route to freezing input or muting audio.
-
-From script, `PauseMenuView` raises statics that fire no matter what pushed or popped the menu:
+With the **SessionManager** in the scene, Escape opens and closes the pause menu and frees the cursor. Stop your player's input while it's open:
 
 ```csharp
-private void OnEnable()
-{
-    PauseMenuView.onOpened += DisablePlayerInput;
-    PauseMenuView.onClosed += EnablePlayerInput;
-}
+using PurrNet.Lobby;
+using UnityEngine;
 
-private void OnDisable()
+public class PauseInput : MonoBehaviour
 {
-    PauseMenuView.onOpened -= DisablePlayerInput;
-    PauseMenuView.onClosed -= EnablePlayerInput;
+    [SerializeField] private MonoBehaviour _playerInput;
+
+    private void OnEnable()
+    {
+        PauseMenuView.onOpened += Pause;
+        PauseMenuView.onClosed += Resume;
+    }
+
+    private void OnDisable()
+    {
+        PauseMenuView.onOpened -= Pause;
+        PauseMenuView.onClosed -= Resume;
+    }
+
+    private void Pause() => _playerInput.enabled = false;
+    private void Resume() => _playerInput.enabled = true;
 }
 ```
 
-The pause menu also manages the cursor through `CursorScope`, unlocking it while open and restoring your in-game state on close. When the scene is going away it abandons the saved state instead, so you land in the menu with a usable cursor.
+Without code, use **On Pause Opened** and **On Pause Closed** on the `PushPauseMenu` component of the prefab.
 
-## Ending the game
+## End the match
 
-`GameOverBroadcaster` is a networked scene object included in the `SessionManager` prefab. From server code:
+Call `EndGame` on the server, and every player returns to the menu:
 
 ```csharp
-if (GameOverBroadcaster.TryGet(gameObject.scene, out var broadcaster))
-    broadcaster.EndGame();
+[SerializeField] private GameOverBroadcaster _gameOver;
+
+public void OnMatchWon()
+{
+    if (_gameOver.isServer)
+        _gameOver.EndGame();
+}
 ```
 
-Every player returns to the menu with `GameExitReason.GameOver`. Calling it on a client, or before it has spawned, logs an error and does nothing.
+The `GameOverBroadcaster` is on the **SessionManager** prefab.
 
-## Lobby players and voice
+## Leave the game
 
-`LobbyPlayerSpawner` spawns a `PurrLobbyPlayer` per player, server-side, as players load the scene, and destroys it when they leave. Each `PurrLobbyPlayer` knows its `ILobby`, its `IPlayer`, and its row in the lobby UI.
+```csharp
+GameSession.instance.LeaveToMenu();
+```
 
-When [PurrVoice](../purrvoice-voice-chat/) is installed, the `PURR_VOICE` define activates the integration on the same prefab:
+The button in the pause menu does the same. When the host leaves, the match ends for everyone.
 
-* The local player's `PurrVoicePlayer` follows the lobby's microphone toggle, starting muted and unmuting when the player enables their mic.
-* Remote players are unmuted on spawn so you hear them.
-* With a `PurrLipSync` component assigned, phoneme changes are forwarded to the player's UI row, driving mouth movement on the avatar.
+## Know who is who
 
-Without PurrVoice installed the whole integration compiles out, so there is no cost and nothing to configure.
+On the server, `TryGetLobbyPlayer` finds the lobby player behind a connection, for example to show their name. It's known shortly after they join, so wait for `onLobbyPlayerBound`:
+
+```csharp
+private void Start()
+{
+    if (GameSession.instance)
+        GameSession.instance.onLobbyPlayerBound += SetName;
+}
+
+private void SetName(PlayerID player, IPlayer lobbyPlayer)
+{
+    Debug.Log($"{player} is {lobbyPlayer.displayName}");
+}
+```
+
+## Show that you're reconnecting
+
+A client that loses the connection tries to reconnect for 15 seconds, then returns to the menu:
+
+```csharp
+private void Start()
+{
+    if (GameSession.instance)
+        GameSession.instance.onReconnectingChanged += _spinner.SetActive;
+}
+```
+
+## Settings
+
+PurrLobby creates the `GameSession` for you. To change its settings, add the component to your game scene yourself:
+
+| Setting | What it does |
+| --- | --- |
+| Reconnect Timeout | How many seconds a client tries to reconnect. Default 15. |
+| Reconnect Interval | The seconds between two tries. Default 2. |
+| Menu Scene | The scene to return to. Empty uses the one the game was started from. |
+| Orchestrator | The asset with your backend. Empty uses the one of the menu. |
+
+Fill in the last two if you also press play in this scene directly. Otherwise they log an error there.
+
+## Good to know
+
+* **Why a player left** is in `GameOrchestrator.active.lastExitReason`: `LeftByChoice`, `GameOver` or `ConnectionLost`. The main menu already shows a message for the last two. In the game, `onExiting` tells you.
+* **No session without the menu.** `GameSession.instance` is null when you press play in the game scene directly.
+* **Keep playing without the host.** Set `GameSession.hostMigration` to your own `GameSession.IHostMigration` to connect a package like [Host Migration](../../systems-and-modules/host-migration/README.md). The match then goes on when the host leaves.
+* **Your own menus and Escape.** The pause menu only opens when no other PurrLobby screen is open. See [Back and Escape](customizing-the-ui.md#back-and-escape).
+
+## Next
+
+* [Matchmaking queues](matchmaking.md#know-the-teams): put players on the team they were matched in.
+* [Voice in the lobby](voice-in-the-lobby.md): talk before the match starts.

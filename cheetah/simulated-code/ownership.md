@@ -1,65 +1,62 @@
 ---
-description: Decide which player controls an object, check whether it is yours, and hand it to someone else.
+description: Decide which player controls an object, check if it is yours, and give it to someone else.
 ---
 
 # Ownership
 
-The owner of an object is the player who controls it. It decides two things:
+The owner of an object is the player who controls it. If nobody owns it, the host controls it.
 
-* **Whose input the object reads.** An object with no owner reads the host's.
-* **Who may send its owner-only [commands](commands.md).**
-
-You usually give an object its owner [when you spawn it](spawning.md#give-each-player-an-object).
+You usually set the owner [when you spawn the object](spawning.md#give-each-player-an-object).
 
 ## Give, take and check
 
 {% tabs %}
 {% tab title="Unity" %}
-| To | Write |
+| Write | What it does |
 |---|---|
-| Read the owner | `owner`, a `PlayerID`. It is `default` for nobody |
-| Change the owner, in simulated code | `GiveOwnership(player)`, `RemoveOwnership()` |
-| Ask "is this mine?", in a `[View]`, an `[On<T>, Local]` or plain C# | `isOwner` |
-
-`PlayerID` needs `using PurrNet;`, with or without Lion.
+| `owner` | The player who owns it, or `default` for nobody |
+| `GiveOwnership(player)` | Makes a player the owner |
+| `RemoveOwnership()` | Removes the owner |
+| `isOwner` | True on the owner's machine, false on the others |
 {% endtab %}
 {% tab title="Godot" %}
-| To | Write |
+| Write | What it does |
 |---|---|
-| Read the owner | `owner_id`. It is 0 for nobody |
-| Change the owner, in simulated code | `give_ownership(player)`, `remove_ownership()` |
-| Ask "is this mine?", in a view or `_process` | `is_owner` |
+| `owner_id` | The player who owns it, or 0 for nobody |
+| `give_ownership(player)` | Makes a player the owner |
+| `remove_ownership()` | Removes the owner |
+| `is_owner` | True on the owner's machine, false on the others |
 {% endtab %}
 {% tab title="Godot C#" %}
-| To | Write |
+| Write | What it does |
 |---|---|
-| Read the owner | `OwnerId`, a `PlayerID`. It is `default` for nobody |
-| Change the owner, in simulated code | `GiveOwnership(player)`, `RemoveOwnership()` |
-| Ask "is this mine?", in a `[View]`, an `[On<T>, Local]` or `_Process` | `IsOwner` |
+| `OwnerId` | The player who owns it, or `default` for nobody |
+| `GiveOwnership(player)` | Makes a player the owner |
+| `RemoveOwnership()` | Removes the owner |
+| `IsOwner` | True on the owner's machine, false on the others |
 {% endtab %}
 {% tab title="Three.js" %}
-| To | Write |
+| Write | What it does |
 |---|---|
-| Read the owner | `owner`, a `PlayerID`. It is `noPlayer` for nobody |
-| Change the owner, in simulated code | `giveOwnership(player)`, `removeOwnership()` |
-| Ask "is this mine?", on the page or in an `@local` handler | `isOwner` |
+| `owner` | The player who owns it, or `noPlayer` for nobody |
+| `giveOwnership(player)` | Makes a player the owner |
+| `removeOwnership()` | Removes the owner |
+| `isOwner` | True on the owner's machine, false on the others |
 {% endtab %}
 {% tab title="Unreal" %}
-| To | Write |
+| Write | What it does |
 |---|---|
-| Read the owner | `OwnerId`, an `FPlayerID`. It is `FPlayerID()` for nobody |
-| Change the owner, in simulated code | `GiveOwnership(Player)`, `RemoveOwnership()` |
-| Ask "is this mine?", in `Tick`, a local handler or plain C++ | `IsOwner()` |
-
-`AActor` already has an `Owner` of its own, so Cheetah's is `OwnerId`.
+| `OwnerId` | The player who owns it, or `FPlayerID()` for nobody. (`Owner` is a different field, from Unreal) |
+| `GiveOwnership(Player)` | Makes a player the owner |
+| `RemoveOwnership()` | Removes the owner |
+| `IsOwner()` | True on the owner's machine, false on the others |
 {% endtab %}
 {% endtabs %}
 
-To let a player pick something up or hand it back, change the owner in a [command](commands.md).
+* **Change the owner in simulated code.** For example, when a player presses a key to pick something up, do it in the method that reads that key.
+* **Use "is it mine?" only for visuals and sounds.** In simulated code, compare the owner with a player instead.
 
-## Is it mine?
-
-Each machine has its own answer, so ask it only in code that shows things. This puts an arrow over your own racer:
+This shows an arrow above your own racer:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -145,11 +142,9 @@ public:
 {% endtab %}
 {% endtabs %}
 
-Simulated code runs on every machine and must get the same result. There, compare the owner with a player instead.
+## Children get the same owner
 
-## Children get the owner too
-
-Give a player a tank, and its turret is theirs as well. The turret's own code then reads that player's input, with nothing more to write:
+When you give a player a tank, they also own its turret. The turret's code can then read that player's input:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -184,31 +179,31 @@ Tank->GiveOwnership(Player);
 {% endtab %}
 {% endtabs %}
 
-* **Want a child to differ?** Give it its own owner after the parent's.
-* **Taking the owner away** also takes it from the children, except those that another player owns.
-* **A child you add later** keeps the owner it has. When a player picks up a weapon, give them the weapon too.
+* **To give a child a different owner,** set it after you set the parent's.
+* **Removing the owner** also removes it from the children, except those that another player owns.
+* **A child you add later** keeps its own owner. When a player picks up a weapon, give them ownership of the weapon too.
 
 {% tabs %}
 {% tab title="Unity" %}
-**Every child its own owner?** Turn this off for the whole game with `[assembly: Settings(propagateOwnership = false)]`.
+**Don't want this?** Turn it off for the whole game with `[assembly: Settings(propagateOwnership = false)]`.
 {% endtab %}
 {% tab title="Godot" %}
-**Every child its own owner?** Turn off **Project Settings > Cheetah > Propagate Ownership**. It is for the whole game.
+**Don't want this?** Turn it off for the whole game with **Project Settings > Cheetah > Propagate Ownership**.
 {% endtab %}
 {% tab title="Godot C#" %}
-**Every child its own owner?** Turn this off for the whole game with `[assembly: Settings(propagateOwnership = false)]`, or in **Project Settings > Cheetah** if your game has no such line.
+**Don't want this?** Turn it off for the whole game with `[assembly: Settings(propagateOwnership = false)]`, or in **Project Settings > Cheetah** if your game has no such line.
 {% endtab %}
 {% tab title="Three.js" %}
-**Every child its own owner?** Turn this off for the whole game with `purr({ propagateOwnership: false })` in `vite.config.ts`.
+**Don't want this?** Turn it off for the whole game with `purr({ propagateOwnership: false })` in `vite.config.ts`.
 {% endtab %}
 {% tab title="Unreal" %}
-**Every child its own owner?** Turn off **Project Settings > Plugins > PurrNet Cheetah > Propagate Ownership**. It is for the whole game.
+**Don't want this?** Turn it off for the whole game with **Project Settings > Plugins > PurrNet Cheetah > Propagate Ownership**.
 {% endtab %}
 {% endtabs %}
 
 ## Remember a player
 
-Keep a player in a field to compare with later. Here a round remembers the first player who joined as its seeker:
+You can store a player in a field and use it later. In this round, the first player who joins becomes the seeker:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -320,42 +315,33 @@ void ARound::Join(FPlayerID Player)
 {% endtab %}
 {% endtabs %}
 
-## Details
+{% tabs %}
+{% tab title="Godot" %}
+## Good to know
+
+* **`owner_id` changes when the function ends.** Right after `give_ownership`, it can still be the previous owner.
+* **Use 0 for "nobody", not -1.** A player field set to -1 reads back as 0.
+{% endtab %}
+{% endtabs %}
 
 {% tabs %}
-{% tab title="Unity" %}
-- `isOwner` in simulated code gives an error (PCS0587). Compare `owner` with a player instead.
-- `sender.id`, a player's number, is only for a view or plain C# (PCS0586).
-- Cheetah supplies `PlayerID` in a standalone project. When PurrNet Lion is installed, Cheetah uses Lion's own type.
-{% endtab %}
-{% tab title="Godot" %}
-- Compare players with `==` and `!=`. For a seat or a color, keep a field such as `var slot: int`.
-- Plain scripts read `owner_id`, and fields that hold a player, as integers that start at 1. **0 means nobody.**
-- A field becomes a player field when you assign it a player, even if you declared it as an `int`. For example, assign the player from `player_joined` to `second`.
-- Start such a field at 0 (`var second := 0`), and wait for `board.second != 0` in a test. A negative value such as `-1` also means nobody and reads back as 0. A test for `board.second != -1` can then pass before the guest arrives.
-- `give_ownership` and `remove_ownership` are queued. In the same handler, `owner_id` can still be the previous owner.
-- To give a player two nodes, call `give_ownership` on each with the same player: `explorer.give_ownership(player)` and `compass.give_ownership(player)`.
-{% endtab %}
 {% tab title="Godot C#" %}
-- `IsOwner` in simulated code gives an error (PCS0587). Compare `OwnerId` with a player instead.
-- You can keep a player in a field or as a `Dictionary` key. Test for nobody with `== default`.
-- `PlayerID.Id`, a player's number, gives an error in simulated code (PCS0586).
-- Local code can read `player.Id`: a HUD, a `[View]`, an `[On<T>, Local]` or `View(() => ...)`. It is 1 for the first player and 0 for nobody. For example, in a `[View]`: `Badge.Text = IsOwner ? "You" : $"Player {OwnerId.Id}";`.
+## Good to know
+
+* **To show a player's number,** read `OwnerId.Id` in a `[View]` or a HUD. The first player is 1.
 {% endtab %}
-{% tab title="Three.js" %}
-- You can read `isOwner` in an instance `@local` event handler, with or without `@verified`.
-- In simulated code, compare `this.owner` with the command's sender to check who may act.
-{% endtab %}
+{% endtabs %}
+
+{% tabs %}
 {% tab title="Unreal" %}
-- `IsOwner()` in simulated code gives an error. Compare `OwnerId` with a player instead.
-- Compare players with `==` and `!=`, and keep them in a `UPROPERTY`.
-- Local code can read a player's number, `Player.Number`, to show it.
-- `SIMULATE(WithOwner)` runs a method only for Actors that a player owns.
+## Good to know
+
+* **To show a player's number,** read `OwnerId.Number` in `Tick` or a HUD.
+* **`SIMULATE(WithOwner)`** runs a method only for Actors that a player owns.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-* [Get a player's object](player-objects.md): find the object a player owns, such as the one of who clicked a button.
-* [Commands](commands.md): let a player take an object, or press a button that changes the match.
-* [Player input](../world/input/README.md): read the owner's keys and sticks.
+* **[Get a player's object](player-objects.md)**: find the object a player owns.
+* **[Player input](../world/input/README.md)**: read the owner's input.

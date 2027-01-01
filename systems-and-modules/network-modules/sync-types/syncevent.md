@@ -1,38 +1,47 @@
+---
+description: Call an event for every player with a SyncEvent. You can connect it in the Inspector like a UnityEvent.
+---
+
 # SyncEvent
 
-Synchronized Event, or most commonly referred as "SyncEvent" are easily definable in your code, and will handle automatically calling events to all [players](../../../terminology/playerid-client-connection.md) listening to the event.
+A SyncEvent is an event that you invoke on the server and that runs for every player. Use it for things that happen once, such as a goal or an explosion, and when you want to connect them in the Inspector.
 
-Working with SyncEvent is as easy as using a regular UnityEvent, only having to be mindful of who has authority.
-
-SyncEvents are built with the Network Module setup, meaning that you have to initialize it. Below is a usage example:
+## Invoke an event for everyone
 
 ```csharp
-//Creates an instance of the event - True means that it is owner authority
-[SerializeField] private SyncEvent<int> syncEvent = new(true);
+[SerializeField] private SyncEvent<int> onGoal = new();
 
 protected override void OnSpawned()
 {
-    //Listening to the event
-    syncEvent.AddListener(SyncEventTest);
+    onGoal.AddListener(ShowGoal);
 }
 
-private void SyncEventTest(int myValue)
+// Call this on the server
+private void ScoreGoal(int team)
 {
-    //Everyone subscribed to the syncEvent will receive this value when the owner invokes it
-    Debug.Log($"Received value: {myValue} from SyncEvent");
+    onGoal.Invoke(team);
 }
 
-public void InvokeSyncEvent()
+private void ShowGoal(int team)
 {
-    //Because the event is owner auth, only the owner can call the event.
-    if (!isOwner)
-        return;
-    
-    //Invoking the event as the owner with the value 10
-    syncEvent.Invoke(10);
+    Debug.Log($"Team {team} scored!");
 }
 ```
 
-The SyncEvent is serializable in the Unity editor as a Unity Event, meaning that you can easily add events straight from the inspector view.
+An event can have up to five values, for example `SyncEvent<PlayerID, int>`, or none: `SyncEvent`. Instead of `AddListener` and `RemoveListener` you can write `+=` and `-=`.
 
-<figure><img src="../../../.gitbook/assets/image (9) (1).png" alt=""><figcaption></figcaption></figure>
+## Connect it in the Inspector
+
+With `[SerializeField]` it looks like a `UnityEvent`, so a designer can add what should happen:
+
+<figure><img src="../../../.gitbook/assets/image (9) (1).png" alt="A SyncEvent in the Inspector, like a UnityEvent"><figcaption></figcaption></figure>
+
+## Good to know
+
+* **The owner can invoke it instead.** Use `new(ownerAuth: true)`.
+* **Late joiners don't get earlier events.** For something that stays, such as an open door, use a [SyncVar](syncvar.md).
+
+## Next
+
+* [Remote Procedure Calls](../../remote-procedure-call-rpc/README.md): the same from code, with more options.
+* [Sync Types](README.md): all of them, and what they share.

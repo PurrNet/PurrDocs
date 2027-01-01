@@ -1,53 +1,47 @@
 ---
 icon: shield-halved
+description: Choose what a player's game can read and change in their own saved data and files, and what only your server can.
 ---
 
 # Access policy
 
-The access policy decides what a **player's own game client** may do with that player's data and files. Your game server, using the secret key, is never restricted by it.
+The access policy decides what a player's game can do with that player's [data](player-data.md) and [files](player-files.md). It keeps coins, ranks and unlocks out of the hands of a player with a modified game. Your [game server](game-servers.md) uses the secret key, so the policy never limits it.
 
-## Why a server-authoritative game needs it
+## The default rules
 
-A player's client is in the player's hands. If it may write `coins`, anyone can give themselves coins with a modified client or a few lines of HTTP. In a server-authoritative game your server writes what matters (currency, rank, unlocks, bans) and the client reads it at most. The access policy is what makes the service hold the client to that.
+You don't have to set anything up. The start of a name decides who can use it:
 
-## The default: by name, nothing to configure
-
-| Name | The player's client can | Use it for |
+| Name | The player's game can | Use it for |
 | --- | --- | --- |
-| `server.*` | read | currency, rank, unlocks, an authoritative save |
-| `private.*` | nothing: answered exactly like a name that does not exist | bans, anti-cheat notes, a hidden rating |
-| anything else | read, write, delete | settings, a loadout, a local save slot |
-
-The same rules apply to data keys and to file names. So with no setup at all:
+| `server.*` | read | Coins, a rank, unlocks, a save your server writes |
+| `private.*` | do nothing, and never sees it | Anti-cheat notes, a hidden rating |
+| Anything else | read, write and delete | Settings, a loadout, a local save |
 
 ```csharp
-// Your game server (secret key) writes the balance.
+// Your game server writes the coins
 await server.Data(playerId).SetAsync("server.coins", 250);
 
-// The game reads it...
+// The game can read them, but not change them
 var coins = await PurrServices.data.GetAsync<int>("server.coins");
-
-// ...and can't change it.
 var cheat = await PurrServices.data.SetAsync("server.coins", 999999);
-// cheat.errorCode == PlayerDataErrors.ServerOnly (403)
+// cheat.errorCode == PlayerDataErrors.ServerOnly
 ```
 
-A hidden (`private.*`) value is answered `not_found` and left out of lists, exactly as if it were not there. A refused write (`server_only`) is the same whether the value exists or not. Neither tells a player anything they could not already see.
+A hidden value answers `not_found`, exactly like one that doesn't exist.
 
-## Your own policy
+## Change the rules
 
-On the dashboard: your project → **Backend** → **Player access policy**. Pick the scope, edit the rules in the form, **Save**. Each field in the form explains itself, and **Show JSON** shows the same policy as JSON for your own tooling. Only the project's owner can see and change it.
+On the dashboard, open your project and go to **Players → Save permissions**. Pick the scope, edit the rules and press **Save**. Only the project's owner can do this.
 
-A policy has a section for data and one for files. Each has a `default` (what a player may do with a name no rule matches) and `rules`, checked from top to bottom: **the first rule that matches decides**.
+There is one list of rules for data and one for files. The first rule that matches a name decides, and `default` covers every other name. **Show JSON** shows the same policy as text:
 
 ```json
 {
   "version": 1,
   "data": {
-    "default": "write",
+    "default": "read",
     "rules": [
-      { "match": "private.ban", "player": "none", "retain": "fraud_prevention" },
-      { "match": "server.*", "player": "read", "description": "Written by the game server." },
+      { "match": "settings", "player": "write" },
       { "match": "private.*", "player": "none" }
     ]
   },
@@ -55,85 +49,28 @@ A policy has a section for data and one for files. Each has a `default` (what a 
 }
 ```
 
+In this example, the player can only change `settings`. That is a good start for a game where the server decides everything.
+
 | Field | |
 | --- | --- |
-| `match` | an exact name (`coins`), a prefix followed by `*` (`server.*`), or `*` alone for everything |
-| `player` | `"write"` (read, write, delete), `"read"` (read only) or `"none"` (hidden) |
-| `retain` | optional: keep what this rule matches when the player deletes their account. See [Deleting & exporting accounts](accounts.md#keeping-something-after-a-deletion) |
-| `description` | optional: a note for whoever reads the policy next, up to 200 characters. No effect |
-
-- Put specific rules above general ones. A rule that repeats an earlier `match` is refused: it would never apply.
-- At most **50 rules** per section.
-- For a fully server-authoritative game, set `default` to `"read"`: the player changes nothing unless a rule says so.
-- Each [scope](README.md#scopes) has its own policy. Try a change in the editor scope first.
-- An invalid policy changes nothing. The answer lists every problem with where it is and what is allowed there (`invalid_policy`).
-- A change takes **up to 10 seconds** to reach every server of the service.
-- **Reset to default** goes back to the table above.
-
-{% hint style="info" %}
-If a stored policy ever can't be read, players are locked out of their data rather than let in to everything. Your game server keeps working and can fix it.
-{% endhint %}
+| `match` | A name (`coins`), the start of one (`server.*`), or `*` for everything |
+| `player` | `"write"`, `"read"` or `"none"` (hidden) |
+| `description` | A note for your team |
+| `retain` | [Keep it](accounts.md#keeping-something-after-a-deletion) when the player deletes their account |
 
 ## Friends and entities
 
-The policy also holds two more sections. Both are optional; left out, they are the defaults below.
+The same policy also holds how [friends](friends.md) work and which [entities](entities.md) a player can have, such as characters or pets. You change those under **Players → Friends & characters**. [Every field of the policy](access-policy/details.md) lists them.
 
-```json
-{
-  "version": 1,
-  "data": { "default": "write", "rules": [] },
-  "files": { "default": "write", "rules": [] },
-  "friends": { "mode": "mutual", "player": "write" },
-  "entities": [
-    { "name": "characters", "player": "read", "maxPerPlayer": 3, "public": false }
-  ]
-}
-```
+## Good to know
 
-| Section | Decides | Default |
-| --- | --- | --- |
-| `friends` | two-way friends, one-way follows, or both (`mode`), and whether the player's client may change them or only your server (`player`). See [Friends](friends.md#modes) | two-way; the client does everything |
-| `entities` | which kinds of entity a player can have (characters, pets, save slots), how many, who creates them, and whether other players see them. At most **8** types. See [Entities](entities.md#declaring-types) | `characters`: 3 per player, made by your server only |
-| `players` | players' display names: unique (`uniqueNames`, `releaseAfter`), who renames (`rename`: `player` or `server`), how often (`renameCooldown`), and whether players find each other by name (`findByName`). Standalone backend only. See [Unique player names](sign-in/README.md#unique-player-names-standalone-backend) | names may repeat |
+* **Your own rules replace the default ones.** If you write your own list, add `server.*` and `private.*` to it if you still want them.
+* **Put special rules above general ones,** since the first match decides. There can be 50 rules for data and 50 for files.
+* **A change takes up to 10 seconds** to reach every player.
+* **Each [scope](README.md#scopes) has its own policy.** Try a change in your editor scope first.
 
-What an entity holds follows the data and files rules above, exactly like the player's own: a `server.*` key on a character is read-only for the player.
+## Next
 
-In Unity they are `policy.friends` (`PlayerFriendsSettings`) and `policy.entities` (`PlayerEntityType[]`).
-
-## From your own tooling
-
-Every change can also be made with the project's **admin key**, for example from a deploy script or CI. In Unity, `BackendAdminClient` is editor-only, so it can't end up in a build:
-
-```csharp
-using PurrNet.Services;
-using PurrNet.Services.Editor;
-
-// The key comes from the environment (PURR_ADMIN_KEY), never from a file in the project.
-var admin = BackendAdminClient.FromEnvironment(scope: "production");
-
-var policy = new PlayerAccessPolicy();
-policy.data.defaultAccess = PlayerAccess.Read;
-policy.data.rules = new[]
-{
-    new PlayerAccessRule { match = "settings", player = PlayerAccess.Write },
-    new PlayerAccessRule { match = "private.*", player = PlayerAccess.None },
-};
-
-var saved = await admin.SetPolicyAsync(policy);
-if (saved.errorCode == PlayerDataErrors.InvalidPolicy) Debug.LogError(saved.error);
-
-var current = await admin.GetPolicyAsync();   // current.data.isDefault says whether one was ever set
-await admin.ResetPolicyAsync();               // back to the default
-```
-
-Over HTTP: `GET`, `PUT` and `DELETE /api/admin/policy` with `Authorization: Bearer <admin key>` and `X-Purr-Scope`. The format, with a description of every field, is published as a JSON Schema at `GET /api/schema/policy` (no key needed).
-
-To check a policy without saving it, `POST /api/admin/policy/check` answers what saving would: valid or the problems, and changes nothing.
-
-Admin requests have their own budget: **60 per minute** per project and scope.
-
-You can also make these changes by asking an [AI assistant](ai-assistants.md): it shows you a change to production before making it.
-
-## Who changed it
-
-Every change to the policy and to [shared data](shared-data.md) is kept with who made it (your name on the dashboard, your name "via MCP" for an [AI assistant](ai-assistants.md) connected from the dashboard, or the admin key's label) and when, never the values themselves. See it on the **Backend** page under **Change history**, or read it with the admin key: `BackendAdminClient.GetConfigLogAsync()` in an editor script, or `GET /api/admin/config-log`. The newest **1000** changes are kept.
+* [Every field of the policy](access-policy/details.md): friends, entities, and changing it from a script.
+* [Game servers](game-servers.md): write the values that players can't.
+* [Deleting & exporting accounts](accounts.md): what happens to the data when a player leaves.

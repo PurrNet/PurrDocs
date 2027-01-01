@@ -1,16 +1,20 @@
 ---
-description: Write AI as a behavior tree whose steps are your own methods.
+description: Give an AI a list of actions by priority, and let it pick one every tick.
 ---
 
 # Behavior trees
 
-A behavior tree decides what an AI does each *tick*, a fixed step of the match's time. It tries steps in order of priority: this first, otherwise that. Use it for guards, enemies and companions.
+A behavior tree picks what an AI does each tick, by priority. Use it for guards, enemies and companions.
 
-This guard has three priorities:
+This guard tries three things, in this order:
 
-1. If it is stunned, it waits out the stun.
-2. Otherwise, if it sees a player, it chases.
+1. If it is stunned, it waits.
+2. If it sees a player, it chases.
 3. Otherwise it patrols, at most once every 10 ticks.
+
+## Declare the tree and run it
+
+Declare the tree once, as a static field. Run it every tick for each guard. The steps are your own methods:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -21,26 +25,24 @@ public class Guard : SimulatedIdentity
     public bool seesPlayer;
     public int alertLevel;
 
-    static readonly BehaviorTree<Guard> Brain = BehaviorTree<Guard>.Selector(
-        g => g.HandleStunned(),
-        BehaviorTree<Guard>.Sequence(g => g.See(), g => g.Chase()),
-        BehaviorTree<Guard>.Cooldown(10, g => g.Patrol())
-    );
+    static readonly BehaviorTree<Guard> Brain =
+        BehaviorTree<Guard>.Selector(
+            g => g.WaitOutStun(),
+            BehaviorTree<Guard>.Sequence(g => g.See(), g => g.Chase()),
+            BehaviorTree<Guard>.Cooldown(10, g => g.Patrol()));
 
     [Simulate]
-    void Think()
-    {
-        Brain.Run(this);
-    }
+    void Think() => Brain.Run(this);
 
-    BehaviorStatus HandleStunned()
+    BehaviorStatus WaitOutStun()
     {
-        if (stunTimer <= 0f) return BehaviorStatus.Failure;
+        if (stunTimer <= 0) return BehaviorStatus.Failure;
         stunTimer -= Match.deltaTime;
         return BehaviorStatus.Success;
     }
 
-    BehaviorStatus See() => seesPlayer ? BehaviorStatus.Success : BehaviorStatus.Failure;
+    BehaviorStatus See() =>
+        seesPlayer ? BehaviorStatus.Success : BehaviorStatus.Failure;
 
     BehaviorStatus Chase()
     {
@@ -50,7 +52,7 @@ public class Guard : SimulatedIdentity
 
     BehaviorStatus Patrol()
     {
-        // walk along the waypoints...
+        // Take a step along the waypoints
         return BehaviorStatus.Success;
     }
 }
@@ -67,8 +69,11 @@ var sees_player := false
 var alert_level := 0
 
 static var brain: BehaviorTree = BehaviorTree.selector([
-	func(g): return g.handle_stunned(),
-	BehaviorTree.sequence([func(g): return g.see(), func(g): return g.chase()]),
+	func(g): return g.wait_out_stun(),
+	BehaviorTree.sequence([
+		func(g): return g.see(),
+		func(g): return g.chase(),
+	]),
 	BehaviorTree.cooldown(10, func(g): return g.patrol()),
 ])
 
@@ -78,7 +83,7 @@ func _think(_delta: float) -> void:
 	brain.run(self)
 
 
-func handle_stunned() -> BehaviorTree.Status:
+func wait_out_stun() -> BehaviorTree.Status:
 	if stun_timer <= 0.0:
 		return BehaviorTree.Status.FAILURE
 	stun_timer -= Match.delta_time
@@ -86,7 +91,9 @@ func handle_stunned() -> BehaviorTree.Status:
 
 
 func see() -> BehaviorTree.Status:
-	return BehaviorTree.Status.SUCCESS if sees_player else BehaviorTree.Status.FAILURE
+	if sees_player:
+		return BehaviorTree.Status.SUCCESS
+	return BehaviorTree.Status.FAILURE
 
 
 func chase() -> BehaviorTree.Status:
@@ -95,7 +102,7 @@ func chase() -> BehaviorTree.Status:
 
 
 func patrol() -> BehaviorTree.Status:
-	# walk along the waypoints...
+	# Take a step along the waypoints
 	return BehaviorTree.Status.SUCCESS
 ```
 {% endcode %}
@@ -109,26 +116,24 @@ public partial class Guard : SimulatedIdentity
     public bool SeesPlayer;
     public int AlertLevel;
 
-    static readonly BehaviorTree<Guard> Brain = BehaviorTree<Guard>.Selector(
-        g => g.HandleStunned(),
-        BehaviorTree<Guard>.Sequence(g => g.See(), g => g.Chase()),
-        BehaviorTree<Guard>.Cooldown(10, g => g.Patrol())
-    );
+    static readonly BehaviorTree<Guard> Brain =
+        BehaviorTree<Guard>.Selector(
+            g => g.WaitOutStun(),
+            BehaviorTree<Guard>.Sequence(g => g.See(), g => g.Chase()),
+            BehaviorTree<Guard>.Cooldown(10, g => g.Patrol()));
 
     [Simulate]
-    void Think()
-    {
-        Brain.Run(this);
-    }
+    void Think() => Brain.Run(this);
 
-    BehaviorStatus HandleStunned()
+    BehaviorStatus WaitOutStun()
     {
-        if (StunTimer <= 0f) return BehaviorStatus.Failure;
+        if (StunTimer <= 0) return BehaviorStatus.Failure;
         StunTimer -= Match.DeltaTime;
         return BehaviorStatus.Success;
     }
 
-    BehaviorStatus See() => SeesPlayer ? BehaviorStatus.Success : BehaviorStatus.Failure;
+    BehaviorStatus See() =>
+        SeesPlayer ? BehaviorStatus.Success : BehaviorStatus.Failure;
 
     BehaviorStatus Chase()
     {
@@ -138,7 +143,7 @@ public partial class Guard : SimulatedIdentity
 
     BehaviorStatus Patrol()
     {
-        // walk along the waypoints...
+        // Take a step along the waypoints
         return BehaviorStatus.Success;
     }
 }
@@ -146,32 +151,37 @@ public partial class Guard : SimulatedIdentity
 {% endcode %}
 {% endtab %}
 {% tab title="Three.js" %}
+{% code title="guard.ts" %}
 ```ts
-import { BehaviorStatus, BehaviorTree, Match, Simulated, simulate, type i32 } from "@purrnet/cheetah";
+import {
+    BehaviorStatus, BehaviorTree, Match, Simulated, simulate, type i32,
+} from "@purrnet/cheetah";
 
 export class Guard extends Simulated {
     stunTimer = 0;
     seesPlayer = false;
     alertLevel: i32 = 0;
 
-    static readonly brain: BehaviorTree<Guard> = BehaviorTree.selector<Guard>(
-        g => g.handleStunned(),
-        BehaviorTree.sequence<Guard>(g => g.see(), g => g.chase()),
-        BehaviorTree.cooldown<Guard>(10, g => g.patrol()),
-    );
+    static readonly brain: BehaviorTree<Guard> =
+        BehaviorTree.selector<Guard>(
+            g => g.waitOutStun(),
+            BehaviorTree.sequence<Guard>(g => g.see(), g => g.chase()),
+            BehaviorTree.cooldown<Guard>(10, g => g.patrol()),
+        );
 
     @simulate think() {
         Guard.brain.run(this);
     }
 
-    handleStunned(): BehaviorStatus {
+    waitOutStun(): BehaviorStatus {
         if (this.stunTimer <= 0) return BehaviorStatus.Failure;
         this.stunTimer -= Match.deltaTime;
         return BehaviorStatus.Success;
     }
 
     see(): BehaviorStatus {
-        return this.seesPlayer ? BehaviorStatus.Success : BehaviorStatus.Failure;
+        if (this.seesPlayer) return BehaviorStatus.Success;
+        return BehaviorStatus.Failure;
     }
 
     chase(): BehaviorStatus {
@@ -180,11 +190,12 @@ export class Guard extends Simulated {
     }
 
     patrol(): BehaviorStatus {
-        // walk along the waypoints...
+        // Take a step along the waypoints
         return BehaviorStatus.Success;
     }
 }
 ```
+{% endcode %}
 {% endtab %}
 {% tab title="Unreal" %}
 {% code title="Guard.h" %}
@@ -193,6 +204,7 @@ UCLASS()
 class AGuard : public ASimulatedActor
 {
 	GENERATED_BODY()
+
 public:
 	UPROPERTY() float StunTimer = 0;
 	UPROPERTY() bool bSeesPlayer = false;
@@ -200,14 +212,18 @@ public:
 
 	SIMULATE() void Think() { Brain.Run(this); }
 
-	EBehaviorStatus HandleStunned()
+	EBehaviorStatus WaitOutStun()
 	{
 		if (StunTimer <= 0) return EBehaviorStatus::Failure;
 		StunTimer -= Match::DeltaTime();
 		return EBehaviorStatus::Success;
 	}
 
-	EBehaviorStatus See() { return bSeesPlayer ? EBehaviorStatus::Success : EBehaviorStatus::Failure; }
+	EBehaviorStatus See()
+	{
+		if (bSeesPlayer) return EBehaviorStatus::Success;
+		return EBehaviorStatus::Failure;
+	}
 
 	EBehaviorStatus Chase()
 	{
@@ -217,47 +233,39 @@ public:
 
 	EBehaviorStatus Patrol()
 	{
-		// walk along the waypoints...
+		// Take a step along the waypoints
 		return EBehaviorStatus::Success;
 	}
 
-	static inline const TBehaviorTree<AGuard> Brain = TBehaviorTree<AGuard>::Selector(
-		&AGuard::HandleStunned,
-		TBehaviorTree<AGuard>::Sequence(&AGuard::See, &AGuard::Chase),
-		TBehaviorTree<AGuard>::Cooldown(10, &AGuard::Patrol));
+	// Below the methods it names
+	static inline const TBehaviorTree<AGuard> Brain =
+		TBehaviorTree<AGuard>::Selector(
+			&AGuard::WaitOutStun,
+			TBehaviorTree<AGuard>::Sequence(&AGuard::See, &AGuard::Chase),
+			TBehaviorTree<AGuard>::Cooldown(10, &AGuard::Patrol));
 };
 ```
 {% endcode %}
 {% endtab %}
 {% endtabs %}
 
-* You declare the tree once, as a static field of the class.
-* You run it for each entity, once a tick.
-* The steps are your own methods. They can read and write the entity's fields, find other entities and cast rays, like any simulated code (code that is part of the match).
+Each step gives one of three answers:
 
-## Write a step
+* **Success:** done, and it worked.
+* **Failure:** done, and it didn't work.
+* **Running:** not done yet, so ask again next tick.
 
-A step returns one of three answers:
+A **selector** tries its steps until one succeeds or is running. A **sequence** runs its steps until one fails or is running.
 
-* **success**: done, and it worked.
-* **failure**: done, and it didn't work.
-* **running**: not done yet. Ask again next tick.
+## Finish an action, or let another interrupt it
 
-A *selector* tries its steps until one succeeds or is running. A *sequence* runs its steps until one fails or is running.
+* **To finish an action,** such as a wind-up or a long attack, answer *running* until it is done. The next tick continues at that step and skips the ones before it.
+* **To let a higher priority interrupt,** answer *success* every tick. The next tick starts from the top again. That is why the patrol above succeeds after each step it takes.
 
-## Choose between finishing and interrupting
-
-{% hint style="warning" %}
-Selectors and sequences remember a running step. On the next tick, they **go straight back to that step**, without asking the steps before it again.
-{% endhint %}
-
-* **To finish an action once it has started**, such as a wind-up or a long attack, return running until it is done.
-* **To let a higher priority interrupt**, return success from the steps that run every tick. The tree then starts from the top on the next tick. Moving one tick along a patrol counts as a success, so a chase can interrupt it.
-
-To cancel a running step at once, for example when the guard is stunned in the middle of a wind-up, reset the entity's place in the tree:
+To stop a running step yourself, such as when the guard gets stunned, reset the tree for that guard:
 
 {% tabs %}
-{% tab title="Unity" %}
+{% tab title="Unity / Godot C#" %}
 ```csharp
 Brain.Reset(this);
 ```
@@ -265,11 +273,6 @@ Brain.Reset(this);
 {% tab title="Godot" %}
 ```gdscript
 brain.reset(self)
-```
-{% endtab %}
-{% tab title="Godot C#" %}
-```csharp
-Brain.Reset(this);
 ```
 {% endtab %}
 {% tab title="Three.js" %}
@@ -281,8 +284,6 @@ Guard.brain.reset(this);
 ```cpp
 Brain.Reset(this);
 ```
-
-Give it another guard to start that one over.
 {% endtab %}
 {% endtabs %}
 
@@ -290,75 +291,68 @@ Give it another guard to start that one over.
 
 {% tabs %}
 {% tab title="Unity / Godot C#" %}
-| Node | What it does |
+| Node of `BehaviorTree<T>` | What it does |
 |---|---|
-| `Selector(children...)` | Tries the children in order until one succeeds or is running |
-| `Sequence(children...)` | Runs the children in order until one fails or is running |
-| `Inverter(child)` | Turns the child's success into failure, and failure into success |
-| `Succeeder(child)` | Succeeds whatever the child answered (running stays running) |
-| `Repeat(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
-| `Cooldown(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
+| `Selector(children...)` | Tries children until one succeeds or is running |
+| `Sequence(children...)` | Runs children until one fails or is running |
+| `Inverter(child)` | Swaps success and failure |
+| `Succeeder(child)` | Turns failure into success |
+| `Repeat(count, child)` | Runs the child `count` times, once a tick at most. `0` repeats forever. Fails when the child fails |
+| `Cooldown(ticks, child)` | After the child finishes, fails for `ticks` ticks without running it |
 | `Wait(ticks)` | Is running for `ticks` ticks, then succeeds |
-| `g => g.Method()` | A step: an instance method with no parameters that returns `BehaviorStatus` |
-| `BehaviorTree<T>.Leaf(Method)` | A step that is a static method: `static BehaviorStatus Method(T agent)` |
-
-The nodes are static methods of `BehaviorTree<T>`. `Repeat`, `Cooldown` and `Wait` take whole numbers written as constants.
+| `Leaf(Method)` | A step that is a static method: `static BehaviorStatus Method(T agent)` |
 {% endtab %}
 {% tab title="Godot" %}
-| Node | What it does |
+| Node of `BehaviorTree` | What it does |
 |---|---|
-| `BehaviorTree.selector([children])` | Tries the children in order until one succeeds or is running |
-| `BehaviorTree.sequence([children])` | Runs the children in order until one fails or is running |
-| `BehaviorTree.inverter(child)` | Turns the child's success into failure, and failure into success |
-| `BehaviorTree.succeeder(child)` | Succeeds whatever the child answered (running stays running) |
-| `BehaviorTree.repeat(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
-| `BehaviorTree.cooldown(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
-| `BehaviorTree.wait(ticks)` | Is running for `ticks` ticks, then succeeds |
-| `func(g): return g.method()` | A step: a function of the script with no parameters that returns `BehaviorTree.Status` |
-| `BehaviorTree.leaf(fn)` | A step that is a static function taking the agent |
-
-A step answers `BehaviorTree.Status.SUCCESS`, `FAILURE` or `RUNNING`. `BehaviorStatus.SUCCESS` and so on are the same values. `repeat`, `cooldown` and `wait` take whole numbers written as constants.
+| `selector([children])` | Tries children until one succeeds or is running |
+| `sequence([children])` | Runs children until one fails or is running |
+| `inverter(child)` | Swaps success and failure |
+| `succeeder(child)` | Turns failure into success |
+| `repeat(count, child)` | Runs the child `count` times, once a tick at most. `0` repeats forever. Fails when the child fails |
+| `cooldown(ticks, child)` | After the child finishes, fails for `ticks` ticks without running it |
+| `wait(ticks)` | Is running for `ticks` ticks, then succeeds |
+| `leaf(fn)` | A step that is a static function taking the agent |
 {% endtab %}
 {% tab title="Three.js" %}
-| Node | What it does |
+| Node of `BehaviorTree` | What it does |
 |---|---|
-| `BehaviorTree.selector<T>(...children)` | Tries the children in order until one succeeds or is running |
-| `BehaviorTree.sequence<T>(...children)` | Runs the children in order until one fails or is running |
-| `BehaviorTree.inverter<T>(child)` | Turns the child's success into failure, and failure into success |
-| `BehaviorTree.succeeder<T>(child)` | Succeeds whatever the child answered (running stays running) |
-| `BehaviorTree.repeat<T>(count, child)` | Runs the child `count` times, at most once a tick (`0` means for ever), and fails at its first failure |
-| `BehaviorTree.cooldown<T>(ticks, child)` | Runs the child; once it has finished, fails without running it for `ticks` ticks |
-| `BehaviorTree.wait<T>(ticks)` | Is running for `ticks` ticks, then succeeds |
-| `g => g.method()` | A step: a method with no parameters that returns `BehaviorStatus` |
-| `BehaviorTree.leaf<T>(fn)` | A step that is a static function: `(agent: T) => BehaviorStatus` |
-
-Declare the tree as a `static readonly` field of the class. `repeat`, `cooldown` and `wait` take whole numbers written as constants.
+| `selector<T>(...children)` | Tries children until one succeeds or is running |
+| `sequence<T>(...children)` | Runs children until one fails or is running |
+| `inverter<T>(child)` | Swaps success and failure |
+| `succeeder<T>(child)` | Turns failure into success |
+| `repeat<T>(count, child)` | Runs the child `count` times, once a tick at most. `0` repeats forever. Fails when the child fails |
+| `cooldown<T>(ticks, child)` | After the child finishes, fails for `ticks` ticks without running it |
+| `wait<T>(ticks)` | Is running for `ticks` ticks, then succeeds |
+| `leaf<T>(fn)` | A step that is a static function: `(agent: T) => BehaviorStatus` |
 {% endtab %}
 {% tab title="Unreal" %}
-| Node | What it does |
+| Node of `TBehaviorTree<T>` | What it does |
 |---|---|
-| `Selector(Children...)` | Tries the children in order until one succeeds or is running |
-| `Sequence(Children...)` | Runs the children in order until one fails or is running |
-| `Inverter(Child)` | Turns success into failure, and failure into success |
-| `Succeeder(Child)` | Succeeds whatever the child answered. Running stays running |
-| `Repeat(Count, Child)` | Runs the child `Count` times, at most once a tick (`0` repeats forever). Fails at its first failure |
-| `Cooldown(Ticks, Child)` | Runs the child. Once it has finished, fails without running it for `Ticks` ticks |
+| `Selector(Children...)` | Tries children until one succeeds or is running |
+| `Sequence(Children...)` | Runs children until one fails or is running |
+| `Inverter(Child)` | Swaps success and failure |
+| `Succeeder(Child)` | Turns failure into success |
+| `Repeat(Count, Child)` | Runs the child `Count` times, once a tick at most. `0` repeats forever. Fails when the child fails |
+| `Cooldown(Ticks, Child)` | After the child finishes, fails for `Ticks` ticks without running it |
 | `Wait(Ticks)` | Is running for `Ticks` ticks, then succeeds |
-| `&AGuard::Method` | A step: a method of the class with no parameters that returns `EBehaviorStatus` |
-
-* They are static methods of `TBehaviorTree<AGuard>`.
-* Declare the tree as a `static inline const` of the class, below the methods it names.
-* `Repeat`, `Cooldown` and `Wait` take whole numbers written as constants.
-* Unreal's own Behavior Tree asset runs on this machine only. It isn't part of the match.
 {% endtab %}
 {% endtabs %}
 
-## Details
+## Good to know
 
-Each entity has its own place in the tree: the running step, its waits and its cooldowns. That place is part of the match. It is rolled back and replayed with it, and checked every tick.
+* **Counts and ticks are constants.** Write them as whole numbers in the tree, not as fields.
+* **Each guard has its own place in the tree,** with its own waits and cooldowns.
+* **A subclass can override a step.** The same tree then runs the override for objects of that class.
+
+{% tabs %}
+{% tab title="Unreal" %}
+* **Unreal's own Behavior Tree asset isn't part of the match.** It runs on each player's computer by itself.
+{% endtab %}
+{% endtabs %}
 
 ## Next
 
-* [State machines](state-machines.md): one set of methods for each state, for simpler objects.
+* [State machines](state-machines.md): for simpler objects.
 * [Navigation](navigation.md): find a path for the patrol and the chase.
-* [Random numbers](../simulated-code/random.md): random choices that are the same on every machine.
+* [Random numbers](../simulated-code/random.md): make choices less predictable.

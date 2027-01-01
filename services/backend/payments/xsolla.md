@@ -1,54 +1,51 @@
+---
+description: Sell your products through Xsolla in web and desktop builds, with local payment methods and taxes handled for you.
+---
+
 # Xsolla
 
-Players pay on Xsolla's Pay Station, with hundreds of local payment methods. Xsolla is the merchant of record: it sells to the player and handles sales tax and VAT, for a share of each sale.
+Players pay on Xsolla's page in their browser, with hundreds of local payment methods. Xsolla sells to the player for you and handles sales tax and VAT, for a share of each sale. Use it for web and desktop builds. Steam, iOS and Android require their own payments.
 
-| | |
-| --- | --- |
-| You need | an Xsolla Publisher Account with one project |
-| Where | web and desktop builds. Not Steam, iOS or Android: those stores require their own payments |
-| Per product in Xsolla | nothing: your product's own `prices` are charged |
-| Refunds | taken back automatically |
-| Tested with a real account | yes, in sandbox mode: pay and grant; refunds tested with a signed notification |
-
-## Setting it up
+## Set it up
 
 1. Sign up at [publisher.xsolla.com](https://publisher.xsolla.com/signup) and create a project.
-2. Note two numbers. Both are in the address bar once you open the project: `publisher.xsolla.com/<merchant id>/projects/<project id>`.
-3. **Company settings → API keys → Create API key** (for all projects). Copy it at once: Xsolla shows it only once.
-4. Save them, with sandbox on, in the scope you test in:
+2. Open the project and note both numbers in the address bar: `publisher.xsolla.com/<merchant id>/projects/<project id>`.
+3. Under **Company settings → API keys**, create an API key for all projects. Copy it now, because Xsolla shows it only once.
+4. On the dashboard, open **In-game purchases**, choose the scope you test in and click **Xsolla**.
+5. Enter the **Merchant ID**, **Project ID** and **API key**, set **Sandbox mode** to **Yes** and press **Save**. You now see a webhook URL.
+6. In Xsolla, open your project's **Project settings → Webhooks**, paste the URL, turn webhooks on and save.
+7. Copy the secret key from that page into **Webhook secret key** on the dashboard, tick **On** and press **Save**.
+8. Press **Test settings**.
+9. On the **Products** tab, tick Xsolla under **Sold through** for each product.
 
-   ```
-   set_payment_provider  provider: xsolla  scope: staging
-     settings: { merchantId: "...", projectId: "...", apiKey: "...", sandbox: "true" }
-   ```
+You don't create products in Xsolla. The page charges the prices of [your products](products.md).
 
-   The answer gives you the **webhook URL**.
-5. In Xsolla, your project → **Project settings → Webhooks**: turn webhooks on, paste the webhook URL, save. Copy the **secret key** shown there and save it as `webhookSecret`, with `enabled: true`.
-6. `test_payment_provider` checks the API key and the project.
-7. Add `"xsolla": {}` to the `stores` of each product.
+## Buy
 
-The project's **"Use external ID"** option (Integration settings → Payments) can stay as it is: either way works.
+Use the [`Buy` method](README.md#buy) from the Payments page with the store `"xsolla"`.
 
-## Testing in the sandbox
+## Test it
 
-1. Buy a product through Xsolla in your game (or the sample's Store page, started with `-purrScope staging`): it opens Pay Station.
-2. Pay with one of [Xsolla's test cards](https://developers.xsolla.com/dev-resources/testing/test-cards/): an expiry date is required, a CVV is not.
-3. The order turns `granted` within a few seconds.
+Buy a product in your game and pay with one of [Xsolla's test cards](https://developers.xsolla.com/dev-resources/testing/test-cards/). The order is `granted` a few seconds later.
 
-Good to know:
+Sandbox payments don't show up in Xsolla's transaction list, so you can't refund them there.
 
-- What the order records as paid is what the player paid Xsolla, which can be more than your price: Xsolla adds sales tax where it applies.
-- Sandbox payments do not show in the Publisher Account's transaction list, so a sandbox refund cannot be made from there.
-- Before a payment Xsolla asks your webhook whether the player exists: if Pay Station shows error 2207, the webhook URL or secret key is not set right.
+## Go live
 
-## Going live
+When Xsolla has approved your account, enter the same settings in the `production` scope with **Sandbox mode** set to **No**.
 
-When Xsolla has approved your account, save the same settings with `sandbox: "false"` in your `production` scope. Sandbox payments never grant in `production`.
+## Good to know
 
-## Selling Xsolla Store items instead
-
-To charge a price you set up in Xsolla's Store, use `{ "sku": "gems_500" }` as the product's Xsolla entry. Xsolla then needs the player's country: pass it at checkout as a `country` field (ISO code such as `US`):
+* **Error 2207 on Xsolla's page** means that the webhook URL or the secret key isn't right.
+* **The amount in the order** can be higher than your price, because Xsolla adds sales tax where it applies.
+* **To charge a price from Xsolla's own store,** enter its SKU in the product. Then pass the player's country when they buy:
 
 ```csharp
-await purchases.CheckoutAsync("xsolla", "gems_500", new Dictionary<string, object> { ["country"] = "US" });
+await PurrServices.purchases.CheckoutAsync("xsolla", "gems_500",
+    new Dictionary<string, object> { ["country"] = "US" });
 ```
+
+## Next
+
+* [Orders & refunds](orders.md): what happens on a refund.
+* [Product settings](products.md): prices in several currencies.

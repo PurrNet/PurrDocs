@@ -4,16 +4,20 @@ description: Keep a fixed number of projectiles in the scene and reuse them, ins
 
 # Reuse projectiles
 
-Instead of spawning and destroying projectiles, you can keep a few in the scene and reuse them. This gun has eight balls:
+Instead of spawning and destroying projectiles, you can place a few in the scene and reuse them. This gun has eight bouncing balls.
+
+## Set up the scene
 
 1. Place eight `Shot` objects in the scene.
-2. Give each one a dynamic `PurrRigidbody2D` with **Simulated** off and gravity scale zero.
-3. Give each one a circle collider with a bouncy material.
-4. Assign the eight shots to the gun's `pool` in the Inspector.
-5. Give the gun to its player with `GiveOwnership`.
+2. Give each one a dynamic `PurrRigidbody2D` with **Simulated** off and gravity scale zero, and a circle collider with a bouncy material.
+3. Assign the eight shots to the gun's `pool` in the Inspector.
+4. Give the gun to its player with `GiveOwnership`.
+
+## Fire a free shot
 
 The gun fires the first shot that isn't in use:
 
+{% code title="GalleryGun.cs" %}
 ```csharp
 public class GalleryGun : SimulatedIdentity
 {
@@ -24,30 +28,32 @@ public class GalleryGun : SimulatedIdentity
     void Fire(Vector2 origin, Vector2 velocity)
     {
         if (ammo <= 0 || cooldown > 0) return;
-        for (int i = 0; i < pool.Length; i++)
+        foreach (Shot shot in pool)
         {
-            var shot = pool[i];
-            if (shot == null) continue;
-            if (shot.active) continue;
+            if (shot == null || shot.active) continue;
             shot.Launch(origin, velocity);
             ammo--;
             cooldown = 6;
             return;
         }
-        // All eight are busy. Leave ammo and cooldown alone.
     }
 
     [Simulate]
     void TickGun()
     {
         if (cooldown > 0) cooldown--;
-        if (Input.GetKeyDown(KeyCode.Space)) Fire(Vector2.zero, Vector2.up * 10f);
+        if (Input.GetKeyDown(KeyCode.Space))
+            Fire(transform.position, Vector2.up * 10f);
     }
 }
 ```
+{% endcode %}
 
-Each shot tracks its own flight and hit count:
+## Return a shot after some hits
 
+Each shot counts its hits, and leaves the physics after the fourth:
+
+{% code title="Shot.cs" %}
 ```csharp
 public class Shot : SimulatedIdentity
 {
@@ -82,20 +88,17 @@ public class Shot : SimulatedIdentity
     }
 }
 ```
+{% endcode %}
 
-- Call `Recycle()` when a target scores, when the shot expires, and on every shot when the round resets.
-- In a `[View]` method, set the sprite's visibility from `active`. Turning off the physics alone leaves the sprite visible.
-- The gun reads and changes shots through a reference, which runs on one thread (PCS0902). So a shot already taken this tick can't be handed out twice.
+## Good to know
 
-To test a rebound:
-
-1. Fire left at a vertical rail, with room for the ball to bounce back.
-2. Wait for `hits` to increase.
-3. Wait more ticks for the body's `linearVelocity.x` to become positive, and only then recycle the shot.
-
-Give each wait a deadline. The collision message can be visible before the new velocity, and its `relativeVelocity` describes the approach (see [2D physics](../world/physics-2d/README.md)).
+* **Hide a shot that isn't in use.** Turning off the physics leaves the sprite visible, so set its visibility from `active` in a `[View]` method.
+* **Call `Recycle()` in every case that ends a shot:** when a target scores, when the shot has flown too long, and on all shots when the round restarts.
+* **Two guns can share a pool.** Shots are taken one after another, so none is given out twice in a tick.
+* **A shot's new velocity after a bounce can come later than the collision message.** In a test, wait for the velocity too. The message's `relativeVelocity` is the one before the bounce.
 
 ## Next
 
-* [Spawning objects](../simulated-code/spawning.md): spawn and destroy instead.
+* [Spawn objects](../simulated-code/spawning.md): spawn and destroy instead.
 * [Turn objects on and off](turning-objects-off.md): make a pool with `SetActive`.
+* [2D physics](../world/physics-2d/README.md): bodies that move the same on every machine.

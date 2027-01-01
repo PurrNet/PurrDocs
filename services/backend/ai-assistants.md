@@ -1,107 +1,58 @@
 ---
 icon: robot
+description: Let an AI assistant set up leaderboards, items, access rules and cloud code in your project's backend.
 ---
 
-# AI assistants (MCP)
+# AI assistants for the backend
 
-Let an AI assistant change your project's backend configuration in plain words: "hide `private.*` from players in production", "add a weekly kills leaderboard", "set the motd for all our games". It works with Claude Code, Claude Desktop, Cursor and any other client that speaks the Model Context Protocol (MCP).
+Your AI assistant can change the backend's configuration for you. Tell it what you want in your own words:
 
-It reaches what the [admin key](README.md#three-keys-three-jobs) reaches and nothing more:
+> Add a weekly leaderboard for kills.
 
-| It can | It can't |
-| --- | --- |
-| read and change the [access policy](access-policy.md), entity types and friends settings included | read or change any player's data, files or stats |
-| read and change [stat definitions](stats-and-leaderboards.md#defining-stats) | sign a player in |
-| read and change [shared data](shared-data.md), which every game of your account reads | change another project's policy or stats |
-| read the change history and the privacy log | |
-| list the project's scopes | |
+> Hide everything that starts with `private.` from players.
+
+> Add a potion that costs 50 gold, and give every new player 200 gold.
 
 ## Connect it
 
-Nothing to install. On the dashboard: your project → **Manage** → **Connect AI**, then **Connect all projects**
-(or **Only this project**). It is one connection for the whole dashboard: the same token can also reach the project's Diagnostics, Telemetry, Relay, lobbies and matchmaking if you
-tick them, and always reads these docs for your game's versions ([AI assistants](../ai-assistants.md)).
+Follow [AI assistants](../ai-assistants.md#let-it-work-on-your-projects) and tick **Backend configuration** when you create the token. If your assistant is connected already, press **Edit access** next to its token and tick it there.
 
-1. Give the token a name ("My laptop's Claude Code"), tick what it may reach (**Backend configuration** for everything
-   on this page but [cloud code deploys](#cloud-code-deploys), which has a tick of its own) and **Create token**. Copy it: it is shown only once.
-2. Copy the server's URL from the page, and add it to your client. For Claude Code the page shows the command:
+It can do the same as an [admin key](README.md#three-keys-three-jobs). It changes leaderboards, items, seasons, access rules, shared data and cloud code settings. It can't see or change a player's data, and it can't see your keys.
 
-```bash
-claude mcp add --transport http purrnet <URL from the page> --header "Authorization: Bearer <your token>"
-```
+## Your released game is safe
 
-For other clients, the page shows a config to paste:
+The assistant always has to name the [scope](README.md#scopes) it changes. For `production`, it first gets a preview of what would change, and is told to ask you before it applies that. The same happens in every scope when a change would delete the values of a leaderboard.
 
-```json
-{
-  "mcpServers": {
-    "purrnet": {
-      "type": "http",
-      "url": "<URL from the page>",
-      "headers": { "Authorization": "Bearer <your token>" }
-    }
-  }
-}
-```
+Everything it changes is in your project's **Change history**, marked **via MCP**.
 
-- **A token reaches only what you ticked for it.** Give a teammate's assistant Diagnostics without the backend
-  configuration, for example. **Access** next to a token changes what it reaches, at once.
-- **A token acts as you**, the project's owner, and stops working if you no longer own the project.
-- Tokens expire after **90 days**. Revoke one on the same page when you no longer need it.
-- A client set up with an older address of this page (`.../backend/mcp`) keeps working.
-- The client sends the token as an `Authorization: Bearer` header. Clients that can only sign in with OAuth are not supported yet.
-- Changes show in the change history as yours, marked **via MCP**.
-
-{% hint style="warning" %}
-Put the token in your user settings, not in a file the project commits. A token in git is a leaked token: revoke it on the same page.
+{% hint style="info" %}
+The preview is there against mistakes. Someone who has your token can skip it, so keep the token as safe as a password.
 {% endhint %}
-
-## Production is changed in two steps
-
-**Every tool takes a scope**, and none falls back to `production` because a scope was left out. The assistant asks if you did not say.
-
-- A change to `production` first comes back as a **preview** of what would change, path by path, and changes nothing. The assistant shows it to you and applies it only once you agree.
-- The same goes in **every** scope for a change that deletes leaderboard values: resetting the stats, or removing a stat or changing its `reset` or `entity`.
-- A preview is checked as the real change would be: one the service would refuse says so, with the problems, and offers nothing to confirm.
-
-The confirm step guards against an assistant's mistake. It is not a security boundary: whoever holds the admin key or a token can make the change directly. Keep both as safe as a password.
 
 ## Cloud code deploys
 
-Tick **Cloud code deploys** and the assistant can put [functions PurrNet hosts](cloud-code/hosted.md) live, with nobody signed in to Unity: "write a daily reward function and deploy it to staging", "why does `claimReward` fail?", "roll staging back to version 6". [Hosting](cloud-code/hosted.md#once-before-the-first-deploy) has to be on for the scope, with the Unity editor allowed to deploy; with **Backend configuration** ticked too, the assistant can turn it on.
+With **Cloud code deploys** ticked too, the assistant can write [functions](cloud-code/README.md) and put them live, without Unity:
 
-| Tool | Does |
-| --- | --- |
-| `list_cloud_code_versions` | the live version and the kept ones |
-| `deploy_cloud_code` | builds the C# files sent and makes them live. They replace every function of the scope |
-| `rollback_cloud_code` | makes a kept version live again |
-| `read_cloud_code_logs` | what your functions logged on their newest calls, player ids included |
+> Write a daily reward function and deploy it to staging.
 
-- In `production` a deploy or rollback first comes back as a preview, and the assistant is told to ask you. In other scopes it happens at once.
-- The project's owner gets a mail the first time a token deploys to a scope.
-- A deploy takes about 400 KB of source. Deploy a larger folder from Unity.
+> Why does `claimReward` fail?
+
+> Go back to version 6 in staging.
+
+Before the first time, [turn hosting on](cloud-code/hosted.md#set-it-up-once) for the scope and allow the Unity editor to deploy. With **Backend configuration** ticked, the assistant can do that too.
 
 {% hint style="warning" %}
-Code an assistant deploys runs with the scope's [secrets](cloud-code/hosted.md#secrets) and can change your players' data. Give this tick only to an assistant you would trust with both, and untick it when you are done.
+The code it deploys can read the scope's [secrets](cloud-code/hosted/secrets.md#secrets) and change your players' data. Give this permission only to an assistant you trust with both, and take it back when you are done.
 {% endhint %}
 
-## Tools
+## Good to know
 
-| Tool | Does |
-| --- | --- |
-| `get_policy`, `set_policy`, `reset_policy`, `check_policy`, `get_policy_schema` | the access policy: read, replace, back to default, check without saving, the format |
-| `get_stats`, `set_stats`, `reset_stats`, `check_stats`, `get_stats_schema` | stat definitions, likewise |
-| `get_items`, `set_items`, `reset_items`, `check_items`, `get_items_schema`, `get_items_player_view` | the item catalog, likewise, and what a player is shown of it |
-| `get_seasons`, `set_seasons`, `reset_seasons`, `check_seasons`, `get_seasons_schema` | seasons and battle passes, likewise |
-| `list_payment_providers`, `get_payment_provider`, `set_payment_provider`, `delete_payment_provider`, `test_payment_provider`, `get_payments_schema` | payment providers (on your machine only: the dashboard's assistant never handles store credentials) |
-| `get_functions`, `set_functions`, `delete_functions`, `get_functions_schema`, `delete_signing_key` | [cloud code](cloud-code/README.md): what is deployed and who may call each function. No tool makes a signing key: its secret never passes through an assistant |
-| `get_deploy_trust`, `set_deploy_trust`, `delete_deploy_trust` | which GitHub repository and branch may deploy cloud code |
-| `get_functions_usage` | this month's cloud code calls against the allowance |
-| `get_events_schema`, `get_rules`, `check_rules`, `set_rules`, `delete_rules`, `test_rule`, `get_rule_runs` | [rules](cloud-code/rules.md): which function to call when something happens, a made-up event to try one, and its recent runs |
-| `get_analytics`, `set_analytics`, `delete_analytics` | [analytics](analytics.md): which backend events go to the project's Telemetry |
-| `list_telemetry_events`, `query_telemetry` | read-only questions about the project's Telemetry ("how many players were active each day this week?", "revenue by currency this month"). Only on the dashboard's connection (**Manage > Connect AI**), only on a token with **Telemetry** ticked, and only while Telemetry is on. Totals and charts only: it refuses to group or filter by a player's id |
-| `list_publisher_data`, `get_publisher_data`, `set_publisher_data`, `delete_publisher_data` | shared data |
-| `get_config_log`, `get_privacy_log` | the change history and the privacy log |
-| `list_scopes` | `production` and every scope that has configuration |
+* **A deploy replaces every function of the scope.** It can have about 400 KB of code. Deploy a larger folder from Unity.
+* **You get an email** the first time a token deploys to a scope.
+* **Prices and store keys stay with you.** The assistant can't see or set the credentials of your payment providers.
 
-You don't call these yourself: the assistant picks them from what you ask.
+## Next
+
+* [Tools for the backend](ai-assistants/tools.md): the full list.
+* [Access policy](access-policy.md): what those rules mean.
+* [Cloud code](cloud-code/README.md): write the functions yourself.

@@ -1,144 +1,105 @@
 ---
+description: Keep rounds, phases and other states of your game the same for every player with PurrNet Lion's State Machine.
 icon: table-cells
 ---
 
 # Network State Machine
 
-The Auto networked state machine of PurrNet makes it very easy to align state machines even with custom state data if necessary.
+The State Machine keeps all players in the same state of your game: a countdown, then a wave of enemies, then the boss, then the shop. One machine changes the state, and everyone follows. You can also use it for the states of one player.
 
 {% embed url="https://youtu.be/rJm0YPoLBGs" %}
 
-The state machine also have a custom editor allowing for easy debugging and runtime manipulation of the active state. It also attempts to serialize custom node data.
+## Set up the scene
 
-By default, the state machine is server auth, but you can use the bool in the inspector, to change whether you'd rather have it be owner auth. The main difference is who is allowed to change states on the state machine. The "controller" (whether that is the server or owner), will always handle state changes local to make it fast and responsive.
+1. Add an object with a **State Machine** (**Add Component > PurrNet > State Machine**).
+2. For each state, add a child object with a script for that state (see below).
+3. Drag the states into the State Machine's list, in the order they're played.
 
-The state machine is extremely useful at keeping games aligned, and we personally use it for game state handling, which could look something like:
+<figure><img src="../.gitbook/assets/image (2) (1) (1) (1) (1).png" alt=""><figcaption><p>A State Machine with its states as children</p></figcaption></figure>
 
-1. _Countdown state_
-2. _Spawning enemies state_
-3. _Spawning boss state_
-4. _Round end state_
-5. _Shop state_
+When it spawns, the State Machine enters the first state in the list. In its Inspector you can see the current state while you play, and switch to another.
 
-_They can also be used for other things like the state of your player, in the case of using owner auth._
+## Write a state
 
-You can move between states as you please, but also have an easy way of moving sequentially through state.
-
-### Scene setup
-
-The scene setup is easy! All you have to do, is add the State Machine to your scene. I recommend making a new gameobject for these, to keep it structured.
-
-For every **StateNode** that you make, you can add that to your scene as well. I typically do it as a child of the **StateMachine** gameobject.
-
-<figure><img src="../.gitbook/assets/image (2) (1) (1) (1) (1).png" alt=""><figcaption><p>Example setup of the State Machine</p></figcaption></figure>
-
-### State Nodes
-
-State nodes are what you know as your states. There are 2 kinds of state nodes. Those that expect data, and those that don't.
-
-First off, in order to have a state node, you need a new script which inherits from **StateNode** or **StateNode\<T>** depending on whether the state expects data or not.
+A state is a script that derives from `StateNode`. This countdown runs for five seconds, then moves on:
 
 ```csharp
 using PurrNet.StateMachine;
+using UnityEngine;
 
-public class TestState : StateNode
+public class CountdownState : StateNode
 {
-    
-}
-```
+    private float _timeLeft;
 
-The StateNode is a network behavior as well, so you can act with it exactly as you would any other networked script. The main difference are some of the virtual methods which you can override, as well as the ease access to the state machine in order to change states.
-
-```csharp
-public override void Enter(bool asServer)
-{
-    //Runs when the state is entered
-}
-
-public override void Exit(bool asServer)
-{
-    //Runs when the state is exited
-}
-
-public override void StateUpdate(bool asServer)
-{
-    //Runs every frame while the state is active
-}
-```
-
-### Changing state
-
-Changing states with the networked state machine is very easy. Only thing you need is a reference to the state machine. **StateNodes** automatically have that reference by simply typing `machine`.
-
-There are 3 ways of changing the state. `Next`, `Previous` or `SetState` .
-
-```csharp
-public StateNode specificState;
-
-private void StateChangeShowcase()
-{
-    //Goes to the next state in the StateMachine list
-    machine.Next();
-    //Goes to the previous state in the StateMachine list
-    machine.Previous();
-    //Goes to a specific state in the StateMachine list
-    machine.SetState(specificState);
-}
-```
-
-### State Nodes with data
-
-Working with state nodes which require data is easy as well. You work with it super similar to a regular state node, except you make it generic with the type of required data:
-
-```csharp
-public class TestState : StateNode<int>
-{
-    public override void Enter(int data, bool asServer)
+    public override void Enter()
     {
-        Debug.Log($"I received data: {data}");
+        _timeLeft = 5f;
+    }
+
+    public override void StateUpdate()
+    {
+        _timeLeft -= Time.deltaTime;
+
+        // Only the server may change the state
+        if (isServer && _timeLeft <= 0f)
+            machine.Next();
+    }
+
+    public override void Exit()
+    {
+        Debug.Log("Go!");
     }
 }
 ```
 
-Beware that if the state is switched to without being fed data, it will run the normal Enter method without the data type. This way you can always use that as a fail safe in case a state might be entered wrongly.
+`Enter`, `StateUpdate` and `Exit` run on every machine. `StateUpdate` runs every frame while the state is active. A `StateNode` is a `NetworkBehaviour`, so RPCs and SyncVars work in it.
 
-In order to send data with the state switch, you simply feed it when changing state
+## Change the state
+
+Inside a state, use `machine`. In other scripts, use a reference to the State Machine:
 
 ```csharp
-//Goes to the next state in the StateMachine list while feeding data
+machine.Next();              // The next one in the list
+machine.Previous();          // The one before
+machine.SetState(shopState); // This one
+```
+
+After the last state, `Next` starts again at the first.
+
+Only the server can change the state. If the owner should do it, such as for the states of a player's character, turn on **Owner Auth** on the State Machine.
+
+## Give a state data
+
+Derive from `StateNode<T>` to receive a value when the state starts, for example the number of the wave:
+
+```csharp
+using PurrNet.StateMachine;
+using UnityEngine;
+
+public class WaveState : StateNode<int>
+{
+    public override void Enter(int wave)
+    {
+        Debug.Log($"Wave {wave}");
+    }
+}
+```
+
+Pass the value when you change the state:
+
+```csharp
 machine.Next(5);
-
-//Goes to a specified state while feeding data
-machine.SetState(specificState, 5);
+machine.SetState(waveState, 5);
 ```
 
-### Advanced state transitions
+If the state is entered without a value, `Enter()` runs instead of `Enter(int wave)`.
 
-The PurrNet State Machine supports advanced transition logic through the `CanEnter` and `CanExit` methods, allowing for conditional state changes.
+## Good to know
 
-**Implementing Conditional Transitions**
+* **Late joiners** enter the current state, with its data.
+* **The change isn't instant.** It happens at the end of the frame, so `machine.currentStateNode` is still the old one right after `Next()`.
 
-Each `StateNode` can override these methods to define custom logic:
+## Next
 
-* **Non-Generic States**: Override `CanEnter()` and `CanExit()` to implement logic without additional data.
-
-* **Generic States**: Override `CanEnter(T data)` and `CanExit()` to implement logic that considers external data.
-
-By utilizing these methods, you can ensure that your state machine transitions only occur when certain conditions are met, enhancing the robustness of your game's logic.
-
-### Dynamically add & remove states
-
-The networked state machine also holds the ability to dynamically modify states. This will be automatically synced as well, meaning that you could instantiate a new state and add it to an existing state machine, or remove existing states as needed.
-
-Adding and removing states dynamically, is very similar to working with a list:
-
-```csharp
-//Adds a state to the end of the states list
-machine.AddState(_stateToAdd);
-//Removes the state given as a reference
-machine.RemoveState(_stateToAdd);
-//Adds/inserts a state at a given index
-machine.InsertState(_stateToAdd, _indexTest);
-//Removes a state from a given index
-machine.RemoveStateAt(_indexTest);
-```
+* [More about states](state-machine-auto-networked/details.md): conditions, adding states while playing, and every member.
+* [Awaitable RPC](../systems-and-modules/remote-procedure-call-rpc/awaitable-rpc.md): wait until all players are ready.

@@ -4,181 +4,69 @@ description: The few ideas behind Cheetah in plain words - the match, ticks, pre
 
 # How Cheetah works
 
-You can make a game without reading this page. But a few ideas explain almost everything else in these docs, and each takes a minute.
-
-This video goes through the same ideas. It's made in Unity, but they work the same in every engine:
+These five ideas explain almost everything else in the docs. The video covers the same ones.
 
 {% embed url="https://youtu.be/K68FaBjMdlc" when="available" %}
 
-## The match is your shared game
+## 1. The match is your shared game
 
-A **match** is one running game: its objects, their fields and its players. Every machine that plays runs its own copy of the same match.
+A **match** is one running game. Every player's machine runs its own copy of it. You choose what's part of it:
 
-You choose what is in it. A class is **simulated**, which means part of the match, when it extends Cheetah's base class instead of your engine's:
+* **Simulated** classes are part of the match, the same on every machine: players, enemies, bullets, the score.
+* **Everything else is local.** It's ordinary code that runs on one machine: the camera, the HUD, menus, sounds.
 
-{% tabs %}
-{% tab title="Unity" %}
-A class that derives from `SimulatedIdentity` instead of `MonoBehaviour`, on a prefab or a scene's object as usual.
-{% endtab %}
-{% tab title="Godot" %}
-A script that extends `SimulatedIdentity` (or one of the simulated bodies) instead of `Node3D`.
-{% endtab %}
-{% tab title="Godot C#" %}
-A class that derives from `SimulatedIdentity` (or one of the simulated Godot body base classes) instead of `Node3D`.
-{% endtab %}
-{% tab title="Three.js" %}
-A class that extends `Simulated`. The page has no scene editor, so your code spawns these entities.
-{% endtab %}
-{% tab title="Unreal" %}
-A C++ class that derives from `ASimulatedActor` instead of `AActor`, or a Blueprint of one, placed in a level or spawned by the match. A part that several Actors share derives from `USimulatedComponent`.
-{% endtab %}
-{% endtabs %}
+## 2. Same keys, same result
 
-Everything else is **local**: it runs only on its own machine, as ordinary code does. The camera, the HUD, menus, sounds and particles are local.
+The match runs in **ticks**: fixed steps of time, often 30 or 60 per second. On each tick:
 
-## The match moves in ticks
+```mermaid
+flowchart LR
+  A["Each player's keys"] --> B["The server puts them in order"]
+  B --> C["Every machine runs the same code with them, and gets the same world"]
+```
 
-A **tick** is one fixed step of the match's time. A game often has 30 or 60 ticks a second. On each tick, your simulated code runs once for every object, in the same order on every machine.
+That's why you never write code to sync a field.
 
-Frames are separate. Your engine draws as many as it can, and each frame shows the match blended between its last two ticks. Movement looks smooth even with few ticks a second.
+**One exception:** with a host or a dedicated server, you can [hide things from a player](multiplayer/hiding-state.md). That player's machine then runs the match without those objects.
 
-You can change the tick rate in the [match settings](multiplayer/settings.md).
+The **server** can be a player's machine, your own server, or [PurrNet's relay](multiplayer/README.md), which is the default.
 
-## Same inputs, same result
+## 3. Your moves show instantly
 
-If two machines start from the same match and get the same inputs, they get exactly the same result. This is called *determinism*, and it's why you never write code to sync a field.
+Waiting for the server would make every key press feel late. So your machine doesn't wait. It uses your keys right away, and guesses that the other players keep doing what they were doing. This is **prediction**.
 
-1. Each player's machine reads that player's keys, buttons and sticks once a tick, and sends them.
-2. Every machine puts the same inputs into the same code.
-3. Every machine arrives at the same world.
+{% demo name="prediction" %}
 
-Something has to decide the official order of the inputs. That is the **server**, and there are three kinds:
+A moment later, the other players' real keys arrive. If the guess was wrong, your machine goes back and plays those ticks again. This is **rollback**.
 
-| Server | Who runs it |
-|---|---|
-| **A host** | One player's machine runs the server and plays at the same time |
-| **A dedicated server** | A machine with no player on it |
-| **A [Consensus](multiplayer/consensus.md) room** | No player at all. PurrNet's relay runs the clock and gives everyone the same inputs for each tick. This is the default on the relay |
+{% demo name="rollback" %}
 
-[Ways to connect players](multiplayer/README.md) helps you choose.
+This takes less than a frame, and the character then slides to its correct position. Cheetah does prediction and rollback for the whole match.
 
-## Prediction: your moves show at once
+## 4. A tick can run more than once
 
-If your machine waited for the server before showing each move, every key press would feel late. So it doesn't wait. It runs the match a little ahead with your own input.
+Rollback runs some ticks again. That is safe for simulated code, because the match first goes back to how it was. Just remember two things:
 
-It doesn't have the other players' inputs yet, so it guesses them. Usually the guess is that they keep doing what they were doing.
+* **Don't play sounds or particles in simulated code.** They would play twice. Put them in a *view*: see [Showing the match on screen](simulated-code/views.md).
+* **Once the server confirms a tick, it is *verified*,** and can't change anymore. Play a hit sound right away, but only show "You win" once it's verified.
 
-This is **prediction**. Cheetah does it for the whole match, with the code you already wrote.
+## 5. Local code changes the match with commands
 
-## Rollback: fixing a wrong guess
+Local code can read the match, but can't change it directly. When a player clicks a button, send a **command**. Every machine then runs it on the same tick. See [Commands](simulated-code/commands.md).
 
-A moment later, the real inputs arrive. If the guess was right, nothing changes. If it was wrong, your machine **rolls back**:
+## What simulated code can't use
 
-1. It returns to the last tick the server confirmed.
-2. It runs the ticks since then again, with the real inputs.
-
-This happens between two frames, so nobody sees the rewind. Cheetah also smooths the correction, so an object slides to its new place and doesn't jump.
-
-Rollback has two effects on the code you write:
-
-* **A tick can run more than once.** That is safe for simulated code, because the match is put back first.
-* **Sounds and particles don't belong in simulated code.** They would play again each time a tick is rerun. Put them in a *view*, which [Showing the match on screen](simulated-code/views.md) explains.
-
-## Verified ticks: what really happened
-
-A tick the server has confirmed is **verified**. Nothing can undo it.
-
-This matters when you show something. A hit sound should play at once, even if the hit is sometimes taken back a moment later. A "You win" banner should wait until the tick is verified, because taking it back would look wrong. You can choose for each effect: see [Showing the match on screen](simulated-code/views.md) and [Events](simulated-code/events.md).
-
-## Who can change what
-
-* **Simulated code** changes the match.
-* **Local code** can read the match and show it, but can't change it.
-* **A command** is how local code asks for a change. When a player clicks a button, it sends a command, and every machine runs that command on the same tick.
-
-Here is how you write each one:
-
-{% tabs %}
-{% tab title="Unity" %}
-| Concept | How you write it |
-|---|---|
-| A simulated class | Derives from `SimulatedIdentity` |
-| Code that runs every tick | A `[Simulate]` method |
-| A local field | A `[Local]` field. A field of one of Unity's objects (an `Animator`, an `AudioSource`) is this machine's too |
-| A view | A `[View]` method |
-| A view call | `View(() => ...)`, or `View(verified: true, () => ...)` once the tick is verified |
-| A command | A `[Command]` method |
-{% endtab %}
-{% tab title="Godot" %}
-| Concept | How you write it |
-|---|---|
-| A simulated class | A script that extends `SimulatedIdentity` (or a simulated body) |
-| Code that runs every tick | A function with `#@simulate` above it |
-| A local field | A field whose name starts with `_` |
-| A view | `_process` |
-| A view call | `Simulated.view(func(): ...)`, or `Simulated.view_verified(func(): ...)` once the tick is verified |
-| A command | A function with `#@command @with_ownership` or `#@command @sender` above it |
-{% endtab %}
-{% tab title="Godot C#" %}
-| Concept | How you write it |
-|---|---|
-| A simulated class | Derives from `SimulatedIdentity` (or a simulated Godot body base class) |
-| Code that runs every tick | A `[Simulate]` method |
-| A local field | A `[Local]` field. A field of one of Godot's nodes that isn't simulated is this machine's too |
-| A view | A `[View]` method (or an unmarked `_Process`) |
-| A view call | `View(() => ...)`, or `View(verified: true, () => ...)` once the tick is verified |
-| A command | A `[Command]` method |
-{% endtab %}
-{% tab title="Three.js" %}
-| Concept | How you write it |
-|---|---|
-| A simulated class | Extends `Simulated` |
-| Code that runs every tick | A `@simulate` method |
-| A local field | A `@local` field |
-| A view | A `@view` method |
-| A view call | `View(() => ...)`, or `View({ verified: true }, () => ...)` once the tick is verified |
-| A command | A `@command` method |
-{% endtab %}
-{% tab title="Unreal" %}
-| Concept | How you write it |
-|---|---|
-| A simulated class | Derives from `ASimulatedActor` (or is a Blueprint of one) |
-| A field of the match | A `UPROPERTY` |
-| Code that runs every tick | A `SIMULATE()` method, or a Blueprint graph that begins at **Simulated Tick** |
-| A local field | A member without `UPROPERTY`. A `UPROPERTY` of a type the match can't hold, such as a mesh component, is this machine's too |
-| A view | `Tick` and `BeginPlay`, which read the match and change nothing of it |
-| A view call | A `VIEW_CALL() UFUNCTION()` method that simulated code calls, or `VIEW_CALL(Verified)` once the tick is verified. There is no `View(...)` lambda in C++ |
-| A command | A `COMMAND(WithOwnership)` or `COMMAND(WithSender)` method, sent from this machine's code with `SendCommand` |
-{% endtab %}
-{% endtabs %}
-
-[Simulated scripts](simulated-code/simulated-scripts.md) and [Commands](simulated-code/commands.md) have the details.
-
-## Why simulated code has rules
-
-Simulated code must give the same result on every machine, so it can only read the match and its inputs. These differ between machines, so simulated code can't use them:
+Simulated code must give the same result on every machine, so it can't use anything that differs between them:
 
 * the clock, or the time since the last frame;
-* your engine's or language's random numbers (use the [match's own](simulated-code/random.md));
+* your engine's random numbers (use the [match's own](simulated-code/random.md));
 * files, or [data saved on this machine](simulated-code/saved-data.md);
 * static or global variables that aren't part of the match;
-* engine objects that aren't part of the match, such as an animator or a UI panel;
-* the order in which threads finish.
+* engine objects that aren't part of the match, such as an animator or a UI panel.
 
-You don't need to memorize this. If you use something the match can't, you get an error at that line before the game starts, with what to write instead. In Unity and Godot C#, your IDE also underlines many of these as you type.
-
-## Good to know
-
-**Joining late.** A player who joins in the middle gets the match as it is now. Events from before they joined don't run on their machine. So show anything that lasts, such as an open door or a score, from a field and not only from the event that changed it.
-
-**Checking for differences.** Every tick, the machines check that their worlds match the server's. If one doesn't, the server sends it the whole world again. This is called a *resync*, and you shouldn't see any. If you do, some simulated code gave two different results: [Find a desync](testing/desync-check.md) shows you the tick and the fields.
-
-**Hiding information.** A game can keep parts of the match from some players, so they can't read them from the game's memory. See [Hide information from players](multiplayer/hiding-state.md).
-
-**Other ways to keep up.** Rollback is the default. You can also delay input and never guess, or predict only what this machine's player owns. See [Prediction](multiplayer/settings.md#prediction).
+You don't need to memorize this. If you use one of these, you get an error on that line before the game starts, and it tells you what to write instead.
 
 ## Next
 
-* [Your first game](getting-started/your-first-game.md), if you haven't made it yet.
-* [Simulated scripts](simulated-code/simulated-scripts.md): what you can write in one.
-* [Player input](world/input/README.md): how each player's keys reach the match.
+* **[Simulated scripts](simulated-code/simulated-scripts.md)**: what you can write in one.
+* **[Player input](world/input/README.md)**: read each player's keys, buttons and sticks.

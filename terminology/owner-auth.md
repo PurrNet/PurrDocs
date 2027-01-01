@@ -1,37 +1,36 @@
+---
+description: What Owner Auth does on sync types and components in PurrNet Lion, and when to turn it on.
+---
+
 # Owner Auth
 
-Owner Auth is a setting found across PurrNet that determines whether the owning player or the server has authority over a networked value or component.
+Owner Auth is a setting on [sync types](../systems-and-modules/network-modules/sync-types/README.md) and components. It decides who may change the value or move the object:
 
-When owner auth is **enabled**, the owning client is the one responsible for controlling and updating the value. This means only the owner can modify it, and changes are sent from the owner to everyone else. If the object has no owner, the server automatically takes over as the [controller](controller.md).
+* **On:** the player who owns the object. If nobody owns it, the server.
+* **Off:** only the server, whoever owns the object.
 
-When owner auth is **disabled**, only the server can control the value, regardless of who owns the object.
+With it on, the owner sees their change right away and sends it to everyone else. With it off, a player has to ask the server first.
 
-## Where you'll see it
-
-Owner auth shows up in two main places:
-
-**Sync types** have it as a constructor parameter:
+## On a sync type
 
 ```csharp
-// Server authed (default)
-private SyncVar<int> health = new(100);
+// Only the server can change it (default)
+private SyncVar<int> _health = new(100);
 
-// Owner authed
-private SyncVar<int> health = new(100, ownerAuth: true);
+// The owner can change it
+private SyncVar<int> _skin = new(0, ownerAuth: true);
 ```
 
-This works the same for [SyncList](../systems-and-modules/network-modules/sync-types/synclist.md), [SyncDictionary](../systems-and-modules/network-modules/sync-types/syncdictionary.md), [SyncEvent](../systems-and-modules/network-modules/sync-types/syncevent.md) and other sync types.
+## On a component
 
-**Plug n' play components** like [Network Transform](../plug-n-play-components/network-transform.md) and [Network Rigidbody](../plug-n-play-components/network-rigidbody.md) expose it as a toggle in the inspector. Enabling it lets the owning player directly control the object's movement, while disabling it means the server is in charge.
+[Network Transform](../plug-n-play-components/network-transform.md), [Network Rigidbody](../plug-n-play-components/network-rigidbody.md) and others have an **Owner Auth** toggle in the Inspector. With it on, the owner moves the object directly.
 
 ## When to use it
 
-Owner auth is great for things the owning player should directly control, such as player movement, camera-related values or personal settings. It gives the owner immediate responsiveness since they don't have to go through the server first.
+* **Turn it on** for what the player should feel right away, such as their movement, where they look or their settings.
+* **Leave it off** for what a player could cheat with, such as health, score or shared objects. See [Server Auth](server-auth-safe.md).
 
-For anything gameplay-critical like scoring, health in competitive games, or shared world state, you're better off keeping owner auth disabled and letting the server be the authority. See [Server Auth (Safe)](server-auth-safe.md) and [Client Auth/Everyone (Unsafe)](client-auth-everyone-unsafe.md) for more on that.
+## Next
 
-## Related
-
-* [Controller](controller.md) - How PurrNet decides who is "in control" of an object
-* [Ownership](../systems-and-modules/network-identity/ownership.md) - How ownership itself works
-* [Network Rules](../systems-and-modules/network-manager/network-rules.md) - Configuring authorization at a broader level
+* [Ownership](../systems-and-modules/network-identity/ownership.md): give an object to a player.
+* [Controller](controller.md): find out in code who is in charge.

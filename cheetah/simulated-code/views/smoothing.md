@@ -4,9 +4,9 @@ description: Keep a model smooth on screen when you place it yourself from a fie
 
 # Smooth a model you place yourself
 
-When a prediction was wrong, the match corrects it at once. On screen, Cheetah eases the object to its right place, so nobody sees a jump. Simulated transforms and physics bodies get this without any code.
+When your machine guessed wrong, an object has to move to its right place. Cheetah moves it there smoothly, so you don't see a jump. For simulated objects and physics bodies, you don't have to do anything.
 
-If you place a model yourself from a field, tell Cheetah that the field is a position or a rotation. Here the match knows where the tip of a crane is, and its hook follows:
+Do you place a model yourself, from a field of the match? Then mark the field as a position or a rotation. In this crane, the match knows where the tip is, and the hook follows it:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -44,7 +44,7 @@ func _process(_delta: float) -> void:
 ```
 {% endcode %}
 
-Put each mark on the line above its field.
+Write each mark on the line above its field.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Crane.cs" %}
@@ -111,11 +111,11 @@ public:
 {% endtab %}
 {% endtabs %}
 
-Read the field directly each frame, as here. Smoothing of your own on top would make the hook lag.
+Read the field every frame, as here. Don't smooth it yourself too, or the hook lags behind.
 
-## Teleport without easing
+## Teleport without smoothing
 
-Tell the match that it is a jump, so it shows at once. See [Teleport](../spawning/teleporting.md).
+When you move the object somewhere else on purpose, say so in your simulated code. See [Teleport](../spawning/teleporting.md).
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -128,7 +128,7 @@ entity.Snap();
 Simulated.snap(self)
 ```
 
-You can also snap another node or one field: `Simulated.snap(other)`, `Simulated.snap(field)`.
+You can also do it for another node, or for one field: `Simulated.snap(other)`, `Simulated.snap(field)`.
 {% endtab %}
 {% tab title="Godot C#" %}
 ```csharp
@@ -150,24 +150,17 @@ Call `TeleportTo`.
 {% tabs %}
 {% tab title="Unity / Godot / Godot C# / Three.js" %}
 * **A position** can be a floating-point number or a vector. **A rotation** can be a quaternion, or an angle in radians.
-* **Only the mark counts,** not the field's name. Unmarked numbers blend between ticks too, but jump when they are corrected.
-* **How fast?** The error on screen halves every 75 ms.
-* **With sharding or a prediction range,** the first marked position can also decide where the object is. If you mark a local offset, such as the crane's tip, mark the object's world position before it.
+* **A number without a mark** is smooth between ticks too, but it jumps after a wrong guess.
+* **To make corrections softer or faster,** change the [correction smoothing](../../multiplayer/settings/prediction.md#make-corrections-softer).
+* **Do you use a [prediction range](../../multiplayer/settings/prediction.md#predict-only-what-is-near)?** The first marked position says where the object is. If you mark something inside the object, like the crane's tip, mark the object's own position before it.
 {% endtab %}
 {% tab title="Unreal" %}
 * **A position** can be an `FVector`, an `FVector2D` or a `float`. **A rotation** is an `FQuat`.
-* **Only the mark counts,** not the field's name.
-* **Softer or sharper?** Call `SetCorrectionSmoothing` on `UPurrMatch`. `1` is the default, `2` takes twice as long, and `0` jumps at once.
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity" %}
-* **A `[Verified]` component or singleton** in a view blends between confirmed ticks, and has no error to ease.
+* **To make corrections softer or faster,** change the [correction smoothing](../../multiplayer/settings/prediction.md#make-corrections-softer).
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
 * [Showing the match on screen](../views.md): the other ways to show things.
-* [Moving bodies](../../world/physics/moving-bodies.md): move an object with physics.
+* [Push and move bodies](../../world/physics/moving-bodies.md): move an object with physics.

@@ -1,48 +1,68 @@
+---
+description: Sell your products in the Steam overlay, with the player's Steam Wallet and in their own currency.
+---
+
 # Steam
 
-Players pay in the Steam overlay, in their own Steam currency, with their Steam Wallet or any method Steam offers. Steam sells to the player and handles tax.
+Players pay in the Steam overlay, in their own currency, with their Steam Wallet or any method Steam offers. Steam sells to the player for you and handles taxes.
 
-| | |
-| --- | --- |
-| You need | your App ID and a publisher Web API key (the same key as [Steam sign-in](../sign-in/steam.md)) |
-| Where | Steam builds |
-| Per product on Steam | nothing: your product's own `prices` are charged, in the player's Steam currency |
-| Refunds | not taken back automatically yet: record one with your game server (`RefundAsync`) |
-| Tested with a real account | Steam's sandbox, 2026-12-09: checkout, overlay approval, payment, grant |
+## Set it up
 
-## Setting it up
+1. In Steamworks, open **Users & Permissions → Manage Groups** and copy the group's publisher Web API key. A personal key doesn't work. It is the same key as for [Steam sign-in](../sign-in/steam.md).
+2. On the dashboard, open **In-game purchases**, choose the scope you test in and click **Steam**.
+3. Enter the **App ID** and the **Publisher Web API key**, set **Sandbox** to **Yes**, tick **On** and press **Save**.
+4. Press **Test settings**.
+5. On the **Products** tab, tick Steam under **Sold through** for each product.
 
-1. Steamworks → **Users & Permissions → Manage Groups**: copy the group's **publisher** Web API key (a personal key does not work).
-2. Save it with your App ID, and `sandbox: "true"` while you test:
+Give each product a price in every currency your players may use on Steam, such as USD, EUR and GBP. Without one for the player's currency, the purchase is refused with `currency_unavailable`.
 
-   ```
-   set_payment_provider  provider: steam  scope: staging  enabled: true
-     settings: { appId: "480000", publisherKey: "...", sandbox: "true" }
-   ```
+## Buy
 
-3. `test_payment_provider` checks the key and the App ID.
-4. Add `"steam": {}` to the `stores` of each product, and give each product a price in every currency your players may have on Steam (`USD`, `EUR`, `GBP`, ...). A player whose currency the product has no price in is refused (`currency_unavailable`) before anything is charged.
-
-## Buying
-
-With Steamworks.NET in your game:
+With Steamworks.NET in your game, start the checkout and finish it when Steam says what the player chose:
 
 ```csharp
-// A player who signed in with Steam needs nothing more; anyone else sends a Steam ticket so we know their Steam id.
-var fields = signedInWithSteam ? null : PurchaseFields.SteamCheckout(ticketHex); // GetAuthTicketForWebApi("purrnet")
-var started = await purchases.CheckoutAsync("steam", "gems_500", fields);
-// Steam opens the overlay. When MicroTxnAuthorizationResponse_t arrives:
-var done = await purchases.FinishAsync(started.data.order.id, PurchaseFields.SteamFinish(callback.m_bAuthorized == 1));
+private Callback<MicroTxnAuthorizationResponse_t> _answered;
+private string _orderId;
+
+private void Start() => _answered =
+    Callback<MicroTxnAuthorizationResponse_t>.Create(OnAnswered);
+
+public async Task Buy(string productId)
+{
+    var started = await PurrServices.purchases.CheckoutAsync(
+        "steam", productId);
+    if (started.success)
+        _orderId = started.data.order.id;   // Steam opens the overlay
+}
+
+private async void OnAnswered(MicroTxnAuthorizationResponse_t answer)
+{
+    var done = await PurrServices.purchases.FinishAsync(_orderId,
+        PurchaseFields.SteamFinish(answer.m_bAuthorized == 1));
+
+    if (done.success
+        && done.data.order.state == PurchaseOrderState.Granted)
+        Debug.Log("Thank you!");
+}
 ```
 
-`FinishAsync` asks Steam whether the order was approved and only then takes the money (`FinalizeTxn`): what the client says is never trusted. If the player could not receive the product any more (its `limit`), Steam is never asked to take the money.
+The backend asks Steam whether the player really approved it, and only then takes the money.
 
-## Testing in the sandbox
+This works for players who [signed in with Steam](../sign-in/steam.md). For anyone else, pass `PurchaseFields.SteamCheckout(ticketHex)` to `CheckoutAsync`, with a ticket from `GetAuthTicketForWebApi("purrnet")`.
 
-With `sandbox: "true"` the backend uses Steam's sandbox API: purchases go through the overlay as usual and nobody is charged. Test with Steam accounts in your Steamworks partner group, running your app through Steam. Sandbox purchases never grant in `production`.
+## Test it
 
-A build you start yourself with a `steam_appid.txt` next to it is not started by Steam, so Steam's overlay may not draw in it and the purchase window never appears. In our test the overlay drew in such a build when it ran on OpenGL Core (`-force-glcore`, with OpenGL Core in the Windows graphics APIs), not on Direct3D 11. Starting the game from Steam avoids this.
+With **Sandbox** on, purchases use the overlay as usual and nobody is charged. Use Steam accounts from your Steamworks partner group and start the game from Steam. In a build you start yourself with a `steam_appid.txt`, the overlay may not show.
 
-## Going live
+## Go live
 
-Save the same settings with `sandbox: "false"` in your `production` scope.
+Enter the same settings in the `production` scope with **Sandbox** set to **No**.
+
+## Good to know
+
+* **Refunds on Steam aren't reported.** When Steam refunds a player, [tell the backend](orders.md#refunds) from your server.
+
+## Next
+
+* [Orders & refunds](orders.md): what each order state means.
+* [Product settings](products.md): prices in several currencies.

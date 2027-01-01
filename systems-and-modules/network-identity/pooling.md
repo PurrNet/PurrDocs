@@ -1,47 +1,53 @@
+---
+description: Reuse networked objects in PurrNet Lion instead of creating and destroying them. Turn on Pool for a prefab, and reset it in OnPoolReset.
+---
+
 # Pooling
 
-In games where objects are frequently spawned and destroyed (projectiles, enemies, pickups, etc.), constantly creating and destroying GameObjects is expensive. Each instantiation allocates memory, and each destruction triggers garbage collection, which can cause frame hitches. This gets even worse in multiplayer where spawning and despawning happens more often across all players. Pooling solves this by recycling objects instead of destroying them.
+Creating and destroying many objects, such as bullets, costs time and can make the game stutter. With pooling, Lion keeps a destroyed object and uses it again for the next spawn.
 
-In PurrNet you can use pooling with networked objects. The way it works is that when an object is despawned or you lost visibility of it, instead of `Destroying` it, we will store it behind the scenes until you try to spawn another of that thing.
+## Turn it on
 
-To can enable pooling on your network prefabs:
+In your [Network Prefabs](../network-manager/network-prefabs.md) list, tick **Pool** next to the prefab. The number beside it is how many to create ahead.
 
-<figure><img src="../../.gitbook/assets/image (1) (2) (1).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/image (1) (2) (1).png" alt="A Network Prefabs list with the Pool checkbox next to each prefab"><figcaption></figcaption></figure>
 
-The way to utilize pooling is quite simple with PurrNet, in fact if you ticked the box you are already done. You keep calling `Instantiate` and `Destroy` and we handle it for you.
+Your code stays the same: `Instantiate` takes an object from the pool, and `Destroy` returns it. It also returns when a player [stops seeing it](../network-manager/network-visibility/README.md).
 
-## Getting a local instance directly from the pool
+## Reset an object
 
-Normal `Instantiate` calls on a registered network prefab notify PurrNet and follow the usual network spawning path. `UnityProxy.InstantiateDirectlyFromPool` is available when you deliberately need an instance from the configured pool **without** that automatic network-spawn notification:
-
-```csharp
-var localInstance = UnityProxy.InstantiateDirectlyFromPool(
-    projectilePrefab,
-    transform.position,
-    transform.rotation);
-```
-
-The method has overloads matching the common Unity `Instantiate` forms, including parent, scene, and generic component overloads. If the object is not a registered pooled prefab, it falls back to Unity's regular `Object.Instantiate`.
-
-{% hint style="warning" %}
-This is an advanced local-instantiation API. The returned object is not automatically spawned over the network. Use ordinary `Instantiate` when other peers should receive the spawn.
-{% endhint %}
-
-If you need to reset some data once it get pooled you have an override on your `NetworkIdentities` that gets called for cleanup:
+A pooled object comes back with the values it had. Reset them in `OnPoolReset`:
 
 ```csharp
 protected override void OnPoolReset()
 {
-    // reset some stuff
+    _hits = 0;
+    _target = null;
+    _trail.Clear();
 }
 ```
 
-Serialized `SyncVar`, `SyncList`, and `SyncDictionary` fields automatically restore the initial values saved with the prefab when their object is reset for pooling. Use `OnPoolReset` for your own non-sync fields, cached references, subscriptions, and other custom state.
+You don't have to reset `SyncVar`, `SyncList` and `SyncDictionary` fields. They return to the values saved in the prefab.
 
-There is one caveat. PurrNet allows pooling of children separately and even partial pooling where a prefab might be constructed partly from pooled parts and partly from instantiated parts. But this does cause one issues which is possible mangling or loss of references. Note that this is only an issue when you are mix and matching prefab parts and parents. To fix this we made a `Reference<>` module available for you and it is meant to be used like this:
+## Good to know
+
+* **`Awake` and `Start` run only the first time.** Put what every spawn needs in `OnSpawned`.
+* **References to child objects can break** if you move networked children to another parent, because Lion pools each part on its own. Wrap such a field in `Reference` and Lion repairs it:
 
 ```csharp
-[SerializedField] private Reference<MeshRenderer> someRenderer;
+[SerializeField] private Reference<MeshRenderer> _renderer;
 ```
 
-Now your `MeshRenderer` reference will be repaired if it ever breaks.
+* **For a local copy that isn't networked**, for example a preview, take one from the pool without spawning it for others:
+
+```csharp
+var preview = UnityProxy.InstantiateDirectlyFromPool(
+    _prefab, transform.position, transform.rotation);
+```
+
+If the prefab isn't pooled, this is an ordinary `Instantiate`.
+
+## Next
+
+* [Network Prefabs](../network-manager/network-prefabs.md): all settings of the list
+* [Spawning & Despawning](spawning-and-despawning/README.md): create and destroy objects for everyone

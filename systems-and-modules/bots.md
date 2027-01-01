@@ -1,14 +1,15 @@
 ---
 icon: robot
+description: Add AI players that run on the server with CreateBot. Use them to fill empty slots in a match or to test with more players.
 ---
 
 # Bots
 
-A bot is a player that only exists on the server. It gets a real [PlayerID](../terminology/playerid-client-connection.md), shows up in the player list on the server and on every client, and can own objects, but there is no client or connection behind it. Use bots for AI players, filling empty slots in a match, or testing with more players than you have.
+A bot is a player that only exists on the server. It has its own [PlayerID](../terminology/playerid-client-connection.md), is in everyone's player list and can own objects, but nobody is connected for it. Use bots for AI players, to fill empty slots or to test with more players than you have.
 
-## Creating a bot
+## Create a bot
 
-Call `CreateBot()` on the player module, on the server:
+Call `CreateBot()` on the server and give the bot its character:
 
 ```csharp
 using PurrNet;
@@ -20,66 +21,65 @@ public class BotSpawner : NetworkBehaviour
 
     protected override void OnSpawned(bool asServer)
     {
-        if (!asServer)
-            return;
+        if (!asServer) return;
 
-        // Server only. Calling this on a client throws an InvalidOperationException.
         PlayerID bot = networkManager.playerModule.CreateBot();
 
-        var botObject = Instantiate(botPrefab);
-        botObject.GiveOwnership(bot);
+        var character = Instantiate(botPrefab);
+        character.GiveOwnership(bot);
     }
 }
 ```
 
-`CreateBot()` returns the bot's `PlayerID`, with `isBot` set to `true`. Bots take their number from the same counter as real players, so they never get the same id as a client. No client can claim a bot's `PlayerID`, because bots have no cookie to reconnect with.
+`onPlayerJoined` runs on the server and for every player, as for a real player. The bot joins public scenes right away.
 
-When a bot is created, `onPlayerJoined` fires on the server and on every client, just like for a real player (`isReconnect` is `false`). In public scenes, the bot is added to the scene and counts as loaded right away.
+## Control a bot
 
-{% hint style="warning" %}
-Don't build bot ids yourself with `new PlayerID(1000 + n, true)`. `PlayerID` equality only compares the number, not `isBot`, so a hand-made id is "equal" to whichever real player or bot already has that number. A made-up id also isn't registered as a player, so PurrNet won't treat it as one. Always use the `PlayerID` that `CreateBot()` gives you.
-{% endhint %}
-
-## What a bot doesn't have
-
-A bot has no client, so:
-
-* `playerModule.TryGetConnection(bot, out _)` always returns `false`, and `IsPlayerConnected(bot)` is `false`.
-* Anything sent to a bot (broadcasts, Target RPCs, Observers RPCs) is skipped. Nothing runs "on the bot's side".
-* Nobody is `isOwner` of a bot's objects, not even the server. Drive bots from server code (check `isServer`) and make their network components server authoritative, instead of relying on `isOwner` or owner authority.
-* Host migration doesn't wait for bots to rejoin.
-
-## Checking for bots
-
-Use `isBot` on any `PlayerID`. For an object's owner, check that it has one first:
+There is no machine where a bot is the local player, so `isOwner` is never `true` for its objects. Control it on the server:
 
 ```csharp
-var owner = identity.owner;
-
-if (owner.HasValue && owner.Value.isBot)
+private void Update()
 {
-    // Owned by a bot
+    bool isBot = owner.HasValue && owner.Value.isBot;
+
+    if (isServer && isBot)
+        MoveToNearestPlayer();
+    else if (isOwner)
+        MoveWithInput();
 }
 ```
 
-The same works in player events:
+Components on the bot's objects have to let the server decide. Turn **Owner Auth** off on its `NetworkTransform`, for example.
+
+## Skip bots in your player code
+
+Every `PlayerID` has `isBot`:
 
 ```csharp
 networkManager.onPlayerJoined += (player, isReconnect, asServer) =>
 {
-    if (player.isBot)
-        return; // e.g. don't spawn a camera or UI for bots
+    if (player.isBot) return;
+    Debug.Log($"{player} joined");
 };
 ```
 
-The host's own player is a normal player, not a bot: use `networkManager.localPlayer` on the host to get it.
-
-## Removing a bot
-
-Kick it from the server:
+## Remove a bot
 
 ```csharp
 networkManager.playerModule.KickPlayer(bot);
 ```
 
-This removes the bot from the player list and fires `onPlayerLeft` on the server and on the clients, like a player disconnecting.
+`onPlayerLeft` then runs, as when a player disconnects.
+
+## Good to know
+
+* **RPCs and broadcasts to a bot** aren't sent, as nobody would get them.
+* **A bot has no connection.** `TryGetConnection` and `IsPlayerConnected` return `false`.
+* **Always use the `PlayerID` from `CreateBot()`.** One that you create yourself with `new PlayerID(...)` isn't a player, and can have the same number as a real one.
+* **The host's own player isn't a bot.** It's `networkManager.localPlayer` on the host.
+* **[Host migration](host-migration/README.md)** doesn't wait for bots to come back.
+
+## Next
+
+* [Ownership](network-identity/ownership.md): who controls an object.
+* [Connection & Player Events](network-manager/connection-and-player-events.md): know when players join and leave.

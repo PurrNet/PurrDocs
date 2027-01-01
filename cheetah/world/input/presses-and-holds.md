@@ -4,118 +4,230 @@ description: Count taps and held buttons reliably, even when a player's input re
 
 # Taps, holds and late input
 
-Count presses and holds the way you mean, even when a player's input reaches the server late.
-
-Most of the time, prediction and rollback hide the delay and you do nothing. A very short tap, or the moment a button is released, needs more care.
-
-## What to do
+Input can reach the server late. Usually you don't have to care, because Cheetah guesses what is missing and corrects it afterwards. Two cases need a little more care: a quick tap, and the moment a button is released.
 
 | You want | Do this |
 |---|---|
-| One action per press | In the match, check that the button went from up to down |
-| To count what really happened | Count from the match's fields or [verified events](../../simulated-code/events.md), not from effects |
-| A hold with a longest time | Stop it in the match after a number of *ticks* (fixed steps of the match's time) |
-| An action that must never be lost | Send a [command](../../simulated-code/commands.md) |
-| Other players' aim or selected tool to keep its last value | Mark the field [absolute](your-own-input.md#how-a-guest-guesses-other-players-input) |
+| A quick tap that is never lost | Send it in an [accumulating field](your-own-input.md#choose-how-each-field-is-sent) of your own input |
+| An action that must happen, but can wait a moment | Send a [command](../../simulated-code/commands.md) |
+| A hold that others see until it ends | Send it in an absolute field, as [below](#hold-to-charge-release-to-launch) |
+| To know how often something really happened | Count it in simulated code, not in effects |
+
+## Keep a tap that arrives late
+
+If a key press reaches the server after its tick has already run, that tick runs without it. The player then sees a kick that the server never confirms.
+
+An accumulating field fixes that, because a late press counts in a later tick instead. For something that needs the exact moment, such as kicking a moving ball, read the key directly.
+
+## Hold to charge, release to launch
+
+This launcher charges while a button is held, and fires when the player lets go:
 
 {% tabs %}
 {% tab title="Unity" %}
-## Hold to charge, release to launch
-
-This launcher charges while the button is held and fires when the player lets go:
-
 {% code title="Launcher.cs" %}
 ```csharp
 public struct ChargeInput : IInput
 {
     [Absolute] public bool hold;
 
-    void Sample(in Devices devices)
-    {
-        hold = devices.keyboard.space.pressed;
-    }
+    void Sample(in Devices devices) => hold = devices.keyboard.space.pressed;
 }
 
 public class Launcher : SimulatedIdentity
 {
-    public int chargeTicks, launches;
+    public int charge, launches;
 
     [Simulate]
     void Charge(in ChargeInput input)
     {
-        if (input.hold) chargeTicks++;
-        else if (chargeTicks > 0)
+        // At most 120 ticks
+        if (input.hold) charge = Mathf.Min(charge + 1, 120);
+        else if (charge > 0)
         {
             launches++;
-            chargeTicks = 0;
+            charge = 0;
         }
     }
 }
 ```
 {% endcode %}
+{% endtab %}
+{% tab title="Godot" %}
+{% code title="charge_input.gd" %}
+```gdscript
+class_name ChargeInput
+extends SimulatedInput
 
-`[Absolute]` tells other machines to keep the button held until they hear that the player let go. Without it, they guess a release after 0.15 seconds and can show a launch that didn't happen.
+#@absolute
+var hold := false
+```
+{% endcode %}
 
-Don't use `[DontExtrapolate]` here. It makes other machines guess `false` right after each held value, which looks like a release. Each new held value can undo the launch and move it to the next guessed tick. In one two-player test, the guest (the player who joined) heard 350 predicted launches for two confirmed shots. Keep `[DontExtrapolate]` for a one-tick action, such as a jump.
+{% code title="charge_controls.gd" %}
+```gdscript
+extends Node
 
-**For a sound that plays only for a confirmed shot**, use a [verified event handler](../../simulated-code/events.md): `[On<Launched>, Local, Verified]`. A predicted sound can still be heard after a rollback undoes the shot.
+var input := ChargeInput.new()
+
+
+func _process(_delta: float) -> void:
+	input.hold = Input.is_action_pressed("ui_accept")
+	Purr.set_input(input)
+```
+{% endcode %}
+
+{% code title="launcher.gd" %}
+```gdscript
+class_name Launcher
+extends SimulatedIdentity
+
+var charge := 0
+var launches := 0
+
+
+#@simulate
+func _charge(_delta: float, input: ChargeInput) -> void:
+	if input.hold:
+		charge = mini(charge + 1, 120)  # at most 120 ticks
+	elif charge > 0:
+		launches += 1
+		charge = 0
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Godot C#" %}
+{% code title="Launcher.cs" %}
+```csharp
+public struct ChargeInput : IInput
+{
+    [Absolute] public bool Hold;
+
+    public void Sample() => Hold = Input.IsActionPressed("ui_accept");
+}
+
+public partial class Launcher : SimulatedIdentity
+{
+    public int Charge, Launches;
+
+    [Simulate]
+    void ChargeUp(in ChargeInput input)
+    {
+        // At most 120 ticks
+        if (input.Hold) Charge = Mathf.Min(Charge + 1, 120);
+        else if (Charge > 0)
+        {
+            Launches++;
+            Charge = 0;
+        }
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Three.js" %}
+{% code title="launcher.ts" %}
+```ts
+import { absolute, Input, simulate, Simulated, type Devices, type i32 } from "@purrnet/cheetah";
+
+export class ChargeInput extends Input {
+    @absolute hold = false;
+
+    sample(devices: Devices) { this.hold = devices.keyboard.space.pressed; }
+}
+
+export class Launcher extends Simulated {
+    charge: i32 = 0;
+    launches: i32 = 0;
+
+    @simulate chargeUp(input: ChargeInput) {
+        if (input.hold) {
+            if (this.charge < 120) this.charge++; // at most 120 ticks
+        } else if (this.charge > 0) {
+            this.launches++;
+            this.charge = 0;
+        }
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Unreal" %}
+{% code title="Launcher.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Launcher.generated.h"
+
+USTRUCT()
+struct FChargeInput : public FMatchInput
+{
+	GENERATED_BODY()
+
+	UPROPERTY(meta = (Absolute)) bool bHold = false;
+};
+
+UCLASS()
+class ALauncher : public ASimulatedActor
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY() int32 Charge = 0;
+	UPROPERTY() int32 Launches = 0;
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	SIMULATE(WithOwner) void ChargeUp(const FChargeInput& In);
+};
+```
+{% endcode %}
+
+{% code title="Launcher.cpp" %}
+```cpp
+#include "Launcher.h"
+
+#include "GameFramework/PlayerController.h"
+
+void ALauncher::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!IsOwner() || !Player) return;
+	FChargeInput In;
+	In.bHold = Player->IsInputKeyDown(EKeys::SpaceBar);
+	Session::SetInput(In);
+}
+
+void ALauncher::ChargeUp(const FChargeInput& In)
+{
+	// At most 120 ticks
+	if (In.bHold) Charge = FMath::Min(Charge + 1, 120);
+	else if (Charge > 0)
+	{
+		Launches++;
+		Charge = 0;
+	}
+}
+```
+{% endcode %}
 {% endtab %}
 {% endtabs %}
 
-## When an action must always count
+* **Why absolute?** When another player's input is late, your machine guesses that they let go after 0.15 seconds. You would see a launch that never happened. In an absolute field, the button stays held until their release arrives.
+* **Why a limit?** If the release is late, the server also thinks the button is still held. The limit keeps the charge fair.
 
-Ask whether the action only makes sense at one instant:
+## Good to know
 
-* **Yes**, such as a kick at the moment of contact. Keep it in input.
-* **No, it can wait.** Send one [command](../../simulated-code/commands.md) per press from your local controls. Check the owner, range and cooldown when the command runs. See [Input or a command](README.md#input-or-a-command).
-
-## Why a short tap can be lost
-
-A tap can reach the server too late, because of network delay or a long frame on the player's machine. If the server has already run those ticks with the button up, the tap can't change them. The player may see a kick that the server never confirms.
-
-A predicted effect can also play more than once during a rollback. That's why you count kicks from the match's fields or verified events, never from effects.
-
-## Why a button can stay held on the server
-
-If the release arrives late, the server keeps using the last input it has. That input says the button is held. Input doesn't time out on the server.
-
-So limit a hold yourself: count ticks in the match and stop at your maximum, even if the button is still held.
-
-## Why another player's hold can flicker
-
-Your machine predicts what other players hold. For an ordinary field, it guesses a release after 0.15 seconds without news. If your machine predicts further ahead than that, you may see a button released while the player still holds it. You may even never see the hold in the predicted view.
-
-To fix it, mark the field absolute when keeping the last value suits the game. Count real releases from verified events.
-
-**To stop the movement but keep the animation**, send the same button in two fields. For example, for a player who paddles a raft:
-
-1. Use an ordinary field for the movement. The raft stops moving forward when the guess runs out.
-2. Use an absolute field for the animation. It holds the last pose until the release arrives.
-
-If the animation can wait for the server, use verified start and stop events instead of a second field.
-
-## Details
-
-### A button held when the player spawns
-
-The server can run a player's object before it has input for that tick. Until input arrives, the button reads false. If the next tick reads true, it counts as a press.
-
-To ignore a button that was already held:
-
-1. In your local controls, send false until your own player object is ready and you see the button up on the device.
-2. Then send the button normally.
-3. Do this again on each spawn.
-
-This also ignores a tap made before that moment.
-
-A counter that starts with `previous = false` and one that waits for a false tick differ only when the very first tick reads true.
-
-### Test two presses
-
-When you test two presses in a row, check that the match read a released tick between them. If you release and press again before the next tick, it can look like one long hold. This happens in solo play too.
+* **Two quick taps** count as two when you read the key directly, even if both come between two ticks. In an accumulating bool they count as one.
+* **An effect can play for a shot that is undone.** For a sound that only plays once the server has confirmed the shot, use a [verified event](../../simulated-code/events.md).
+* **To stop the movement but keep the pose,** send the same button in two fields. A plain one stops the movement when input is late. An absolute one keeps the animation going.
+* **A button that is already held when the player spawns** counts as a press. To ignore it, send `false` from your script until you have seen the button released.
 
 ## Next
 
-* [Your own input type](your-own-input.md): send your own values, and choose how each field is guessed.
-* [Events](../../simulated-code/events.md): hear what the server confirmed.
-* [Commands](../../simulated-code/commands.md): send one reliable request.
+* [Your own input type](your-own-input.md): send your own values.
+* [Events](../../simulated-code/events.md): react when the server confirms something.
+* [Commands](../../simulated-code/commands.md): send a single request to the match.

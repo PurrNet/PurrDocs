@@ -1,78 +1,95 @@
+---
+description: Spawn and destroy objects for every player in PurrNet Lion with Unity's own Instantiate and Destroy, and choose who may do it.
+---
+
 # Spawning & Despawning
 
-When you create or destroy an object in singleplayer, it only exists on your machine. In multiplayer, all connected players need to see the same objects appear and disappear at the same time. Normally, this means you'd need separate "spawn over network" calls, server-side checks, and extra boilerplate every time you want to create an object. PurrNet removes all of that.
-
-Spawning and Despawning in PurrNet is as easy as instantiating and destroying in Unity! If the object contains a network identity (example your own scripts or the prefab link, network transform, etc.), it will automatically be spawned for other clients.
+You spawn networked objects with Unity's own `Instantiate` and remove them with `Destroy`. Lion does the same for every other player, and for those who join later.
 
 {% embed url="https://youtu.be/XW5T6VKkeCM" %}
 
-You can also easily drag and drop prefabs from your project into the scene in the Unity Editor, and it should just work as well!
+## Spawn an object
 
-Keep in mind that for spawning and despawning the [network rules](../../network-manager/network-rules.md) need to allow your relative role to the object to spawn or despawn it. With the unsafe rules, everyone can do it.
-
-```csharp
-public NetworkIdentity myObject;
-private NetworkIdentity _spawnedObject;
-
-private void SpawnMyObject() {
-    //This will auto spawn the object
-    _spawnedObject = Instantiate(myObject);
-    
-    //This will spawn it with the ownership
-    _spawnedObject.GiveOwnership(localPlayer);
-}
-
-private void DespawnMyObject() {
-    //Similar to what you do in Unity, just destroy the gameobject and it'll despawn
-    if(_spawnedObject)
-        Destroy(_spawnedObject.gameObject);
-}
-```
-
-## Sending data with the spawn
-
-Sometimes you want an object to arrive already knowing something. A bullet that needs its damage, a pickup that needs its loot table, a character that needs a random seed. You could spawn it and then fire an RPC to fill in the details, but that's a second message and it can land a frame later. Instead you can pack the data straight into the spawn itself.
-
-Override `OnSerialize` to write data on the machine that spawns the object, and `OnDeserialize` to read it back on everyone who receives it. Whatever you write travels with the spawn packet, so on the receiving side it's read back first thing, before `OnEarlySpawn` and `OnSpawned` run. That means you can already rely on the data inside those callbacks.
+1. Give the prefab a networked component: one of [your scripts](../networkbehaviour.md), a [Network Transform](../../../plug-n-play-components/network-transform.md), or a plain **Network Identity**.
+2. Check that the prefab is in your [Network Prefabs](../../network-manager/network-prefabs.md) list.
+3. Instantiate it:
 
 ```csharp
-public class Bullet : NetworkIdentity
+using PurrNet;
+using UnityEngine;
+
+public class CrateSpawner : NetworkBehaviour
 {
-    protected override void OnSerialize(BitPacker packer)
+    [SerializeField] private GameObject _cratePrefab;
+
+    private GameObject _crate;
+
+    public void SpawnCrate()
     {
-        Packer<string>.Write(packer, "Testing");
+        _crate = Instantiate(_cratePrefab, transform.position,
+            Quaternion.identity);
     }
 
-    protected override void OnDeserialize(BitPacker packer)
+    public void RemoveCrate()
     {
-        Debug.Log(Packer<string>.Read(packer));
+        if (_crate)
+            Destroy(_crate);
     }
 }
 ```
 
-Read it back in the exact same order you wrote it, otherwise you'll get garbage. `OnDeserialize` only fires when something was actually written in `OnSerialize`, so an empty override costs you nothing.
+`Destroy` the GameObject, not only its script. While testing, you can also drag a prefab into the scene during Play Mode, and it spawns for everyone.
 
-### Who gets called
+## Who may spawn
 
-`OnSerialize` runs on the machine that spawns the object, once for every remote player the object is sent to. That includes players who join or start seeing the object later, so they get whatever the values are at that moment. `OnDeserialize` runs on the machines that receive the spawn.
+Your [Network Rules](../../network-manager/network-rules.md) decide it:
 
-The spawner never gets `OnDeserialize`, it already has the data. A host doesn't serialize for its own local client either, so if you test as host with nobody else connected, neither method is called.
+| Rules | Who spawns | Who destroys |
+| --- | --- | --- |
+| `Unsafe` | Everyone | Everyone |
+| `ServerOwner` | The server | The server, and the object's owner |
+| `ServerStrict` | The server | The server |
 
-### Set your data before the spawn
-
-The object spawns inside `Instantiate`, so by the time you get the reference back, `OnSerialize` has already run for everyone currently connected. Setting fields on the next line is too late for them:
-
-```csharp
-var bullet = Instantiate(bulletPrefab);
-bullet.damage = 50; // connected players already received the spawn without this
-```
-
-The data has to be on the object by the time `Awake` finishes. If it comes from outside the object, turn off `Auto Spawn On Instantiate` in the spawn rules of your [network rules](../../network-manager/network-rules.md) and spawn it yourself once it's ready:
+A client that isn't allowed to gets an error, and its copy is removed. Let it ask the server instead, with a [ServerRpc](../../remote-procedure-call-rpc/README.md):
 
 ```csharp
-var bullet = Instantiate(bulletPrefab);
-bullet.damage = 50;
-NetworkManager.main.Spawn(bullet.gameObject);
+[ServerRpc]
+private void RequestCrate()
+{
+    SpawnCrate();
+}
 ```
 
-This works on [network modules](../../network-modules/) too, so a module can attach its own data to the parent's spawn without the identity needing to know about it.
+This works with all rules, and the server can check first whether the player may have a crate.
+
+## Give each player a character
+
+Add a **Player Spawner** component to the scene (**Add Component > PurrNet > Player Spawner**) and set its **Player Prefab**. It spawns one for each player who joins and makes them its owner. [Setting up a player](../../../guides/setting-up-a-player.md) shows the whole setup.
+
+## Choose the owner
+
+With the `Unsafe` rules, a player owns what they spawn. With the other two, nobody does until the server gives it to someone. Do that in the next line:
+
+```csharp
+[ServerRpc]
+private void RequestPet(RPCInfo info = default)
+{
+    var pet = Instantiate(_petPrefab);
+    pet.GiveOwnership(info.sender);
+}
+```
+
+See [Ownership](../ownership.md).
+
+## Good to know
+
+* **Set an object's data with the spawn.** Fields you set after `Instantiate` don't reach the other players. Use a [SyncVar](../../network-modules/sync-types/syncvar.md), or [send data with the spawn](spawn-data.md).
+* **A client has to be ready.** It can spawn once it is connected and has loaded the scene. In `OnSpawned` of any object, it always is.
+* **When a player leaves, the objects they own are destroyed.** You can [change that](../../network-manager/network-rules/all-rules.md#spawn).
+* **To spawn later than `Instantiate`**, turn off **Auto Spawn On Instantiate** in the Network Rules and call `NetworkManager.main.Spawn(gameObject)` yourself.
+
+## Next
+
+* [Send data with the spawn](spawn-data.md): a bullet that arrives with its damage
+* [Client Spawning Validation](client-spawning-validation.md): let clients spawn, and check each one on the server
+* [Pooling](../pooling.md): reuse objects you spawn often

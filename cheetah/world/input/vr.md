@@ -4,20 +4,19 @@ description: Send a headset and hands to the match, so everyone sees them move.
 
 # VR: a headset and hands
 
-In VR, a player's headset and hands are input, like a stick or a button. Each player's machine sends where they are, and the match shows them to everyone.
+In VR, a player's headset and hands are input, like a stick or a button. Each player sends where theirs are, and everyone sees them move smoothly.
 
-You hold each one in a `TrackedTransform`: a position and a rotation, sent small and shown smoothly. This page does it for one hand.
+Store each one in a `TrackedTransform`, which holds a position and a rotation. This page does it for one hand.
 
-## 1. Make the input
+## 1. Write the input
 
-An [input type](your-own-input.md) with the hand in it:
+Create an [input type](your-own-input.md) with a field for the hand:
 
 {% tabs %}
 {% tab title="Unity" %}
 ```csharp
 public struct VrInput : IInput
 {
-    // Where it is, and how it's turned
     public TrackedTransform hand;
 }
 ```
@@ -28,7 +27,6 @@ public struct VrInput : IInput
 class_name VrInput
 extends SimulatedInput
 
-# Where it is, and how it's turned
 var hand := TrackedTransform.new()
 ```
 {% endcode %}
@@ -38,7 +36,6 @@ var hand := TrackedTransform.new()
 ```csharp
 public struct VrInput : IInput
 {
-    // Where it is, and how it's turned
     public TrackedTransform Hand;
 }
 ```
@@ -50,21 +47,25 @@ public struct VrInput : IInput
 import { Input, Quat, Vec3, type TrackedTransform } from "@purrnet/cheetah";
 
 export class VrInput extends Input {
-    // Where it is, and how it's turned
     hand: TrackedTransform = { position: Vec3.zero, rotation: Quat.identity };
 }
 ```
 {% endcode %}
 {% endtab %}
 {% tab title="Unreal" %}
-{% code title="VrPlayer.h" %}
+{% code title="VrInput.h" %}
 ```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "VrInput.generated.h"
+
 USTRUCT(BlueprintType)
 struct FVrInput : public FMatchInput
 {
 	GENERATED_BODY()
 
-	// Where it is, and how it's turned
 	UPROPERTY(BlueprintReadWrite) FTrackedTransform Hand;
 };
 ```
@@ -74,19 +75,17 @@ struct FVrInput : public FMatchInput
 
 ## 2. Send the hand
 
-An ordinary script on the play area reads the controller every frame:
+An ordinary script on the play area reads the controller every frame and sends its position:
 
 {% tabs %}
 {% tab title="Unity" %}
 ```csharp
-// PurrRunner
 using PurrNet.Cheetah.Unity;
 
 public class VrRig : MonoBehaviour
 {
     public static VrRig current;
-    // The controller
-    public Transform hand;
+    public Transform hand;      // the controller
 
     void Awake() => current = this;
 
@@ -139,7 +138,8 @@ public partial class VrRig : XROrigin3D
 
     public override void _Process(double delta)
     {
-        Session.SetInput(new VrInput { Hand = new TrackedTransform(Hand.Position, Hand.Quaternion) });
+        var tracked = new TrackedTransform(Hand.Position, Hand.Quaternion);
+        Session.SetInput(new VrInput { Hand = tracked });
     }
 }
 ```
@@ -164,7 +164,10 @@ export function start(sim: Simulation, renderer: WebGLRenderer, camera: Camera) 
 
     renderer.setAnimationLoop(() => {
         const p = hand.position, q = hand.quaternion;
-        input.hand = { position: new Vec3(p.x, p.y, p.z), rotation: new Quat(q.x, q.y, q.z, q.w) };
+        input.hand = {
+            position: new Vec3(p.x, p.y, p.z),
+            rotation: new Quat(q.x, q.y, q.z, q.w),
+        };
         sim.setInput(input);
         sim.frame();
     });
@@ -190,8 +193,7 @@ class AVrRig : public AActor
 
 public:
 	static inline TWeakObjectPtr<AVrRig> Current;
-	// The motion controller
-	UPROPERTY(BlueprintReadWrite) TObjectPtr<USceneComponent> Hand;
+	UPROPERTY(BlueprintReadWrite) TObjectPtr<USceneComponent> Hand;   // the motion controller
 
 	AVrRig() { PrimaryActorTick.bCanEverTick = true; }
 	virtual void Tick(float DeltaSeconds) override;
@@ -204,7 +206,7 @@ public:
 #include "VrRig.h"
 
 #include "Components/SceneComponent.h"
-#include "VrPlayer.h"
+#include "VrInput.h"
 
 void AVrRig::Tick(float DeltaSeconds)
 {
@@ -224,12 +226,12 @@ Give this Actor your camera and motion controllers under its root, and set `Hand
 {% endtabs %}
 
 {% hint style="info" %}
-Send where the hand is **in the play area**, not in the world. The match already knows where the player stands. A hand sent in world space would trail behind a player who walks.
+Send where the hand is **in the play area**, not in the world. In world space, the hand would trail behind a player who walks.
 {% endhint %}
 
 ## 3. Show it to everyone
 
-The player's object keeps the hand's place and moves a model to it:
+The player's object stores where the hand is, and moves a model there:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -238,11 +240,9 @@ public class VrPlayer : SimulatedIdentity
 {
     [Position] public Vector3 handAt;
     [Rotation] public Quaternion handTurn = Quaternion.identity;
-    // A child: the model other players see
-    public Transform hand;
+    public Transform hand;      // a child: the model that others see
 
     [Simulate]
-    // The owner's input, on every machine
     void Follow(in VrInput input)
     {
         handAt = input.hand.position;
@@ -250,17 +250,17 @@ public class VrPlayer : SimulatedIdentity
     }
 
     [View]
-    // This machine, every frame
     void Show()
     {
         hand.localPosition = handAt;
         hand.localRotation = handTurn;
-        // You see your controller instead
+        // The owner already sees their controller
         hand.gameObject.SetActive(!isOwner);
 
-        // Your play area goes where your player is
+        // The play area follows the player
         if (isOwner)
-            VrRig.current.transform.SetPositionAndRotation(transform.position, transform.rotation);
+            VrRig.current.transform.SetPositionAndRotation(
+                transform.position, transform.rotation);
     }
 }
 ```
@@ -277,23 +277,21 @@ var hand_at := Vector3.ZERO
 var hand_turn := Quaternion.IDENTITY
 
 
-# The owner's input, on every machine
 #@simulate
 func _follow(_delta: float, input: VrInput) -> void:
 	hand_at = input.hand.position
 	hand_turn = input.hand.rotation
 
 
-# This machine, every frame
 func _process(_delta: float) -> void:
-	# A child: the model other players see
+	# The model that others see
 	var hand := $Hand as Node3D
 	hand.position = hand_at
 	hand.quaternion = hand_turn
-	# You see your controller instead
+	# The owner already sees their controller
 	hand.visible = not is_owner
 
-	# Your play area goes where your player is
+	# The play area follows the player
 	if is_owner:
 		VrRig.mine.global_position = global_position
 		VrRig.mine.quaternion = quaternion
@@ -307,11 +305,9 @@ public partial class VrPlayer : SimulatedIdentity
 {
     [Position] public Vector3 HandAt;
     [Rotation] public Quaternion HandTurn = Quaternion.Identity;
-    // A child: the model other players see
-    [Export] public Node3D Hand;
+    [Export] public Node3D Hand;      // a child: the model that others see
 
     [Simulate]
-    // The owner's input, on every machine
     void Follow(in VrInput input)
     {
         HandAt = input.Hand.Position;
@@ -319,15 +315,14 @@ public partial class VrPlayer : SimulatedIdentity
     }
 
     [View]
-    // This machine, every frame
     void ShowHand()
     {
         Hand.Position = HandAt;
         Hand.Quaternion = HandTurn;
-        // You see your controller instead
+        // The owner already sees their controller
         Hand.Visible = !IsOwner;
 
-        // Your play area goes where your player is
+        // The play area follows the player
         if (IsOwner)
         {
             VrRig.Mine.GlobalPosition = GlobalPosition;
@@ -350,22 +345,20 @@ export class VrPlayer extends Simulated {
     @position handAt = Vec3.zero;
     @rotation handTurn = Quat.identity;
 
-    // The owner's input, on every machine
     @simulate follow(input: VrInput) {
         this.handAt = input.hand.position;
         this.handTurn = input.hand.rotation;
     }
 
-    // This machine, every frame
     @view show(model: Object3D) {
-        // The model other players see
+        // The model that others see
         const hand = model.getObjectByName("Hand")!;
         hand.position.copy(this.handAt);
         hand.quaternion.copy(this.handTurn);
-        // You see your controller instead
+        // The owner already sees their controller
         hand.visible = !this.isOwner;
 
-        // Your play area goes where your player is
+        // The play area follows the player
         if (this.isOwner) {
             rig.position.copy(model.position);
             rig.quaternion.copy(model.quaternion);
@@ -378,6 +371,13 @@ export class VrPlayer extends Simulated {
 {% tab title="Unreal" %}
 {% code title="VrPlayer.h" %}
 ```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "VrInput.h"
+#include "VrPlayer.generated.h"
+
 UCLASS()
 class AVrPlayer : public ASimulatedActor
 {
@@ -386,14 +386,12 @@ class AVrPlayer : public ASimulatedActor
 public:
 	UPROPERTY(meta = (Position)) FVector HandAt = FVector::ZeroVector;
 	UPROPERTY(meta = (Rotation)) FQuat HandTurn = FQuat::Identity;
-	// The model other players see goes under it
+	// Put the model that others see under it
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Hand;
 
 	AVrPlayer();
-	// This machine, every frame
 	virtual void Tick(float DeltaSeconds) override;
 
-	// The owner's input, on every machine
 	SIMULATE(WithOwner) void Follow(const FVrInput& In);
 };
 ```
@@ -422,11 +420,11 @@ void AVrPlayer::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Hand->SetRelativeLocationAndRotation(HandAt, HandTurn);
-	// You see your controller instead
+	// The owner already sees their controller
 	Hand->SetHiddenInGame(IsOwner(), true);
 
+	// The play area follows the player
 	AVrRig* Rig = AVrRig::Current.Get();
-	// Your play area goes where your player is
 	if (IsOwner() && Rig)
 		Rig->SetActorLocationAndRotation(GetActorLocation(), GetActorRotation());
 }
@@ -435,20 +433,36 @@ void AVrPlayer::Tick(float DeltaSeconds)
 {% endtab %}
 {% endtabs %}
 
-Walk by moving the player's object in simulated code, as in any game. The play area follows it.
+To walk, move the player's object in simulated code, as in any game. The play area follows it.
 
-## The head and the other hand
+## Add the head and the other hand
 
-Do the same again: a field in the input, a field in the player and a model for each. A tracker on a foot or a tracked prop works the same way.
+Do the same for each: a field in the input, a field in the player and a model. A tracker on a foot or a tracked prop works the same way.
+
+{% tabs %}
+{% tab title="Unity / Godot C#" %}
+A `TrackedTransform` is accurate to a tenth of a millimeter. For something that needs less, such as the hips, write `[Precision(0.001f)]` on the field. It is then sent in steps of a millimeter and takes less bandwidth.
+{% endtab %}
+{% tab title="Godot" %}
+A `TrackedTransform` is accurate to a tenth of a millimeter. For something that needs less, such as the hips, write `#@precision(0.001)` above the field. It is then sent in steps of a millimeter and takes less bandwidth.
+{% endtab %}
+{% tab title="Three.js" %}
+A `TrackedTransform` is accurate to a tenth of a millimeter. For something that needs less, such as the hips, write `@precision(0.001)` before the field. It is then sent in steps of a millimeter and takes less bandwidth.
+{% endtab %}
+{% tab title="Unreal" %}
+An `FTrackedTransform` is accurate to a tenth of a millimeter. For something that needs less, such as the hips, add `meta = (Precision = 0.001)` to the field. It is then sent in steps of a millimeter and takes less bandwidth.
+{% endtab %}
+{% endtabs %}
 
 ## Good to know
 
-* **Draw your own hands from the headset**, as above. The match has them a tick later, so they would lag behind the ones you feel.
-* **Decide what a hand does in simulated code.** What it grabs, hits or pushes is then the same for everyone.
-* **A hand can be anywhere.** It comes from the player's machine, so a cheater can put it across the map. Check how far it is from the head before it opens a door.
-* **Snap turns and teleports are single requests.** Send them as a [command](../../simulated-code/commands.md).
+* **Draw your own hands from the headset**, as above. The match's hands are a moment behind, which feels wrong on your own body.
+* **Decide what a hand does in simulated code.** Then everyone agrees on what it grabs, hits or pushes.
+* **A cheater can put their hands anywhere.** Check how far a hand is from the head before it opens a door.
+* **Send snap turns and teleports as a [command](../../simulated-code/commands.md).** They happen once, unlike a stick that is held.
+* **A turn is around the middle of the play area.** If the player stands elsewhere in the room, also move their object back by as much as the turn moved their head.
 
 ## Next
 
 * [Your own input type](your-own-input.md): add a stick or a button to the same input.
-* [Showing the match on screen](../../simulated-code/views.md): more on code that runs every frame.
+* [Showing the match on screen](../../simulated-code/views.md): code that runs every frame.

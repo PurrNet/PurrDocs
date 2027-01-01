@@ -1,148 +1,61 @@
 ---
-description: Choose which 3D colliders meet, move a body to another layer as the game runs, and turn a collider off from code.
+description: Choose which 3D objects collide, and move an object to another layer while the game runs.
 ---
 
 # Layers
 
-Layers decide which bodies collide and which pass through each other. You can also change a body's layer as the game runs. For example, a ghost can walk through the living.
-
-A *mask* is a set of layers. Raycasts and other [queries](queries.md) use one to choose what they look at.
+Layers decide what collides and what passes through each other. They work as in your engine, and your code can change them during the match.
 
 ## Choose what collides
 
 {% tabs %}
 {% tab title="Unity" %}
 1. Set each object's **Layer** at the top of the Inspector.
-2. In **Project Settings > Physics**, tick which layers meet in the **Layer Collision Matrix**.
-
-The match uses both, as Unity does. purr reads them when it builds the game.
+2. In **Project Settings > Physics**, tick which layers collide in the **Layer Collision Matrix**.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-In the Inspector, set these on each body:
+Set these on each body:
 
 * **Collision Layer:** the layers it is on.
-* **Collision Mask:** the layers it looks for.
+* **Collision Mask:** the layers it collides with.
 
-As in Godot, two bodies meet where either one's mask has the other's layer. An area uses only its own mask.
+Two rigid bodies collide if either one's mask has the other's layer. A character and an area only use their own mask.
+
+The mask of a `StaticBody3D` or an `AnimatableBody3D` stops nobody. Put the floor's layer in the mask of the body that falls.
 {% endtab %}
 {% tab title="Three.js" %}
-Set `layer` and `mask` on the body. Here a spirit on layer 2 falls through the floor:
+Set `layer` and `mask` on the body. Both are bits, so layer 1 is `1`, layer 2 is `2` and layer 3 is `4`. This spirit falls through the floor:
 
 ```ts
 import { defineEntity, Physics3D, Vec3 } from "@purrnet/cheetah";
 
-// The floor meets layers 1 and 4 (mask 5): a body on layer 2 falls through it
+const SOLID = 1, SPIRIT = 2;
+
 export const Ground = defineEntity({
-    body: new Physics3D.Body({ type: "static", layer: 1, mask: 5 }),
+    body: new Physics3D.Body({ type: "static", layer: SOLID, mask: SOLID }),
     box: new Physics3D.BoxCollider({ size: new Vec3(60, 1, 60) }),
 });
 
 export const Spirit = defineEntity({
-    body: new Physics3D.Body({ layer: 2, mask: 2 }),
+    body: new Physics3D.Body({ layer: SPIRIT, mask: SPIRIT }),
     box: new Physics3D.BoxCollider(),
 });
 ```
 
-* `layer` is the layers the body is on, as bits.
-* `mask` is the layers it meets, as bits. The default, `-1`, meets every layer.
-* Two bodies meet where **each** one's mask has the other's layer.
+Two bodies collide if **each** one's mask has the other's layer. Without a mask, a body collides with every layer.
 {% endtab %}
 {% tab title="Unreal" %}
-Use Unreal's own collision settings. Collision Presets work as they are.
+Use Collision Presets as you always do. A component's **Object Type** is its layer, and its **Collision Responses** say what it collides with. Two bodies stop each other if each blocks the other's type.
 
-* **The layer** is a component's **Object Type**.
-* **What it meets** is its **Collision Responses**.
-
-Two bodies stop each other where each blocks the other's type. Your project's own object and trace channels work too, the first 16 of them.
-
-A component set to **Query Only** never stops a body, whatever it answers.
-
-## Change a layer during the match
-
-Call the Purr Body in simulated code. When this ghost's health runs out, it passes the living by:
-
-{% code title="Ghost.h" %}
-```cpp
-UCLASS()
-class AGhost : public ASimulatedActor
-{
-	GENERATED_BODY()
-public:
-	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrBodyComponent> Body;
-	UPROPERTY() int32 Health = 3;
-
-	SIMULATE() void Die()
-	{
-		if (Health <= 0)
-			Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // passes the living by
-	}
-};
-```
-{% endcode %}
-
-* `SetCollisionResponseToChannel`, `SetCollisionResponseToAllChannels` and `SetCollisionObjectType` change every collision component of the Actor.
-* The responses are `ECR_Block`, `ECR_Overlap` and `ECR_Ignore`.
-
-## Turn a collider off
-
-Call `SetCollisionEnabled` on a collision component that your class has in a `UPROPERTY`:
-
-{% code title="Vault.h" %}
-```cpp
-#include "Components/BoxComponent.h"
-
-UCLASS()
-class AVault : public ASimulatedActor
-{
-	GENERATED_BODY()
-public:
-	UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Door;
-	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Grate;
-	UPROPERTY() bool bLocked = true;
-
-	SIMULATE() void Watch()
-	{
-		Door->SetCollisionEnabled(bLocked ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
-	}
-};
-
-UCLASS()
-class AAlarm : public ASimulatedActor
-{
-	GENERATED_BODY()
-public:
-	UPROPERTY(EditAnywhere) TObjectPtr<AVault> Vault;
-	UPROPERTY() bool bRings = false;
-
-	SIMULATE() void Listen()
-	{
-		if (bRings && Vault && !Vault->Grate->IsCollisionEnabled())
-			Vault->Grate->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);   // another Actor's
-	}
-};
-```
-{% endcode %}
-
-| Setting | What it does |
-|---|---|
-| `NoCollision` | Nothing meets it, and no trace finds it |
-| `QueryOnly` | Stops nothing. Traces and overlaps still find it |
-| `PhysicsOnly` | Stops bodies. No trace finds it |
-| `QueryAndPhysics` | Does both |
-
-It changes in the physics step of the tick that sets it. In a Blueprint, use the component's **Set Collision Enabled** node.
-
-A component that is off weighs nothing while another one of the Actor is solid. To keep the Actor's mass, set the Purr Body's **Mass**.
-
-To turn the whole Actor off, write `SetActorEnableCollision(false)`.
+The first 16 object and trace channels that your project adds work too.
 {% endtab %}
 {% endtabs %}
 
-{% tabs %}
-{% tab title="Unity" %}
 ## Change a layer during the match
 
-Set `gameObject.layer` in simulated code. When this ghost's health runs out, it moves to the "Ghost" layer:
+{% tabs %}
+{% tab title="Unity" %}
+When this player's health runs out, they become a ghost that walks through the others:
 
 ```csharp
 public class Ghost : SimulatedIdentity
@@ -153,41 +66,15 @@ public class Ghost : SimulatedIdentity
     void Die()
     {
         if (health <= 0)
-            gameObject.layer = LayerMask.NameToLayer("Ghost"); // passes the living by, if the matrix says so
+            gameObject.layer = LayerMask.NameToLayer("Ghost");
     }
 }
 ```
 
-From then on, the object and every collider on it meet what the new layer's row of the matrix meets. This works for your own object and for another one, in 3D and in 2D.
-
-Set the layer in a statement of its own, not inside a larger expression.
-
-## Use a mask in a query
-
-Add a `LayerMask` field, set it in the Inspector, and pass it to the query:
-
-```csharp
-public class Swimmer : SimulatedIdentity
-{
-    public LayerMask ground; // set in the Inspector
-    public bool grounded, swimming;
-
-    [Simulate]
-    void Look()
-    {
-        grounded = Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit, 1.1f, ground);
-        if (grounded && hit.collider.gameObject.layer == LayerMask.NameToLayer("Water"))
-            swimming = true;
-    }
-}
-```
-
-You can also make a mask from names, with `LayerMask.GetMask("Ground", "Water")`.
+All colliders of the object move to the new layer. You can also set the layer of another object.
 {% endtab %}
 {% tab title="Godot" %}
-## Change a layer during the match
-
-Set the body's layers from its own simulated code. When this ghost's health runs out, it moves to layer 2 and stops meeting layer 1:
+When this player's health runs out, they become a ghost that passes through layer 1:
 
 {% code title="ghost.gd" %}
 ```gdscript
@@ -201,22 +88,14 @@ var health := 3
 func _die(_delta: float) -> void:
 	if health <= 0:
 		collision_layer = 2
-		set_collision_mask_value(1, false)   # falls through what is on layer 1
+		set_collision_mask_value(1, false)
 ```
 {% endcode %}
 
-The body's own code can use:
-
-* `collision_layer` and `collision_mask`, with `=` or `|=`
-* `set_collision_layer_value(n, on)` and `set_collision_mask_value(n, on)`
-* `get_collision_layer_value(n)`
-
-Write the numbers and `on` directly in the code, as above. Any other way of setting them gives an error (PGD0090). The change takes effect in the next physics step.
+Change a body's layers in its own script, and write the numbers directly in the code. Any other way gives an error (`PGD0090`).
 {% endtab %}
 {% tab title="Godot C#" %}
-## Change a layer during the match
-
-Set the body's layers from its own simulated code. When this ghost's health runs out, it moves to layer 2 and stops meeting layer 1:
+When this player's health runs out, they become a ghost that passes through layer 1:
 
 {% code title="Ghost.cs" %}
 ```csharp
@@ -227,127 +106,118 @@ public partial class Ghost : SimulatedRigidBody3D
     [Simulate]
     void Die()
     {
-        if (Health <= 0)
-        {
-            CollisionLayer = 2;
-            SetCollisionMaskValue(1, false);   // falls through what is on layer 1
-        }
+        if (Health > 0) return;
+        CollisionLayer = 2;
+        SetCollisionMaskValue(1, false);
     }
 }
 ```
 {% endcode %}
 
-The body's own code can use:
-
-* `CollisionLayer` and `CollisionMask`, with `=` or `|=`
-* `SetCollisionLayerValue(n, on)` and `SetCollisionMaskValue(n, on)`
-* `GetCollisionLayerValue(n)` and `GetCollisionMaskValue(n)`, to check a single layer
-
-Write the numbers and `on` directly in the code, as above. Any other way of setting them gives an error (PGC0003). The change takes effect in the next physics step.
-
-### Area query limits
-
-These apply in both 2D and 3D:
-
-* **Change a layer in the body's own class.** For one-sided contacts to be reliable, make the change in a method on the concrete body. Other nodes can call that method.
-* **If your queries only need solids, don't write `CollideWithAreas`.** Some games have an Area with a zero mask, or Area masks that change at runtime. There, writing it can force an approximate filter for the whole game. A solid may then miss a contact that only the other solid asks for, or meet a body it shouldn't.
-* **If you need Area queries,** use fixed Area masks that aren't zero where you can. Test contacts before and after each layer change.
+Change a body's layers in its own class, and write the numbers directly in the code. Any other way gives an error (`PGC0003`).
 {% endtab %}
 {% tab title="Three.js" %}
-## Use a mask in a query
+When this player's health runs out, they become a ghost that passes through the others:
 
-Pass `mask` to a query to choose which layers it meets, such as `Physics3D.raycast(from, to, { mask: 1 })`. See [Raycasts and queries](queries.md).
-{% endtab %}
-{% endtabs %}
+```ts
+import { Physics3D, simulate, Simulated, type i32 } from "@purrnet/cheetah";
 
-{% tabs %}
-{% tab title="Unity" %}
-## Turn a collider off
+export class Ghost extends Simulated {
+    health: i32 = 3;
 
-An object's own code can turn its collider off and on, or make it a trigger:
-
-```csharp
-public class Trapdoor : SimulatedIdentity
-{
-    public bool opened, gone;
-    Collider door;
-    void Awake() { door = GetComponent<Collider>(); } // kept: every use of `door` is your object's own collider
-
-    [Simulate]
-    void Drop()
-    {
-        if (opened)
-            door.isTrigger = true; // what stands on the trapdoor falls through
-        if (gone)
-            door.enabled = false;
+    @simulate die(body: Physics3D.Body) {
+        if (this.health <= 0) body.layer = 2;
     }
 }
 ```
 
-* **`door.enabled = false`** turns the collider off. Nothing meets it and no query finds it. Set it to `true` to turn it on again.
-* **`door.isTrigger = true`** makes it a trigger. What rests on it falls through, and `[On<Events.Touched>] OnTriggerEnter` and `[On<Events.Parted>] OnTriggerExit` hear what comes in and goes out. Set it to `false` to make it solid again.
+All colliders of the body move to the new layer.
+{% endtab %}
+{% tab title="Unreal" %}
+When this player's health runs out, they become a ghost that walks through the others:
 
-Both take effect in the physics step of the tick that sets them. Write each in a statement of its own. `GetComponent<BoxCollider>()` and the other kinds work too, and so do `gameObject` and `transform`.
+{% code title="Ghost.h" %}
+```cpp
+#pragma once
 
-**Give the object one kind of collider.** Suppose your code switches a collider. A `BoxCollider` and a `SphereCollider` on that object then give an error when the game is built. Keep the one your code switches, and put the others on a child object. Each is then a part of the body with its own switch. This rule also applies if your code only reads `isTrigger`.
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "PurrBody.h"
+#include "Ghost.generated.h"
 
-## Details
+UCLASS()
+class AGhost : public ASimulatedActor
+{
+	GENERATED_BODY()
 
-### Layers in code
+public:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrBodyComponent> Body;
+	UPROPERTY() int32 Health = 3;
 
-These work in simulated code, where a layer is its number and a mask is its bits:
+	SIMULATE() void Die()
+	{
+		if (Health <= 0)
+			Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
+};
+```
+{% endcode %}
 
-* A `LayerMask` field, local or parameter, and `mask.value`. The match starts with what the Inspector sets.
-* `LayerMask.NameToLayer("Water")` and `LayerMask.GetMask("Ground", "Water")`. Write each name in the call, or keep it in a `const string`.
-* `gameObject.layer` of any object, such as `other.gameObject.layer` or `hit.collider.gameObject.layer`.
-* `Physics.GetIgnoreLayerCollision(a, b)`, which reads the project's matrix.
+It changes all collision components of the Actor. `SetCollisionResponseToAllChannels` and `SetCollisionObjectType` work too.
+{% endtab %}
+{% endtabs %}
 
-Layer names are looked up in **Tags and Layers** when the game is built, so they cost nothing while it runs. A name your project doesn't have is -1 and no bit, as in Unity. The build warns about it.
+## Use a mask in a query
 
-### When a layer change takes effect
+{% tabs %}
+{% tab title="Unity" %}
+Give your script a `LayerMask` field, pick the layers in the Inspector, and pass it to the query:
 
-* **The object's own colliders** change in the physics step of the tick that sets the layer. A query before that step still finds them on the old layer.
-* **A second collider of the same kind** changes in that step or the next.
-* **A 2D object that was on Default,** whose row meets every layer, changes in the next tick's step.
-* **The GameObject Unity shows** changes in the frame that shows the tick. A camera's culling mask, Unity's own queries and plain C# then see the new layer.
-* **A layer outside 0 to 31** changes nothing. Unity gives an error.
+```csharp
+public class Swimmer : SimulatedIdentity
+{
+    public LayerMask water;
+    public bool swimming;
 
-### Colliders that are off
+    [Simulate]
+    void Look() =>
+        swimming = Physics.CheckSphere(transform.position, 0.5f, water);
+}
+```
 
-* **You can read `collider.enabled` of any collider,** such as `hit.collider.enabled`.
-* **A second collider of the same kind on the object stays on.** It is a part of its own.
-* **Off is separate from the layer.** If you set a layer while the collider is off, it stays off. When it is on again, it is on the new layer.
-* **A collider can start off.** If it is off in the Inspector and the object's class turns it on and off, it is in the match, off. Code can turn it on.
-* **An off collider still weighs.** Its shape still counts in the body's mass and center of mass. The same is true of a trigger made from code. Unity takes both out. A `PurrRigidbody`'s mass is what you set, either way.
-* **A non-convex `MeshCollider` can't become a trigger,** as in Unity.
-* **A field counts as your own collider** if every line that sets it uses `GetComponent<...>()` of your own object. For a `public` or `[SerializeField]` field, that line must be in `Awake` or `Start`, in a statement of its own.
+`LayerMask.GetMask("Ground", "Water")` makes a mask from names.
+{% endtab %}
+{% tab title="Godot / Godot C#" %}
+Set the **Collision Mask** of a `RayCast3D`, or the `collision_mask` of a [query](queries.md).
+{% endtab %}
+{% tab title="Three.js" %}
+Pass a `mask` as an option: `Physics3D.raycast(from, to, { mask: 1 })`. See [Raycasts and queries](queries.md).
+{% endtab %}
+{% tab title="Unreal" %}
+Give the trace a channel, such as `ECC_Pawn`. See [Raycasts and queries](queries.md).
+{% endtab %}
+{% endtabs %}
 
-## If you get an error
+## Good to know
 
-### Layers
-
-| You wrote | Write instead |
-|---|---|
-| `gameObject.layer += 1`, or a set inside another expression (PCS0533) | Set it whole, in a statement of its own: `gameObject.layer = LayerMask.NameToLayer("Ghost");` |
-| `LayerMask.NameToLayer(name)` or `GetMask(name)` with a name worked out while the game runs (PCS0538) | Write the name in the call, or make it a `const string`. For a layer the Inspector chooses, use a `LayerMask` field |
-| `LayerMask.GetMask(names)` with an array (PCS0533) | Write each name in the call: `LayerMask.GetMask("Ground", "Water")` |
-| `LayerMask.LayerToName` (PCS0533) | Compare numbers: `layer == LayerMask.NameToLayer("Enemy")` |
-| `Physics.IgnoreLayerCollision` (PCS0533) | Set it in the Layer Collision Matrix (Project Settings > Physics) |
-| **Include Layers**, **Exclude Layers** or **Layer Override Priority** on a `PurrRigidbody` or a `Collider` (PCS0533) | Put the object on a layer that meets what it should |
-
-### Turning a collider off (PCS0533)
-
-| You wrote | Write instead |
-|---|---|
-| Another object's collider set: `hit.collider.enabled = false`, `other.isTrigger = true` | A method of that object's own class, which other code can call: `door.Open()` |
-| Another object's `isTrigger` read | Tell triggers apart by their layer |
-| A field the Inspector may fill with another object's collider | Keep it out of the Inspector, or give it `GetComponent` in `Awake` |
-| A set inside another expression, or `&=` | Set it whole: `GetComponent<Collider>().enabled = false;` |
+* **A change counts from the next physics step.** A query before that step still finds the object on its old layer.
+{% tabs %}
+{% tab title="Unity" %}
+* **Set a layer on its own line:** `gameObject.layer = ...`, not inside another expression.
+* **Write layer names in the code,** or keep them in a `const string`. Names that your code puts together while the game runs don't work. For a layer you pick in the Inspector, use a `LayerMask`.
+* **The Layer Collision Matrix can't change** during the match, so `Physics.IgnoreLayerCollision` isn't available. Move the object to another layer instead.
+* **Include Layers and Exclude Layers** of a single collider aren't supported.
+{% endtab %}
+{% tab title="Godot C#" %}
+* **Leave `CollideWithAreas` out of queries that only need solid bodies.** In a game where an area's mask is 0 or changes, writing it can make some contacts between solid bodies less exact.
+{% endtab %}
+{% tab title="Unreal" %}
+* **A component set to Query Only** never stops a body, whatever its responses are.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-* [Raycasts and queries](queries.md): use masks in your queries.
-* [Collisions and triggers](touches.md): hear what a trigger lets in.
-* [2D layers](../physics-2d/layers.md): if your game is 2D.
+* [Raycasts and queries](queries.md): use a mask to choose what a query hits.
+* [Collisions and triggers](touches.md): run code when bodies touch.
+* [Bodies and colliders](bodies-and-colliders.md#change-a-collider-while-the-game-runs): turn a collider off.

@@ -1,47 +1,36 @@
+---
+description: Visibility rules are assets that decide which players see an object in PurrNet Lion. Set a default, override it on a prefab, or write your own rule.
+---
+
 # Visibility rules
 
-A visibility rule is a small asset that answers one question: can this player see this identity? Rules are grouped in a **rule-set**, and the rule-set is what you assign to the [Network Manager](../) or to an identity.
+A visibility rule is an asset that answers one question: can this player see this object? You put rules in a **rule set**, and give the rule set to the [Network Manager](../README.md) or to one prefab.
 
-## Creating a rule-set
+## Set the default rules
 
-1. Create the rules you need through `Create > PurrNet > NetworkVisibility`.
-2. Create a rule-set through `Create > PurrNet > NetworkVisibility > Rule Set` and add your rules to its list.
-3. Assign the rule-set to **Visibility Rules** on the Network Manager.
+1. Create the rules you need with **Create > PurrNet > NetworkVisibility**.
+2. Create a **Rule Set** in the same menu and add your rules to it.
+3. Drag the rule set to **Visibility Rules** on the Network Manager.
 
-That rule-set is now the default for every identity.
+It now applies to every object. A player sees an object when **one** of the rules says yes, so a rule set without rules hides everything. Players always see what they own, whatever the rules say.
 
-A player sees an identity as soon as **one** rule in the set says yes. Rules don't have to agree. This also means a rule-set without any rules hides everything it applies to.
+| Built-in rule | What it does |
+| --- | --- |
+| **Always Visible** | Everyone sees the object. Use it on a prefab that should ignore stricter default rules. |
+| **No Visibility** | Only the owner and whitelisted players see it. |
+| **Distance Rule** | Players see it while something they own is close enough. See [Distance condition](distance-condition.md). |
 
-Regardless of what the rules say, a player sees the identities they own, and [whitelists and blacklists](whitelist-and-blacklist.md) are checked before anything else. The full order is listed in [How the server decides](./#how-the-server-decides).
+## Use other rules for one prefab
 
-## Built-in rules
+Open **Override Defaults** on the prefab's Network Identity and set **Visibility Override** to another rule set. From code, call `SetVisibilityRules(ruleSet)`.
 
-| Rule               | What it does                                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------- |
-| **Always Visible** | Everyone sees the identity. Handy as an override for objects that should ignore a stricter default.       |
-| **No Visibility**  | Nobody sees the identity, apart from its owner and whitelisted players.                                   |
-| **Distance Rule**  | Players see the identity while something they own is within range. See [Distance condition](distance-condition.md). |
+Set it on the **first** network component of the prefab's root, the top one in the inspector. It then also applies to the components below it and to the children, until one of them has another override. Components above it keep the default rules, and one visible component is enough to keep the object visible.
 
-## Overriding the rule-set per identity
+To apply it to that one component only, turn off **Children Inherit** on the rule set.
 
-The rule-set on the Network Manager is only the default. On any Network Identity you can open **Override Defaults** in the inspector and assign a different rule-set to **Visibility Override**. That identity then ignores the default and uses its own.
+## Write your own rule
 
-An override is meant to be set once per prefab. A rule-set has a **Children Inherit** toggle, on by default, that makes it spread: the override is also used by the network components below it on the same GameObject and by the networked children, until it reaches a component that has an override of its own. With the toggle off, it applies to the component it is assigned on and nothing else.
-
-{% hint style="warning" %}
-The override does not reach the network components that sit **above** it on the same GameObject. Assign it on the first network component of the object, the top one in the inspector, or the object stays visible through the components above.
-{% endhint %}
-
-Two more things to know about how it spreads:
-
-* **It isn't passed on for players on that component's lists.** For a player who is on the whitelist or blacklist of the component carrying the override, the components below it and the children are checked as if the override wasn't there.
-* **A child evaluated on its own doesn't see it.** When `EvaluateVisibility` is called on a child, or one of the child's lists changes, that child is checked against the Network Manager's rule-set, not the one it inherits. Evaluate from the root, or give such a child its own override.
-
-The same can be done from code with `SetVisibilityRules(ruleSet)`, before or after the identity spawns. Like any change of rules, it shows once the identity is [evaluated](using-the-visibility.md) again.
-
-## Writing your own rule
-
-Inherit from `NetworkVisibilityRule`, give it a menu entry so you can create the asset, and implement `complexity` and `CanSee`:
+Inherit from `NetworkVisibilityRule`, with a menu entry to create the asset:
 
 ```csharp
 using PurrNet;
@@ -54,30 +43,35 @@ public class SameTeamRule : NetworkVisibilityRule
 
     public override bool CanSee(PlayerID player, NetworkIdentity target)
     {
-        // TeamMember and Teams stand in for your own game code
-        return target.TryGetComponent(out TeamMember member) && Teams.GetTeam(player) == member.team;
+        // TeamMember and Teams are your own game code
+        return target.TryGetComponent(out TeamMember member) &&
+               Teams.GetTeam(player) == member.team;
     }
 }
 ```
 
-Create the asset from the menu you gave it and add it to a rule-set like any built-in rule.
+Create the asset and add it to a rule set like any other rule.
 
-A few things to keep in mind:
+* `CanSee` runs only on the server, and only when visibility is [evaluated](using-the-visibility.md). If a player changes team, ask for a new evaluation.
+* Rules with a low `complexity` are asked first, and the first yes ends the check. Give cheap rules a low number.
+* All objects share the one asset, so don't store anything about a single object in it.
+* `manager` gives you the Network Manager.
 
-* `CanSee` only runs on the server.
-* It isn't called for the owner of the identity, nor for whitelisted or blacklisted players. Those are settled before the rules.
-* Rules are asked from the lowest `complexity` to the highest, and the first yes ends the check. Give cheap rules a low number so the expensive ones often don't have to run.
-* The `manager` field gives you the Network Manager the rule belongs to.
-* One rule asset is shared by every identity that uses it, so don't store per-object state on it.
-* Your rule is only asked when visibility is evaluated. If the answer depends on something that changes during play, you have to trigger a new evaluation yourself. See [Evaluating visibility](using-the-visibility.md).
-
-## Changing the default rules at runtime
-
-Rules can be added to and removed from the Network Manager's rule-set while the game runs. This needs a rule-set to be assigned on the Network Manager to begin with, otherwise adding a rule logs an error and does nothing.
+## Change the default rules while playing
 
 ```csharp
 networkManager.AddVisibilityRule(networkManager, rule);
 networkManager.RemoveVisibilityRule(rule);
 ```
 
-Rules added this way don't have to be assets. Any class implementing `INetworkVisibilityRule` works. Adding or removing a rule doesn't change what anyone sees until the affected identities are [evaluated](using-the-visibility.md) again.
+The Network Manager needs a rule set for this, or adding a rule logs an error. A rule can be any class with `INetworkVisibilityRule`, not only an asset. Players see the change once the objects are evaluated again.
+
+## Good to know
+
+* **Evaluate from the root.** `EvaluateVisibility` on a child uses the Network Manager's rules, not the ones the child inherits, unless the child has its own override.
+* **A list stops the inheritance for that player.** Say a player is on the whitelist or blacklist of the component with the override. For that player, the components below it and the children use the default rules.
+
+## Next
+
+* [Evaluating visibility](using-the-visibility.md): when the rules are checked
+* [Whitelist and blacklist](whitelist-and-blacklist.md): show or hide an object from code

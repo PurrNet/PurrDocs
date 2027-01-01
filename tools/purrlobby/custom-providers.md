@@ -1,146 +1,103 @@
 ---
+description: Write your own PurrLobby provider to use another transport for the match, your own servers, or another lobby service.
 icon: code
 ---
 
 # Custom providers
 
-Every backend in PurrLobby is a ScriptableObject implementing one of four base classes. Writing your own is the supported way to target a service we do not ship, or to swap the transport without touching the UI.
+Every part of a backend is a ScriptableObject you can write yourself. Most games only need one: a **game allocator**, which decides how the match connects. The screens stay the same.
 
-The PurrNet provider under `Assets/PurrLobby/Providers/PurrNet` is the smallest complete example. Nakama is a fuller reference for relayed-match lobby state.
+## Use another transport
 
-## The four roles
-
-```csharp
-public abstract class SessionProvider : ScriptableObject
-{
-    public abstract bool isLoggedIn { get; }
-    public abstract string playerId { get; }
-    public abstract string playerName { get; }
-    public abstract Task Login(ViewStack stack);
-    public abstract Task Logout();
-}
-```
-
-`Login` receives the menu's `ViewStack`, so a provider needing credentials can push its own view and await the result. That is how the shipped device-login screen appears.
-
-```csharp
-public abstract class LobbyProvider : ScriptableObject
-{
-    public abstract int maxPlayer { get; }
-    public virtual LobbyCapabilities capabilities => LobbyCapabilities.All;
-    public virtual Task Initialize() => Task.CompletedTask;
-    public abstract Task<LobbyResponse> CreateLobby(LobbySettings settings);
-    public abstract Task<LobbyResponse> JoinLobby(string lobbyId);
-    public abstract Task<LobbyResponse> JoinLobbyByCode(string code);
-    public abstract Task<LobbyResponse> JoinRandom(LobbyQuery query = null);
-    public abstract Task<LobbyCollectionResponse> QueryLobbies(LobbyQuery query = null);
-}
-```
-
-Override `capabilities` to restrict what your backend supports and the UI hides the rest. `MatchmakingProvider` and `GameAllocatorProvider` round out the set.
-
-Lobby objects returned from these methods implement the contracts in `Assets/PurrLobby/Runtime/Contracts`, chiefly `ILobby`, `IPlayer`, `IMetadata` and `ILobbyChat`. Deriving from `LobbyBase<TPlayer>`, `LobbyPlayerBase`, `LobbyMetadataBase` and `LobbyChatBase` gives you most of the bookkeeping for free.
-
-Add `[CreateAssetMenu]` so your provider can be created as an asset, and `[ProviderDependency("com.some.package", "Display Name")]` if it needs an SDK, which produces a helpful inspector warning instead of a compile error.
-
-## Custom game allocation
-
-`GameAllocatorProvider` is where the transport decision lives, and it is the class to write if you want everything else PurrLobby offers but a different network path.
-
-Three members matter:
-
-```csharp
-// Produce the connection info the lobby will share with every member.
-public abstract Task<GameStartResponse> AllocateGame(ILobby lobby);
-
-// Load the game scene. Call the provided helper rather than loading yourself.
-public abstract Task LoadGame(ILobby lobby);
-
-// Add and configure the transport. Return false to abort the connection.
-protected abstract bool ConfigureTransport(NetworkManager manager, ConnectionInfo connection, bool asHost);
-```
-
-`ConnectionInfo` is deliberately transport-agnostic:
-
-| Field | Meaning |
-| ----- | ------- |
-| `serverAddress` | Host address for direct transports, room or match id for relayed ones, SteamID for Steam |
-| `serverPort` | Port, where the transport uses one |
-| `connectionToken` | Opaque token, for example a matchmaker ticket. Transports may ignore it |
-| `hostId` | Player id of the hosting player, when a player hosts |
-
-Two hooks are worth knowing:
-
-* `supportsHosting`, returning false for dedicated-server backends. `Connect` then always starts a client, downgrading a host request rather than failing.
-* `LoadGameScene(sceneName)`, which records the menu scene, suppresses auto-start for the load, creates the `GameSession`, and awaits completion. Always use it instead of `SceneManager.LoadSceneAsync`.
-
-### Example: direct UDP instead of PurrTransport
-
-A player-hosted allocator using a direct UDP connection rather than the PurrTransport relay:
+This allocator lets the lobby owner host over plain UDP:
 
 ```csharp
 using System.Threading.Tasks;
+using PurrNet;
+using PurrNet.Lobby;
 using PurrNet.Transports;
 using UnityEngine;
 
-namespace MyGame.Lobby
+[CreateAssetMenu(menuName = "My Game/UDP Game Allocator")]
+public class UdpGameAllocator : GameAllocatorProvider
 {
-    [CreateAssetMenu(menuName = "MyGame/Lobby/UDP Game Allocator")]
-    public class UdpGameAllocator : GameAllocatorProvider
+    [SerializeField, PurrScene] private string _gameScene;
+    [SerializeField] private ushort _port = 5000;
+
+    // Runs for the lobby owner. Everyone gets the connection.
+    public override Task<GameStartResponse> AllocateGame(ILobby lobby)
     {
-        [SerializeField, PurrScene] private string _gameScene;
-        [SerializeField] private ushort _port = 5000;
+        string address = lobby.lobbyData.GetData("host_ip");
+        if (string.IsNullOrEmpty(address))
+            return Task.FromResult(
+                GameStartResponse.Failure("The host has no address."));
 
-        public override Task<GameStartResponse> AllocateGame(ILobby lobby)
-        {
-            // Whatever your backend knows about how to reach the host.
-            var address = lobby.lobbyData.GetData("host_ip");
-
-            if (string.IsNullOrEmpty(address))
-                return Task.FromResult(GameStartResponse.Failure("The lobby has no host address."));
-
-            return Task.FromResult(GameStartResponse.Success(new ConnectionInfo
+        return Task.FromResult(GameStartResponse.Success(
+            new ConnectionInfo
             {
                 serverAddress = address,
                 serverPort = _port,
-                hostId = lobby.owner?.id,
+                hostId = lobby.owner?.id
             }));
-        }
+    }
 
-        public override Task LoadGame(ILobby lobby) => LoadGameScene(_gameScene);
+    public override Task LoadGame(ILobby lobby) =>
+        LoadGameScene(_gameScene);
 
-        protected override bool ConfigureTransport(NetworkManager manager, ConnectionInfo connection, bool asHost)
-        {
-            var transport = manager.transport as UDPTransport
-                            ?? GetOrAddComponent<UDPTransport>(manager.gameObject);
-
-            manager.transport = transport;
-            transport.address = connection.serverAddress;
-            transport.serverPort = connection.serverPort;
-            return true;
-        }
+    // Runs for everyone. Return false to cancel.
+    protected override bool ConfigureTransport(NetworkManager manager,
+        ConnectionInfo connection, bool asHost)
+    {
+        var udp = GetOrAddComponent<UDPTransport>(manager.gameObject);
+        udp.address = connection.serverAddress;
+        udp.serverPort = (ushort)connection.serverPort;
+        manager.transport = udp;
+        return true;
     }
 }
 ```
 
-Assign it to your orchestrator's `Game Allocator` slot and the rest of PurrLobby is unchanged. The menu, lobby, chat, ready-up, scene handoff, pause menu and return-to-menu all work exactly as before.
+Create the asset, set its game scene, and put it in the **Game Allocator** slot of your orchestrator. Your game writes `host_ip` with `lobby.lobbyData.SetData` before the match starts.
 
-The shipped allocators are the same shape. `PurrTransportGameAllocator` adds a `PurrTransport` and sets `roomName` to the lobby id. `SteamGameAllocator` adds a `SteamTransport` aimed at the host's SteamID. Neither is more privileged than yours.
+Always load the scene with `LoadGameScene`. It adds the `GameSession` that brings players back to the menu.
 
-{% hint style="info" %}
-`GetOrAddComponent<T>` is provided by the base class. Reusing an existing transport component when one is already present, as above, avoids stacking duplicates when a player returns to the menu and launches again.
-{% endhint %}
+## Use your own dedicated servers
 
-### Dedicated servers
-
-For a backend that deploys servers rather than having a player host:
+Return the address of the server from `AllocateGame`, and override one property so that everyone joins as a client:
 
 ```csharp
 protected override bool supportsHosting => false;
 ```
 
-`AllocateGame` then returns the deployed server's address, and every player connects as a client.
+With PurrNet Services, [Game Hosts](../../services/backend/game-hosts.md) starts servers for your lobbies without a custom provider.
 
-## Testing
+## Use another lobby service
 
-`Assets/PurrLobby/Tests` contains editor tests for the abstract layer, including `LobbyBaseTests`, `LobbyMetadataBaseTests` and `MatchmakingProviderTests`, plus the test doubles they run against. Those doubles are a compact reference for the minimum a provider has to implement.
+| Inherit from | To provide |
+| --- | --- |
+| `SessionProvider` | Sign-in: `Login`, `Logout`, `playerId` and `playerName`. `Login` gets the `ViewStack`, so it can open a screen. |
+| `LobbyProvider` | Lobbies: `CreateLobby`, `JoinLobby`, `JoinLobbyByCode`, `JoinRandom` and `QueryLobbies`. |
+| `MatchmakingProvider` | Matchmaking: `StartMatchmaking` and `CancelMatchmaking`. Call `BeginTicket`, then `CompleteMatch` or `FailMatch`. |
+
+The lobby you return is an `ILobby`. Inherit from `LobbyBase`, `LobbyPlayerBase`, `LobbyMetadataBase` and `LobbyChatBase`, which already do most of it.
+
+If your service can't do everything, say what it can do, and the menu hides the other buttons:
+
+```csharp
+public override LobbyCapabilities capabilities =>
+    LobbyCapabilities.CreateLobby |
+    LobbyCapabilities.JoinLobbyByCode;
+```
+
+The others are `JoinLobbyById`, `JoinRandom`, `QueryLobbies` and `PrivateLobbies`.
+
+## Good to know
+
+* **Examples.** `Providers/PurrNet` is the shortest complete backend. `TestDoubles.cs` in `Assets/PurrLobby/Tests` has the least a provider needs.
+* **A package your provider needs.** Add `[ProviderDependency("com.some.package", "Its Name")]` to the class, and the **LobbyManager** shows a warning when it's missing.
+* **Invites from outside the game.** Call `RaiseExternalJoinRequested(lobbyId)` in your lobby provider, and the player joins that lobby.
+
+## Next
+
+* [How it works](how-it-works.md): when each method runs.
+* [Transports](../../systems-and-modules/transports/README.md): what else the match can run over.

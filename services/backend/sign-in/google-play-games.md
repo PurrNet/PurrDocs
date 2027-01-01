@@ -1,28 +1,33 @@
+---
+description: Sign Android players in with their Google Play Games profile.
+---
+
 # Google Play Games
 
-Players on Android sign in with their Play Games profile.
+Players on Android sign in with their Play Games profile, without typing anything.
+
+{% hint style="info" %}
+**Coming soon.** You can't turn this on for your project yet. This page shows how it will work.
+{% endhint %}
 
 | | |
 | --- | --- |
 | Player id | `google-play-games:<hash>` |
-| You need | a Google Play Console account (one-time fee) with Play Games Services set up |
-| Browser sign-in | no |
-| Tested with a real account | pending |
-
-We tested recorded responses. Verification with a live Play Games account is pending. Test sign-in with your Android build before release.
+| You need | A Google Play Console account (one payment) |
+| In the browser | No |
 
 ## Set it up at Google
 
-1. In Play Console → **Play Games Services** → **Configuration**, note your game's **application ID** (the number under its name).
-2. Add a credential of type **Game server**. It points to a **Web application** OAuth client in Google Cloud: copy that client's **ID** and **secret**.
+1. In Play Console, open **Play Games Services → Configuration** and copy your game's **application ID**. It is the number under its name.
+2. Add a credential of the type **Game server**. It uses a **Web application** OAuth client in Google Cloud. Copy that client's **ID** and **secret**.
 
-## On the dashboard
+## Turn it on
 
-**Auth → Google Play Games → Set up**: application ID, web client ID, client secret. **Save**, then **Check with Google** (it tells a right secret from a wrong one without a player), and switch it on. The secret is stored encrypted and never shown again.
+On the dashboard, go to **Players → Sign-in** and press **Set up** next to **Google Play Games**. Enter the application ID, the web client ID and the client secret, and press **Save**. **Check with Google** tells you whether the secret is right. Then turn it on.
 
 ## In the game
 
-Set up the Play Games plugin with the **web** client ID (not the Android one), then:
+Set up the Play Games plugin with the web client ID, not the Android one. Then ask for a code and pass it on:
 
 ```csharp
 PlayGamesPlatform.Instance.RequestServerSideAccess(false, async code =>
@@ -31,4 +36,12 @@ PlayGamesPlatform.Instance.RequestServerSideAccess(false, async code =>
 });
 ```
 
-The code is single-use: request a new one for every sign-in. The player's name is their Play Games name.
+## Good to know
+
+* **The player's name** is their Play Games name.
+* **A code works once.** Ask for a new one for every sign-in.
+
+## Next
+
+* [Sign-in](README.md): the saved session, and adding a second way in.
+* [Google](google.md): a Google account, on any platform.

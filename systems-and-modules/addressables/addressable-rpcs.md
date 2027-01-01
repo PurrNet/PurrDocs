@@ -1,26 +1,44 @@
-# Addressable RPC's
+---
+description: Send an Addressable asset reference in an RPC. The other players load the asset before the method runs.
+---
 
-In order to make it exceptionally easy to work with Addressables, it's important to also make it easy to work with RPC's.
+# Addressable RPCs
 
-For this reason, the [Async packing](../bitpacker-serialization/async-serialization-packing.md) was added to PurrNet, and we've also built an out of the box networked type called `NetworkAddressable` to help you easily send assets over the network.
+An RPC can carry a reference to an Addressable asset, such as a skin, a sound or an effect. The receiver loads the asset first, then the method runs.
 
-Here is an example usage. This works with any AssetReference, in this example a gameobject:
+## Send a reference
+
+Use `NetworkAddressable` as the type of the parameter, and pass any `AssetReference`:
 
 ```csharp
-public AssetReferenceGameObject prefabReference;
+[SerializeField] private AssetReferenceT<AudioClip> victorySound;
+[SerializeField] private AudioSource speaker;
 
-private void SendTestReference()
+// Call this on the server
+private void Win()
 {
-    //Implicit conversion to the NetworkAddressable:
-    ReceiveAddressable(prefabReference);
+    PlaySound(victorySound);
 }
 
 [ObserversRpc]
-private void ReceiveAddressable(NetworkAddressable addressable)
+private void PlaySound(NetworkAddressable sound)
 {
-    //Implicit conversion back to a normal addressable
-    Debug.Log($"Received addressable: {addressable}", addressable.Asset);
+    if (sound.IsValid)
+        speaker.PlayOneShot((AudioClip)sound.Asset);
 }
 ```
 
-It handles implicit conversions for you, so as you can see in the example code, you just work with it as you would with any addressable.
+| Property | What it is |
+|---|---|
+| `Asset` | The loaded asset |
+| `IsValid` | Whether it has loaded |
+
+## Good to know
+
+* **The method can run a little later** the first time, as the asset has to load.
+* **To spawn a networked prefab**, you don't need an RPC. See [Spawning & despawning](addressable-spawning-and-despawning.md).
+
+## Next
+
+* [Async serialization](../bitpacker-serialization/async-serialization-packing.md): do the same for your own types.
+* [Remote Procedure Calls](../remote-procedure-call-rpc/README.md): the three kinds of RPCs and their options.

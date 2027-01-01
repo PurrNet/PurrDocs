@@ -5,74 +5,76 @@ description: PurrNet Lion rewinds colliders so the server can check a shot again
 
 # Collider Rollback
 
-## What is collider rollback?
+When a player shoots at someone, the shot reaches the server a moment later, and the target has moved on. Collider rollback checks the shot against where everyone was when the player fired, so a hit on their screen is a hit on the server.
 
-Imagine you're playing catch with a friend over the internet, but there's a small delay between when you throw the ball and when your friend sees it. Sometimes it looks like you missed them even though on your screen it was a perfect throw!
-
-Collider rollback is like having a time machine that quickly goes back to check "Wait, where was my friend ACTUALLY standing when the ball was thrown?" This works best when there's a referee (the server) controlling where everyone can move - because then the referee knows exactly where everyone really was!
-
-But if everyone can move wherever they want without checking with the referee first (client-sided movement), using this time machine doesn't make much sense - because we already trust what each player sees on their screen anyway!
-
-So rollback is mostly useful in games where the server is in charge of all the movement, like many fighting games or competitive shooters.
-
-You can think of collider rollback as server validating hits accounting for your ping.
+Use it when the server decides where players are and who gets hit. If players move their own characters without a check, you gain little from it.
 
 {% hint style="info" %}
-Using PurrDiction? Predicted identities get a ready-made version of this: call `predictionManager.lagCompensation` from `Simulate` with `lagCompensationTick` and the rewind is handled for you, no RPC needed. See [Lag Compensation](../client-side-prediction/lag-compensation.md).
+With PurrDiction, you don't need this page. Use its [lag compensation](../client-side-prediction/lag-compensation.md) instead.
 {% endhint %}
 
-## Setting up colliders for rollback
+## Record the colliders
 
-Add `ColliderRollback` component and you should be about done.\
-You have two options from here, either leave it to it's default settings (auto add all children including the current game object) or you can manually specify which colliders to add.
+Add a **Collider Rollback** component to the object that can be hit. By default it records all colliders on it and its children:
 
-<figure><img src="../.gitbook/assets/image (27).png" alt=""><figcaption><p>Default Settings</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (27).png" alt="The Collider Rollback component with its default settings"><figcaption></figcaption></figure>
 
-<figure><img src="../.gitbook/assets/image (28).png" alt=""><figcaption><p>Custom collider list</p></figcaption></figure>
+Or turn that off and pick them yourself, for example only the hitboxes:
 
-This is enough to start recording the history of your colliders.
+<figure><img src="../.gitbook/assets/image (28).png" alt="The Collider Rollback component with a list of colliders"><figcaption></figcaption></figure>
 
-## Validating hits
+## Check a shot on the server
 
-### From the client side
-
-On the client side you need to send the time at which you acted, this is made available to `NetworkIdentity` via `rollbackTick` . But you can get it from the `NetworkManager` too via :
+The player sends the ray and `rollbackTick`, the moment they saw. The server casts the same ray at that moment with `rollbackModule`:
 
 ```csharp
-networkManager.tickModule.rollbackTick
-```
-
-So here is an example of shooting a raycast on the client's end and sending it to the server for validation:
-
-```csharp
-var ray = _camera.ScreenPointToRay(Input.mousePosition);
-
-if (Physics.Raycast(ray, out var hit))
+public class Gun : NetworkBehaviour
 {
-    // react locally with some hitmark or sound, blood vfx etc
-    // we should let server do actual killing/damaging
-}
+    [SerializeField] private Camera cam;
 
-ShootOnServer(rollbackTick, ray);
-```
-
-Locally (aka on client side) you do raycasts as you normally would and then simply forward that to the server. In this scenario `ShootOnServer` is a `ServerRpc` .
-
-### From the server side
-
-Let's validate this hit on the server now! This will require re-shooting the same ray accounting for the time difference like this:
-
-```csharp
-[ServerRpc(requireOwnership: false)]
-private void Shoot(double preciseTick, Ray ray)
-{
-    if (rollbackModule.Raycast(preciseTick, ray, out var hit))
+    private void Update()
     {
-        // handle hit by damaging the player or something
+        if (!isOwner || !Input.GetMouseButtonDown(0)) return;
+
+        var ray = cam.ScreenPointToRay(Input.mousePosition);
+        Shoot(rollbackTick, ray);
+
+        // Show the hit right away, without damage
+        if (Physics.Raycast(ray, out var hit))
+            ShowSparks(hit.point);
+    }
+
+    [ServerRpc]
+    private void Shoot(double tick, Ray ray)
+    {
+        if (!rollbackModule.Raycast(tick, ray, out var hit)) return;
+
+        if (hit.collider.TryGetComponent(out Health health))
+            health.TakeDamage(10);
     }
 }
 ```
 
-Notice how we don't use `Physics.Raycast` , this is because we should do the ray-casting through our module to  properly account for state.
+## Other casts
 
-Unlike other systems we don't physically move the colliders because this can trigger unwanted physics events leading to weird bugs if unaccounted for. Instead we bend the ray on a per collider basis and solve the hits that way so you don't have to worry about colliders moving about.
+They all take the tick first, and work like the ones in `Physics` and `Physics2D`:
+
+| | 3D | 2D |
+|---|---|---|
+| Cast | `Raycast`, `SphereCast`, `BoxCast`, `CapsuleCast` | `Raycast`, `CircleCast`, `BoxCast`, `CapsuleCast` |
+| Overlap | `SphereOverlap`, `BoxOverlap`, `CapsuleOverlap` | `CircleOverlap`, `BoxOverlap`, `CapsuleOverlap` |
+| Check | `CheckSphere`, `CheckBox`, `CheckCapsule` | `CheckCircle`, `CheckBox`, `CheckCapsule` |
+
+`TryGetColliderState` tells you where one collider was.
+
+## Good to know
+
+* **Your colliders don't move.** Lion calculates the hit without moving them, so no physics events fire.
+* **Check the shot itself too.** The tick and the ray come from the player. Look at the fire rate, the ammo and where the ray starts.
+* **It remembers the last five seconds.** You can change that on the component.
+* **Outside a NetworkBehaviour**, you find the tick at `networkManager.tickModule.rollbackTick`.
+
+## Next
+
+* [Remote Procedure Calls](remote-procedure-call-rpc/README.md): send the shot to the server.
+* [Network Transform](../plug-n-play-components/network-transform.md): sync where the players are.

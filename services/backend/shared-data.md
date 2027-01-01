@@ -1,66 +1,67 @@
 ---
 icon: bullhorn
+description: Values that every game of your account reads, such as news or a minimum version, and that you change on the dashboard.
 ---
 
 # Shared data
 
-Values that belong to your studio rather than to one game or one player: news, a cross-promotion, a minimum version, a shared catalogue. Every game of your PurrNet account reads them; only you change them.
+Shared data belongs to your studio. Every game of your PurrNet account can read it, and only you can change it. Use it for news, a cross-promotion or a minimum version. For values of a single game, use [project data](project-data.md).
 
-| | |
-| --- | --- |
-| Who reads | every signed-in player of every project your account owns, and their game servers |
-| Who writes | you on the dashboard, or a project's admin key. Never a game, never a game server |
-| Values | **200 keys** per account and scope |
-| Size of one value | **64 KiB** of JSON |
-| Names | like data keys: 1 to 64 characters, letters, digits, `.` `_` `-` |
+## Write a value
 
-## Writing it
+On the dashboard, open any of your projects and go to **Shared data**. Pick the scope, then add a name and its value as JSON:
 
-On the dashboard: any project → **Backend** → **Shared data**. Pick the scope, then add, edit or delete values (name, and the value as JSON). What you save reaches every game of your account. Only the account's owner can edit it: a project member can't, because it reaches all of the owner's projects.
+```json
+{ "title": "Winter event", "until": "2027-01-10" }
+```
 
-From your own tooling, with an admin key (editor only in Unity):
+Only the account's owner can change these values, because they reach all of the owner's games.
+
+## Read it in the game
+
+```csharp
+public class News { public string title; public string until; }
+
+public class NewsPanel : MonoBehaviour
+{
+    async void Start()
+    {
+        var news = await PurrServices.publisher.GetAsync<News>("news");
+        if (news.success)
+            Debug.Log(news.data.value.title);
+        else if (news.errorCode != PlayerDataErrors.NotFound)
+            Debug.LogWarning(news.error);
+    }
+}
+```
+
+`ListAsync` reads all of them. The player has to be signed in. On a game server, use `server.Publisher`.
+
+## Write it from a script
+
+With a project's admin key, an editor script or a build step can write the same values:
 
 ```csharp
 var admin = BackendAdminClient.FromEnvironment(scope: "production");
 
-await admin.SetPublisherDataAsync("news", new News { title = "Winter event", until = "2026-12-31" });
-await admin.SetPublisherDataAsync("min-version", "1.4.0", ifVersion: 0); // only if it does not exist yet
+await admin.SetPublisherDataAsync("min-version", "1.4.0");
 await admin.DeletePublisherDataAsync("old-promo");
 var all = await admin.ListPublisherDataAsync();
 ```
 
-Over HTTP: `GET`, `PUT` (`{ "value": ..., "ifVersion"?: n }`) and `DELETE` (`?ifVersion=n`) on `/api/admin/publisher/data/<key>` with the admin key. Writes spend the admin budget (**60 per minute**) of the project whose key made them.
-
-{% hint style="warning" %}
-Any admin key of any of your projects can change shared data, so an admin key you give someone for one game reaches the shared values of all of them.
-{% endhint %}
-
-## Reading it in the game
-
-```csharp
-var news = await PurrServices.publisher.GetAsync<News>("news");
-if (news.success) ShowNews(news.data.value);
-else if (news.errorCode != PlayerDataErrors.NotFound) Debug.LogWarning(news.error);
-
-var everything = await PurrServices.publisher.ListAsync();
-```
-
-Entries are the same `PlayerDataEntry<T>` and `PlayerDataList` as player data. The player must be signed in. Reads count against that player's budget (**120 per minute**).
-
-Every game reads these when it starts, so reads are cheap: PurrServices sends the version it already has, and an unchanged value comes back as `304 Not Modified` with no body.
-
-On a game server, `PlayerServerClient.Publisher` reads the same values, `private.*` included.
-
-## Private values
-
-A name that starts with `private.` is for your servers only. To a player's client it does not exist: `not_found`, and left out of lists. **Everything else can be read by any signed-in player of any of your games**, so never put anything there you wouldn't ship in the game.
+Pass `ifVersion` to save only if nobody changed the value since you read it, and `ifVersion: 0` to save only a new one. Over HTTP, use `GET`, `PUT` and `DELETE` on `/api/admin/publisher/data/<key>`.
 
 ## Good to know
 
-- **It is not player data.** No player id reaches it; a player's export does not contain it and deleting a player does not touch it. Don't put anything about a player in it.
-- Each [scope](README.md#scopes) has its own values: trying things in the editor scope never changes what live games read.
-- Changes are listed under **Change history** on the Backend page (who, when, which name; never the value).
-- Another account's games see nothing of yours.
-- If the service can't tell which account owns the project, shared data is unavailable (503 `publisher_unknown`) rather than guessed.
-- State that belongs to one game and that its servers change while it runs (an XP boost, a kill switch) goes in [project data](project-data.md) instead.
-- Several changes as one is not available for shared data. Data about one player that several of your games share (a wallet) is not available: an account belongs to one game.
+* **Every signed-in player of all your games can read these values.** Start a name with `private.` to keep it for your servers.
+* **The admin key of one project can change the values for all your games.** Think of that before you give one to somebody.
+* **There can be 200 keys of up to 64 KiB each** for every [scope](README.md#scopes). Names follow the same rule as [player data](player-data.md#good-to-know).
+* **You can read it each time the game starts.** A value that didn't change isn't downloaded again.
+* **Don't put anything about a player in it.** It isn't part of a player's export, and deleting a player doesn't remove it.
+* **Changes are listed in Change history,** with who made them and when.
+
+## Next
+
+* [Project data](project-data.md): values of one game that your servers can change.
+* [Player data](player-data.md): values of one player.
+* [AI assistants](ai-assistants.md): change values in plain words.

@@ -1,29 +1,23 @@
+---
+description: Mute a player, add push-to-talk, a volume slider per player, deafen and a speaking icon to PurrVoice.
+---
+
 # Muting, volume & deafen
 
-## Muting
+The controls players expect from a voice chat are a few fields on the `PurrVoicePlayer`. All of them only change things on your own machine.
 
-Handling muting with the `PurrVoicePlayer` is simple. There's a **Muted** bool in the inspector, and what it does depends on whose player it is.
-
-**Locally muted:** If you mute your own player, no audio is sent over the network, and no processing happens at all.
-
-**Remote muted:** If you mute someone else's player, you just won't play back their audio. Everyone else can still hear them.
-
-You can easily handle this through script like so:
+## Mute a player
 
 ```csharp
-[SerializeField] private PurrVoicePlayer _voicePlayer;
-
-private void SetMute(bool mute)
-{
-    _voicePlayer.muted = mute;
-}
+_voicePlayer.muted = true;
 ```
 
-When you mute yourself, anything that was still waiting to be sent is thrown away, so nothing you said right before muting slips through.
+* On **your own player**, nobody hears you anymore, and nothing is sent.
+* On **someone else's player**, you stop hearing them. Everyone else still does.
 
-### Push-to-talk
+## Push-to-talk
 
-Push-to-talk is really just muting your own player while the key isn't held down. Here's an example using the Input System:
+Push-to-talk mutes your own player while the key isn't held:
 
 ```csharp
 using PurrNet;
@@ -38,17 +32,48 @@ public class PushToTalk : NetworkBehaviour
 
     private void Update()
     {
-        if (!isOwner)
-            return;
-
-        _voicePlayer.muted = !Keyboard.current[_talkKey].isPressed;
+        if (isOwner)
+            _voicePlayer.muted = !Keyboard.current[_talkKey].isPressed;
     }
 }
 ```
 
-## Volume
+## Show who is talking
 
-With `volume` you can change how loud you hear a specific player, from 0 to 2, where 1 is normal. This only affects you, so it's perfect for a volume slider per player in something like a player list.
+This shows an icon above a player while they talk:
+
+```csharp
+using PurrNet.Voice;
+using UnityEngine;
+
+public class SpeakingIcon : MonoBehaviour
+{
+    [SerializeField] private PurrVoicePlayer _voicePlayer;
+    [SerializeField] private GameObject _icon;
+
+    private void OnEnable()
+    {
+        _voicePlayer.onStartedSpeaking += Show;
+        _voicePlayer.onStoppedSpeaking += Hide;
+        _icon.SetActive(_voicePlayer.isSpeaking);
+    }
+
+    private void OnDisable()
+    {
+        _voicePlayer.onStartedSpeaking -= Show;
+        _voicePlayer.onStoppedSpeaking -= Hide;
+    }
+
+    private void Show() => _icon.SetActive(true);
+    private void Hide() => _icon.SetActive(false);
+}
+```
+
+The icon matches what you hear, so it stays off for players you muted.
+
+## Change the volume of a player
+
+`volume` runs from 0 to 2, and 1 is normal. Connect it to a slider in your player list:
 
 ```csharp
 public void OnVolumeSliderChanged(PurrVoicePlayer player, float value)
@@ -57,11 +82,11 @@ public void OnVolumeSliderChanged(PurrVoicePlayer player, float value)
 }
 ```
 
-If you instead want to change how loud your own voice is for everyone, use the Pre Filter Amplification or Post Filter Amplification on your own player. See [Voice Player](voice-player.md).
+To make your own voice louder for everyone, raise `preFilterAmplification` on your own player.
 
 ## Deafen
 
-`PurrVoicePlayer.deafened` lets you stop hearing everyone at once. Your own voice will still be sent though, so if you want deafening to mute you as well (like most voice chat apps do), mute your own player along with it:
+`PurrVoicePlayer.deafened` silences everyone for you. Others still hear you, so mute yourself too if deafening should do both, as most voice chat apps do:
 
 ```csharp
 public void SetDeafened(bool deafened)
@@ -71,8 +96,7 @@ public void SetDeafened(bool deafened)
 }
 ```
 
-Deafen is reset whenever you enter play mode.
+## Next
 
-## Speaking indicators
-
-Players you've muted, or everyone while you're deafened, won't count as speaking for you. So `isSpeaking`, `onStartedSpeaking` and `onStoppedSpeaking` always match what you actually hear. There's an example of a speaking indicator on the [Voice Player](voice-player.md#speaking-indicator-example) page.
+* [Microphone input](microphone-input.md): let players pick their microphone.
+* [Voice Player](voice-player.md): every setting, property and event.

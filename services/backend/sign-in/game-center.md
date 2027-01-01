@@ -1,23 +1,32 @@
+---
+description: Sign players in with the Game Center account they already use on iPhone, iPad, Mac and Apple TV.
+---
+
 # Game Center
 
-Players on iPhone, iPad, Mac and Apple TV sign in with the Game Center account they already use.
+Players on iPhone, iPad, Mac and Apple TV sign in with their Game Center account, without typing anything.
+
+{% hint style="info" %}
+**Coming soon.** You can't turn this on for your project yet. This page shows how it will work.
+{% endhint %}
 
 | | |
 | --- | --- |
 | Player id | `game-center:<hash>` |
-| You need | an Apple Developer Program membership (paid), Game Center enabled for your app |
-| Browser sign-in | no |
-| Tested with a real account | pending |
+| You need | An Apple Developer Program membership (paid) |
+| In the browser | No |
 
-We tested the signature check against Apple’s signing certificate. Verification with a signature from a real device is pending. Test Game Center sign-in on a supported device before release.
+## Set it up at Apple
 
-## On the dashboard
+Turn on Game Center for your app in App Store Connect, and copy the app's bundle ID.
 
-**Auth → Game Center → Set up**: your app's **bundle IDs** (up to 5: the iOS, macOS and tvOS apps of the game). Nothing secret. **Save**, switch it on.
+## Turn it on
+
+On the dashboard, go to **Players → Sign-in** and press **Set up** next to **Game Center**. Enter the bundle IDs of your iOS, macOS and tvOS apps, up to five. Press **Save** and turn it on.
 
 ## In the game
 
-Right before signing in, call GameKit's `GKLocalPlayer.local.fetchItems(forIdentityVerificationSignature:)` (in Unity, through Apple's GameKit plugin) and pass what it returns:
+Right before you sign in, ask GameKit for a signature with `GKLocalPlayer.local.fetchItems(forIdentityVerificationSignature:)`. In Unity, Apple's GameKit plugin has this call. Pass what it answers:
 
 ```csharp
 var identity = new GameCenterIdentity
@@ -26,15 +35,21 @@ var identity = new GameCenterIdentity
     Signature = signature,
     Salt = salt,
     Timestamp = timestamp,
-    TeamPlayerId = teamPlayerId,     // GKLocalPlayer.local.teamPlayerID
+    TeamPlayerId = teamPlayerId, // GKLocalPlayer.local.teamPlayerID
     BundleId = Application.identifier,
 };
-await PurrServices.auth.SignInAsync(SignIn.GameCenter(identity, displayName: alias));
+
+await PurrServices.auth.SignInAsync(
+    SignIn.GameCenter(identity, displayName: alias));
 ```
 
 ## Good to know
 
-- A signature is accepted for 5 minutes (`GameCenterIdentity.MaxAgeMinutes`): fetch a new one for every sign-in.
-- Apple gives a server no name: pass the player's alias as the display name.
-- Apple Arcade games, which sign with `gamePlayerID`, are not supported.
-- The certificate must be Apple's, served from Apple's Game Center host; if Apple changes the authority behind it, sign-in pauses until PurrNet updates.
+* **Pass the player's alias as the name,** because Apple doesn't give it to a server.
+* **A signature works for five minutes.** Ask for a new one for every sign-in.
+* **Apple Arcade games** sign with another id, `gamePlayerID`, and can't use this.
+
+## Next
+
+* [Sign-in](README.md): the saved session, and adding a second way in.
+* [Apple](apple.md): Sign in with Apple, which also works in the browser.

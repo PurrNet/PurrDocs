@@ -1,8 +1,10 @@
 ---
-description: Choose PurrLobby for new Unity lobbies, or maintain an existing Lobby System installation.
+description: The older Lobby System addon for PurrNet Lion, and where to find its successor.
 ---
 
 # 🧩 Addons
 
-* For a new game, use [PurrLobby](../tools/purrlobby/README.md): ready-made lobby and matchmaking menus.
-* The older [Lobby System](lobby-system.md) is obsolete. Its pages stay here for projects that still use it.
+* [PurrLobby](../tools/purrlobby/README.md) has ready-made lobby and matchmaking menus. Use it for every new game.
+* [Lobby System](lobby-system.md) is what we had before PurrLobby. These pages are for games that still use it.
+
+For everything else you can add to Lion, see [Packages](../readme/addon-library.md).

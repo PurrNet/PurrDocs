@@ -1,59 +1,107 @@
 ---
+description: >-
+  Add client-side prediction to a PurrNet Lion game: your player moves the
+  moment you press a key, and the server still decides the result.
 icon: crystal-ball
 ---
 
 # PurrDiction for PurrNet Lion
 
-PurrDiction is PurrNet Lion's client-side prediction addon. It lets the controlling client simulate input immediately while the server runs the authoritative simulation. When a verified server frame arrives, the client restores the verified state, replays newer inputs, and smooths any visible correction.
+PurrDiction adds client-side prediction to PurrNet Lion. Your player moves the moment you press a key, and the server still decides where they end up. Use it for movement, vehicles, projectiles and physics that can't wait for an answer from the server.
 
 {% embed url="https://youtu.be/GcDFfpGypZM" %}
 
-Use PurrDiction for gameplay where waiting for a round trip would feel bad: player movement, vehicles, projectiles, physics interactions, combat state, or other tick-based systems.
+## Do you need it?
 
-## Do you need PurrDiction?
+Lion also has a simpler way to make movement instant: [owner auth](../terminology/owner-auth.md). The difference is who decides.
 
-If all you want is movement that responds instantly for the player who controls it, you may not need prediction. Lion has two ways to get there:
-
-| | [Owner auth](../terminology/owner-auth.md) on `NetworkTransform` / `NetworkRigidbody` | PurrDiction with `PredictedIfOwned` |
+| | Owner auth | PurrDiction |
 | --- | --- | --- |
-| Feels instant for the owner | Yes. The owner moves the object locally and sends the result. | Yes. The owner simulates its input immediately. |
-| Who decides the result | The owning client. The server applies the owner's pose without checking it against your game rules. | The server. Clients send input; the server simulates and the owner is corrected to the verified state. |
-| Cheating and desync | A modified client can move anywhere. Collisions between two owner-driven objects are resolved differently on each machine. | Movement is validated on the server (see `SanitizeInput`). Interactions are reconciled against one authoritative simulation. |
-| What it costs you | Add the component, enable **Owner Auth** (on by default), and move the object in your own script. Works with your existing RPCs and SyncVars. | Write a `PredictedIdentity` with separate input and state, keep simulation code replay-safe, and use predicted equivalents instead of RPCs, SyncVars, `NetworkTransform` and `Instantiate` inside predicted gameplay. |
+| Who decides | The player's own client. The server passes the result on. | The server. The client predicts the result and is corrected when it was wrong. |
+| Cheating | A modified client can move anywhere. | A client only sends its input. |
+| Two players push each other | Each client works out its own result. | There is one result, from the server. |
+| Your work | Add a [Network Transform](../plug-n-play-components/network-transform.md) and move the object as usual. | Write gameplay in predicted scripts, without RPCs, SyncVars or `Instantiate`. |
 
-Start with owner auth when the game is cooperative or casual, the owner's movement is the only thing that has to feel instant, and trusting that client is acceptable. See [Network Transform](../plug-n-play-components/network-transform.md) and [Network Rigidbody](../plug-n-play-components/network-rigidbody.md).
+Owner auth is enough for a co-op or casual game. Choose PurrDiction when players compete, or when they push objects and each other around.
 
-Choose PurrDiction when the server must stay authoritative over movement (competitive play, anti-cheat), or when locally controlled objects must interact correctly with physics, projectiles or other players. For owner-only prediction, use the `PredictedIfOwned` [prediction policy](prediction-policies.md): the owner predicts, and everyone else follows verified server state.
+## Move a player
 
-PurrDiction is an architectural choice, not a component you add to one object. Predicted gameplay doesn't use RPCs or sync types; read [Don't mix regular networking into predicted gameplay](best-practices.md#dont-mix-regular-networking-into-predicted-gameplay) before converting part of an existing RPC/SyncVar game.
+You need [PurrDiction installed](installation.md) and a scene with a [Network Manager](../getting-started/getting-started.md).
 
-## The mental model
+### 1. Write the script
 
-Every predicted object has two layers:
+```csharp
+using PurrNet.Prediction;
+using UnityEngine;
 
-* **Simulation** runs at the network tick rate. Inputs and state are saved so PurrDiction can roll back and replay them.
-* **View** runs once per rendered frame. It turns corrected simulation state into smooth visuals without changing gameplay.
+// What the player wants to do this tick
+public struct MoveInput : IPredictedData
+{
+    public Vector2 move;
+    public void Dispose() { }
+}
 
-The server remains authoritative. Clients send input, not trusted gameplay state.
+// What the next tick needs to know
+public struct MoveState : IPredictedData<MoveState>
+{
+    public Vector3 velocity;
+    public void Dispose() { }
+}
 
-```mermaid
-flowchart LR
-  A["Read local input"] --> B["Predict immediately"]
-  B --> C["Send input to server"]
-  C --> D["Server simulates"]
-  D --> E["Verified frame returns"]
-  E --> F["Rollback and replay"]
-  F --> G["Smooth the view"]
+public class PlayerMovement : PredictedIdentity<MoveInput, MoveState>
+{
+    [SerializeField] private float _speed = 5f;
+    [SerializeField] private float _acceleration = 40f;
+
+    // Runs only for your own player
+    protected override void GetFinalInput(ref MoveInput input)
+    {
+        input.move.x = Input.GetAxisRaw("Horizontal");
+        input.move.y = Input.GetAxisRaw("Vertical");
+    }
+
+    // Runs on the server too, so a modified client can't run faster
+    protected override void SanitizeInput(ref MoveInput input)
+    {
+        input.move = Vector2.ClampMagnitude(input.move, 1f);
+    }
+
+    // Runs on the server and on the clients, once per tick
+    protected override void Simulate(
+        MoveInput input, ref MoveState state, float delta)
+    {
+        var target = new Vector3(input.move.x, 0f, input.move.y) * _speed;
+        state.velocity = Vector3.MoveTowards(
+            state.velocity, target, _acceleration * delta);
+        transform.position += state.velocity * delta;
+    }
+}
 ```
 
-## Start here
+There is no `isOwner` check and no RPC. PurrDiction sends the input to the server and sends the result back to everyone.
 
-1. [Install and configure PurrDiction](installation.md).
-2. Read the [architecture overview](overview.md).
-3. Choose a [prediction policy](prediction-policies.md) for each kind of object.
-4. Implement a [Predicted Identity](predicted-identities.md), or begin with a [built-in component](built-in-components/README.md).
-5. Review [input handling](input-handling.md), [state handling](state-handling.md), and the [execution flow](flow.md) before building more complex interactions.
+### 2. Make the prefab
 
-{% hint style="warning" %}
-Prediction can hide latency; it cannot remove server authority or make nondeterministic gameplay safe. Code that affects gameplay must be replay-safe, and one-shot presentation effects must not fire again during catch-up or rollback.
-{% endhint %}
+1. Add `PlayerMovement` and a **[Predicted Transform](built-in-components/predicted-transform.md)** to the root of your player.
+2. Put the mesh on a child object and drag that child into **Graphics** on the Predicted Transform. The child follows the root smoothly, also when the server corrects it.
+3. Save the player as a prefab and delete it from the scene.
+
+### 3. Set up the scene
+
+1. Add an empty object with a **Prediction Manager**.
+2. Next to **Predicted Prefabs**, press **New**. Open the new asset and set its **Folder / Scene** to your prefabs folder. Your player is now in its list.
+3. Add another empty object with a **Predicted Player Spawner** and drag your prefab into **Player Prefab**.
+
+Press Play, then join with a [second editor](../guides/test-with-friends/README.md). In each editor, your own player moves without delay. To try it with a slower connection, [simulate some latency](../systems-and-modules/transports/simulating-latency.md).
+
+## Good to know
+
+* **`Simulate` can run again for the same tick.** After a correction, the client simulates the last ticks a second time. Change only state and predicted objects in there. For [effects and sounds](effects-and-sounds.md), use a Predicted Event.
+* **RPCs and SyncVars stay outside of predicted scripts.** You can still use them for chat, menus and everything else. Read [what to use instead](best-practices.md#dont-mix-regular-networking-into-predicted-gameplay) before you convert an existing game.
+
+## Next
+
+* [How PurrDiction works](overview.md): what happens between the key press and the correction.
+* [Input handling](input-handling.md): key presses, the camera, and Unity's Input System.
+* [Built-in components](built-in-components/README.md): rigidbodies, projectiles and collisions.
+* [Prediction policies](prediction-policies.md): predict only your own player, or everything.

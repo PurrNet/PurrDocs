@@ -1,56 +1,107 @@
 ---
 icon: mountain-sun
+description: Load a scene for every player, or put some players in their own scene, with PurrNet Lion's scene module.
 ---
 
 # Scene Management
 
-In a singleplayer game, loading a new scene is straightforward. But in multiplayer, you have a real problem: if one player loads a scene, every other connected player needs to load it too, and they all need to end up in the same state. On top of that, you might want some players in one scene and others in a different one entirely. Without networked scene management, you'd have to manually tell every client which scene to load, track who is where, and handle edge cases like late joiners loading into the wrong place.
-
-PurrNet's Scene Module takes care of all of this for you. Using it is as easy as changing scenes with Unity's default scene manager, but it keeps all your players in sync automatically. There is also some more depth to understanding the logic of players in scenes.
-
-Scene management **needs to be handled on the Server**, so everything below is needed to be read with that context!
+The scene module loads scenes on the server and for the players together. Players who join later load the right scenes by themselves. You can also put some players in one scene and some in another, for example for dungeons or separate matches.
 
 {% embed url="https://youtu.be/2_15WJCEp7M" %}
 
-## Loading Scenes
+## Load a scene for everyone
 
-For ease of use, you can simply call the `LoadSceneAsync` with the scene name as a string, or the scene id.
-
-```csharp
-//Loads scene with default settings
-networkManager.sceneModule.LoadSceneAsync("sceneName");
-```
-
-There are multiple overloads to the `LoadSceneAsync` method (see image below), such as directly setting the load mode directly, using Unity `LoadSceneParameters`, or adding custom PurrNet settings.
-
-<figure><img src="../.gitbook/assets/image (11) (1).png" alt=""><figcaption><p>Overloads for the LoadSceneAsync</p></figcaption></figure>
-
-You can also load a scene with custom scene settings called `PurrSceneSettings`, see example below:
+Call this on the server. The scene has to be in your build settings:
 
 ```csharp
-//Loads scene with custom settings
-var settings = new PurrSceneSettings();
-settings.isPublic = true; //Default setting - Has all connections automatically switch scene
-settings.mode = LoadSceneMode.Single; //Default setting - Unloads all other scenes
-networkManager.sceneModule.LoadSceneAsync("sceneName", settings);
+private void StartMatch()
+{
+    if (isServer)
+        networkManager.sceneModule.LoadSceneAsync("Arena");
+}
 ```
 
-### PurrSceneSettings
-
-The `PurrSceneSettings` is a struct of setting for your scene loading. This has the following values:
-
-* mode : The Unity [SceneLoadMode](https://docs.unity3d.com/ScriptReference/SceneManagement.LoadSceneMode.html), so whether it should be additive or single
-* physicsMode : The Unity [LocalPhysicsMode](https://docs.unity3d.com/ScriptReference/SceneManagement.LocalPhysicsMode.html) to load with
-* isPublic : Whether the scene automatically pulls all players into the scene or not
-
-## Unloading scenes
-
-Unloading scenes with PurrNet is as easy as calling the unload of the scene, similar to Unity's own scene management. This will unload the scene for all clients in the scene, as well as the server.
+This replaces the current scenes. To add a scene to them, pass `LoadSceneMode.Additive`:
 
 ```csharp
-networkManager.sceneModule.UnloadSceneAsync("sceneName");
+networkManager.sceneModule.LoadSceneAsync("Shop", LoadSceneMode.Additive);
 ```
 
-<figure><img src="../.gitbook/assets/image (12) (1).png" alt=""><figcaption><p>Overloads for UnloadSceneAsync</p></figcaption></figure>
+`UnloadSceneAsync("Shop")` unloads it again for everyone.
 
-The [UnloadSceneOptions](https://docs.unity3d.com/ScriptReference/SceneManagement.UnloadSceneOptions.html) are a Unity class, which by default is None when using the UnloadSceneAsync.
+{% hint style="warning" %}
+Turn on **Dont Destroy On Load** on your Network Manager before you replace scenes. Otherwise it's unloaded with the old scene.
+{% endhint %}
+
+## Put some players in their own scene
+
+Load the scene with `isPublic = false`, so nobody joins it automatically. When it has loaded, add the players:
+
+```csharp
+private SceneID _dungeon;
+private List<PlayerID> _party;
+
+// Call this on the server
+private void EnterDungeon(List<PlayerID> party)
+{
+    var scenes = networkManager.sceneModule;
+    scenes.LoadSceneAsync("Dungeon", new PurrSceneSettings
+    {
+        mode = LoadSceneMode.Additive,
+        isPublic = false
+    });
+
+    _party = party;
+    _dungeon = scenes.lastSceneId;
+    scenes.onSceneLoaded += OnSceneLoaded;
+}
+
+private void OnSceneLoaded(SceneID scene, bool asServer)
+{
+    if (!asServer || scene != _dungeon) return;
+    networkManager.sceneModule.onSceneLoaded -= OnSceneLoaded;
+
+    foreach (var player in _party)
+        networkManager.scenePlayersModule.AddPlayerToScene(player, scene);
+}
+```
+
+The server keeps every scene loaded. A player only loads the scenes they're in, and only sees networked objects in those.
+
+| Method on `scenePlayersModule` | What it does |
+|---|---|
+| `AddPlayerToScene(player, scene)` | The player loads this scene too |
+| `RemovePlayerFromScene(player, scene)` | The player unloads it |
+| `MovePlayerToSingleScene(player, scene)` | The player is in this scene and no other |
+| `TryGetPlayersInScene(scene, out players)` | Lists the players who have loaded it |
+
+## Scene settings
+
+| Field of `PurrSceneSettings` | Default | What it does |
+|---|---|---|
+| `mode` | `Single` | `Single` replaces the current scenes, `Additive` adds to them |
+| `isPublic` | `false` | Every player joins it automatically |
+| `physicsMode` | `None` | [Separate physics](https://docs.unity3d.com/ScriptReference/SceneManagement.LocalPhysicsMode.html), for loading the same scene several times |
+
+Without `PurrSceneSettings`, a scene is public.
+
+## Know when a scene is ready
+
+| Event | When it runs |
+|---|---|
+| `sceneModule.onSceneLoaded` | The scene has loaded on this machine |
+| `sceneModule.onSceneUnloaded` | The scene has unloaded on this machine |
+| `scenePlayersModule.onPlayerLoadedScene` | On the server: a player has loaded a scene. A good place to spawn their character |
+| `scenePlayersModule.onPlayerLeftScene` | On the server: a player has left a scene |
+
+## Good to know
+
+* **Only the server loads and unloads scenes.** If a player should do it, call a [ServerRpc](remote-procedure-call-rpc/README.md).
+* **A scene can be loaded several times.** A `SceneID` tells the copies apart. The `sceneId` of a networked object is the one it's in.
+* **The scene of the Network Manager** can't be unloaded.
+
+## Next
+
+* [Addressable scenes](addressables/addressable-scene-handling.md): load scenes that aren't in the build settings.
+* [Don't destroy on load](network-identity/dont-destroy-on-load.md): keep an object when the scene changes.
+* [Network Visibility](network-manager/network-visibility/README.md): hide objects within a scene.

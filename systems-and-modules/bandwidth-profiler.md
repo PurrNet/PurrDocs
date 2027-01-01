@@ -1,32 +1,49 @@
 ---
 icon: chart-column
+description: See what your game sends over the network, how much it is and which object sends it, in the Editor or from a build.
 ---
 
 # Bandwidth Profiler
 
-Networking bugs are some of the hardest to track down. When something feels laggy or your game starts stuttering with more players, you need to know exactly what data is being sent, how much of it, and which objects are responsible. Without visibility into your network traffic, you're debugging blind.
+The Bandwidth Profiler shows every RPC and broadcast that your game sends and receives, with its size and its source. Open it when your game sends too much, or to find out what sends it.
 
-The Bandwidth profiler gives you that visibility. It allows you to do:
+## Record in the Editor
 
-* Real-time Analysis: Visualize sent and received data with a live traffic graph.
-* Detailed Breakdown: Inspect every RPC, see its parameters, and instantly highlight the source `GameObject` in the hierarchy.
-* Dropped Messages: See which fragmented unreliable messages never completed, including the payload type and why they were dropped.
-* Save & Load Sessions: Debug builds by saving profiler data to a file and loading it back in the editor for analysis.
+1. Open **Tools > PurrNet > Analysis > Bandwidth Profiler**.
+2. Press Play.
+3. Select a bar in the graph to see what was sent in that tick.
 
-Accessing the profiler through `Tools/PurrNet/Analysis/Bandwidth Profiler`
+<figure><img src="../.gitbook/assets/image (36).png" alt="The Bandwidth Profiler with a traffic graph and the details of one tick"><figcaption></figcaption></figure>
 
-<figure><img src="../.gitbook/assets/image (37).png" alt=""><figcaption></figcaption></figure>
+Open an entry to see its parameters. Click its object to find it in the Hierarchy:
 
-<figure><img src="../.gitbook/assets/image (36).png" alt=""><figcaption><p>Bandwidth Profiler Window</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (39).png" alt="An RPC in the profiler that points to its object in the Hierarchy"><figcaption></figcaption></figure>
 
-The profile also tries when possible to keep references to the sender/receiver so that you know exactly which components are sending the data.
+## Record a build
 
-<figure><img src="../.gitbook/assets/image (39).png" alt=""><figcaption></figcaption></figure>
+1. Choose **Tools > PurrNet > Features > Enable Runtime Profiling** before you build.
+2. Add a **Bandwidth Profiler To File** component to an object in your first scene.
+3. Play the build. It writes the file into the folder it runs in.
+4. Click **Load File** in the profiler and choose that file.
 
-When a [fragmented unreliable message](network-manager/README.md#unreliable-messages-and-the-mtu) fails to assemble, the sample shows it under Dropped Messages grouped by payload type and drop reason. Expired means a fragment never arrived within the timeout, Evicted and BudgetExceeded mean the receiver was under reassembly pressure, and SequencedStale means a newer sequenced message superseded it. If the drops are unexpected, the type tells you exactly which message to shrink or move to a reliable channel.
+<figure><img src="../.gitbook/assets/image (41).png" alt="The Bandwidth Profiler To File component"><figcaption></figcaption></figure>
 
-It also allows you to save the data at runtime to a file to allow inspecting and analyzing it post play sessions.
+Turn the feature off again before you ship. When the file reaches its maximum size, the oldest half is removed.
 
-<figure><img src="../.gitbook/assets/image (41).png" alt=""><figcaption></figcaption></figure>
+## Dropped messages
 
-<figure><img src="../.gitbook/assets/image (40).png" alt=""><figcaption></figcaption></figure>
+An unreliable message that is too large for one packet is split up. If a part doesn't arrive, the profiler lists the message under **Dropped Messages** with a reason:
+
+| Reason | What happened |
+|---|---|
+| `Expired` | A part never arrived |
+| `SequencedStale` | A newer message arrived first |
+| `Evicted`, `BudgetExceeded` | Too many split messages arrived together |
+
+Make that message smaller, or send it on a reliable channel. See [Large unreliable messages](network-manager/large-unreliable-messages.md).
+
+## Next
+
+* [More about RPCs](remote-procedure-call-rpc/details.md): compress an RPC, or send only what changed.
+* [Delta packing](bitpacker-serialization/delta-packers.md): send differences in your own code.
+* [Simulating latency](transports/simulating-latency.md): test with a bad connection.

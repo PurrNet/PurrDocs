@@ -5,51 +5,25 @@ icon: building
 
 # 🏢 For Studios
 
-PurrNet is free and open source under the [MIT license](https://github.com/PurrNet/PurrNet/blob/dev/LICENSE). PurrRelay, PurrVoice and PurrBackend are free for commercial games in production.
+PurrNet, PurrRelay, PurrVoice and PurrBackend are [free for commercial games](pricing.md). Studio support is for teams that want our engineers to work on their project with them, whether you start a new game, move from another library or have a problem in production.
 
-Studio support is an optional service for teams that want our engineers to work directly on their project.
-
-Whether you're building a new multiplayer game from scratch, migrating from another networking solution, or running into production-level issues that need expert eyes, we can help.
+[**Contact us**](https://purrnet.dev/studios) and we'll work out what your project needs.
 
 ## What we offer
 
-### Hands-on project access
-
-We get direct access to your project and work alongside your team to solve networking issues. No back-and-forth trying to reproduce bugs from screenshots. We're in your codebase, fixing things with you.
-
-### Architecture review and performance optimization
-
-We audit your networking architecture and help you identify bottlenecks before they become problems at scale. This is especially important as you grow your player count or prepare for launch.
-
-### Migration support
-
-If you're moving from another networking solution, we provide migration planning and dedicated engineering support. We can pair-program with your team to minimize downtime and get you up and running on PurrNet as smoothly as possible.
-
-### Custom feature development
-
-If your project needs something that PurrNet doesn't currently offer, we can build it. Your requirements directly shape our roadmap, and you get early access to features built specifically for your use case.
-
-### Custom tooling for studio workflows
-
-Beyond the core library, we're actively building tooling designed to improve multiplayer workflows at scale. Things like better debugging, visualization, and profiling tools that make it easier to manage complex networked projects. Studio partners get exclusive access to these tools, and your feedback helps shape what we build next.
-
-### Studio-exclusive packages
-
-Studio members get access to advanced networking tools and packages built specifically for production-scale games, not available to the public.
-
-### Priority support with private dev channel
-
-You get a private channel with direct access to the PurrNet team. No waiting in a public queue. Your questions and issues get handled first.
+* **Hands-on project access.** We work in your codebase, beside your team, and fix networking problems there. You don't have to reproduce bugs for us from screenshots.
+* **Architecture review and performance.** We go through your networking and find what will slow you down before you launch or grow.
+* **Migration.** We plan the move from another networking library and pair-program with your team.
+* **Custom features.** If PurrNet lacks something you need, we can build it, and you get it first.
+* **Studio tools and packages.** You get debugging, visualization and profiling tools for large networked projects that aren't public.
+* **A private channel.** You talk to the PurrNet team directly, and your questions come first.
 
 ## Pricing
 
-Studio support starts at **$500/month** and is tailored to your team's needs. The exact scope depends on what kind of support you're looking for, whether that's occasional architecture reviews or full hands-on engineering time.
+Studio support starts at **$500/month**. The price depends on what you need, from an occasional architecture review to full hands-on engineering time.
 
 ## Get in touch
 
-The best way to get started is to reach out to us directly. We'll figure out together what level of support makes sense for your project.
-
-[**Contact us on our website**](https://purrnet.dev/studios)\
-[**Or reach out directly**](https://purrnet.dev/contact)
-
-You can also find us on Discord: [https://discord.gg/NP9tP9Qx9R](https://discord.gg/NP9tP9Qx9R)
+* [Our studios page](https://purrnet.dev/studios)
+* [The contact page](https://purrnet.dev/contact)
+* [Discord](https://discord.gg/NP9tP9Qx9R)

@@ -1,16 +1,30 @@
+---
+description: Keep a networked object when the scene changes in PurrNet Lion, with DontDestroyOnLoad.
+---
+
 # Don't destroy on load
 
-Some networked objects need to persist across scene changes. The Network Manager itself is a good example, but this also applies to things like a player's persistent inventory or a global chat system. If these get destroyed when a new scene loads, you lose the connection and all the state that came with it.
+Some networked objects should stay when the scene changes, such as a chat or a player's inventory. Use Unity's `DontDestroyOnLoad`, as you would in any game.
 
-You can move Network Identities to DDOL (Dont Destroy On Load) by simply doing it as you would normally, but it has to be prior to the network starting. So calling it in awake is best.
+## Keep an object
+
+Move it in `Awake`, before the network starts:
 
 ```csharp
-private void Awake() 
+private void Awake()
 {
-    DontDestroyOnLoad(this);
+    DontDestroyOnLoad(gameObject);
 }
 ```
 
-Note that PurrNet does not track the DDOL scene by default unless the Network Manager itself is also located there. If your manager lives in a different scene, any Network Identities you move to DDOL will fail to register and will show up as "Not Spawned".
+Then turn on **Always Include Dont Destroy On Load Scene** in your [Network Rules](../network-manager/network-rules.md), so Lion looks for networked objects there. You don't need this if your Network Manager has **Dont Destroy On Load** on too.
 
-To fix this, locate your NetworkRules asset, go to the scene rules section, and enable `alwaysIncludeDontDestroyOnLoadScene`. This explicitly tells PurrNet to register the DDOL scene so it can discover and spawn your persistent objects correctly.
+## Good to know
+
+* **"Not Spawned" in the inspector** means that Lion doesn't know the object. Check that rule, and that the object moves before the network starts.
+* **The object has to be the root of its hierarchy.** This is Unity's own rule.
+
+## Next
+
+* [Scene Management](../scene-module.md): change scenes for all players
+* [Instance Handler](../instance-handler.md): reach the object from any script

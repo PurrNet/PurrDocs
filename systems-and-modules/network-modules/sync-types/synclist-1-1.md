@@ -1,52 +1,57 @@
+---
+description: Keep a queue the same for every player with a SyncQueue, such as a build queue or a turn order.
+---
+
 # SyncQueue
 
-A Synchronized Queue, more commonly referred to as a "SyncQueue", is easily definable in your code. It will handle automatically aligning the contents of a list between all [players](../../../terminology/playerid-client-connection.md).
+A SyncQueue is a first in, first out queue that every player sees the same way. Use it for things that wait for their turn, such as units in a build queue.
 
-Working with a SyncQueue is as easy as using a regular queue, you have only to be mindful of who has authority over it.
-
-SyncQueue's are built with the Network Module setup, meaning that you have to initialize it. Below is a usage example:
+## Sync a queue
 
 ```csharp
-//Creates a new instance of the queue - `true` means it is owner auth. 
-[SerializeField] private SyncQueue<int> myQueue = new(true);
+private SyncQueue<string> buildQueue = new();
 
 protected override void OnSpawned()
 {
-    //Subscribing to changes made to the list
-    myQueue .onChanged += OnQueueChanged;
+    buildQueue.onChanged += OnQueueChanged;
 }
 
-private void OnQueueChanged(SyncQueueChange<int> change)
+// Call these on the server
+private void Order(string unit)
 {
-    //This is called for everyone when the queue changes.
-    //It will log out the value and operation
-    Debug.Log($"Queue updated: {change}");
+    buildQueue.Enqueue(unit);
 }
 
-private void ChangeMyQueue()
+private void FinishNext()
 {
-    //This will enqueue into the queue
-    myQueue.Enqueue(69);
-    
-    //This will dequeue the first element in the queue
-    myQueue.Dequeue();
-    
-    //This will clear the queue
-    myQueue.Clear();
-    
-    //This will peek at the first element
-    var myVal = myQueue.Peek();
+    if (buildQueue.TryDequeue(out var unit))
+        Debug.Log($"Built {unit}");
+}
+
+private void OnQueueChanged(SyncQueueChange<string> change)
+{
+    Debug.Log($"{change.operation}: {change.value}");
 }
 ```
 
-The SyncQueue is serialized in editor. It will also attempt to auto serialize non-serializable classes/structs by grabbing the ToString().
+`Peek`, `TryPeek`, `Contains`, `Clear` and `Count` work as in a `Queue<T>`.
 
-<figure><img src="../../../.gitbook/assets/image (7) (1).png" alt=""><figcaption></figcaption></figure>
+## What a change tells you
 
-### SyncQueueChange
+| `operation` | `value` |
+|---|---|
+| `Enqueued` | The item that was added at the end |
+| `Dequeued` | The item that was taken from the front |
+| `Cleared` | |
 
-When working with the SyncQueueChange which comes with the onChanged callback, you have some basic information available to you.
+## Good to know
 
-The `.operation` tells you what the change is, that can be: Enqueued, Dequeued, Cleared.
+* **The owner can change it instead.** Use `new(ownerAuth: true)`.
+* **The Inspector shows the items** with `[SerializeField]`, for looking only. Types that Unity can't show appear as their `ToString()`.
 
-The  `.value` is the new value which it has been changed. This is of type T to match the type of the SyncQueue.
+<figure><img src="../../../.gitbook/assets/image (7) (1).png" alt="A SyncQueue with its items in the Inspector"><figcaption></figcaption></figure>
+
+## Next
+
+* [SyncList](synclist.md): a list where you can change any item.
+* [Sync Types](README.md): all of them, and what they share.

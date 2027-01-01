@@ -1,68 +1,67 @@
+---
+description: Spawn and despawn networked prefabs that are Addressables, with Unity's own methods or with the NetworkManager.
+---
+
 # Addressable Spawning & Despawning
 
-PurrNet supports spawning networked objects directly from Addressable prefabs. To use this, create an `AddressableNetworkPrefabs` asset via _Create > PurrNet > Network Prefabs > Addressable Network Prefabs_, add your addressable prefab entries to it, and assign it on your NetworkManager.
+You spawn an Addressable prefab the way you do it without networking. Lion loads it for the other players and spawns it there.
 
-## Using Addressables.InstantiateAsync
+## Register your prefabs
 
-PurrNet automatically intercepts calls to `Addressables.InstantiateAsync` and `AssetReference.InstantiateAsync` via IL weaving. Any instantiated object with a `NetworkIdentity` will be network spawned automatically, just like regular `Instantiate` calls.
+1. Create the list with **Create > PurrNet > Network Prefabs > Addressable Network Prefabs**.
+2. Add your prefabs, or turn on **Auto Generate** and choose a folder.
+3. Drag the list into your Network Manager.
 
-This means you can use the standard Addressables API and PurrNet handles the networking for you:
+By default the prefabs load when the game starts. Turn off **Preload At Startup** to load each one the first time it's spawned.
+
+## Spawn one
+
+`InstantiateAsync` spawns it for everyone:
 
 ```csharp
-public AssetReferenceGameObject prefabReference;
+[SerializeField] private AssetReferenceGameObject enemyPrefab;
 
-async void SpawnByReference()
+private async void SpawnEnemy(Vector3 position)
 {
-    var handle = prefabReference.InstantiateAsync(position, rotation);
-    await handle.Task;
+    var enemy = await enemyPrefab
+        .InstantiateAsync(position, Quaternion.identity).Task;
+    Debug.Log($"Spawned {enemy.name}");
 }
 ```
 
-You can also use the static `Addressables.InstantiateAsync` with a key or GUID:
+`Addressables.InstantiateAsync` with a key or a GUID works too. To despawn, release it as usual:
 
 ```csharp
-async void SpawnByGuid()
-{
-    var handle = Addressables.InstantiateAsync(prefabReference.AssetGUID, position, rotation);
-    await handle.Task;
-}
+Addressables.ReleaseInstance(enemy);
 ```
 
-To despawn and release the instance, use `Addressables.ReleaseInstance` as you normally would. PurrNet intercepts this too and despawns any `NetworkIdentity` on the object before releasing it:
+## Spawn it with the NetworkManager
+
+These do the same, without a handle to look after:
 
 ```csharp
-Addressables.ReleaseInstance(handle);
+var enemy = await networkManager.SpawnAddressableAsync(
+    enemyPrefab, position);
+
+networkManager.DespawnAddressable(enemy);
 ```
 
-## Using NetworkManager API
+If the prefab is loaded already, `SpawnAddressable` returns the object right away, without `await`. To spawn by GUID, use `SpawnAddressableByGuidAsync` or `SpawnAddressableByGuid`.
 
-If you prefer explicit control, you can use the `NetworkManager` methods directly. `SpawnAddressableAsync` handles loading the prefab if it hasn't been loaded yet:
+## When prefabs load and unload
 
-```csharp
-public AssetReferenceGameObject prefabReference;
+These settings are in your [Network Rules](../network-manager/network-rules.md):
 
-async void SpawnObject()
-{
-    var go = await networkManager.SpawnAddressableAsync(prefabReference);
+| Setting | What it does |
+|---|---|
+| **Sync Load State** | Players tell the server which prefabs they have loaded |
+| **Wait For Load Before Observer** | A player only sees the object once their prefab has loaded, so they miss no RPC |
+| **Release When Last Despawned** | Unloads a prefab after the last one has despawned |
+| **Release Delay** | How many seconds it waits before that |
 
-    if (!go)
-        return;
+You can also load all of them yourself with `LoadAllAsync()` on the list, for example behind a loading screen.
 
-    Debug.Log($"Spawned: {go.name}");
-}
-```
+## Next
 
-If you've already pre-loaded your prefabs (via `AddressableNetworkPrefabs.LoadAllAsync`), you can use the synchronous version instead:
-
-```csharp
-void SpawnObject()
-{
-    var go = networkManager.SpawnAddressable(prefabReference);
-}
-```
-
-Both methods support optional `position`, `rotation`, and `parent` parameters, just like regular instantiation.
-
-To despawn, call:
-
-`networkManager.DespawnAddressable(go);`
+* [Addressable RPCs](addressable-rpcs.md): send a reference to a skin or a sound.
+* [Spawning & Despawning](../network-identity/spawning-and-despawning/README.md): how spawning works, and who can do it.

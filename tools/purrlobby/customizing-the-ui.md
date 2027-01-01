@@ -1,111 +1,95 @@
 ---
+description: Change the colors, restyle a screen or add your own screen to the PurrLobby menus.
 icon: palette
 ---
 
 # Customizing the UI
 
-Every screen in PurrLobby is a [PurrUI](https://github.com/PurrNet/PurrUI) view prefab pushed onto a `ViewStack`. There is no bespoke menu framework to learn: if you know PurrUI, you already know how to bend PurrLobby's UI.
+Every screen is a prefab, and all of them take their colors from one asset. Copy what you change to your own folder, as an [update](README.md#keep-your-changes-when-you-update) overwrites the files of the package.
 
-{% hint style="warning" %}
-Before you edit any shipped prefab, read [Updating](./#updating). Duplicating what you plan to change into your own folder keeps your work safe from package updates.
-{% endhint %}
+## Change the colors
 
-## Views and the stack
+1. Copy the palette `Assets/PurrLobby/UIKit/Prefabs/HeroUI` to your own folder and change its colors.
+2. Assign your copy to **Color Palette** on the `ViewStack` of your **LobbyManager**, and of your **SessionManager** if you use the pause menu.
 
-Each screen derives from PurrUI's `MonoView`:
+The palette also has the roundness of buttons and panels. You see every change while the game runs, so press play and try some out.
 
-| View | Base | Role |
-| ---- | ---- | ---- |
-| `MainMenuView` | `MonoView` | Entry point |
-| `LobbyView` | `MonoView` | Player list, chat, ready-up, start |
-| `MatchmakingView` | `MonoView` | Ticket progress |
-| `LoadingView` | `MonoView` | Blocking spinner with a label |
-| `PauseMenuView` | `MonoView` | In-game pause |
-| `CreateLobbyView` | `SlidePageView` | Lobby creation form |
-| `JoinWithCodeView` | `SlidePageView` | Code entry |
-| `LobbyBrowserView` | `SlidePageView` | Lobby list |
+## Restyle a screen
 
-`SlidePageView` is a `MonoView` that slides in as a page rather than appearing as an overlay.
+1. Copy its prefab from `Assets/PurrLobby/Prefabs/Views` to your own folder and change it. Keep the component on its root, as it does the work.
+2. Create a collection with **Create → PurrNet → PurrLobby → UI → View Collection**, and add your folder to **Folders**.
+3. On the `ViewStack` of your **LobbyManager**, put your collection **first** in **Prefab Collections**.
 
-The `ViewStack` component on the `LobbyManager` prefab owns them. Its fields:
+PurrLobby opens the first screen of a type it finds, so yours replaces the one from the package. The pause menu is in `Assets/PurrLobby/Runtime/Game` and belongs to the `ViewStack` of the **SessionManager**. The rows of the player list and the chat are in `Prefabs/Elements`.
 
-* **Prefab Collections**, a list of `ViewCollection` assets. PurrLobby's is `PurrLobby.Generic` in `Assets/PurrLobby/Prefabs/Views`.
-* **Color Palette**, the `ColorPalette` asset driving theming.
-* **Push On Start**, an optional view pushed automatically on start.
-* **Order Offset**, the sorting order base for this stack.
+## Add your own screen
 
-## Driving the stack
-
-Views are pushed by type, and the stack resolves the prefab from its collections:
+Write a class that inherits from `MonoView`, and add its prefab to your collection:
 
 ```csharp
-// Push a new view.
-parentStack.Push<LobbyBrowserView>().Setup(_orchestrator);
+using PurrNet.Lobby;
+using PurrNet.Lobby.UI;
+using UnityEngine;
 
-// Swap this view for another, or push if this one is no longer on the stack.
-parentStack.ReplaceOrPush<LobbyView>(this).Setup(lobby, _orchestrator);
+public class SettingsView : MonoView
+{
+    public override void OnPushed()
+    {
+        // The screen opened
+    }
 
-// Close the view that called this.
-PopMe();
-
-// Inspect the stack.
-var top = _stack.top;
-var existing = _stack.GetFirstView<LobbyView>();
+    private void Update()
+    {
+        if (isTopMost && BackInput.WasBackPressed()
+                      && BackInput.TryConsume())
+            PopMe();
+    }
+}
 ```
 
-`ReplaceOrPush<T>(this)` is the pattern used throughout PurrLobby. The generic argument is the view being **created**; the argument is the view being **replaced**. They are usually different types, which is exactly the point when moving from a create or browse screen into the lobby.
+For a page that slides in, like the lobby browser, inherit from `SlidePageView` and assign its **Slide Content**.
 
-If a type is not registered in any collection, the stack logs `No window prefab of type X found in WindowPrefabs` and does nothing.
+## Open and close screens
 
-Views expose two lifecycle hooks worth overriding:
-
-```csharp
-public override void OnPushed() { /* view became visible */ }
-public override void OnPopped() { /* view is going away */ }
-```
-
-`PauseMenuView` uses these to push and pop a `CursorScope`, which is how the cursor unlocks for the menu and returns to its in-game state afterwards.
-
-## Theming
-
-The `ColorPalette` asset is a single source of colour for every view. It defines nine roles, each with a matching contrast colour where it makes sense:
-
-`Black`, `White`, `Muted`, `Background`, `Surface`, `Accent`, `Success`, `Warning`, `Danger`.
-
-Read and write them at runtime:
+The `ViewStack` keeps the open screens in order, and only the top one reacts to clicks. From a screen, `parentStack` is the stack it's on:
 
 ```csharp
-palette.SetColor(ColorType.Accent, myBrandColor);
-var accent = palette.GetColor(ColorType.Accent);
-var onAccent = palette.GetContrast(ColorType.Accent);
-```
+public void OpenSettings()
+{
+    parentStack.Push<SettingsView>();
+}
 
-The palette raises `onChange` when anything is set, and the stack repaints. Editing the asset in the inspector during play mode updates the UI live, which makes it easy to dial in a theme.
-
-The fastest way to rebrand PurrLobby is to duplicate the palette asset, change the colours, and assign it to your `ViewStack`. No prefab edits required.
-
-## Replacing a screen
-
-To change how a built-in screen looks without touching its logic, duplicate its prefab from `Assets/PurrLobby/Prefabs/Views`, restyle the copy, and point your `ViewCollection` at it. The type stays the same, so `Push<LobbyView>()` picks up your version.
-
-The smaller building blocks (player rows, chat entries, toasts, context menu items) live in `Assets/PurrLobby/Prefabs/Elements`.
-
-## Adding your own screen
-
-1. Write a class deriving from `MonoView` (or `SlidePageView` for a page).
-2. Build a prefab for it.
-3. Add the prefab to a `ViewCollection` on your `ViewStack`. Your own collection alongside PurrLobby's works fine.
-4. Push it: `parentStack.Push<MySettingsView>()`.
-
-Your view now takes part in the same back-button handling, cursor scoping and theming as the built-in ones.
-
-## Back and pause input
-
-`BackInput` centralizes the Escape and Back keys with a per-frame latch, so exactly one handler consumes a press:
-
-```csharp
-if (BackInput.WasBackPressed() && BackInput.TryConsume())
+public void Close()
+{
     PopMe();
+}
 ```
 
-In the game scene, `PushPauseMenu` is the sole Escape owner. See [In the game scene](in-game.md#pause-menu).
+`parentStack.ReplaceOrPush<LobbyView>(this)` opens a screen in place of this one.
+
+## Change a color from code
+
+```csharp
+public void UseTeamColor(Color color)
+{
+    _palette.SetColor(ColorType.Accent, color);
+    _palette.SetContrast(ColorType.Accent, Color.white);
+}
+```
+
+The colors are `Black`, `White`, `Muted`, `Background`, `Surface`, `Accent`, `Success`, `Warning` and `Danger`. The contrast is the color of text on top of one, and the first three have none to set.
+
+## Back and Escape
+
+Use `BackInput` for your own screens, as `SettingsView` above does. `TryConsume` makes sure that one press closes one screen. For a screen without code, add a `PopWindowWithBackButton` component to it.
+
+## Good to know
+
+* **PurrLobby 1.x** uses the PurrUI package: write `using PurrNet.UI;` instead of `using PurrNet.Lobby.UI;`.
+* **`No window prefab of type … found`** means that the screen isn't in a collection of that `ViewStack`.
+* **The cursor.** In a screen of your game scene, call `CursorScope.PushUnlocked()` when it opens and `CursorScope.PopRestore()` when it closes, to free the cursor in between.
+
+## Next
+
+* [In the game scene](in-game.md): the pause menu and ending the match.
+* [How it works](how-it-works.md): when PurrLobby opens which screen.

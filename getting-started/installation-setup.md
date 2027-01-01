@@ -1,39 +1,40 @@
 ---
+description: Add PurrNet Lion to a Unity project from a Git URL, the Asset Store or a .unitypackage.
 icon: unity
 ---
 
 # Installation
 
-Getting set up with PurrNet Lion is very easy, and takes only a few steps to get you started making multiplayer games!
+Lion needs Unity 2022.3 or newer. Its package is called **PurrNet** in Unity.
 
 {% embed url="https://youtu.be/NPwPKmw2Cd8" %}
 
-## Adding it to your project
+## Install from a Git URL
 
-Lion's package is called **PurrNet** in Unity. You can add it to your project in 3 ways:
+This is the way we recommend, because you can update it inside Unity later. You need [Git](https://git-scm.com/) installed.
 
-### **Git through Package Manager**
+1. Open Unity's **Package Manager**.
+2. Press **+** and choose **Install package from git URL** (**Add package from git URL** in Unity 2022).
+3. Paste this URL:
 
-Through the package manager you can add a package using a git URL. Just add the following URL, and whenever you need Lion updated, you can update it directly from the package manager:
+```
+https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#release
+```
 
-`https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#release`\
-\
-You can also use the `dev` branch if you're looking to access the latest features, though it may come at the cost of stability. You can switch at any time by using either URLs:&#x20;
+Unity now has a **Tools > PurrNet** menu.
 
-`https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#dev`
+{% hint style="info" %}
+**Unity can't find Git?** If you just installed Git, restart Unity and Unity Hub. If that doesn't help, restart your computer.
+{% endhint %}
 
-#### ⚠️ Requirements
+For features that aren't in a stable release yet, use `#dev` instead of `#release`. For a game in production, [pin one version](../readme/releases-and-stability.md#pin-a-version-for-production).
 
-* **You must have Git installed** on your system for Unity to fetch packages via git URLs.
-* If you just installed Git, **restart Unity and Unity Hub** before trying again.
-* If it still doesn't work after restarting Unity, **restart your computer**.
+## Other ways to install
 
-### **Unity Asset store**
+* **[Unity Asset Store](https://assetstore.unity.com/packages/slug/297320):** add it to your assets, then import it from the Package Manager.
+* **`.unitypackage`:** download it from [GitHub releases](https://github.com/PurrNet/PurrNet/releases) and open it with your project running.
 
-It's as easy as going to the asset store using this link, and adding it like a normal package: [https://assetstore.unity.com/packages/slug/297320](https://assetstore.unity.com/packages/slug/297320)
+## Next
 
-### **Package Import**&#x20;
-
-You can download the latest release from [this page](https://github.com/PurrNet/PurrNet/releases) and simply double click it to import it into your project
-
-You can now continue on to the [Getting Started](getting-started.md) page
+* [Minimal setup](getting-started.md): add a Network Manager and start a host.
+* [Packages](../readme/addon-library.md): add prediction, lobbies or voice chat.

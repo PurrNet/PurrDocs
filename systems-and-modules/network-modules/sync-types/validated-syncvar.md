@@ -1,82 +1,66 @@
+---
+description: Let the owner change a value right away and have the server check it. A refused change is undone.
+---
+
 # Validated SyncVar
 
-This is a more advanced variation of the [SyncVar](syncvar.md) which allows you to get the best of both world in terms of client sided responsiveness with server authorized changes.
+The owner sets a Validated SyncVar and sees the change right away. The server then accepts or refuses it. If the server refuses, the owner gets the old value back. Use it when a click should feel instant but players could cheat with the value.
 
-{% hint style="warning" %}
-This module is automatically owner-authenticated and bound to the **NetworkIdentity** it resides in.
-{% endhint %}
+## Check a change on the server
 
-The owner sees a local change immediately. The server runs your `serverValidation` callbacks before accepting the new value. If a callback rejects the change, the owner reverts to the authoritative value and receives `onValidationFail`.
-
-The example below rejects decreases. To enforce a scoring rule, also check how many points the player earned on the server.
+Return `true` from `serverValidation` to accept the new value. Here a player picks a team, and the server refuses a full one:
 
 ```csharp
-private ValidatedSyncVar<int> _testVar = new();
+private ValidatedSyncVar<int> team = new();
 
-private void OnEnable()
+protected override void OnSpawned()
 {
-    _testVar.serverValidation += ServerValidator;
-    _testVar.onValidationFail += OnValidationFail;
-
-    _testVar.onChangedWithOld += OnChanged;
+    team.serverValidation += CanJoin;
+    team.onValidationFail += OnRefused;
+    team.onChanged += ShowTeam;
 }
 
-private void OnDisable()
+private void PickTeam(int newTeam)
 {
-    _testVar.serverValidation -= ServerValidator;
-    _testVar.onValidationFail -= OnValidationFail;
-    
-    _testVar.onChangedWithOld -= OnChanged;
+    if (isOwner)
+        team.value = newTeam;
 }
 
-private bool ServerValidator(int oldValue, int newValue)
+// Runs on the server
+private bool CanJoin(int oldTeam, int newTeam)
 {
-    //Only the server will reach this. This is called whenever a change occurs. 
-    if (oldValue > newValue)
-        return false;
-    
-    return true;
+    return newTeam is 1 or 2 && !IsFull(newTeam);
 }
 
-private void OnValidationFail(int failedValue, int authoritativeValue)
+// Runs for the owner
+private void OnRefused(int refused, int current)
 {
-    //Only the owner will receive this if the validation fails
-    Debug.Log($"Validation failed on {failedValue}. Returning to {authoritativeValue}");
+    Debug.Log($"Team {refused} is full. You stay in {current}.");
 }
 
-private void OnChanged(int oldValue, int newValue, bool validated)
+private void ShowTeam(int newTeam, bool validated)
 {
-    //This is called immediately with validated false for the owner, 
-    //and everyone received with validated = true if it goes through
-    Debug.Log($"Value changed: {oldValue} -> {newValue} | Validated: {validated}");
+    Debug.Log($"Team {newTeam}, accepted: {validated}");
 }
 ```
 
-### Behavior & Expectations
+## When the events run
 
-* Authority
-  * Uses `parent.IsController(true)` for writes.
-  * If `owner` is null, only server can write.
-  * Module is owner-authed and bound to its `NetworkIdentity`.
-* Events
-  * `onChanged(old, new, validated)`
-  * `onChangedWithOld(old, new, validated)`
-  * Owner emits twice on success: first with `validated=false` (local predict), then `validated=true` (server accept).
-  * On reject, owner emits `validated=true` when reverting to authoritative, and fires `onValidationFail(failed, authoritative)`.
-  * Non-owners receive only one event with `validated=true`.
-  * [Host](../../../terminology/host.md) also emits predict then validated (consistent with clients).
-* Validation
-  * `serverValidation` is multicast; all handlers must return true to accept.
-  * Runs on server for every candidate change (including host).
-* IDs & Ordering
-  * Each candidate has a `PackedUInt` packetId.
-  * Client ignores `AcceptOwner/RejectOwner` with `packetId < _pendingId` (stale).
-  * This keeps the display at the most recent local prediction until the matching latest ack arrives.
-* Common Scenarios
-  * Owner set accepted: owner gets `(old→new, false)` then `(old→new, true)`; others get `(old→new, true)`.
-  * Owner set rejected: owner gets `(old→candidate, false)` then `(candidate→authoritative, true)` + `onValidationFail(candidate, authoritative)`; others get nothing.
-  * Rapid 1→2→3 with latency: owner shows 3 immediately; stale acks for 1/2 are ignored; only ack for 3 applies.
-  * Server sets value (no prediction): everyone gets a single `(old→new, true)`. Owner does not get a `false` event in this path.
-  * No owner: only server may set; client attempts are rejected.
-  * Owner change: non-owner listeners subscribe to authoritative stream; pending owner state is cleared on change.
-  * Late joiner: receives current authoritative via inner `SyncVar`; only a single `(old→new, true)` if different.
+| What happens | The owner | Other players |
+|---|---|---|
+| The owner sets a value | `onChanged` right away, with `validated` false | Nothing yet |
+| The server accepts it | `onChanged` again, with `validated` true | `onChanged`, with `validated` true |
+| The server refuses it | `onChanged` with the old value and `validated` true, then `onValidationFail` | Nothing |
+
+`onChangedWithOld` runs at the same times and also gives you the old value.
+
+## Good to know
+
+* **The owner and the server can set it.** The server's own changes are checked too. When anyone else sets it, nothing happens.
+* **With several `serverValidation` methods**, all of them have to return `true`.
+* **If the owner changes it quickly several times**, they always see their latest value. Answers to earlier changes are ignored.
+
+## Next
+
+* [SyncVar](syncvar.md): a value that doesn't need a check.
+* [Ownership](../../network-identity/ownership.md): who owns an object, and how to change it.

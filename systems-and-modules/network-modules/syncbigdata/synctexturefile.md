@@ -4,38 +4,45 @@ description: Share an avatar texture from a file and update the image when it ar
 
 # SyncTextureFile
 
+A SyncTextureFile sends an image file to every player and gives them a `Texture2D`. Use it for avatars, logos or other images that players pick from their disk.
 
+## Share a player's avatar
 
-<figure><img src="../../../.gitbook/assets/image (1) (1) (1).png" alt=""><figcaption></figcaption></figure>
-
-Defining the module:
-
-```csharp
-[SerializeField] private SyncTextureFile _avatar;
-```
-
-Setting data as the controller:
+The owner sets the path to a file. Every player gets the texture in `onDataChanged`:
 
 ```csharp
-_avatar.filePath = _path;
-```
+[SerializeField] private RawImage avatarImage;
+[SerializeField] private SyncTextureFile avatar = new(ownerAuth: true);
 
-Reacting to new data received:
-
-```csharp
-private void OnEnable()
+protected override void OnSpawned()
 {
-    _avatar.onDataChanged += OnAvatarChanged;
+    avatar.onDataChanged += ShowAvatar;
 }
 
-private void OnDisable()
+private void PickAvatar(string path)
 {
-    _avatar.onDataChanged -= OnAvatarChanged;
+    if (isOwner)
+        avatar.filePath = path;
 }
 
-private void OnAvatarChanged(Texture2D texture)
+private void ShowAvatar(Texture2D texture)
 {
-    _avatarImage.texture = texture;
+    avatarImage.texture = texture;
 }
 ```
 
+With `[SerializeField]` you see it in the Inspector, with its settings and how much has arrived:
+
+<figure><img src="../../../.gitbook/assets/image (1) (1) (1).png" alt="A SyncTextureFile in the Inspector"><figcaption></figcaption></figure>
+
+## Good to know
+
+* **Only the image is sent,** not the path. Other players don't need the file.
+* **A path without a file** clears the image. The texture is then `null`.
+* **`avatar.content`** is the last texture that arrived.
+* **It uses 15 KB per second** unless you set `maxKBPerSec`. An image of 300 KB then takes about 20 seconds.
+
+## Next
+
+* [SyncBigData](README.md): sprites, raw files, and writing your own type.
+* [Ownership](../../network-identity/ownership.md): who can set the image.

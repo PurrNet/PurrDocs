@@ -1,49 +1,28 @@
+---
+description: The five ways PurrNet Lion can send a message, and which one to use for what.
+---
+
 # Channels
 
-Channels define the delivery guarantees PurrNet requests from the active transport. Reliable channels retry lost data and therefore cost more bandwidth and can add latency. Unreliable channels do not retry, which makes them a good fit for frequently refreshed data where a newer value makes an older one irrelevant.
+A channel decides what happens when a message gets lost or arrives late. Reliable channels send a lost message again. That costs bandwidth and can add a delay, so use an unreliable channel for values you send all the time, such as a position.
+
+| Channel | Always arrives | In order | Use it for |
+| --- | --- | --- | --- |
+| `ReliableOrdered` (default) | Yes | Yes | Almost everything |
+| `ReliableUnordered` | Yes | No | Events whose order doesn't matter |
+| `ReliableSequenced` | Only the last one | Yes | A value where only the newest matters, but it must arrive |
+| `UnreliableSequenced` | No | Yes, late ones are dropped | A value you send all the time |
+| `Unreliable` | No | No | Effects nobody misses |
+
+You pick one where you send something:
 
 ```csharp
-public enum Channel : byte
-{
-    /// <summary>
-    /// It ensures that the data is received but the order is not guaranteed.
-    /// </summary>
-    ReliableUnordered,
-
-    /// <summary>
-    /// Packets are guaranteed to be in order but not guaranteed to be received.
-    /// </summary>
-    UnreliableSequenced,
-
-    /// <summary>
-    /// Packets are guaranteed to be received in order. -- Default channel
-    /// </summary>
-    ReliableOrdered,
-
-    /// <summary>
-    /// Only the last sent packet is guaranteed to be received.
-    /// </summary>
-    ReliableSequenced,
-
-    /// <summary>
-    /// Packets are not guaranteed to be received nor in order.
-    /// </summary>
-    Unreliable
-}
+[ObserversRpc(Channel.Unreliable)]
+private void PlayFootstep(Vector3 position) { }
 ```
 
-## Messages larger than the MTU
+## Messages too big for one packet
 
-A transport can only place a limited amount of data in one packet. This limit is its **maximum transmission unit (MTU)**. The Network Manager's **MTU Exceeded Behaviour** setting decides what PurrNet does when a message sent on `Unreliable` or `UnreliableSequenced` is too large:
+A packet can hold only a limited amount of data, called the **MTU**. A bigger message on an unreliable channel is split into parts, and losing one part loses the whole message. Keep messages you send often small, or send big ones on a reliable channel.
 
-* **Fragment** (default) splits the message into MTU-sized unreliable packets. The receiver delivers the message only after every fragment arrives. Fragments are not retransmitted, so losing any fragment drops the whole message.
-* **Upgrade To Reliable** changes that message to `ReliableOrdered`, allowing reliable fragmentation and delivery. PurrNet logs a warning when this happens.
-* **Drop** discards the message and logs an error, preserving strictly unreliable behavior without the extra fragment traffic.
-
-`Fragment` does not make an unreliable message reliable. Larger messages need more fragments and therefore have a greater chance that at least one fragment is lost. Prefer keeping frequently sent unreliable messages below the MTU when practical.
-
-`UnreliableSequenced` keeps its sequencing behavior when fragmentation is enabled. A newer message on the same stream supersedes an older incomplete fragmented message, and an older message cannot overwrite a newer completed one.
-
-Individual RPCs on `Unreliable` can override the global setting through the `mtuExceeded` attribute parameter. Dropped fragmented messages are reported in the Bandwidth Profiler with their payload type and drop reason.
-
-See [Network Manager](../systems-and-modules/network-manager/README.md#unreliable-messages-and-the-mtu) for configuration guidance.
+The Network Manager's **MTU Exceeded Behaviour** setting can change this: see [Large unreliable messages](../systems-and-modules/network-manager/large-unreliable-messages.md).

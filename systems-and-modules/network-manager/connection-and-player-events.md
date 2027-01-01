@@ -1,105 +1,43 @@
+---
+description: Run code in PurrNet Lion when a player connects, joins, loads a scene or leaves. The events, their order and where to subscribe.
+---
+
 # Connection & Player Events
 
-Most games need to react when someone connects, joins, finishes loading a scene, or leaves. PurrNet raises an event for each of these steps. This page lists them in the order they fire and says where to subscribe.
+Lion raises an event when somebody connects, joins, finishes loading a scene or leaves. Use them to update a player list, spawn something for a new player, or show "Connecting…" in a menu.
 
-Most events carry an `asServer` flag. On a host the server and the client each raise their own copy, so a handler subscribed once runs twice: once with `asServer == true` and once with `false`. Check the flag so you only do the work once.
+## React when a player joins or leaves
 
-## 1. Connection state
-
-The transport reports its state before PurrNet knows who the player is.
-
-```csharp
-networkManager.onServerConnectionState += state => { };
-networkManager.onClientConnectionState += state => { };
-```
-
-Both are `Action<ConnectionState>`, where the state is `Connecting`, `Connected`, `Disconnecting` or `Disconnected`. The server's state means the server started or stopped. The client's state means this client connected to a server or lost its connection to it. Use these for menus and "connecting..." screens, not for player logic: no `PlayerID` exists yet. `NetworkManager.onAnyServerConnectionState` and `onAnyClientConnectionState` are static versions that fire for every network manager.
-
-## 2. Player joined and left
-
-```csharp
-networkManager.onPlayerJoined += (PlayerID player, bool isReconnect, bool asServer) => { };
-networkManager.onPlayerLeft += (PlayerID player, bool asServer) => { };
-```
-
-`onPlayerJoined` fires only after the connection passed [authentication](authentication.md). A connection that is denied never becomes a player and never fires it. `isReconnect` is `true` when the server has already seen this `PlayerID` during the session, which happens when a client comes back with the same [cookie](README.md#settings-in-the-network-manager).
-
-On the server it fires once for each player that joins. Clients fire it too: when a client joins, it fires for every player already in the game, then for the client itself, then for each player who joins later.
-
-`onPlayerLeft` fires when a player disconnects or is [kicked](README.md#kicking-and-disconnecting-players).
-
-On a client, `networkManager.onLocalPlayerReceivedID` (`PlayerID player`) fires when the server tells this client its own ID. After that, `networkManager.localPlayer` holds it.
-
-These events don't replay. If you subscribe after players have already joined, read `networkManager.players` to get the players that are already in the game.
-
-## 3. Player loaded and unloaded a scene
-
-Joining the server doesn't mean the player has your scene loaded yet. If you want to spawn something for a player, wait for this event:
-
-```csharp
-networkManager.onPlayerLoadedScene += (PlayerID player, SceneID scene, bool asServer) => { };
-networkManager.onPlayerUnloadedScene += (PlayerID player, SceneID scene, bool asServer) => { };
-```
-
-On the server, `onPlayerLoadedScene` fires when a client reports that it finished loading a scene it is part of. On a client it only fires for the local player's own scenes. `onPlayerUnloadedScene` also fires when a player leaves the server while it had the scene loaded.
-
-`onPlayerJoinedScene` and `onPlayerLeftScene` also exist. They track scene membership, which [network rules](network-rules.md) can keep across a reconnect, so they may not fire again. For "the player is ready in this scene", use the loaded/unloaded pair.
-
-## 4. Observer added and removed
-
-Joining and loading are per player. Visibility is per object: a player can see some objects but not others. Override these on a `NetworkBehaviour` to react when a player starts or stops observing that object:
-
-```csharp
-protected override void OnObserverAdded(PlayerID player) { }
-protected override void OnObserverRemoved(PlayerID player) { }
-```
-
-They run on the server only. They are the right place to send a late joiner the state it missed, for example with a `TargetRpc`. See [Network Visibility](network-visibility/README.md) for when they fire.
-
-## 5. Where to subscribe: OnSpawned, not Awake
-
-On a `NetworkBehaviour`, `networkManager` is assigned when the object spawns, so it is still `null` in `Awake`. Subscribe in `OnSpawned` and unsubscribe in `OnDespawned`. The overloads without `asServer` run once even on a host, which matches subscribing once to an event that already carries `asServer`:
+On a networked script, implement `IPlayerEvents`:
 
 ```csharp
 using PurrNet;
+using UnityEngine;
 
-public class PlayerJoinLogger : NetworkBehaviour
+public class PlayerLog : NetworkBehaviour, IPlayerEvents
 {
-    protected override void OnSpawned()
+    public void OnPlayerConnected(PlayerID player, bool isReconnect,
+        bool asServer)
     {
-        networkManager.onPlayerJoined += OnPlayerJoined;
-        networkManager.onPlayerLeft += OnPlayerLeft;
-
-        // These players joined before we subscribed.
-        foreach (var player in networkManager.players)
-            OnPlayerJoined(player, false, isServer);
+        if (asServer)
+            Debug.Log($"{player} joined");
     }
 
-    protected override void OnDespawned()
+    public void OnPlayerDisconnected(PlayerID player, bool asServer)
     {
-        networkManager.onPlayerJoined -= OnPlayerJoined;
-        networkManager.onPlayerLeft -= OnPlayerLeft;
-    }
-
-    void OnPlayerJoined(PlayerID player, bool isReconnect, bool asServer)
-    {
-        if (!asServer)
-            return;
-
-        UnityEngine.Debug.Log($"{player} joined (reconnect: {isReconnect})");
-    }
-
-    void OnPlayerLeft(PlayerID player, bool asServer)
-    {
-        if (!asServer)
-            return;
-
-        UnityEngine.Debug.Log($"{player} left");
+        if (asServer)
+            Debug.Log($"{player} left");
     }
 }
 ```
 
-For a plain `MonoBehaviour` that isn't networked, such as a connection UI, take the manager from `NetworkManager.main` or `InstanceHandler.NetworkManager` and subscribe in `OnEnable`. Unsubscribe in `OnDisable`:
+On a host, the server and the client each raise the event, so it runs twice. Check `asServer` to do the work once.
+
+The object only gets events while it's spawned. For the players who are already in the game, read `networkManager.players` in `OnSpawned`.
+
+## Show the connection in a menu
+
+A script that isn't networked subscribes on the Network Manager:
 
 ```csharp
 using PurrNet;
@@ -108,24 +46,65 @@ using UnityEngine;
 
 public class ConnectionStatus : MonoBehaviour
 {
-    NetworkManager _manager;
+    [SerializeField] private NetworkManager _manager;
 
-    void OnEnable()
+    private void OnEnable()
     {
-        _manager = NetworkManager.main;
-        if (_manager)
-            _manager.onClientConnectionState += OnClientState;
+        _manager.onClientConnectionState += OnClientState;
     }
 
-    void OnDisable()
+    private void OnDisable()
     {
-        if (_manager)
-            _manager.onClientConnectionState -= OnClientState;
+        _manager.onClientConnectionState -= OnClientState;
     }
 
-    void OnClientState(ConnectionState state)
+    private void OnClientState(ConnectionState state)
     {
-        Debug.Log($"Client connection: {state}");
+        Debug.Log($"Client: {state}");
     }
 }
 ```
+
+The state is `Connecting`, `Connected`, `Disconnecting` or `Disconnected`.
+
+## All events
+
+On the Network Manager, in the order they run:
+
+| Event | When it runs |
+| --- | --- |
+| `onServerConnectionState`, `onClientConnectionState` | The server starts or stops, or this client connects or disconnects. |
+| `onLocalPlayerReceivedID` | This client got its own `PlayerID`. |
+| `onPlayerJoined` | A player passed [authentication](authentication.md) and is in the game. |
+| `onPlayerLoadedScene` | A player finished loading a scene. |
+| `onPlayerUnloadedScene` | A player unloaded a scene, or left while in it. |
+| `onPlayerLeft` | A player disconnected or was [kicked](kicking-players.md). |
+
+{% hint style="info" %}
+To spawn something for a new player, wait for `onPlayerLoadedScene`, not `onPlayerJoined`. A player who joined may still be loading. The [Player Spawner](../../guides/setting-up-a-player.md) component does this for you.
+{% endhint %}
+
+What they pass:
+
+```csharp
+networkManager.onPlayerJoined +=
+    (PlayerID player, bool isReconnect, bool asServer) => { };
+networkManager.onPlayerLeft +=
+    (PlayerID player, bool asServer) => { };
+networkManager.onPlayerLoadedScene +=
+    (PlayerID player, SceneID scene, bool asServer) => { };
+```
+
+## Good to know
+
+* **`networkManager` is null in `Awake`.** On a networked script, subscribe in `OnSpawned` and unsubscribe in `OnDespawned`.
+* **A new client learns about everyone.** `onPlayerJoined` runs on it for each player already in the game, then for itself.
+* **On a client, the scene events are only about its own scenes.** The server gets them for every player.
+* **`isReconnect`** is true when the same `PlayerID` was in this session before. How long a player keeps it depends on the [Cookie Scope](README.md#cookie-scope).
+* **`onPlayerJoinedScene` and `onPlayerLeftScene` are about membership**, which can last through a reconnect, so they may not run again. Use the loaded and unloaded events to know that a player is ready.
+
+## Next
+
+* [Setting up a player](../../guides/setting-up-a-player.md): spawn a character for each player
+* [Network Visibility](network-visibility/README.md): react when a player starts to see one object
+* [Kick a player](kicking-players.md): remove someone from the server

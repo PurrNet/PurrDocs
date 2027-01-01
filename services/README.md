@@ -1,19 +1,29 @@
 ---
 icon: cloud
+description: PurrNet hosts relays, voice, lobbies, accounts, saves, leaderboards and cloud code for your game, free in development and production.
 ---
 
 # PurrNet Services
 
-PurrRelay, PurrVoice and PurrBackend are free in development and production. There are no subscriptions or usage fees for these services.
+PurrNet hosts the online parts of your game for you. PurrRelay, PurrVoice and PurrBackend are free in development and production, with no subscription and no usage fees.
 
-Link a project to use [PurrRelay](../systems-and-modules/transports/purr-transport.md) and [PurrBackend](backend/getting-started.md). [PurrVoice](../tools/purrvoice-voice-chat/README.md) sends audio over your existing PurrNet Lion connection. See [Free Stuff Fridays](https://purrnet.dev/free) for the release guides.
+You link your Unity project once, and all of them use the same project and the same signed-in player. Most of them work without PurrNet Lion too.
 
-Use the PurrServices package to connect your game to the hosted services with one project key and one player session. It works without PurrNet Lion.
+## What you can use
 
-| Section | What it covers |
+| I want to | Use |
 | --- | --- |
-| [Install PurrServices](install-purrservices.md) | add the package to any Unity project, with or without PurrNet Lion |
-| [Backend](backend/README.md) | sign-in, player data and files, stats and leaderboards, inventory, friends, payments, cloud code, analytics |
-| [Web games](web-games.md) | put a web build from any engine online and share the link to play it |
-| [Data sharing](data-sharing.md) | whether the project's owner shares anonymous data, and how a game checks before it records |
-| [AI assistants (MCP)](ai-assistants.md) | an AI assistant that reads these docs for your versions and works with your project's services |
+| let players join a player's match without port forwarding | [PurrRelay](../systems-and-modules/transports/purr-transport.md) |
+| let players talk to each other | [PurrVoice](../tools/purrvoice-voice-chat/README.md), over your Lion connection |
+| let players make a room, invite friends or find opponents | [Lobbies](backend/lobbies.md) and [Matchmaking](backend/matchmaking.md) |
+| sign players in and keep their saves, stats, items and friends | [Backend](backend/README.md) |
+| run code that players can't cheat | [Cloud code](backend/cloud-code/README.md) |
+| put a web build online and share a link to play it | [Web games](web-games.md) |
+| let an AI assistant set all of this up | [AI assistants](ai-assistants.md) |
+
+## Next
+
+* [Install PurrServices](install-purrservices.md): add the package and link your project.
+* [Getting started with the backend](backend/getting-started.md): sign a player in and save their progress.
+* [Data sharing](data-sharing.md): what a project shares with PurrNet, and how to turn it off.
+* [Free Stuff Fridays](https://purrnet.dev/free): the guide of each service we made free.

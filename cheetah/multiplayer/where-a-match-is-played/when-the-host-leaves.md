@@ -1,36 +1,24 @@
 ---
-description: Turn on host migration so another player takes the match over when the host leaves.
+description: Turn on host migration, so that the match goes on with another player as the host.
 ---
 
 # When the host leaves
 
-When one player's machine hosts the match and that player leaves, the match ends for everyone. Each player hears `ServerLeft`. Turn on **host migration** to let another player's machine take the match over instead.
+When a player hosts the match and leaves, the match ends for everyone. Turn on **host migration**, and another player's machine takes over instead.
 
-This is part of Cheetah. The separate [Host Migration package](../../../systems-and-modules/host-migration/README.md) is for PurrNet Lion, and a Cheetah match doesn't need it.
+A [Consensus](../consensus.md) room, which you get by default, has no host. The match there goes on by itself, and you don't need this page.
 
-You don't need this in a [Consensus](../consensus.md) room, which is the default kind of relay room. There, no player is the host.
-
-## Turn it on
+## Turn on host migration
 
 {% tabs %}
 {% tab title="Unity" %}
-Add `hostMigration = true` to your settings, once in any script:
-
-```csharp
-[assembly: Settings(hostMigration = true)]
-```
+Tick **Host migration** in **Project Settings > PurrNet Cheetah**, under **Match**.
 {% endtab %}
-
-{% tab title="Godot" %}
+{% tab title="Godot / Godot C#" %}
 Turn on **Project Settings > Cheetah > Host Migration**.
 {% endtab %}
-
-{% tab title="Godot C#" %}
-Turn on **Project Settings > Cheetah > Host Migration**. If the game has an `[assembly: Settings(...)]`, add `hostMigration = true` to it instead.
-{% endtab %}
-
 {% tab title="Three.js" %}
-Add `hostMigration: true` to the plugin's options in `vite.config.ts`:
+Add it to the plugin's options in `vite.config.ts`:
 
 ```ts
 purr({ hostMigration: true })
@@ -41,60 +29,91 @@ Turn on **Project Settings > Plugins > PurrNet Cheetah > Host Migration**.
 {% endtab %}
 {% endtabs %}
 
-## What happens then
+To try it, play with two players and close the host. After a moment, the other player goes on playing, as the new host.
 
-Another player's machine becomes the host. It continues from the last *verified* world, which is the last tick the old host had confirmed.
-
-* Players who stay keep their player numbers.
-* The match receives `PlayerLeft` for the host that left, like for any other player.
-* A guest, or the original host, can come back later. See [Recovering a player after host migration](../who-may-join.md#recovering-a-player-after-host-migration).
-
-**How long it takes.** If the host leaves cleanly, or its transport reports the disconnect, the handover can start at once. If the host goes silent, the guests wait five seconds after its last message. Reconnecting to the new host takes some more time.
-
-**To know when it happens,** listen for the host changing. It says whether this machine is the new host: [Show who is in the match](../where-a-match-is-played.md#show-who-is-in-the-match).
+## Tell your players
 
 {% tabs %}
 {% tab title="Unity" %}
-On a Lion `NetworkManager`, your game calls nothing. The new host's manager starts as a host, and the other players' managers reconnect to it.
+{% code title="HostNotice.cs" %}
+```csharp
+public class HostNotice : MonoBehaviour
+{
+    public Text line;
+
+    void OnEnable() => Session.HostChanged += Show;
+    void OnDisable() => Session.HostChanged -= Show;
+
+    void Show(bool isMe) =>
+        line.text = isMe ? "You're the host now" : "A new host took over";
+}
+```
+{% endcode %}
 {% endtab %}
-
-{% tab title="Three.js" %}
-A successful handover calls `Session.onHostChanged`, not `Session.onDisconnected`. `sim.status.server` can become true a moment earlier, while the state is still `"connecting"`.
-
-The new host starts a fresh time travel history at tick zero, so `sim.travel.first` and `sim.travel.last` refer to that new history. A season clock you store in the simulated world carries on from its previous value.
-{% endtab %}
-{% endtabs %}
-
-## Where it works
-
-{% tabs %}
-{% tab title="Unity" %}
-* It works in relay rooms.
-* It works on a `NetworkManager` or a UDP Transport if players can reach each other: on one network, or with the port forwarded.
-* It doesn't work for a machine that joined with `Session.Connect`.
-{% endtab %}
-
 {% tab title="Godot" %}
-* It works in relay rooms.
-* It doesn't work on Godot's UDP, or for a machine that joined with `Session.connect_to`.
-{% endtab %}
+{% code title="host_notice.gd" %}
+```gdscript
+extends Label
 
+
+func _ready() -> void:
+	Session.host_changed.connect(_on_host_changed)
+
+
+func _on_host_changed(is_me: bool) -> void:
+	text = "You're the host now" if is_me else "A new host took over"
+```
+{% endcode %}
+{% endtab %}
 {% tab title="Godot C#" %}
-* It works in relay rooms.
-* It doesn't work on Godot's UDP, or for a machine that joined with `Session.ConnectTo`.
-{% endtab %}
+{% code title="HostNotice.cs" %}
+```csharp
+public partial class HostNotice : Label
+{
+    public override void _EnterTree() => Session.HostChanged += Show;
+    public override void _ExitTree() => Session.HostChanged -= Show;
 
+    void Show(bool isMe) =>
+        Text = isMe ? "You're the host now" : "A new host took over";
+}
+```
+{% endcode %}
+{% endtab %}
 {% tab title="Three.js" %}
-It works in relay rooms.
+{% code title="host_notice.ts" %}
+```ts
+import { Session } from "@purrnet/cheetah";
+
+const line = document.querySelector("#line")!;
+Session.onHostChanged((isMe) => {
+    line.textContent = isMe ? "You're the host now" : "A new host took over";
+});
+```
+{% endcode %}
 {% endtab %}
 {% tab title="Unreal" %}
-It works in relay rooms. It doesn't work for a machine that joined with `ConnectTo`.
+Bind to **On Host Changed** of the **Purr Match** subsystem. Its value is true if this player is the new host.
 {% endtab %}
 {% endtabs %}
 
-**Leave it off in a game that [hides information from players](../hiding-state.md) or has an [endless world](../../world/endless-worlds.md).** The new host can only restore what its own machine held, and in those games no player holds the whole world. Consider a [dedicated server](dedicated-servers.md) for them. No player can end the match there by leaving.
+## Good to know
+
+* **How long does it take?** If the host leaves from your menu, the new host takes over right away. If the host's game crashes or loses its connection, the others wait 5 seconds first. Change that with the timeout in the [match settings](../settings.md).
+* **The old host counts as a player who left.** The match gets `PlayerLeft` for them, and they can join again.
+* **It works in rooms with a code,** but not for players who joined by address.
+
+{% tabs %}
+{% tab title="Unity" %}
+* **It also works with [Lion's `NetworkManager`](../../unity/with-networkmanager.md) or UDP Transport,** if the players can reach each other, such as on one network.
+{% endtab %}
+{% tab title="Three.js" %}
+* **[Time travel](../../testing/time-travel.md) starts again.** The new host's history begins when it takes over.
+{% endtab %}
+{% endtabs %}
+
+* **Leave it off if your game [hides information](../hiding-state.md) or has an [endless world](../../world/endless-worlds.md).** No player has the whole match there, so nobody can take over. Use a [dedicated server](dedicated-servers.md).
 
 ## Next
 
-* [Show why a join failed](../who-may-join.md#show-why-a-join-failed): show `ServerLeft` and the other reasons in your menu.
-* [Match settings](../settings.md): everything else you set once for the game.
+* [Dedicated servers](dedicated-servers.md): run the match on a machine that no player can close.
+* [Session: all calls and events](session.md): show why a player is no longer in the match.

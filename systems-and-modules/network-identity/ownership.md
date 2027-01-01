@@ -1,52 +1,101 @@
+---
+description: Ownership decides which player controls an object in PurrNet Lion. Check it with isOwner, give it to a player, and react when it changes.
+---
+
 # Ownership
 
-In multiplayer, you need a way to determine which player is allowed to control which object. Without ownership, either everyone can modify everything (which leads to chaos and cheating), or only the server can do anything (which makes the development loop more complex). Ownership lets you define who is "in charge" of a given object, and the networking layer can then enforce permissions based on that.
-
-Ownership is the relation between a [player ](../../terminology/playerid-client-connection.md)and a [Network Identity](./). Upon spawning a new Network Identity, some level of ownership exists, whether that'd be no owner meaning the server has full control, or a [player/client](../../terminology/playerid-client-connection.md) can be the owner.
+The owner of an object is the player who controls it, such as the player behind a character or the driver of a car. An object without an owner is controlled by the server.
 
 {% embed url="https://www.youtube.com/watch?v=uHxNSCYDmao" %}
 
-Being the owner of a [Network Identity](./), gives you different levels of authorization, depending on the [Network Rules](../network-manager/network-rules.md) of the [network manager](../network-manager/). Keep in mind that being the owner of a network identity, doesn't mean you are directly the owner of every identity on the object. This is a setting that is specific per [network identity](./).
+## Move only what you own
 
-You can easily change ownership on your Network Identity by calling the `GiveOwnership` method, and feeding it the [PlayerID](../../terminology/playerid-client-connection.md) to be the new owner
-
-```csharp
-networkIdentity.GiveOwnership(newOwnerPlayerId);
-```
-
-You can easily check for ownership by simply getting the owner. Be mindful that the owner and often other PlayerID references are nullable, meaning you should check whether they have a value or not.
+Every player has a copy of every character, so your script also runs on the other players' characters. Check `isOwner` before you read the input:
 
 ```csharp
-if(owner.HasValue)
-{
-    //This object has an owner
-    Debug.Log($"Owner of the object is: {owner.Value}");
-}
-else
-{
-    //This object has no owner
-}
+using PurrNet;
+using UnityEngine;
 
-//You  can also easily check if you are the owner
-if(isOwner) 
+public class PlayerMovement : NetworkBehaviour
 {
-    //If we are here, we are the owner of the object
+    [SerializeField] private float _speed = 5f;
+
+    private void Update()
+    {
+        if (!isOwner)
+            return;
+
+        var input = new Vector3(Input.GetAxisRaw("Horizontal"), 0f,
+            Input.GetAxisRaw("Vertical"));
+        transform.position += input.normalized * (_speed * Time.deltaTime);
+    }
 }
 ```
 
-An easy way to check whether you have "control" of the object, meaning one of the two statements below is true:\
-\- There is an owner and I am the owner\
-\- There is no owner and I am the server\
-Is to use the `IsController` bool.
+A [Network Transform](../../plug-n-play-components/network-transform.md) on the same object shows the movement to everyone else. [Setting up a player](../../guides/setting-up-a-player.md) explains the whole prefab.
+
+## Give a player ownership
+
+The [Player Spawner](../../guides/setting-up-a-player.md) makes each player the owner of their character. For everything else, call `GiveOwnership` with a `PlayerID`, and `RemoveOwnership` to give control back to the server.
+
+In this car, the first player who gets in drives it:
 
 ```csharp
-if(IsController)
+using PurrNet;
+
+public class Car : NetworkBehaviour
 {
-    //We are either the owner, or there is no owner and we're the server
-    
-}
-else
-{
-    //We are not in control of this object
+    // Any player may ask, so it doesn't require ownership
+    [ServerRpc(requireOwnership: false)]
+    public void Enter(RPCInfo info = default)
+    {
+        if (!hasOwner)
+            GiveOwnership(info.sender);
+    }
+
+    [ServerRpc]
+    public void Leave()
+    {
+        RemoveOwnership();
+    }
 }
 ```
+
+Both methods run on the server, so this works with all [Network Rules](../network-manager/network-rules.md). With the `Unsafe` rules, a client can also call `GiveOwnership(localPlayer)` itself.
+
+## React to a new owner
+
+`OnOwnerChanged` runs when the object spawns with an owner, and on every change after that:
+
+```csharp
+protected override void OnOwnerChanged(PlayerID? oldOwner,
+    PlayerID? newOwner, bool asServer)
+{
+    _engineSound.enabled = newOwner.HasValue;
+}
+```
+
+To turn components or objects on only for the owner, such as a camera, use the [Network Ownership Toggle](../../plug-n-play-components/network-ownership-toggle.md) component. It needs no code.
+
+## Who is the owner?
+
+| Property | What it tells you |
+| --- | --- |
+| `isOwner` | You own this object. |
+| `owner` | The owner's `PlayerID`, or null. Check `owner.HasValue` before you use `owner.Value`. |
+| `hasOwner` | Someone owns it. |
+| `isController` | You control it: you own it, or nobody does and you are the server. |
+
+Use `isController` for objects that aren't always owned, such as the car above or an enemy that the server moves.
+
+## Good to know
+
+* **Ownership covers the whole object.** The other networked components on it and its children get the same owner. For one component only, pass `propagateToChildren: false`, or change the default in the [Network Rules](../network-manager/network-rules/all-rules.md#spawn).
+* **When a player leaves, their objects are destroyed.** To keep them, turn off **Despawn If Owner Disconnects** in the Network Rules. The server then controls them until the player comes back. Objects saved in the scene always stay.
+* **For a quick test**, right-click a networked component in the inspector while you play and choose **PurrNet > Take Ownership**.
+
+## Next
+
+* [Spawning & Despawning](spawning-and-despawning/README.md): who owns an object you spawn
+* [Network Rules](../network-manager/network-rules.md): who may change the owner
+* [PlayerIdentity](playeridentity.md): find a player's character from anywhere

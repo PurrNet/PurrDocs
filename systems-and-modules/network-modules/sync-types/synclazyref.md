@@ -1,62 +1,49 @@
+---
+description: Point to an object that may spawn later or live in another scene with a SyncLazyRef.
+---
+
 # SyncLazyRef
 
-A SyncLazyRef is a synchronized reference to a NetworkIdentity that resolves lazily. Unlike a regular `SyncVar<NetworkIdentity>`, the target does not need to be registered on the receiving client at the moment the reference arrives.
+A SyncLazyRef points to a networked object, even if some players don't have that object yet. Once it spawns or its scene loads for them, the reference fills in. Use it for objects in other scenes, and for objects that players may not see yet.
 
-If the target is not yet available (for example, its scene has not loaded, or it has not been spawned yet), the reference will resolve automatically once the target shows up. This is particularly useful for cross-scene references.
+## Point to an object
 
-Below is a basic usage example:
+`T` is `NetworkIdentity` or any script that inherits from it:
 
 ```csharp
-// Reference to any NetworkIdentity
-private SyncLazyRef<NetworkIdentity> _target = new();
+private SyncLazyRef<Vehicle> vehicle = new();
 
-// Reference to a specific NetworkIdentity subtype
-private SyncLazyRef<Player> _player = new();
-
-protected override void OnSpawned(bool asServer)
+protected override void OnSpawned()
 {
-    _target.onChanged += OnTargetChanged;
-
-    if (asServer)
-        _target.value = someIdentity;
+    vehicle.onChanged += OnVehicleChanged;
 }
 
-private void OnTargetChanged(NetworkIdentity oldValue, NetworkIdentity newValue)
+// Call this on the server
+private void Enter(Vehicle target)
 {
-    if (newValue)
-        Debug.Log($"Target resolved: {newValue.name}");
+    vehicle.value = target;
+}
+
+private void OnVehicleChanged(Vehicle before, Vehicle now)
+{
+    if (now)
+        Debug.Log($"Now in {now.name}");
     else
-        Debug.Log("Target cleared or not yet resolved");
+        Debug.Log("No vehicle, or it isn't here yet");
 }
 ```
 
-### How it resolves
+Set it to `null` to clear it for everyone.
 
-Under the hood, SyncLazyRef stores a `GlobalNetworkID`, which pairs the target's scene and NetworkID. When that value arrives on a remote client:
+## Good to know
 
-* If the target already lives in a loaded scene on that client, it resolves immediately.
-* If not, the reference waits. Once the target spawns, the reference resolves and `onChanged` fires.
-* If the target is despawned or its scene unloads, the reference clears back to null. If it shows up again later, it re-resolves without any extra work.
+* **The object has to be spawned when you set it.** Otherwise you get an error, and nothing changes.
+* **When the object despawns, the reference becomes `null`.** If the object comes back, the reference fills in again. `onChanged` runs both times.
+* **The object needs to be a `T`.** If it isn't, the reference is `null` and an error is logged.
+* **The owner can set it instead.** Use `new(ownerAuth: true)`.
 
-### Setting to null
+## Next
 
-Assigning null clears the reference on all clients:
-
-```csharp
-_target.value = null;
-```
-
-### Owner auth
-
-Owner auth is supported the same way as SyncVar:
-
-```csharp
-// True for owner auth, false (default) for server auth
-private SyncLazyRef<Player> _player = new(ownerAuth: true);
-```
-
-### Notes
-
-The target must be spawned at the moment you assign it. Assigning an unspawned identity logs an error and the assignment is ignored.
-
-If the resolved identity is not of type `T`, the reference clears to null and an error is logged.
+* [SyncVar](syncvar.md): a value, or a reference to an object that everyone has.
+* [Scene Management](../../scene-module.md): load scenes for all players or for some.
+* [Network Visibility](../../network-manager/network-visibility/README.md): choose which players see an object.

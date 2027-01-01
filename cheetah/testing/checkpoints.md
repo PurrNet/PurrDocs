@@ -1,175 +1,144 @@
 ---
-description: Save the match in a test and load it again, so you can return to the same state.
+description: Save the match in a test and load it again, so every test can start from the same moment.
 ---
 
 # Save and restore the match
 
-A *checkpoint* is the host's world, saved as bytes. A test can save one, play on, and load it to return to the same state.
+A *checkpoint* is the whole match, saved as bytes. Save one just before the moment you want to test, such as a boss fight. Every test can then load it and start right there.
+
+For a Continue button in your game, see [Save the match to continue later](../simulated-code/saved-data/save-the-match.md).
 
 ## Save and load
 
 {% tabs %}
 {% tab title="Unity" %}
 ```csharp
-byte[] checkpoint = runner.SaveCheckpoint(out string said); // `said` is a status message even on success; check `checkpoint != null`
-// ... advance the match and mutate state ...
-bool restored = runner.LoadCheckpoint(checkpoint, out string loadSaid);
+var runner = PurrRunner.current;
+var saved = runner.SaveCheckpoint(out var said);
+Assert.IsNotNull(saved, said);
+
+// ... play on ...
+
+Assert.IsTrue(runner.LoadCheckpoint(saved, out said), said);
 ```
 
-* `SaveCheckpoint` returns the bytes, or `null` if it failed.
-* `LoadCheckpoint` returns `true` when the match was restored.
-* Both fill their `out` text with a status or error sentence.
+`saved` is a `byte[]`. `said` tells you why it didn't work.
+
+Give each test the same start by keeping the bytes in a file:
+
+```csharp
+System.IO.File.WriteAllBytes("Assets/Tests/boss.save", saved);
+```
 {% endtab %}
 {% tab title="Godot" %}
 ```gdscript
-var saved := Purr.save_checkpoint()          # empty on a guest or if saving failed
-# ... the match goes on ...
-var restored := Purr.load_checkpoint(saved)
+var purr := root.get_node("Purr")
+var saved: PackedByteArray = purr.save_checkpoint()    # Empty if it failed
+
+# ... play on ...
+
+if not purr.load_checkpoint(saved):
+	return _end("FAIL: the match didn't load")
+```
+
+Give each test the same start by keeping the bytes in a file:
+
+```gdscript
+FileAccess.open("res://tests/boss.save", FileAccess.WRITE).store_buffer(saved)
 ```
 {% endtab %}
 {% tab title="Godot C#" %}
-```csharp
-byte[] saved = Session.SaveCheckpoint();     // null on a guest or if saving failed
-// ... the match goes on ...
-bool restored = Session.LoadCheckpoint(saved);
+In your test, which is GDScript:
+
+```gdscript
+var purr := root.get_node("Purr")
+var saved: PackedByteArray = purr.save_checkpoint()    # Empty if it failed
+
+# ... play on ...
+
+if not purr.load_checkpoint(saved):
+	return _end("FAIL: the match didn't load")
 ```
 
-In a GDScript test of a C# game, use `purr.save_checkpoint()` and `purr.load_checkpoint(bytes)` on the runner. See [Test a C# game from GDScript](pressing-keys.md#test-a-c-game-from-gdscript).
+Give each test the same start by keeping the bytes in a file:
+
+```gdscript
+FileAccess.open("res://tests/boss.save", FileAccess.WRITE).store_buffer(saved)
+```
+
+In C#, use `Session.SaveCheckpoint()` and `Session.LoadCheckpoint(saved)`.
 {% endtab %}
 {% tab title="Three.js" %}
-```ts
-const saved = sim.saveCheckpoint();          // null when it can't
-// ... the match goes on ...
-const restored = saved !== null && sim.loadCheckpoint(saved);
+With `window.sim` from [Set up a test project](setting-up.md):
+
+```js
+await page.evaluate(() => { window.saved = window.sim.saveCheckpoint(); });
+
+// ... play on ...
+
+const loaded = await page.evaluate(() => window.saved !== null && window.sim.loadCheckpoint(window.saved));
+if (!loaded) throw new Error("the match didn't load");
 ```
+
+`saveCheckpoint()` gives a `Uint8Array`, or `null` if it failed.
 {% endtab %}
 {% tab title="Unreal" %}
 ```cpp
-TArray<uint8> Checkpoint;
+UPurrMatch* Match = GEditor->PlayWorld->GetGameInstance()->GetSubsystem<UPurrMatch>();
+TArray<uint8> Saved;
 FString Said;
-bool bSaved = Match->SaveCheckpoint(Checkpoint, Said);      // Said says why where it's false
-// ... advance the match and mutate state ...
-bool bRestored = Match->LoadCheckpoint(Checkpoint, Said);
+TestTrue(TEXT("saved"), Match->SaveCheckpoint(Saved, Said));
+
+// ... play on ...
+
+TestTrue(TEXT("loaded"), Match->LoadCheckpoint(Saved, Said));
 ```
 
-`Match` is the game instance's `UPurrMatch`. Each call returns `false` when it can't be done, and the text says why.
+`Said` tells you why it didn't work.
 
-The level's Actors show the saved match from the next frame. To keep a checkpoint on disk, see [Saving the match to disk](../simulated-code/saved-data.md#saving-the-match-to-disk).
+Give each test the same start by keeping the bytes in a file:
+
+```cpp
+FFileHelper::SaveArrayToFile(Saved, *(FPaths::ProjectDir() / TEXT("Boss.save")));
+```
 {% endtab %}
 {% endtabs %}
 
-Always check the return value before you test the restored world.
+Only the host can save and load, or a player on their own.
 
-Loading starts a new session on this machine. It has the saved world and only the player who saved it. You can load a checkpoint after a code change: fields are matched by name.
-
-{% tabs %}
-{% tab title="Godot / Godot C#" %}
 ## Read the restored match
 
-Loading rebuilds the scene, so the nodes you held before are gone. Until the rebuild is done, you can still see the old frame, the tick can read zero, and a search can find no simulated nodes.
-
-1. Drop your old node references.
-2. Wait, with a time limit, for the new node and for a field you saved.
-3. Check that the match advances.
-4. Find the scene's nodes again before you compare their fields.
-{% endtab %}
-{% tab title="Three.js" %}
-## Read the restored match
-
-After `loadCheckpoint`, read fields at the next `sim.frame()`. The entity list can be empty until then. Guard early reads (`runners[0]?.x`), or wait for the entity again.
-{% endtab %}
-{% endtabs %}
-
-## Ticks start again at zero
-
-A *tick* is a fixed step of the match's time. The new session counts its ticks from zero. The world keeps what it saved, so a timer in the world continues from its saved value.
+The objects take a few frames to appear, and they may be new ones. Find your character again, the way [your first test](README.md#write-a-small-test) does, before you read or press anything.
 
 {% tabs %}
 {% tab title="Unity" %}
-Wait for the next frame before you read `runner.status.verifiedTick`. The tick in the load message is the save's tick in the previous session.
-
-`LoadCheckpoint` also clears the old Time Travel recording.
+The match also counts its ticks from 0 again, in `runner.status.verifiedTick`.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-In a GDScript test, two counters now differ. `Match.tick` continues from the saved world, and `purr.status.verified_tick` starts at zero. For example, load a save from tick 17 and play two ticks. `Match.tick` can read 19 while `verified_tick` reads 2.
-
-To show such a tick with [time travel](time-travel.md):
-
-1. Call `purr.set_time_travel(10.0)` once the first match runs, before you save. The setting survives the load, but the history starts again.
-2. After the load, check that the tick is between `purr.travel().first` and `purr.travel().last`. Without recording, `last` can stay at zero while the match advances.
-3. Call `purr.show_tick(2)`.
+`Match.tick` goes on from the saved number. `purr.status.verified_tick` and [time travel](time-travel.md) count from 0 again.
 {% endtab %}
 {% endtabs %}
-
-## Load with other players connected
-
-Loading on the host ends a direct connection. Test it in this order:
-
-1. Load on the host, and check that the guest disconnects.
-2. Open the restored match again.
-3. Reconnect the guest.
-4. Compare a saved field on both machines.
-
-{% tabs %}
-{% tab title="Unity" %}
-In a standalone UDP test, call `Session.Open(port)` again on the host after loading. Once the host is open, call `Session.Connect("127.0.0.1", port)` on a guest on the same machine. See [Saving the match to disk](../simulated-code/saved-data.md#saving-the-match-to-disk).
-{% endtab %}
-{% endtabs %}
-
-To [compare the whole world](two-machines.md) after a restore, pick a tick from the reopened host's history. Don't use the game clock, because it can start from a different number.
 
 ## Test that nobody gets a second character
 
-A saved object keeps its owner's player number, even when that player isn't in the new session. The *owner* is the player whose input moves an object. If your join code always spawns something, a returning player can end up with two.
+After a load, the characters of players who aren't there any more are still in the match. If your game creates one for everybody who joins, a player who comes back can end up with two.
 
-For example, two players have one boat each, and you save:
+1. Save with two players.
+2. Load on the host, and [open the match again](../simulated-code/saved-data/save-the-match.md#load-with-other-players).
+3. Let the guest join, and count the characters on both. There have to be two.
 
-1. Load on the host, and check **before you open the match again**. Both boats and their owner numbers are there, but only the saving player is connected. The load sends no `PlayerLeft` for the absent guest, so the number of boats doesn't tell you who is connected.
-2. A new guest joins, and can get the old player number 2. If every join spawns a boat, both machines now see three boats, with owners 1, 2 and 2.
-3. If the guest gets a different number, the old boat stays until your game removes it or gives it to someone.
+If there are three, look for the player's character before you create one, as the spawner of [the first game](../getting-started/your-first-game.md#3-set-up-the-scene) does. A player who joins with an old number has [`rejoined`](../simulated-code/events/built-in-events.md#players-who-come-back) set, even if it's somebody else.
 
-To avoid this for boats that anyone in the same slot may use, look for that slot's boat before you spawn one.
+## Good to know
 
-{% tabs %}
-{% tab title="Godot C#" %}
-This join handler on a dock does it. It counts the join even when the boat already exists. `Joined` counts joins, `Port` selects the starting row, and `BoatScene` is the dock's exported boat scene.
-
-```csharp
-[On<Events.PlayerJoined>]
-void Join(Events.PlayerJoined e)
-{
-    var seat = Joined;
-    Joined += 1;
-    foreach (var existing in FindAll<Boat>())
-    {
-        if (existing.OwnerId == e.Player) return;
-    }
-
-    var boat = BoatScene.Instantiate<Boat>();
-    boat.Position = new Vector3(seat * 3f, 0f, Port * 10f);
-    boat.Seat = seat;
-    boat.GiveOwnership(e.Player);
-    AddSibling(boat);
-}
-```
-{% endtab %}
-{% endtabs %}
-
-When player number 2 joins again, check on both machines that there are two boats, one per owner. Check that boat 2 kept its saved seat.
-
-{% hint style="warning" %}
-A reused player number doesn't prove it's the same person. For private characters or inventory, keep the match closed until you have removed guest control of the saved objects. Check a stable account ID before you give control back.
-{% endhint %}
-
+* **You can change your code and still load an old checkpoint.** Fields are matched by name.
 {% tabs %}
 {% tab title="Unity" %}
-## If you get an error
-
-`CS0104` means your script imports both `System.IO` and `PurrNet.Cheetah`, and a name is in both. Write `System.IO.File`, `System.IO.Path` and `System.IO.Directory` in full. You can also alias each name, as in `using File = System.IO.File;`.
+* **`CS0104` for `File`**: write `System.IO.File` in full. Cheetah has a `File` too.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-* [Record, replay and go back in time](time-travel.md)
-* [Save data on a player's device](../simulated-code/saved-data.md)
+* [Save the match to continue later](../simulated-code/saved-data/save-the-match.md): put it away, and carry on another day.
+* [Record, replay and go back in time](time-travel.md): play a match again, tick by tick.

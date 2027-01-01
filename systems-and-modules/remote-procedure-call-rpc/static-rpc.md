@@ -1,26 +1,44 @@
 ---
-description: Static RPCs allow you to send data without a NetworkIdentity present!
+description: Send an RPC from any class, without a networked object. Good for chat, menus and other things that belong to no object.
 ---
 
 # Static RPC
 
-Utilizing statics are super common during your development flow, so why shouldn't you with networking as well!
+A static RPC needs no networked object. Use one for things that belong to the whole game, such as a chat, a lobby menu or an announcement.
 
 {% embed url="https://youtu.be/UbcrjcE_DNo?si=QsgiW3M5Na--U9di&t=22" %}
 
-Now keep in mind that this can be unsafe if you run gameplay logic through it, as we don't have a [network identity](../network-identity/) to check ownership with.
+## Write a static RPC
 
-This works with all RPC types such as: **ServerRpc, ObserversRPC, TargetRPC**. It also works with [generic](generic-rpc.md) and [awaitable](awaitable-rpc.md) RPC's!
+It can be in any class, also one that knows nothing about the network:
 
 ```csharp
-private void SendData()
+public static class Chat
 {
-    TestRpc(123);
-}
+    [ServerRpc]
+    public static void Say(string text, RPCInfo info = default)
+    {
+        if (text.Length == 0 || text.Length > 200) return;
+        Show(info.sender, text);
+    }
 
-[ServerRpc]
-private static void TestRpc(int myNumber)
-{
-    Debug.Log($"Received {myNumber}");
+    [ObserversRpc]
+    private static void Show(PlayerID sender, string text)
+    {
+        Debug.Log($"{sender}: {text}");
+    }
 }
 ```
+
+Call it like any static method: `Chat.Say("Hello")`.
+
+## Good to know
+
+* **Every player can call a static `ServerRpc`.** There is no object, so there is no owner to check. Look at `info.sender` before you act on it.
+* **A static `ObserversRpc` reaches every player**, as there is no object that they have to see.
+* **[Generic](generic-rpc.md) and [awaitable](awaitable-rpc.md) RPCs** can be static too.
+
+## Next
+
+* [Remote Procedure Calls](README.md): the three kinds of RPCs and their options.
+* [Broadcasts](../broadcast.md): send a struct to whoever listens for it.

@@ -1,23 +1,17 @@
 ---
-description: Give an object states, with code that runs on enter, every tick and on exit.
+description: Give an enemy, a door or a round its states, with code for entering, leaving and every tick.
 ---
 
 # State machines
 
-A state machine runs different code depending on what an object is doing. Use it for enemies, doors, weapons and round phases.
+A state machine runs different code depending on what an object is doing. A zombie wanders, then sees a player and chases.
 
-Write it as you would in a single-player game. The state is an ordinary field, so the match rolls it back and replays it for you. There are two ways:
-
-* [An enum](#use-an-enum): the simplest, in every engine.
-* [A class for each state](#use-a-class-for-each-state): when states have fields of their own. Unity and Godot C#.
+Write it as you would in a single-player game. The state is an ordinary field of your class.
 
 ## Use an enum
 
-This zombie wanders until it sees a player, then chases. `ChangeMood` does what leaving the old state and entering the new one need:
-
 {% tabs %}
 {% tab title="Unity" %}
-{% code title="Zombie.cs" %}
 ```csharp
 public partial class Zombie : SimulatedIdentity
 {
@@ -37,27 +31,24 @@ public partial class Zombie : SimulatedIdentity
                 if (seesPlayer) ChangeMood(Mood.Chase);
                 break;
             case Mood.Chase:
-                transform.localPosition += transform.localRotation * Vector3.forward * speed * Match.deltaTime;
+                var step = Vector3.forward * (speed * Match.deltaTime);
+                transform.localPosition += transform.localRotation * step;
                 if (!seesPlayer) ChangeMood(Mood.Wander);
                 break;
         }
     }
 
-    public void ChangeMood(Mood next)
+    void ChangeMood(Mood next)
     {
-        if (mood == Mood.Chase) speed = 0f;       // leaving
         mood = next;
-        if (mood == Mood.Chase)                   // entering
-        {
-            speed = 6f;
-            PlayGrowl();
-        }
+        speed = next == Mood.Chase ? 6 : 0;
+        if (next == Mood.Chase) PlayGrowl();
     }
 
-    [ViewCall] void PlayGrowl() => growl.Play();
+    [ViewCall]
+    void PlayGrowl() => growl.Play();
 }
 ```
-{% endcode %}
 {% endtab %}
 {% tab title="Godot" %}
 {% code title="zombie.gd" %}
@@ -73,29 +64,27 @@ var speed := 0.0
 
 
 #@simulate
-func _think(_delta: float) -> void:
+func _think(delta: float) -> void:
 	match mood:
 		Mood.WANDER:
 			if sees_player:
 				change_mood(Mood.CHASE)
 		Mood.CHASE:
-			speed += 0.1
+			position += basis * Vector3.FORWARD * speed * delta
 			if not sees_player:
 				change_mood(Mood.WANDER)
 
 
 func change_mood(next: Mood) -> void:
-	if mood == Mood.CHASE: # leaving
-		speed = 0.0
 	mood = next
-	if mood == Mood.CHASE: # entering
-		speed = 6.0
+	speed = 6.0 if next == Mood.CHASE else 0.0
+	if next == Mood.CHASE:
 		_play_growl()
 
 
 #@view_call
 func _play_growl() -> void:
-	(get_node("Growl") as AudioStreamPlayer3D).play()
+	($Growl as AudioStreamPlayer3D).play()
 ```
 {% endcode %}
 {% endtab %}
@@ -120,31 +109,29 @@ public partial class Zombie : SimulatedIdentity
                 if (SeesPlayer) ChangeMood(Mood.Chase);
                 break;
             case Mood.Chase:
-                Speed += 0.1f;
+                Position += Basis * Vector3.Forward * Speed * Match.DeltaTime;
                 if (!SeesPlayer) ChangeMood(Mood.Wander);
                 break;
         }
     }
 
-    public void ChangeMood(Mood next)
+    void ChangeMood(Mood next)
     {
-        if (CurrentMood == Mood.Chase) Speed = 0f;    // leaving
         CurrentMood = next;
-        if (CurrentMood == Mood.Chase)                // entering
-        {
-            Speed = 6f;
-            PlayGrowl();
-        }
+        Speed = next == Mood.Chase ? 6 : 0;
+        if (next == Mood.Chase) PlayGrowl();
     }
 
-    [ViewCall] void PlayGrowl() => Growl.Play();
+    [ViewCall]
+    void PlayGrowl() => Growl.Play();
 }
 ```
 {% endcode %}
 {% endtab %}
 {% tab title="Three.js" %}
+{% code title="zombie.ts" %}
 ```ts
-import { Simulated, simulate, viewCall } from "@purrnet/cheetah";
+import { Match, Simulated, simulate, Vec3, viewCall } from "@purrnet/cheetah";
 import { growl } from "./sounds.js";
 
 export enum Mood { Wander, Chase }
@@ -154,43 +141,52 @@ export class Zombie extends Simulated {
     seesPlayer = false;
     speed = 0;
 
-    @simulate
-    think(): void {
-        if (this.mood === Mood.Wander) {
-            if (this.seesPlayer) this.changeMood(Mood.Chase);
-        } else if (this.mood === Mood.Chase) {
-            this.speed += 0.1;
-            if (!this.seesPlayer) this.changeMood(Mood.Wander);
+    @simulate think() {
+        switch (this.mood) {
+            case Mood.Wander:
+                if (this.seesPlayer) this.changeMood(Mood.Chase);
+                break;
+            case Mood.Chase:
+                this.position = this.position.add(
+                    Vec3.forward.scale(this.speed * Match.deltaTime));
+                if (!this.seesPlayer) this.changeMood(Mood.Wander);
+                break;
         }
     }
 
-    changeMood(next: Mood): void {
-        if (this.mood === Mood.Chase) this.speed = 0;    // leaving
+    changeMood(next: Mood) {
         this.mood = next;
-        if (this.mood === Mood.Chase) {                  // entering
-            this.speed = 6;
-            this.playGrowl();
-        }
+        this.speed = next === Mood.Chase ? 6 : 0;
+        if (next === Mood.Chase) this.playGrowl();
     }
 
-    @viewCall playGrowl(): void {
+    @viewCall playGrowl() {
         growl.play();
     }
 }
 ```
+{% endcode %}
 {% endtab %}
 {% tab title="Unreal" %}
 {% code title="Zombie.h" %}
 ```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/GameplayStatics.h"
+#include "Simulated.h"
+#include "Zombie.generated.h"
+
 UENUM(BlueprintType)
-enum class EZombieMood : uint8 { Wander, Chase };
+enum class EMood : uint8 { Wander, Chase };
 
 UCLASS()
 class AZombie : public ASimulatedActor
 {
 	GENERATED_BODY()
+
 public:
-	UPROPERTY() EZombieMood Mood = EZombieMood::Wander;
+	UPROPERTY() EMood Mood = EMood::Wander;
 	UPROPERTY() bool bSeesPlayer = false;
 	UPROPERTY() float Speed = 0;
 	UPROPERTY(EditAnywhere) TObjectPtr<USoundBase> Growl;
@@ -199,226 +195,61 @@ public:
 	{
 		switch (Mood)
 		{
-		case EZombieMood::Wander:
-			if (bSeesPlayer) ChangeMood(EZombieMood::Chase);
+		case EMood::Wander:
+			if (bSeesPlayer) ChangeMood(EMood::Chase);
 			break;
-		case EZombieMood::Chase:
-			AddActorWorldOffset(GetActorForwardVector() * Speed * Match::DeltaTime());
-			if (!bSeesPlayer) ChangeMood(EZombieMood::Wander);
+		case EMood::Chase:
+			AddActorWorldOffset(
+				GetActorForwardVector() * Speed * Match::DeltaTime());
+			if (!bSeesPlayer) ChangeMood(EMood::Wander);
 			break;
 		}
 	}
 
-	void ChangeMood(EZombieMood Next)
+	void ChangeMood(EMood Next)
 	{
-		if (Mood == EZombieMood::Chase) Speed = 0;    // leaving
 		Mood = Next;
-		if (Mood == EZombieMood::Chase)               // entering
-		{
-			Speed = 600;
-			PlayGrowl();
-		}
+		Speed = Next == EMood::Chase ? 600 : 0;
+		if (Next == EMood::Chase) PlayGrowl();
 	}
 
-	VIEW_CALL() UFUNCTION() void PlayGrowl() { UGameplayStatics::PlaySoundAtLocation(this, Growl, GetActorLocation()); }
+	VIEW_CALL() UFUNCTION() void PlayGrowl()
+	{
+		UGameplayStatics::PlaySoundAtLocation(
+			this, Growl, GetActorLocation());
+	}
 };
 ```
 {% endcode %}
-{% endtab %}
-{% endtabs %}
 
-The growl is a [view call](../simulated-code/views/reuse-an-effect.md): simulated code calls it, and each machine plays it once, even if the tick is replayed. Do the same for animations and UI.
-
-## Use a class for each state
-
-In Unity and Godot C#, each state can be a plain class with its own fields and its own enter, tick and exit. The base class is your code, so add whatever your game needs:
-
-{% tabs %}
-{% tab title="Unity" %}
-{% code title="WolfState.cs" %}
-```csharp
-public abstract class WolfState
-{
-    public virtual void Enter(Wolf wolf) { }
-    public virtual void Tick(Wolf wolf) { }
-    public virtual void Exit(Wolf wolf) { }
-}
-
-public class WanderState : WolfState
-{
-    public override void Tick(Wolf wolf)
-    {
-        if (wolf.seesPrey) wolf.ChangeState(new HuntState());
-    }
-}
-
-public class HuntState : WolfState
-{
-    public float time;
-
-    public override void Enter(Wolf wolf)
-    {
-        wolf.speed = 6f;
-        wolf.Howl();
-    }
-
-    public override void Tick(Wolf wolf)
-    {
-        time += Match.deltaTime;
-        if (time > 3f) wolf.ChangeState(new WanderState());
-    }
-
-    public override void Exit(Wolf wolf) => wolf.speed = 0f;
-}
-```
-{% endcode %}
-{% endtab %}
-{% tab title="Godot C#" %}
-{% code title="WolfState.cs" %}
-```csharp
-public abstract class WolfState
-{
-    public virtual void Enter(Wolf wolf) { }
-    public virtual void Tick(Wolf wolf) { }
-    public virtual void Exit(Wolf wolf) { }
-}
-
-public class WanderState : WolfState
-{
-    public override void Tick(Wolf wolf)
-    {
-        if (wolf.SeesPrey) wolf.ChangeState(new HuntState());
-    }
-}
-
-public class HuntState : WolfState
-{
-    public float Time;
-
-    public override void Enter(Wolf wolf)
-    {
-        wolf.Speed = 6f;
-        wolf.Howl();
-    }
-
-    public override void Tick(Wolf wolf)
-    {
-        Time += Match.DeltaTime;
-        if (Time > 3f) wolf.ChangeState(new WanderState());
-    }
-
-    public override void Exit(Wolf wolf) => wolf.Speed = 0f;
-}
-```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
-
-The wolf holds its state, and passes itself to it:
-
-{% tabs %}
-{% tab title="Unity" %}
-{% code title="Wolf.cs" %}
-```csharp
-public partial class Wolf : SimulatedIdentity
-{
-    public bool seesPrey;
-    public float speed;
-    public AudioSource howl;
-    WolfState state;
-
-    [On<Events.EarlySpawned>] void Begin() => ChangeState(new WanderState());
-
-    [Simulate] void Think() => state.Tick(this);
-
-    public void ChangeState(WolfState next)
-    {
-        state?.Exit(this);
-        state = next;
-        state.Enter(this);
-    }
-
-    [ViewCall] public void Howl() => howl.Play();
-}
-```
-{% endcode %}
-{% endtab %}
-{% tab title="Godot C#" %}
-{% code title="Wolf.cs" %}
-```csharp
-public partial class Wolf : SimulatedIdentity
-{
-    public bool SeesPrey;
-    public float Speed;
-    [Export] public AudioStreamPlayer3D HowlSound;
-    WolfState state;
-
-    [On<Events.EarlySpawned>] void Begin() => ChangeState(new WanderState());
-
-    [Simulate] void Think() => state.Tick(this);
-
-    public void ChangeState(WolfState next)
-    {
-        state?.Exit(this);
-        state = next;
-        state.Enter(this);
-    }
-
-    [ViewCall] public void Howl() => HowlSound.Play();
-}
-```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
-
-To play an effect, a state calls a view call on the object, as `Howl` is here.
-
-{% hint style="warning" %}
-`ChangeState` replaces the state object at once. Using the old state's fields after it is an error: `return` right after the change, or do that work before it.
-{% endhint %}
-
-The state classes can't have type parameters, such as `State<T>`.
-
-## Use a Blueprint (Unreal)
+## In a Blueprint
 
 Use the **State Machine** node, under **Cheetah > Match**:
 
-1. Wire a variable of an enum to **State**. Each state gets a pin that runs while the Actor is in it.
-2. To add **Enter** and **Exit** pins, tick them in the node's Details.
-3. Set the variable to change state. The change happens the next time the node runs.
+1. Connect an enum variable to **State**. Each state gets a pin that runs every tick while the Actor is in it.
+2. In the node's Details, tick **Enter** and **Exit** to get pins for those too.
+3. Set the variable to change the state. The node enters it the next time it runs.
 
 **Restart State Machine** enters the same state again. **Ticks In State** is how many ticks the Actor has been in its state.
-
-## Play sounds and animations
-
-Don't play a sound directly when you enter a state. Entering is part of the match, and the match can replay a tick. Use one of these instead:
-
-* **From the code that enters the state:** call a [view call](../simulated-code/views/reuse-an-effect.md), as the examples above do.
-* **When the state field changes:** a local field-change handler. It gets the old state and the new one, and runs once for each change. Mark it verified for things you can't take back, such as a death screen. See [When a field changes](../simulated-code/views/field-changes.md).
-* **Every frame:** read the state in a [view](../simulated-code/views.md#update-the-ui-every-frame), like any other field.
-
-The field-change handler isn't called for the state an object spawns in, because the field didn't change.
-
-{% tabs %}
-{% tab title="Unity" %}
-## Coming from PurrDiction
-
-In PurrDiction, each state is a `PredictedStateNode` component. In Cheetah, it is a plain class, or a value of an enum.
-
-| PurrDiction | Cheetah |
-|---|---|
-| `Enter()`, `Exit()` | Methods your `ChangeState` calls |
-| `StateSimulate(...)` | A method your `[Simulate]` method calls |
-| `ViewEnter(false)`, `ViewExit(false)` | A `[ViewCall]` method, called as you enter or leave |
-| `ViewEnter(true)`, `ViewExit(true)` | `[OnChanged(nameof(state)), Local, Verified]` on an enum field |
-| `StateUpdateView(...)` | A `[View]` method that checks the state |
-| `machine.SetState(node)` | `ChangeState(new HuntState())` |
-| The state's own data struct | Fields of the state's class |
 {% endtab %}
 {% endtabs %}
 
+## Play a sound when the state changes
+
+The growl above is a [view call](../simulated-code/views/reuse-an-effect.md). Your simulated code calls it, and it plays once for each player. Animations and UI work the same way.
+
+You can also react from the other side:
+
+* **When the field changes:** use a [local handler for the field](../simulated-code/views/field-changes.md). It gets the old state and the new one.
+* **Every frame:** read the state in a [view](../simulated-code/views.md), like any other field.
+
 ## Next
 
-* [Behavior trees](behavior-trees.md): AI that picks between actions by priority.
-* [Animation that affects gameplay](animation.md): an animation state machine inside the match.
-* [Showing the match on screen](../simulated-code/views.md): sounds, animations and UI.
+{% tabs %}
+{% tab title="Unity / Godot C# / Three.js" %}
+* [A class for each state](state-machines/a-class-for-each-state.md): for states with their own fields.
+{% endtab %}
+{% endtabs %}
+
+* [Behavior trees](behavior-trees.md): AI that chooses between actions by priority.
+* [Animation that affects gameplay](animation.md): an Animator inside the match.

@@ -1,28 +1,30 @@
+---
+description: Send a value only to the player who owns the object, such as their inventory or their hand of cards.
+---
+
 # Owner Only
 
-Sometimes a value should only exist between the server and the owner of an object. A player's inventory, their hand of cards, a quest log, or anything else the other players have no business receiving. `ownerOnly` scopes a network module (and therefore any sync type) so its state is only ever sent to the owner of the parent identity.
+With `ownerOnly`, a sync type sends its data only to the [owner](../network-identity/ownership.md) of the object. Use it for what the others shouldn't know: a hand of cards, an inventory, a quest log. The other players still see the object, but the data never reaches their machine, so a changed client can't read it either.
 
-Non-owner observers still see the object itself. They just never receive that module's data, and the data never leaves the server for them. This is real scoping, not client-side hiding.
+## Keep a value private
 
-### Usage
-
-Every sync type accepts an `ownerOnly` flag in its constructor:
+Every sync type except `ValidatedSyncVar` and `SyncInput` takes `ownerOnly`. You can mix private and public ones on the same object:
 
 ```csharp
-private SyncVar<int> _gold = new(0, ownerOnly: true);
-private SyncList<Item> _inventory = new(ownerOnly: true);
-private SyncVar<int> _health = new(100); // Normal, everyone receives this
+private SyncVar<int> health = new(100);
+private SyncVar<int> gold = new(0, ownerOnly: true);
+private SyncList<string> cards = new(ownerOnly: true);
 ```
 
-You can freely mix owner-only and normal sync types on the same identity, which is the main advantage over [Network Visibility](../network-manager/network-visibility/README.md): visibility rules scope the whole object, `ownerOnly` scopes a single module.
-
-It combines with `ownerAuth` too. An `ownerAuth` + `ownerOnly` sync type lets the owner write the value while the server receives it and nobody else does:
+Add `ownerAuth: true` if the owner should also set the value. Then only the server gets it:
 
 ```csharp
-private SyncVar<string> _privateNote = new(default, ownerAuth: true, ownerOnly: true);
+private SyncVar<string> note = new("", ownerAuth: true, ownerOnly: true);
 ```
 
-For your own custom modules, override the property:
+## Make your own module private
+
+Override `ownerOnly` in a [network module](README.md):
 
 ```csharp
 public class InventoryModule : NetworkModule
@@ -31,16 +33,25 @@ public class InventoryModule : NetworkModule
 }
 ```
 
-### Behaviour
+## When the owner changes
 
-* **Ownership transfer:** the new owner is automatically caught up with the current state, and the old owner stops receiving updates. The old owner keeps the last value it saw locally; it is not cleared.
-* **No owner:** if the identity has no owner, the module sends to nobody. The server still holds the state, and whoever becomes owner later is caught up at that point.
-* **Late joiners:** a joining player who becomes an observer only receives the module's state if they are the owner, same as any other observer.
-* **Host:** the host's local client shares the server's objects, so the host always sees every value locally. Nothing extra is sent over the network for it.
+The new owner gets the current value. The old owner gets no more updates, but keeps the last value they saw. If they shouldn't have it any longer, clear it on the server before you give the object away:
 
-Under the hood this works by filtering per-module sends and by only firing `OnObserverAdded` / `OnObserverRemoved` on owner-only modules for the owner. An ownership transfer fires those same callbacks for the old and new owner, which is what drives the automatic catch-up. Custom modules that push state from `OnObserverAdded` are therefore owner-scoped correctly with no extra work.
+```csharp
+private void GiveTo(PlayerID newOwner)
+{
+    cards.Clear();
+    GiveOwnership(newOwner);
+}
+```
 
-### Limitations
+## Good to know
 
-* `ownerOnly` is meant to be a fixed property of the module. The constructor flag on sync types can't change after creation, and if you override the property on a custom module, don't return a value that changes at runtime: turning it off later won't retroactively send previously-hidden state to existing observers.
-* Old owners keep their stale copy of the value after a transfer. If the value is sensitive enough that a stale copy matters, reset it server-side *before* changing ownership, so the reset is the last thing the old owner receives while they can still receive it.
+* **Without an owner, nobody gets it.** The server keeps the value and sends it to the next owner.
+* **A host sees every value**, as it is also the server.
+* **Don't change `ownerOnly` while the game runs.** Decide it when you create the module.
+
+## Next
+
+* [Network Visibility](../network-manager/network-visibility/README.md): hide a whole object from some players.
+* [Ownership](../network-identity/ownership.md): give an object to a player.

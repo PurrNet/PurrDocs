@@ -1,54 +1,40 @@
 ---
-description: Make 3D bodies that fall, collide and push each other the same way on every machine.
+description: Make 3D bodies that fall, collide and push each other, the same way on every machine.
 ---
 
 # Physics
 
-Make 3D objects that fall, collide and push each other, the same way on every machine. You set them up with your engine's own tools and move them from your gameplay code.
+Use your engine's 3D bodies and colliders as you always do. Cheetah simulates them the same way on every machine, so you write no networking code for them.
 
 Making a 2D game? Read [2D physics](../physics-2d/README.md) instead.
 
-{% tabs %}
-{% tab title="Unreal" %}
-Start with [Physics in Unreal](../../unreal/physics.md). It has the components and the code for Unreal.
-{% endtab %}
-{% endtabs %}
-
-## Make a crate that falls and lands
-
-A **body** is an object the physics knows about. Its **colliders** give it a shape. You need two bodies: a crate that moves and a floor that doesn't.
+## Make a crate that falls
 
 {% tabs %}
 {% tab title="Unity" %}
 {% embed url="https://youtu.be/1JigD9rcuPI" when="available" %}
 
-1. Make a floor: any object with a collider and no `PurrRigidbody`. It is static scenery, so it needs nothing else.
-2. Make a cube above it. It already has a `BoxCollider`.
-3. On the cube, choose **Add Component > PurrNet Cheetah > Purr Rigidbody**.
-
-Play the match. The crate falls and lands on the floor.
-
-`PurrRigidbody` takes the place of Unity's `Rigidbody`. It has the same fields in the Inspector and the same members in code. Don't add a Unity `Rigidbody` too: that one belongs to Unity's own physics, not to the match.
+1. Create a floor: any object with a collider. A collider without a body is scenery, so it never falls.
+2. Create a cube above it.
+3. On the cube, choose **Add Component > PurrNet Cheetah > Purr Rigidbody**. It has the same fields and members as Unity's `Rigidbody`, but it is part of the match.
+4. Press **Play**. The crate falls and lands on the floor.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-1. In your main scene, make a floor: a `StaticBody3D` with a `CollisionShape3D` child.
-2. Above it, add a `RigidBody3D` with a `CollisionShape3D` child. Give both shapes a box.
+In your main scene:
 
-Play the match. The crate falls and lands on the floor. Neither node needs a script to be part of the match.
+1. Add a `StaticBody3D` for the floor, with a `CollisionShape3D` child.
+2. Add a `RigidBody3D` above it, also with a `CollisionShape3D` child.
+3. Press **F5**. The crate falls and lands on the floor.
 {% endtab %}
 {% tab title="Three.js" %}
-Describe each object with `defineEntity`, then spawn both when the match starts:
+`defineEntity` puts a body and its colliders on an object. This makes a floor, and a crate that falls onto it:
 
+{% code title="level.ts" %}
 ```ts
-import { defineEntity, Events, on, Physics3D, simulate, Simulated, Vec3 } from "@purrnet/cheetah";
-
-export class CrateState extends Simulated {
-    wantsToJump = false;
-
-    @simulate jump(body: Physics3D.Body) {
-        if (this.wantsToJump) body.impulse = new Vec3(0, 5, 0);
-    }
-}
+import {
+    defineEntity, Events, on, Physics3D, Simulated, Vec3,
+} from "@purrnet/cheetah";
+import { CrateState } from "./crate.js";
 
 export const Floor = defineEntity({
     body: new Physics3D.Body({ type: "static" }),
@@ -57,128 +43,44 @@ export const Floor = defineEntity({
 
 export const Crate = defineEntity({
     crate: CrateState,
-    body: new Physics3D.Body({ type: "dynamic" }),
-    box: new Physics3D.BoxCollider({ size: new Vec3(1, 1, 1), friction: 0.6, bounce: 0.2 }),
-    top: new Physics3D.BoxCollider({ size: new Vec3(0.6, 0.6, 0.6), offset: new Vec3(0, 1.2, 0) }),
+    body: new Physics3D.Body({ mass: 1 }),
+    box: new Physics3D.BoxCollider({ size: new Vec3(1, 1, 1) }),
 });
 
 export class Level extends Simulated {
     @on(Events.Started) static build() {
         Floor.spawn({ position: new Vec3(0, -0.5, 0) });
-        Crate.spawn({ position: new Vec3(0, 4, 0), crate: { wantsToJump: true } });
-    }
-}
-```
-
-* `Physics3D.Body` makes an entity a body. The floor's is `static`, so it never moves. The crate's is `dynamic`, so it falls.
-* `BoxCollider` gives the body its shape. The crate has two: a 1 meter box, and a smaller one on top. Both are parts of the same body.
-* `Level` spawns the floor and the crate once, when the match starts.
-
-`@purrnet/three` moves each entity's model from its body every frame.
-{% endtab %}
-{% tab title="Unreal" %}
-1. Give a simulated Actor some collision: a Box, Sphere or Capsule Collision, or a Static Mesh with simple collision.
-2. Add a **Purr Body** to it. That is what lets the physics move it.
-3. Put it above a floor in your level. Any mesh that blocks is scenery, so the floor needs nothing.
-4. Press **Play**. The crate falls and lands.
-
-Leave **Simulate Physics** off on the components of a simulated Actor.
-{% endtab %}
-{% endtabs %}
-
-## Push it from code
-
-To make the crate jump, give it an *impulse*: one sudden push. Do it in *simulated* code, which is code that runs as part of the match on every machine.
-
-{% tabs %}
-{% tab title="Unity" %}
-Add this script to the crate and tick **Wants To Jump**:
-
-```csharp
-public class Crate : SimulatedIdentity
-{
-    public bool wantsToJump;
-
-    [Simulate]
-    void Jump()
-    {
-        var rb = GetComponent<PurrRigidbody>();
-        if (wantsToJump)
-            rb.AddForce(Vector3.up * 5, ForceMode.Impulse);
-    }
-}
-```
-
-* `[Simulate]` runs `Jump` once every *tick*, a fixed step of the match's time.
-* `GetComponent<PurrRigidbody>()` is the crate's body.
-* `AddForce` with `ForceMode.Impulse` pushes it upward, on every tick while `wantsToJump` is set.
-{% endtab %}
-{% tab title="Godot" %}
-Save this as `crate.gd` and attach it to the `RigidBody3D`:
-
-{% code title="crate.gd" %}
-```gdscript
-class_name Crate
-extends SimulatedRigidBody3D
-
-var wants_to_jump := false
-
-
-#@simulate
-func _jump(_delta: float) -> void:
-	if wants_to_jump:
-		apply_central_impulse(Vector3.UP * 5.0)
-```
-{% endcode %}
-
-* `SimulatedRigidBody3D` replaces `RigidBody3D`. It lets the crate's script run in the match.
-* `#@simulate` runs `_jump` once every *tick*, a fixed step of the match's time.
-* `apply_central_impulse` pushes the crate upward, on every tick while `wants_to_jump` is true. It starts false, so set it to true to see the crate jump.
-{% endtab %}
-{% tab title="Godot C#" %}
-Save this as `Crate.cs` and attach it to the `RigidBody3D`:
-
-{% code title="Crate.cs" %}
-```csharp
-public partial class Crate : SimulatedRigidBody3D
-{
-    public bool WantsToJump;
-
-    [Simulate]
-    void Jump()
-    {
-        if (WantsToJump)
-            ApplyCentralImpulse(Vector3.Up * 5f);
+        Crate.spawn({ position: new Vec3(0, 4, 0) });
     }
 }
 ```
 {% endcode %}
-
-* `SimulatedRigidBody3D` replaces `RigidBody3D`. It lets the crate's script run in the match.
-* `[Simulate]` runs `Jump` once every *tick*, a fixed step of the match's time.
-* `ApplyCentralImpulse` pushes the crate upward, on every tick while `WantsToJump` is true. It starts false, so set it to true to see the crate jump.
-{% endtab %}
-{% tab title="Three.js" %}
-The crate above already does this, in `CrateState`:
-
-* `@simulate` runs `jump` once every *tick*, a fixed step of the match's time.
-* The `body` parameter is the crate's own body.
-* Setting `body.impulse` pushes it upward, on every tick while `wantsToJump` is true.
 {% endtab %}
 {% tab title="Unreal" %}
+A **Purr Body** takes the place of **Simulate Physics**. The crate gets one in its constructor:
+
 {% code title="Crate.h" %}
 ```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "PurrBody.h"
+#include "Components/BoxComponent.h"
+#include "Crate.generated.h"
+
 UCLASS()
 class ACrate : public ASimulatedActor
 {
 	GENERATED_BODY()
+
 public:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrBodyComponent> Body;
-	UPROPERTY() bool bWantsToJump = false;
 
 	ACrate()
 	{
-		UBoxComponent* Box = CreateDefaultSubobject<UBoxComponent>(TEXT("Box"));
+		auto* Box = CreateDefaultSubobject<UBoxComponent>(TEXT("Box"));
+		Box->SetBoxExtent(FVector(50));
 		Box->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 		RootComponent = Box;
 		Body = CreateDefaultSubobject<UPurrBodyComponent>(TEXT("Body"));
@@ -186,64 +88,134 @@ public:
 
 	SIMULATE() void Jump()
 	{
-		if (bWantsToJump)
-			Body->AddImpulse(FVector(0, 0, 500), true);   // true: a change of its speed, whatever it weighs
+		if (Input::WasKeyJustPressed(EKeys::SpaceBar))
+			Body->AddImpulse(FVector(0, 0, 500), true);
 	}
 };
 ```
 {% endcode %}
 
-With `true`, the impulse is a change of speed, whatever the body weighs. Units are Unreal's: centimeters and kilograms.
+1. Make a Blueprint of it, and give it a mesh.
+2. Put it above a floor in your level. Everything in the level that blocks is scenery.
+3. Press **Play**. The crate falls and lands on the floor.
+
+In a Blueprint class, use **Add > Purr Body** instead.
 {% endtab %}
 {% endtabs %}
 
-Push the body, or set the body's own position or speed. Don't move the object's transform: the physics writes the transform after each step, so your change would be lost.
-
-## Find what you need
-
-The first three pages cover what most games need.
-
-| You want to | Read |
-|---|---|
-| Choose a kind of body and its shape | [Bodies and colliders](bodies-and-colliders.md) |
-| Push a body, set its speed or send it to a place | [Push and move bodies](moving-bodies.md) |
-| Know when two things touch | [Collisions and triggers](touches.md) |
-| Check what is below, ahead or nearby | [Raycasts and queries](queries.md) |
-| Choose what collides with what | [Layers](layers.md) |
-| Walk a player or an NPC | [Characters](character.md) |
-| Hold bodies together with hinges, springs or ropes | [Joints](joints.md) |
-| Drive a car | [Cars](cars.md) |
-| Make shooting fair for players with network delay | [Lag compensation](hitting-what-a-player-saw.md) |
-| Read a body from a HUD or a camera, or use your engine's own physics | [Physics outside simulated code](plain-code.md) |
-| Compare the behavior with your engine's physics | [Differences from your engine](differences.md) |
-
-## Why the match has its own physics
-
-Every machine runs the same match. When a player's input arrives late, Cheetah rolls the match back and replays the ticks since. The result has to be the same on every machine, down to the last bit.
-
-Your engine's built-in physics can't promise that. It runs on its own clock on each machine, and it can't be rewound and replayed tick by tick. So the match has its own 3D physics, built on the Box3D package. It steps as part of each tick, is replayed with the match, and is checked every tick.
-
-A body's place and speed are part of the match, like any simulated field. A snapshot, a rollback and a player who joins later all have them. Your engine still shows the objects, and the match tells it where they are.
+## Make it jump
 
 {% tabs %}
 {% tab title="Unity" %}
-### What stays Unity's
+Add this script to the crate. It jumps when its owner presses Space:
 
-* **Your colliders stay as you made them:** `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `TerrainCollider` and `CharacterController`. The build bakes them into the match's physics.
-* **Bodies and joints are the package's:** `PurrRigidbody`, `PurrHingeJoint` and the others. Each has the fields and members of Unity's component of the same name.
-* **The code is familiar.** In simulated code you call `Physics.Raycast` and hear `OnCollisionEnter` and `OnTriggerEnter`. The messages need [a mark](touches.md).
-* **Unity's own physics runs as your project has it.** An object with a Unity `Rigidbody` belongs to Unity, and the match has nothing of it.
+```csharp
+public class Crate : SimulatedIdentity
+{
+    PurrRigidbody rb;
+
+    void Awake() => rb = GetComponent<PurrRigidbody>();
+
+    [Simulate]
+    void Jump()
+    {
+        if (Input.GetKeyDown(KeyCode.Space))
+            rb.AddForce(Vector3.up * 5, ForceMode.Impulse);
+    }
+}
+```
 {% endtab %}
-{% tab title="Godot / Godot C#" %}
-Godot's own physics never moves a simulated body. The runner freezes rigid bodies and updates the nodes' transforms from the match.
+{% tab title="Godot" %}
+Attach this script to the `RigidBody3D`. It jumps when its owner presses Space:
+
+{% code title="crate.gd" %}
+```gdscript
+class_name Crate
+extends SimulatedRigidBody3D
+
+
+#@simulate
+func _jump(_delta: float) -> void:
+	if Input.is_action_just_pressed("ui_accept"):
+		apply_central_impulse(Vector3.UP * 5.0)
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Godot C#" %}
+Attach this script to the `RigidBody3D`. It jumps when its owner presses Space:
+
+{% code title="Crate.cs" %}
+```csharp
+public partial class Crate : SimulatedRigidBody3D
+{
+    [Simulate]
+    void Jump()
+    {
+        if (Input.IsActionJustPressed("ui_accept"))
+            ApplyCentralImpulse(Vector3.Up * 5);
+    }
+}
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Three.js" %}
+This is the `CrateState` of the crate above. It jumps when its owner presses Space:
+
+{% code title="crate.ts" %}
+```ts
+import {
+    Input, Physics3D, simulate, Simulated, Vec3, type Devices,
+} from "@purrnet/cheetah";
+
+export class Controls extends Input {
+    jump = false;
+
+    sample(devices: Devices) {
+        this.jump = devices.keyboard.space.down;
+    }
+}
+
+export class CrateState extends Simulated {
+    @simulate jump(body: Physics3D.Body, controls: Controls) {
+        if (controls.jump) body.impulse = new Vec3(0, 5, 0);
+    }
+}
+```
+{% endcode %}
 {% endtab %}
 {% tab title="Unreal" %}
-Unreal's Chaos can give different results on two machines, so the match doesn't use it. It steps Box3D over the same collision.
+The crate above already jumps when its owner presses Space. That is its `Jump` method. With `true`, the impulse is a change of speed, whatever the crate weighs.
+{% endtab %}
+{% endtabs %}
+
+It also jumps in the air. To allow only one jump, [check for the ground](queries.md) first.
+
+## Good to know
+
+* **The match has its own physics.** Your engine's physics can give a different result on each machine, so Cheetah simulates your bodies with Box3D. Weight, friction and stacking feel close to your engine's, but not equal. See [Differences from your engine](differences.md).
+{% tabs %}
+{% tab title="Unity" %}
+* **Keep your colliders and Physics Materials as they are.** For bodies and joints, use the ones under **PurrNet Cheetah**. You can [convert the ones you have](bodies-and-colliders.md#convert-objects-that-use-unitys-physics) with a right-click.
+* **A Unity `Rigidbody` isn't part of the match.** Use one for things that only this player sees, such as debris.
+{% endtab %}
+{% tab title="Godot / Godot C#" %}
+* **A script on a body extends its simulated version:** `SimulatedRigidBody3D`, `SimulatedAnimatableBody3D`, `SimulatedCharacterBody3D` or `SimulatedArea3D`.
+* **Nodes without a script work too.** Every `StaticBody3D`, `AnimatableBody3D` and `RigidBody3D` in your main scene is part of the match.
+* **A game has 3D physics or 2D physics,** not both.
+{% endtab %}
+{% tab title="Three.js" %}
+* **Your renderer shows the bodies.** `@purrnet/three` moves each entity's model to its body every frame.
+* **A game has `Physics3D` or `Physics2D`,** not both.
+{% endtab %}
+{% tab title="Unreal" %}
+* **Leave Simulate Physics off** on the components of a simulated Actor.
+* **The settings and functions of a Purr Body** are listed in [Physics in Unreal](../../unreal/physics.md).
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-* [Bodies and colliders](bodies-and-colliders.md): choose the kind of body and its shape.
 * [Push and move bodies](moving-bodies.md): forces, speeds and moving platforms.
 * [Collisions and triggers](touches.md): react when things touch.
+* [Raycasts and queries](queries.md): check for the ground, or find who is near.
+* [Characters](character.md): make a player that walks and jumps.

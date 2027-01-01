@@ -8,22 +8,15 @@ Run code when two objects start or stop touching: pick up a coin, take damage, p
 
 {% tabs %}
 {% tab title="Unreal" %}
-{% hint style="info" %}
-2D physics isn't available in Unreal. Make a 2D game with 3D bodies held in a plane:
-
-* Set **Project Settings > Physics > Default Degrees of Freedom**, or a Purr Body's **Plane**.
-* The collision of Paper2D sprites works with it.
-
-Start with [Physics in Unreal](../../unreal/physics.md).
-{% endhint %}
+Cheetah has no 2D physics in Unreal. [Use 3D bodies that stay in a plane](README.md) instead.
 {% endtab %}
 {% endtabs %}
 
-## React to a touch
+## React to a hit
 
 {% tabs %}
 {% tab title="Unity" %}
-This collector counts the coins it passes through, and loses health when something hits it hard:
+Use Unity's messages, with a mark above them. This player picks up coins, and loses health when something hits it hard:
 
 ```csharp
 public class Collector : SimulatedIdentity
@@ -33,8 +26,9 @@ public class Collector : SimulatedIdentity
     [On<Events.Touched2D>]
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Coin"))
-            coins += 1;
+        if (!other.CompareTag("Coin")) return;
+        coins += 1;
+        Destroy(other.gameObject);
     }
 
     [On<Events.Touched2D>]
@@ -46,108 +40,16 @@ public class Collector : SimulatedIdentity
 }
 ```
 
-- These are Unity's own message names. The mark `[On<Events.Touched2D>]` makes the match send them, on every machine.
-- `OnTriggerEnter2D` runs for a *trigger*, a collider that bodies pass through (**Is Trigger**).
-- `OnCollisionEnter2D` runs for a solid touch.
-
-**Don't forget the mark.** Without it, the message never runs for the match's touches. The build warns you (PCS0909), and
-the quick fix adds it.
-
-## Choose a message
-
 | It runs when | Message | Mark |
 |---|---|---|
 | A touch starts | `OnCollisionEnter2D`, `OnTriggerEnter2D` | `[On<Events.Touched2D>]` |
-| A touch goes on | `OnCollisionStay2D`, `OnTriggerStay2D` | `[On<Events.Touched2D>]` |
+| A touch continues | `OnCollisionStay2D`, `OnTriggerStay2D` | `[On<Events.Touched2D>]` |
 | A touch ends | `OnCollisionExit2D`, `OnTriggerExit2D` | `[On<Events.Parted2D>]` |
 
-A trigger message takes a `Collider2D`, and a collision message takes a `Collision2D`. Common uses:
-
-- `other.CompareTag("Player")`, `other.GetComponent<Wallet>()` and `other.transform.position`.
-- `collision.gameObject`, the other body's object.
-- `collision.relativeVelocity`, how fast they met.
-- `collision.GetContact(0).point`, where they met.
-
-## Play a sound or a spark
-
-Add `Local` to the mark for something that only shows the touch: `[On<Events.Touched2D>, Local]` or
-`[On<Events.Parted2D>, Local]`. The method then runs on this machine only, and can't change the match.
-
-A local method can read only its own object. If it needs to know what was touched, or how hard, keep that in a field from
-the simulated message. Then show the field in a `[View]` method.
-
-[Showing the match on screen](../../simulated-code/views.md) has more on what only this machine shows.
-
-## Hear touches as an event
-
-One method can hear every touch, solid or trigger:
-
-```csharp
-public class Spiky : SimulatedIdentity
-{
-    public int coins, health = 100;
-
-    [On<Events.Touched2D>]
-    void OnTouched2D(Events.Touched2D t)
-    {
-        if (t.trigger) { coins += 1; return; }
-        if (t.other.CompareTag("Spikes")) health -= 10; // t.other: the GameObject touched
-    }
-}
-```
-
-| Event | What it has |
-|---|---|
-| `Events.Touched2D`, when a touch starts | `other` (the object touched), `trigger`, `contacts`, `collider` (the other's), `thisCollider` (yours) |
-| `Events.Hit2D`, when two bodies hit | `other`, `collider`, `thisCollider`, `point`, `normal`, `speed` |
-
-`Events.Parted2D` is sent when a touch ends. They all work as
-[in 3D](../physics/touches.md#the-touch-as-an-event).
-
-## Details
-
-### Who hears a message
-
-- A collision message goes to both bodies' objects, as in Unity.
-- A trigger message goes to the trigger's object, and to the object of what came in.
-- Each is sent once per pair of colliders. If a body made of two colliders lands on the floor, it hears
-  `OnCollisionEnter2D` twice.
-- A script on a child object with one of the body's colliders (feet, a hitbox) hears that collider's messages too. Its
-  `collision.otherCollider` is that collider. `relativeVelocity` and the contacts are its body's.
-
-### What a message gives you
-
-- **A trigger's `Collider2D`** is the object of the collider that came in, as in a [query](queries.md).
-- **A `Collision2D`** has:
-  - `gameObject` and `transform`, the other body's object;
-  - `collider`, the other's collider, and `otherCollider`, your own, as Unity 2D names them;
-  - `relativeVelocity`, `contacts`, `contactCount` and `GetContact(i)`;
-  - `enabled`, which is always true. A touch that a one-way platform lets through isn't sent.
-- **A `ContactPoint2D`** has `point`, `normal`, `separation`, `normalImpulse`, `collider`, `otherCollider` and `enabled`.
-- You can pass a `Collision2D` to a method of your own.
-
-### Names in the event
-
-- What the event calls `thisCollider`, a `Collision2D` calls `otherCollider`.
-- `t.contacts` holds `ContactPoint2D`s, which keep Unity 2D's own names.
-- In a local event method, you get Unity's own objects. `t.other` and the colliders are null when this machine shows
-  nothing for them, or can't say which collider it was.
-
-## If you get an error
-
-| You write | Write instead |
-|---|---|
-| `OnCollisionStay2D` or `OnTriggerStay2D` marked `, Local` (PCS0519) | Keep the state in a field from the simulated Stay handler and show it in a `[View]` method |
-| A message that takes something other than Unity's parameter (PCS0519) | `OnCollisionEnter2D(Collision2D collision)`, `OnTriggerEnter2D(Collider2D other)` |
-| `collision.rigidbody`, a contact's `rigidbody` (PCS0533) | `collision.gameObject.GetComponent<PurrRigidbody2D>()`; `contact.collider.GetComponentInParent<PurrRigidbody2D>()`: Unity's own `Rigidbody2D` is not a body of the match |
-| `collision.otherRigidbody` (PCS0533) | `GetComponent<PurrRigidbody2D>()` |
-| `collision.GetContacts(array)` (PCS0533) | `collision.contacts`, or `collision.GetContact(i)` up to `collision.contactCount` |
-| A contact's `tangentImpulse`, `relativeVelocity`, `friction`, `bounciness`, `otherRigidbody` (PCS0533) | `normalImpulse`; `collision.relativeVelocity`; the colliders' own values, set in the Inspector; `GetComponent<PurrRigidbody2D>()` |
-| `new Collision2D()` (PCS0533) | Nothing: a message is handed the touch its physics found |
-| `relativeVelocity`, the contacts, or another object's components, tag or place in an `[On<Events.Touched2D>, Local]` method (PCS0533) | Read them in the simulated handler and keep what is shown in a field, which a `[View]` method shows. A local handler runs at this machine's frame, when the physics and the match have moved on, and is handed only its own object |
+**Don't forget the mark.** Without it, the message never runs for objects of the match.
 {% endtab %}
 {% tab title="Godot" %}
-Save this as `pickup.gd`. When a `Jumper` enters the pickup's area, the pickup disappears:
+Attach this script to an `Area2D`. When a `Jumper` enters it, the pickup disappears:
 
 {% code title="pickup.gd" %}
 ```gdscript
@@ -165,31 +67,10 @@ func _entered(body: Node2D) -> void:
 ```
 {% endcode %}
 
-- `SimulatedArea2D` is an area that is part of the match. Bodies pass through it.
-- `#@on(body_entered)` runs `_entered` on every machine when a body enters.
-
-## Choose a signal
-
-| It runs when | Signal |
-|---|---|
-| A touch starts | `body_entered(body)` |
-| A touch ends | `body_exited(body)` |
-
-A `SimulatedRigidBody2D` and a `SimulatedArea2D` have both. Write `#@on(...)` with the signal's name above your function, as in
-[3D](../physics/touches.md).
-
-## Play a sound or a spark
-
-Write `#@on(<signal>) @local` above the function instead. It then runs on this machine only, and can't
-change the match. [Showing the match on screen](../../simulated-code/views.md) has more on what only this machine shows.
-
-## Details
-
-- An `Area2D` with no script isn't part of the match.
-- A simulated area has **Monitoring** and **Monitorable** off in Godot, because the match does that work instead.
+`Jumper` is the class from the [overview](README.md#make-it-jump). For the end of a touch, use `#@on(body_exited)`. Rigid bodies and areas have both signals.
 {% endtab %}
 {% tab title="Godot C#" %}
-Save this as `Pickup.cs`. When a `Jumper` enters the pickup's area, the pickup disappears:
+Attach this script to an `Area2D`. When a `Jumper` enters it, the pickup disappears:
 
 {% code title="Pickup.cs" %}
 ```csharp
@@ -200,41 +81,24 @@ public partial class Pickup : SimulatedArea2D
     [On<Events.Touched2D>]
     void OnTouched(Events.Touched2D t)
     {
-        if (Taken) return;
-        if (t.Other is Jumper)
-        {
-            Taken = true;
-            QueueFree();
-        }
+        if (Taken || t.Other is not Jumper) return;
+        Taken = true;
+        QueueFree();
     }
 }
 ```
 {% endcode %}
 
-- `SimulatedArea2D` is an area that is part of the match. Bodies pass through it.
-- `[On<Events.Touched2D>]` runs `OnTouched` on every machine when something touches it.
+`Jumper` is the class from the [overview](README.md#make-it-jump). Rigid bodies and areas get these events:
 
-## Choose an event
-
-| It runs when | Mark |
-|---|---|
-| A touch starts | `[On<Events.Touched2D>]` |
-| A touch ends | `[On<Events.Parted2D>]` |
-
-Bodies and areas hear both. `t.Other` is the node it touched, a `Node2D`. `t.Trigger` is true for an area's touch.
-
-## Play a sound or a spark
-
-Mark the method `[On<T>, Local]`, such as `[On<Events.Touched2D>, Local]`. It then runs on this machine only, and can't
-change the match. [Showing the match on screen](../../simulated-code/views.md) has more on what only this machine shows.
-
-## Details
-
-- An `Area2D` with no script isn't part of the match.
-- A simulated area has **Monitoring** and **Monitorable** off in Godot, because the match does that work instead.
+| It runs when | Mark | What it has |
+|---|---|---|
+| A touch starts | `[On<Events.Touched2D>]` | `Other`, and `Trigger`, which is true for an area |
+| A touch ends | `[On<Events.Parted2D>]` | `Other`, `Trigger` |
+| Two bodies meet faster than 100 pixels per second | `[On<Events.Hit2D>]` | `Other`, `Point`, `Normal`, `Speed` |
 {% endtab %}
 {% tab title="Three.js" %}
-This collector counts the triggers it enters, and loses health when it meets something fast:
+This player counts the triggers it enters, and loses health when something hits it hard:
 
 ```ts
 import { on, Physics2D, Simulated, type i32 } from "@purrnet/cheetah";
@@ -253,28 +117,106 @@ export class Collector extends Simulated {
 }
 ```
 
-- `e.trigger` is true when one of the two is a *trigger*, a collider that bodies pass through.
-- `e.speed` is how fast they met.
-
-## Choose an event
-
 | It runs when | Event | What it has |
 |---|---|---|
 | A touch starts | `Physics2D.Touched` | `other`, `part`, `otherPart`, `trigger` |
 | A touch ends | `Physics2D.Parted` | `other`, `part`, `otherPart`, `trigger` |
-| Two bodies hit | `Physics2D.Hit` | `other`, `part`, `otherPart`, `point`, `normal`, `speed` |
+| Two bodies meet fast | `Physics2D.Hit` | `other`, `part`, `otherPart`, `point`, `normal`, `speed` |
 
-They work as [in 3D](../physics/touches.md).
+`other` is the entity it touched. `part` and `otherPart` are the colliders.
+{% endtab %}
+{% endtabs %}
 
-## Play a sound or a spark
+## Play a sound
 
-Mark the method `@on(T) @local`. It then runs on this machine only, and can't change the match. [Showing the match
-on screen](../../simulated-code/views.md) has more on what only this machine shows.
+{% tabs %}
+{% tab title="Unity" %}
+Take the event itself, and add `Local` to the mark. The method then runs only on this machine, and can't change the match:
+
+```csharp
+public class Bell : SimulatedIdentity
+{
+    public AudioSource clang;
+
+    [On<Events.Touched2D>, Local]
+    void Ring(Events.Touched2D touch) => clang.Play();
+}
+```
+
+A local method can only read its own object. For a sound that depends on how hard the hit was, keep the speed in a field in the simulated message, and use it in a [view](../../simulated-code/views.md).
+{% endtab %}
+{% tab title="Godot" %}
+Add `@local` to the mark. The function then runs only on this machine, and can't change the match:
+
+{% code title="bell.gd" %}
+```gdscript
+class_name Bell
+extends SimulatedRigidBody2D
+
+@onready var _clang: AudioStreamPlayer2D = $Clang
+
+
+#@on(body_entered) @local
+func _ring(_body: Node2D) -> void:
+	_clang.play()
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Godot C#" %}
+Add `Local` to the mark. The method then runs only on this machine, and can't change the match:
+
+{% code title="Bell.cs" %}
+```csharp
+public partial class Bell : SimulatedRigidBody2D
+{
+    [Export] public AudioStreamPlayer2D Clang;
+
+    [On<Events.Touched2D>, Local]
+    void Ring(Events.Touched2D t) => Clang.Play();
+}
+```
+{% endcode %}
+{% endtab %}
+{% tab title="Three.js" %}
+Add `@local` to the mark. The method then runs only on this machine, and can't change the match:
+
+```ts
+import { local, on, Physics2D, Simulated } from "@purrnet/cheetah";
+
+export class Bell extends Simulated {
+    @on(Physics2D.Touched) @local ring(e: Physics2D.Touched) {
+        new Audio("/clang.mp3").play();
+    }
+}
+```
+{% endtab %}
+{% endtabs %}
+
+## Good to know
+
+{% tabs %}
+{% tab title="Unity" %}
+* **Both objects get the message,** once for each pair of colliders. A body with two colliders that lands on the floor gets `OnCollisionEnter2D` twice.
+* **A script on a child object** gets the messages of the collider on that child, for example for feet or a hitbox.
+* **To get the other body,** write `collision.gameObject.GetComponent<PurrRigidbody2D>()`. It is `null` for the ground.
+{% endtab %}
+{% tab title="Godot / Godot C#" %}
+* **An `Area2D` without a script** is part of the match only if an exported field of a simulated script points to it.
+* **The Remote tree shows Monitoring and Monitorable off** on a simulated area. The match does that work instead.
+{% endtab %}
+{% tab title="Three.js" %}
+* **A trigger** is a collider with `trigger: true`. Bodies pass through it.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [Raycasts and queries](queries.md) to check whether a body is touching the ground right now.
-- [One-way platforms](one-way-platforms.md), which send nothing for a body they let through.
-- [Differences from your engine](differences.md) for exactly when touch messages arrive.
+{% tabs %}
+{% tab title="Unity" %}
+* [More about collisions](touches/details.md): one method for every touch, and what a `Collision2D` has.
+{% endtab %}
+{% endtabs %}
+
+* [Raycasts and queries](queries.md): check whether a body is touching the ground right now.
+* [Layers](layers.md): choose what can touch at all.
+* [Show the match on screen](../../simulated-code/views.md): sounds, sparks and score.

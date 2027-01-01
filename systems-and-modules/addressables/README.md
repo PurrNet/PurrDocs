@@ -1,13 +1,20 @@
 ---
 icon: address-book
+description: Use Unity Addressables with PurrNet Lion. Spawn prefabs, load scenes and send asset references over the network.
 ---
 
 # Addressables
 
-PurrNet offers out of the box addressables support for Unity. It handles the usage fully asynchronous as well, so it doesn't bake all the addressables initially, also allowing for more flexibility and more optimized memory management.
-
-{% hint style="info" %}
-Addressables support is currently a young feature, and is likely to be improved in the future. Let us know if anything doesn't work as intended, and we'll be right on it!
-{% endhint %}
+With [Unity's Addressables](https://docs.unity3d.com/Packages/com.unity.addressables@latest), assets are loaded when you need them, not all at the start. Lion can spawn them, load them as scenes and send references to them. This turns on by itself when the Addressables package is in your project.
 
 {% embed url="https://youtu.be/4fNVI2YI2t0" %}
+
+## What you can do
+
+| You want to | Read |
+|---|---|
+| Spawn a networked prefab that is an Addressable | [Spawning & despawning](addressable-spawning-and-despawning.md) |
+| Load an Addressable scene for the players | [Scene handling](addressable-scene-handling.md) |
+| Tell other players which asset to use, such as a skin or a sound | [Addressable RPCs](addressable-rpcs.md) |
+
+Every player needs the same Addressables content. Lion sends which asset it is, not the asset.

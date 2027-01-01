@@ -1,18 +1,25 @@
+---
+description: Guides for PurrNet Lion written by the community, and how to add your own.
+---
+
 # ✊ Community Guides
 
-Want to share your knowledge or unique use-cases with PurrNet?\
-This section is for community-written guides, tips, and tutorials—almost like a blog.
+People who make games with PurrNet Lion wrote these guides. Each one names its author.
 
-* **Anyone can contribute:** Submit a PR to add your guide or update existing ones.
-* **Get credit:** Your name (and links) will be shown as the author.
-* **Be part of PurrNet:** Help others, show off your work, and grow the community.
+* [Chat system with broadcasts](broadcast-chat-system.md)
+* [Predicted character controller](character-controller-client-side-prediction.md)
+* [Knockback for the character controller](character-controller-knockback-client-side-prediction.md)
+* [Events for the character controller](character-controller-client-side-prediction-events.md)
+* [Unity Multiplayer Services with PurrNet](unity-multiplayer-services-with-purrnet.md)
+* [Connect with Steam](../guides/steam-setup/connect-with-steam.md)
 
-### How to Contribute
+## Add your own guide
 
-1. Fork the repo [https://github.com/PurrNet/PurrDocs](https://github.com/PurrNet/PurrDocs)
-2. Add your guide as a new markdown file in the `CommunityGuides` folder.
-3. Include your name and (optionally) a link to your profile or website.
-4. Submit a pull request.
+Made something others could learn from? We'd love to have it here, with your name and a link to your website.
 
-We review all submissions for quality and relevance.\
-Let’s build the best networking docs together!
+1. Fork [PurrNet/PurrDocs](https://github.com/PurrNet/PurrDocs) on GitHub.
+2. Add your guide as a Markdown file in the `community-guides` folder. Put your name in the `description` at the top, as the other guides do.
+3. Add a line for it under **Community Guides** in `SUMMARY.md`, which is the menu.
+4. Open a pull request. We read every guide before it goes online.
+
+If you have an idea but aren't sure about it, ask on [Discord](https://discord.gg/NP9tP9Qx9R).

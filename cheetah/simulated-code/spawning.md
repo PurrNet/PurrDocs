@@ -1,25 +1,29 @@
 ---
-description: Make an object for each player, remove it when they leave, and spawn or destroy anything else.
+description: Create an object for each player, remove it when they leave, and spawn or destroy anything else.
 ---
 
 # Spawning objects
 
-Your simulated code can make and destroy objects while the game runs: a character for each player, a projectile, a pickup. You spawn an object once in your code, and it appears on every machine.
-
-## Give each player an object
-
-When a player joins, make their object and give it to them. They become its [owner](ownership.md): the player whose input moves it.
+Objects you spawn in simulated code appear on every machine: a character for each player, a projectile, a pickup.
 
 {% tabs %}
 {% tab title="Unity" %}
 {% embed url="https://youtu.be/1V-UXE8Xg5U" when="available" %}
+{% endtab %}
+{% endtabs %}
 
+## Give each player an object
+
+When a player joins, create their character and give them [ownership](ownership.md) of it, so they can control it.
+
+{% tabs %}
+{% tab title="Unity" %}
 **Without code**, use the **Player Spawner** component:
 
-1. Put a simulated class on your player prefab.
-2. Add the component to an object in the scene: **Add Component > PurrNet Cheetah > Player Spawner**.
-3. Set its **Player Prefab**. You can also add **Spawn Points**, which it uses in turn.
-4. A player's object goes when they leave. To keep it, turn off **Despawn On Leave**.
+1. Add **PurrNet Cheetah > Player Spawner** to an object in the scene.
+2. Set its **Player Prefab**. The prefab needs a simulated script. You can also add **Spawn Points**, which players use one after another.
+
+When a player leaves, their object is removed. To keep it, turn off **Despawn On Leave**.
 
 **With code**, write your own spawner:
 
@@ -33,25 +37,24 @@ public class Arena : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
-        var player = Instantiate(playerPrefab, new Vector3(joined * 4, 1, 0), Quaternion.identity);
-        // Its values: the lines right after Instantiate
+        var place = new Vector3(joined * 4, 1, 0);
+        var player = Instantiate(playerPrefab, place, Quaternion.identity);
         player.number = joined;
-        // Its owner: their input steers it
         player.GiveOwnership(e.player);
         joined++;
     }
 }
 ```
 
-Set its fields and its owner on the lines directly after `Instantiate`.
+Set the fields and the owner right after `Instantiate`.
 {% endtab %}
 {% tab title="Godot" %}
 **Without code**, use the **PurrPlayerSpawner3D** node (**PurrPlayerSpawner2D** in a 2D game):
 
-1. Put a simulated script on the root of your player scene.
-2. Add the node to your main scene.
-3. Drag the player scene into its **Player Scene**. You can also add **Spawn Points**, such as `Marker3D` nodes, which it uses in turn.
-4. A player's node goes when they leave. To keep it, turn off **Despawn On Leave**.
+1. Add the node to your main scene.
+2. Set its **Player Scene**. The scene's root needs a simulated script. You can also add **Spawn Points**, such as `Marker3D` nodes, which players use one after another.
+
+When a player leaves, their node is removed. To keep it, turn off **Despawn On Leave**.
 
 **With code**, write your own spawner:
 
@@ -66,27 +69,24 @@ var joined := 0
 
 #@on(Simulated.player_joined)
 func _on_player_joined(player: int) -> void:
-	# 1. give it its type
 	var p := player_scene.instantiate() as Player
-	# 2. set it up: its place, its fields, its owner
 	p.position = Vector3(joined * 4.0, 1.0, 0.0)
 	p.number = joined
 	p.give_ownership(player)
-	# 3. add it
 	add_child(p)
 	joined += 1
 ```
 {% endcode %}
 
-Set everything on the node before you add it.
+Set the fields and the owner before you add the node.
 {% endtab %}
 {% tab title="Godot C#" %}
 **Without code**, use the **PurrPlayerSpawner3D** node (**PurrPlayerSpawner2D** in a 2D game):
 
-1. Put a simulated script on the root of your player scene.
-2. Add the node to your main scene.
-3. Drag the player scene into its **Player Scene**. You can also add **Spawn Points**, such as `Marker3D` nodes, which it uses in turn.
-4. A player's node goes when they leave. To keep it, turn off **Despawn On Leave**.
+1. Add the node to your main scene.
+2. Set its **Player Scene**. The scene's root needs a simulated script. You can also add **Spawn Points**, such as `Marker3D` nodes, which players use one after another.
+
+When a player leaves, their node is removed. To keep it, turn off **Despawn On Leave**.
 
 **With code**, write your own spawner:
 
@@ -100,13 +100,10 @@ public partial class Arena : SimulatedIdentity
     [On<Events.PlayerJoined>]
     void Join(Events.PlayerJoined e)
     {
-        // 1. give it its type
         var player = PlayerScene.Instantiate<Player>();
-        // 2. set it up: its place, its fields, its owner
         player.Position = new Vector3(Joined * 4f, 1f, 0f);
         player.Number = Joined;
         player.GiveOwnership(e.Player);
-        // 3. add it
         AddChild(player);
         Joined += 1;
     }
@@ -114,7 +111,7 @@ public partial class Arena : SimulatedIdentity
 ```
 {% endcode %}
 
-Set everything on the node before you add it.
+Set the fields and the owner before you add the node.
 {% endtab %}
 {% tab title="Three.js" %}
 ```ts
@@ -125,7 +122,6 @@ export class Arena extends Simulated {
     static joined: i32 = 0;
 
     @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
-        // Its fields, its place and its owner
         Player.spawn({
             number: Arena.joined,
             position: new Vec3(Arena.joined * 4, 1, 0),
@@ -136,10 +132,15 @@ export class Arena extends Simulated {
 }
 ```
 
-Set everything in the `spawn` call.
 {% endtab %}
 {% tab title="Unreal" %}
-**Without code**, put a **Purr Player Spawner** in the level and set its **Player Class**. Players appear at its **Spawn Points** in turn, or at the level's Player Starts if it has none.
+**Without code**, drag a **Purr Player Spawner** into the level from **Place Actors > PurrNet Cheetah**:
+
+| In its Details | What it does |
+|---|---|
+| **Player Class** | The simulated class, or a Blueprint of one, that each player gets and owns |
+| **Spawn Points** | Where players appear, one after another. Drag the marks in the level. Without any, players appear at the level's Player Starts, or else at the spawner |
+| **Despawn On Leave** | Destroys a player's Actor when they leave. Turn it off to keep it until they come back |
 
 **With code**, write your own spawner. This is the arena of the Unreal sample:
 
@@ -157,13 +158,19 @@ void AArena::Join(FPlayerID Player)
 ```
 {% endcode %}
 
-`Join` is declared `ON(PlayerJoined) void Join(FPlayerID Player);`. Set the fields and the owner on the lines directly after `Match::Spawn`.
+`Join` is declared `ON(PlayerJoined) void Join(FPlayerID Player);`. Set the fields and the owner right after `Match::Spawn`.
 {% endtab %}
 {% endtabs %}
 
-Every machine shows the new object from the end of the *tick*, a fixed step of the match's time. [Set starting values](spawning/starting-values.md) has more on those lines.
+The object appears at the end of the *tick*, a fixed step of the match's time. For more about its fields, see [Set starting values](spawning/starting-values.md).
 
 ## Remove it when they leave
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+The ready-made spawner does this for you. In your own spawner, add this:
+{% endtab %}
+{% endtabs %}
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -230,7 +237,7 @@ export class Player extends Simulated {
 {% endcode %}
 {% endtab %}
 {% tab title="Unreal" %}
-In the Unreal sample, the arena that spawned the heroes removes them:
+In the Unreal sample, the arena spawns the heroes and also removes them:
 
 {% code title="Arena.cpp" %}
 ```cpp
@@ -248,59 +255,52 @@ void AArena::Leave(FPlayerID Player)
 {% endtab %}
 {% endtabs %}
 
-{% tabs %}
-{% tab title="Unity" %}
-The spawner that needs no code does this for you.
-{% endtab %}
-{% tab title="Godot" %}
-The spawner that needs no code does this for you.
-{% endtab %}
-{% tab title="Godot C#" %}
-The spawner that needs no code does this for you.
-{% endtab %}
-{% tab title="Unreal" %}
-The spawner that needs no code does this for you.
-{% endtab %}
-{% endtabs %}
-
 ## Destroy an object
 
-You destroy any other object the same way. It goes at the end of the tick, on every machine.
+Destroy objects in simulated code. They disappear on every machine at the end of the tick.
 
 {% tabs %}
 {% tab title="Unity" %}
-- This object: `Destroy(gameObject)`
-- Another object: `Destroy(other.gameObject)`
-- An `Entity` you hold: `entity.Destroy()`
+| Write | What it destroys |
+|---|---|
+| `Destroy(gameObject)` | This object |
+| `Destroy(other.gameObject)` | Another object |
+| `entity.Destroy()` | An object you stored as an `Entity` |
 {% endtab %}
 {% tab title="Godot" %}
-- This node: `queue_free()`
-- Another simulated node: `other.queue_free()`
+| Write | What it destroys |
+|---|---|
+| `queue_free()` | This node |
+| `other.queue_free()` | Another simulated node |
 {% endtab %}
 {% tab title="Godot C#" %}
-- This node: `QueueFree()`, which is the same as its entity's `Destroy()`
-- Another simulated node: `other.QueueFree()`
-- An `Entity` you hold: `Destroy(entity)` or `entity.Destroy()`
+| Write | What it destroys |
+|---|---|
+| `QueueFree()` | This node |
+| `other.QueueFree()` | Another simulated node |
+| `entity.Destroy()` | An object you stored as an `Entity` |
 {% endtab %}
 {% tab title="Three.js" %}
-- This object: `this.destroy()`
-- Another object: `other.destroy()`
+| Write | What it destroys |
+|---|---|
+| `this.destroy()` | This object |
+| `other.destroy()` | Another object |
 {% endtab %}
 {% tab title="Unreal" %}
-- This Actor: `Destroy()`
-- Another Actor: `Other->Destroy()`
-- The Actor of a simulated component: `GetOwner()->Destroy()`
-
-You can't use `delete`.
+| Write | What it destroys |
+|---|---|
+| `Destroy()` | This Actor |
+| `Other->Destroy()` | Another object |
+| `GetOwner()->Destroy()` | The Actor of a simulated component |
 {% endtab %}
 {% endtabs %}
 
-* **From a HUD or a view,** send a [command](commands.md) that destroys it. Only simulated code can.
-* **For an explosion or a sound as it goes,** hear its destroyed event in a [local handler](events.md#play-a-sound-or-an-effect).
+* **From a HUD or a view,** send a [command](commands.md) that destroys it.
+* **To play an explosion or a sound,** use a [local handler](events.md#play-a-sound-or-an-effect) for the object's destroyed event.
 
 ## Next
 
 * [Find other objects](spawning/finding-objects.md): the nearest target, or every player.
-* [Put an object under another](spawning/parents.md): a rider on a seat.
-* [Teleport](spawning/teleporting.md): move an object without a glide.
-* [Ownership](ownership.md): give, take and check who controls an object.
+* [Put an object under another](spawning/parents.md): attach a rider to a seat.
+* [Teleport](spawning/teleporting.md): move an object somewhere else instantly.
+* [Ownership](ownership.md): decide who controls an object.

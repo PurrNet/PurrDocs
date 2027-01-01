@@ -1,54 +1,56 @@
+---
+description: Keep a dictionary the same for every player with a SyncDictionary, such as a score for each player.
+---
+
 # SyncDictionary
 
-Synchronized Dictionary, or most commonly referred as "SyncDictionary" are easily definable in your code, and will handle automatically align a dictionary between all [players](../../../terminology/playerid-client-connection.md).
+A SyncDictionary holds values by key, and every player sees the same ones. Use it for things you look up, such as the score of each player.
 
-In theory, you could just convert a dictionary to a SyncDictionary, and it should work. Working with it is the exact same with adding, setting, removing or clearing.
-
-SyncDictionaries are built with the Network Module setup, meaning that you have to initialize it. Below is a usage example:
+## Sync a dictionary
 
 ```csharp
-//Creates a new instance of the dictionary - `true` means it is owner auth. 
-[SerializeField] private SyncDictionary<int, float> myDictionary = new(true);
+private SyncDictionary<PlayerID, int> scores = new();
 
 protected override void OnSpawned()
 {
-    //Subscribing to changes made to the dictionary
-    myDictionary.onChanged += OnDictionaryChanged;
+    scores.onChanged += OnScoresChanged;
 }
 
-private void OnDictionaryChanged(SyncDictionaryChange<int, float> change)
+// Call this on the server
+private void AddPoint(PlayerID player)
 {
-    //This is called for everyone when the dictionary changes.
-    //It will log out the Key, Value and operation
-    Debug.Log($"Dictionary updated: {change}");
+    scores.TryGetValue(player, out int score);
+    scores[player] = score + 1;
 }
 
-private void ChangeMyDictionary()
+private void OnScoresChanged(SyncDictionaryChange<PlayerID, int> change)
 {
-    //This will change or add a value to the dictionary
-    myDictionary[123] = 0.69f;
-    
-    //This will remove the value from the dictionary
-    myDictionary.Remove(123);
-    
-    //This will clear the dictionary
-    myDictionary.Clear();
-    
-    //This will mark the key as dirty
-    myDictionary.SetDirty(123);
+    Debug.Log($"{change.key} now has {change.value} points");
 }
 ```
 
-The SyncDictionary is custom serialized in editor, in order to make visual debugging easier.
+`Add`, `Remove`, `Clear`, `ContainsKey`, `Keys`, `Values` and `foreach` work as in a `Dictionary`.
 
-<figure><img src="../../../.gitbook/assets/image (8) (1).png" alt=""><figcaption></figcaption></figure>
+## What a change tells you
 
-### SyncDictionaryChange
+| `operation` | `key` and `value` |
+|---|---|
+| `Added` | The new key and its value |
+| `Set` | The key that changed and its new value |
+| `Removed` | The key that was removed and the value it had |
+| `Cleared` | |
 
-When working with the SyncDictionaryChange which comes with the onChanged callback, you have some basic information available to you.
+## Good to know
 
-The `.operation` tells you what the change is, that can be: Set, Cleared, Resized.
+* **The owner can change it instead.** Use `new(ownerAuth: true)`.
+* **If you change something inside a value**, call `SetDirty(key)` to send it again.
+* **For values that change very often**, raise `sendIntervalInSeconds` to send less often.
+* **The Inspector shows the entries** with `[SerializeField]`.
 
-The `.key` tells you at what key the change has occurred. This is the type of TKey to match the type of the SyncDictionary
+<figure><img src="../../../.gitbook/assets/image (8) (1).png" alt="A SyncDictionary with its entries in the Inspector"><figcaption></figcaption></figure>
 
-The  `.value` is the new value which it has been changed. This is of type TValue to match the type of the SyncDictionary.
+## Next
+
+* [SyncHashSet](synchashset.md): keys without values.
+* [SyncList](synclist.md): values in an order.
+* [Sync Types](README.md): all of them, and what they share.
