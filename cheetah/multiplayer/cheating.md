@@ -8,6 +8,8 @@ Sooner or later, a player will open your game in a memory editor and give themse
 
 That's because players send only **what they did**: the keys, the stick, the button they clicked. Every machine works out the result with the same code. If someone changes their copy of the game, it gets a different answer, and nobody else believes it.
 
+{% embed url="https://youtu.be/PA6jVz0RSmo" when="available" %}
+
 ## What a cheater can try
 
 | The cheater tries to | Does it work? |

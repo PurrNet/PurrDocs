@@ -6,6 +6,12 @@ description: Copy a value of every bullet or unit into one array, and draw them 
 
 When a game has [thousands of bullets](../many-objects.md#simulate-thousands-of-bullets), an object for each is slow. Copy their positions into one array every frame, and draw them together.
 
+{% tabs %}
+{% tab title="Unity" %}
+{% embed url="https://youtu.be/WeHGlfnyqTU" when="available" %}
+{% endtab %}
+{% endtabs %}
+
 ## Copy the positions
 
 {% tabs %}
