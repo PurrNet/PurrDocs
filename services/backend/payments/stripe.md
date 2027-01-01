@@ -1,38 +1,44 @@
+---
+description: Sell your products through Stripe's checkout page in web and desktop builds, from the test mode to live payments.
+---
+
 # Stripe
 
-Players pay on Stripe's checkout page in their browser: cards, Apple Pay, Google Pay, PayPal and local methods, whatever your Stripe account has on.
+Players pay on Stripe's page in their browser, with cards, Apple Pay, Google Pay, PayPal and whatever else your Stripe account has switched on. Use it for web and desktop builds. Steam, iOS and Android require their own payments.
 
-| | |
-| --- | --- |
-| You need | a Stripe account and its secret key |
-| Where | web and desktop builds. Not Steam, iOS or Android: those stores require their own payments |
-| Per product in Stripe | nothing: your product's own `prices` are charged |
-| Refunds and chargebacks | taken back automatically (a chargeback once you lose the dispute) |
-| Tested with a real account | yes, in test mode: pay, grant and refund |
+## Set it up
 
-## Setting it up
+1. Sign up at [stripe.com](https://stripe.com). A new account starts in test mode.
+2. In Stripe, open **Developers → API keys** and copy the **Secret key** (`sk_test_…`).
+3. On the dashboard, open **In-game purchases**, choose the scope you test in and click **Stripe**.
+4. Paste the key into **Secret key**, tick **On** and press **Save**. This also creates the webhook in your Stripe account.
+5. Press **Test settings**. It says whether the key works, and whether it is in test or live mode.
+6. On the **Products** tab, tick Stripe under **Sold through** for each product.
 
-1. Sign up at [stripe.com](https://stripe.com). A new account starts in test mode (a "sandbox").
-2. In Stripe, **Developers → API keys**: copy the **Secret key** (`sk_test_...` in test mode, `sk_live_...` once live).
-3. Save it in the scope you test in:
+You don't create products in Stripe. The page charges the prices of [your products](products.md).
 
-   ```
-   set_payment_provider  provider: stripe  scope: staging  enabled: true  settings: { secretKey: "sk_test_..." }
-   ```
+## Buy
 
-   Saving creates the webhook in your Stripe account for you: there is nothing else to paste.
-4. `test_payment_provider` checks the key and says whether it is in test or live mode.
-5. Add `"stripe": {}` to the `stores` of each product (or `{ "priceId": "price_..." }` to charge a price you made in Stripe).
+Use the [`Buy` method](README.md#buy) from the Payments page with the store `"stripe"`.
 
-**Stripe as merchant of record.** Set `managedPayments` to `true` and Stripe sells to the player for you, handling sales tax and VAT worldwide, for an extra 3.5% (Stripe's Managed Payments). Stripe decides which products qualify.
+## Test it
 
-## Testing in the sandbox
+1. Buy a product in your game. Stripe's page opens.
+2. Pay with the card `4242 4242 4242 4242`, any date in the future and any CVC. Stripe has [more test cards](https://docs.stripe.com/testing).
+3. The player is sent to a page that says to return to the game, and the order is `granted` a few seconds later.
+4. To try a refund, open the payment under **Payments** in Stripe and press **Refund**.
 
-1. In your game (or the sample's Store page, started with `-purrScope staging`), buy a product through Stripe: it opens Stripe's page.
-2. Pay with the test card `4242 4242 4242 4242`, any future expiry date, any CVC. Stripe lists more test cards (declines, 3-D Secure) on [its testing page](https://docs.stripe.com/testing).
-3. The page sends the player back to "Payment received, you can return to the game", and the order turns `granted` within a few seconds.
-4. To try a refund: in Stripe, **Payments**, open the payment, **Refund**. The order turns `refunded` and the product is taken back.
+## Go live
 
-## Going live
+Activate your Stripe account, then save the live key (`sk_live_…`) in the `production` scope the same way.
 
-Activate your Stripe account, then save the live key (`sk_live_...`) in your `production` scope the same way. Test-mode payments never grant in `production`, and live ones are never mixed up with test ones.
+## Good to know
+
+* **Let Stripe handle taxes.** With **Stripe as merchant of record**, Stripe sells to the player for you and takes care of sales tax and VAT, for an extra 3.5% of each payment. Stripe decides which products qualify.
+* **Your own page after the payment:** enter its address in **Return page**.
+* **To charge a price you made in Stripe,** enter its id (`price_…`) in the product.
+
+## Next
+
+* [Orders & refunds](orders.md): what happens on a refund or a chargeback.
+* [Product settings](products.md): prices in several currencies.

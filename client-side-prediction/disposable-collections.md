@@ -1,137 +1,92 @@
 ---
+description: >-
+  Keep a list, dictionary, set or array in predicted state with PurrNet's
+  pooled collections, and dispose them correctly.
 icon: recycling
 ---
 
-# Disposable Collections
+# Disposable collections
 
-PurrNet provides pooled, disposable collections for GC‑friendly state and deterministic iteration:
+PurrDiction copies your state every tick. With a normal `List` in it, every copy creates a new list, which makes a lot of garbage. These collections come from a pool instead and are used again.
 
-- `DisposableList<T>`
-- `DisposableDictionary<TKey, TValue>`
-- `DisposableArray<T>`
+| Collection | Works like |
+| --- | --- |
+| `DisposableList<T>` | `List<T>` |
+| `DisposableDictionary<TKey, TValue>` | `Dictionary<TKey, TValue>`, with the same order on every machine |
+| `DisposableHashSet<T>` | `HashSet<T>` |
+| `DisposableArray<T>` | An array. It has a fixed size, and `Resize` changes it. |
 
-Use these in your `STATE` structs and long‑lived prediction data. They integrate with packing/history to duplicate safely and dispose cleanly.
+## Keep a list in state
 
-***
-
-**Why Disposable Collections**
-
-- Minimize allocations by renting from pools under the hood (`ListPool`, `DictionaryPool`, `ArrayPool`).
-- Deterministic iteration for dictionaries via an internal stable key list.
-- Codegen/packing support: deep copy via `Duplicate()` during history snapshots and deltas.
-
-***
-
-**General Rules**
-
-- Always create via `Create(...)` factory; do not use `new List<T>()`, `new Dictionary<,>()`, or constructors.
-- Always call `Dispose()` when you are done with the collection.
-- If a collection lives inside a `STATE`, dispose it in `STATE.Dispose()`.
-- Do not struct‑copy a disposable collection and dispose both; use `.Duplicate()` to create an independent copy.
-
-***
-
-**DisposableList<T>**
-
-- Create: `var list = DisposableList<MyType>.Create(capacity);` or `Create()` or `Create(IEnumerable<T>)`.
-- Use like a regular `List<T>` (`Add`, indexer, `Count`, etc.).
-- Dispose: `list.Dispose();`
-- In `STATE`, implement dispose:
+Create it in `GetInitialState` and dispose it in `Dispose`:
 
 ```csharp
 public struct InventoryState : IPredictedData<InventoryState>
 {
     public DisposableList<int> items;
-    public void Dispose() { items.Dispose(); }
+    public void Dispose() => items.Dispose();
+}
+
+public class Inventory : PredictedIdentity<InventoryState>
+{
+    protected override InventoryState GetInitialState()
+        => new InventoryState { items = DisposableList<int>.Create() };
+
+    // Call this from Simulate in another predicted script
+    public void Add(int item) => currentState.items.Add(item);
 }
 ```
 
-***
+PurrDiction calls `Dispose` when it no longer needs a copy of the state. Always create a collection with `Create`, not with `new` or `default`.
 
-**DisposableDictionary<TKey, TValue>**
+## Copy one
 
-- Create: `var dict = DisposableDictionary<PlayerID, PredictedObjectID>.Create();`
-- Iteration order is deterministic using an internal key list.
-- Use: `Add`, indexer, `TryGetValue`, `Remove`, `ContainsKey`.
-- Example in a `STATE` (from PlayerSpawner): `players = DisposableDictionary<PlayerID, PredictedObjectID>.Create();`
-- Dispose in `STATE.Dispose()`:
+`var copy = items;` gives you the same list twice, and disposing one also disposes the other. For a copy of your own, call `items.Duplicate()` and dispose it yourself.
+
+## Use a list for a moment
+
+For a list you need only inside one method, take one from the pool:
 
 ```csharp
-public void Dispose() { players.Dispose(); }
+var nearby = ListPool<Collider>.Instantiate();
+// Fill it and use it
+ListPool<Collider>.Destroy(nearby);
 ```
 
-Tip: When enumerating, `foreach (var (k, v) in dict)` is safe and stable. Avoid mutating structure while iterating.
+`DictionaryPool<TKey, TValue>` works the same way.
 
-***
+## Make big states faster
 
-**DisposableArray<T>**
-
-- Fixed‑size, pooled array with optional `Resize(int)` growth.
-- Create: `var arr = DisposableArray<byte>.Create(size);`
-- No `Add/Remove/Insert/Clear`; indexer for read/write.
-- Dispose: `arr.Dispose();`
-
-***
-
-**Copying and History**
-
-- The prediction history uses packers that deep‑copy disposable collections by calling `Duplicate()` under the hood.
-- This ensures snapshots are independent. You should still implement `Dispose()` on your `STATE` to release each snapshot when it is discarded.
-
-Anti‑pattern:
-
-- Avoid `var b = a; b.Dispose(); a.Dispose();` on disposable structs — both point to the same pooled container. Use `var b = a.Duplicate();` if you truly need a separate copy.
-
-***
-
-**Short‑Lived Temporaries**
-
-- For per‑frame or function‑local scratch collections, prefer non‑disposable pools:
-  - `var tmp = ListPool<T>.Instantiate(); ... ListPool<T>.Destroy(tmp);`
-  - `var tmp = DictionaryPool<K,V>.Instantiate(); ... DictionaryPool<K,V>.Destroy(tmp);`
-- These do not need to be part of state and should not be stored across frames.
-
-***
-
-**Leak Checks (Editor)**
-
-- When `PURR_LEAKS_CHECK` is enabled in Editor, pooled allocations are tracked and usage is updated on access. This helps catch missed `Dispose()`/`Destroy()` calls during development.
-
-***
-
-**IDuplicate<T> and Performance**
-
-- The packer copies state snapshots via `Packer.Copy<T>(value)`.
-- If `T : IDuplicate<T>`, the packer calls `Duplicate()` directly instead of serializing/deserializing to clone.
-- Implementing `IDuplicate<T>` on your custom structs nested inside `STATE` can significantly reduce GC and CPU during prediction history copies and reconciliation.
-
-Example:
+By default, PurrDiction copies a struct by writing it and reading it back. If a struct inside your state holds collections, `IDuplicate<T>` lets you copy it directly:
 
 ```csharp
-using PurrNet.Packing;
-
-public struct MySubState : IDuplicate<MySubState>
+public struct Slots : IDuplicate<Slots>
 {
-    public DisposableList<int> indices;
+    public DisposableList<int> items;
     public float weight;
 
-    public MySubState Duplicate()
+    public Slots Duplicate() => new Slots
     {
-        return new MySubState {
-            indices = indices.Duplicate(), // deep copy pooled list
-            weight = weight
-        };
-    }
+        items = items.Duplicate(),
+        weight = weight
+    };
 }
 
-public struct MyState : IPredictedData<MyState>
+public struct BackpackState : IPredictedData<BackpackState>
 {
-    public MySubState data;
-    public void Dispose() { data.indices.Dispose(); }
+    public Slots slots;
+    public void Dispose() => slots.items.Dispose();
 }
 ```
 
-Tips:
+Implement `IEquatable<T>` as well to make comparing two states faster.
 
-- Implement `IEquatable<T>` as well for fast equality checks (`Packer.AreEqual`) used in delta packing.
-- Disposable collections already implement `IDuplicate<T>`; use and dispose them correctly to benefit automatically.
+## Good to know
+
+* **Don't add or remove while you loop over a collection.** Collect the changes first.
+* **Find a missing `Dispose`** with **Tools > PurrNet > Features > Debug > Enable Leak Detection**. In the editor, PurrNet then tracks collections that were never given back.
+
+## Next
+
+* [State handling](state-handling.md): what belongs in state.
+* [Predicted object references](predicted-object-references.md): a list of targets or items.

@@ -1,43 +1,56 @@
+---
+description: Let clients spawn objects themselves in PurrNet Lion, and check each spawn on the server before other players see it.
+---
+
 # Client Spawning Validation
 
-Client side spawning is great for instant feedback on the client's end but if you want to avoid abuse in a more controlled fashion we allow you to register validators. These validators only run on the server and allow you to deny spawns entirely. If a spawn is denied the original client will despawn it on their end.
+When clients may spawn objects, a player sees what they place right away, without waiting for the server. A validator runs on the server for each of those spawns and can refuse it. A refused object is removed from the player who spawned it, and nobody else sees it.
 
-One thing to keep in mind is that `SpawnPacket` in `PurrNet` can be partial because every identity is independent. To ensure that a spawn is as simple as a prefab spawn we provide a `TryGetRawPrefab` method that validates it is a simple spawn and also gives you the prefab used.
+## Check each spawn
 
-Here is a bare bones example of validating all normal (not partial) prefab spawns:
+Your [Network Rules](../../network-manager/network-rules.md) have to let everyone spawn. Then add this to an object in your first scene:
 
 ```csharp
 using PurrNet;
-using PurrNet.Logging;
 using PurrNet.Modules;
 using UnityEngine;
 
-public class TestValidator : MonoBehaviour
+public class SpawnValidator : MonoBehaviour
 {
-    [SerializeField] private NetworkManager _networkManager;
+    [SerializeField] private NetworkManager _manager;
+    [SerializeField] private GameObject _wallPrefab;
 
     private void Awake()
     {
-        _networkManager.onClientSpawnValidate += ValidateSpawn;
+        _manager.onClientSpawnValidate += Validate;
     }
 
     private void OnDestroy()
     {
-        if (_networkManager != null)
-            _networkManager.onClientSpawnValidate -= ValidateSpawn;
+        if (_manager)
+            _manager.onClientSpawnValidate -= Validate;
     }
 
-    private bool ValidateSpawn(PlayerID player, SpawnPacket data)
+    // Runs on the server. Return false to refuse the spawn.
+    private bool Validate(PlayerID player, SpawnPacket packet)
     {
-        // TryGetRawPrefab outputs the prefab used to trigger this spawn packet
-        // it also validates that it is complete (we have partial spawns in PurrNet)
-        if (data.TryGetRawPrefab(_networkManager, out var prefab))
-        {
-            PurrLogger.Log($"Spawn validated for player {player}: {data.prototype}\nPrefab: {prefab.name}");
-            return true;
-        }
+        // Refuses anything that isn't one whole prefab
+        if (!packet.TryGetRawPrefab(_manager, out var prefab))
+            return false;
 
-        return false;
+        return prefab == _wallPrefab;
     }
 }
 ```
+
+This lets clients spawn walls and nothing else. You can also check your own game data here, such as whether `player` has enough wood.
+
+## Good to know
+
+* **The validator checks every spawn by a client**, so remember to allow all the prefabs they may spawn.
+* **`TryGetRawPrefab` fails for part of a prefab**, for example when a player spawns a prefab they took a child from. Refuse those unless your game needs them.
+
+## Next
+
+* [Network Rules](../../network-manager/network-rules.md): who may spawn at all
+* [Spawning & Despawning](README.md): let the server spawn instead

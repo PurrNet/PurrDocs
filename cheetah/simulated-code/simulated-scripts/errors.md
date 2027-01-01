@@ -4,30 +4,24 @@ description: The common errors of simulated scripts, and how to fix them.
 
 # Fix common errors
 
-If you write something the match can't run, you get an error at that line before the game starts, with what to write instead. These are the common ones.
+If you write something the match can't run, you get an error at that line before the game starts. The error also says what to write instead. These are the common ones.
 
 {% tabs %}
 {% tab title="Unity" %}
-- **An ordinary script changes a shared field** (PCS0506): make the change in a `[Command]`, or make the field `[Local]`.
-- **An ordinary script calls a `[Simulate]`, `[On<T>]` or `[View]` method** (PCS0507): call a `[Command]` instead.
-- **Simulated code reads `isOwner`** (PCS0587): it has a different answer on each machine. Compare `owner` with a player there. You can read `isOwner` in a `[View]`, an `[On<T>, Local]` handler or ordinary C#.
-- **A constructor** (PCS0503): set starting values on the fields, or in `[On<Events.EarlySpawned>]`.
-- **A generic class** (PCS0500): write a class for each type, and put what they share in a [base class](../inheritance.md).
-- **Two script classes in one file** (PCS0526): Unity saves one script class per file. Move each to its own file, named after it.
-- **A mark on one of Unity's own methods** (PCS0584): the error gives you the name to write, and your IDE can fix it for you:
-
-```csharp
-// Error: write [Simulate] void OnTick()
-[Simulate] void Update() { }
-// Error: write [On<Events.EarlySpawned>] void OnEarlySpawned()
-[On<Events.EarlySpawned>] void Awake() { }
-// Error: write [On<Events.Spawned>] void OnSpawned()
-[On<Events.Spawned>] void Start() { }
-```
+| What you wrote | What to do |
+|---|---|
+| A plain script, `Update` or `OnDestroy` changes a shared field (PCS0506) | Send a [command](../commands.md), or make the field `[Local]` |
+| A plain script calls a `[Simulate]`, `[On<T>]` or `[View]` method (PCS0507) | Call a `[Command]` instead |
+| Simulated code plays a sound or uses an `Animator` (PCS0548) | Put that line in a view: `View(() => Flash());` |
+| Simulated code reads `isOwner` (PCS0587) | Compare `owner` with a player. `isOwner` is for views and plain scripts |
+| `[Simulate]` or `[On<T>]` on `Update`, `Awake` or `Start` (PCS0584) | Give the method its own name. Your IDE's quick fix does it for you |
+| A constructor (PCS0503) | Set starting values on the fields, or in `[On<Events.EarlySpawned>]` |
+| A generic class (PCS0500) | Write one class per type, and share code in a [base class](../inheritance.md) |
+| Two script classes in one file (PCS0526) | Move each to its own file, named after it |
 
 ## `Match` or `Math` is ambiguous (CS0104)
 
-Cheetah's names can clash with .NET's in a plain script. Say which one you mean, above the class:
+Some of Cheetah's names also exist in .NET. In a plain script, say which one you mean at the top of the file:
 
 ```csharp
 using Match = PurrNet.Cheetah.Match;
@@ -37,33 +31,18 @@ using Math = System.Math;
 The same works for `using Button = UnityEngine.UI.Button;`.
 {% endtab %}
 {% tab title="Godot" %}
-- **Simulated code uses a field that starts with `_`** (PGD0074): that field is local. Rename it to share it.
-- **A `_tick` or `_on_<signal>` function with no mark** (PGD0097): write `#@simulate` or `#@on(<signal>)` on the line above it.
-- **A helper whose name starts with `_`** (PGD0021): if it does simulation work, rename it and its calls. If it only shows something, move it to a view.
-- **An untyped `Array` or `Dictionary`** (PGD0005, PGD0008): give it an element type.
-
-## A constant array (PGD0031)
-
-A `const` holds one value, such as a number, a `String`, a vector or a `Color`. Fill a typed field when the object spawns instead:
-
-{% code title="board.gd" %}
-```gdscript
-class_name Board
-extends SimulatedIdentity2D
-
-const CELL_SIZE := 32
-var cells: Array[Vector2i] = []
-
-#@on(spawned)
-func _fill() -> void:
-	cells.append(Vector2i(0, 0))
-	cells.append(Vector2i(1, 0))
-```
-{% endcode %}
+| What you wrote | What to do |
+|---|---|
+| `_process`, `_exit_tree` or a plain script changes the match (PGD0099) | Send a [command](../commands.md) |
+| Simulated code calls a function that shows something, or one that starts with `_` (PGD0021) | Put the call in a view: `Simulated.view(func(): _flash())`. If the function is part of the match, remove the `_` from its name |
+| Simulated code uses a field that starts with `_` (PGD0074) | That field is local. Remove the `_` to share it |
+| `_tick` or `_on_<signal>` has no mark (PGD0097) | Write `#@simulate` or `#@on(<signal>)` on the line above it |
+| An untyped `Array` or `Dictionary` (PGD0005, PGD0008) | Give it an element type: `Array[int]` |
+| Simulated code changes a constant array or dictionary (PGD0031) | Change a copy (`COSTS.duplicate()`), or make it a typed field |
 
 ## A node field is empty in a scene you wrote by hand
 
-An exported node needs two things in the `.tscn`: its path, and its name in the header of the node that refers to it. The spelling is the field's own:
+If you write the `.tscn` yourself, an exported node needs its path, and its name in `node_paths`:
 
 ```
 [node name="Bell" type="Node3D" parent="." node_paths=PackedStringArray("tower")]
@@ -71,19 +50,20 @@ script = ExtResource("1")
 tower = NodePath("../Tower")
 ```
 
-Dragging the node in the Inspector writes both for you.
+If you drag the node in the Inspector, Godot writes both for you.
 {% endtab %}
 {% tab title="Godot C#" %}
-- **Simulated code reads `IsOwner`** (PCS0587): it has a different answer on each machine. Compare `OwnerId` with a player there.
-- **`[Simulate]` or `[On<T>]` on one of Godot's own methods** (PGC0001): give the method a name of its own.
+| What you wrote | What to do |
+|---|---|
+| `_Process`, `_ExitTree` or a plain script changes a shared field (PCS0506) | Send a [command](../commands.md), or make the field `[Local]` |
+| Simulated code plays an animation or a sound (PCS0548) | Put that line in a view: `View(() => Flash());` |
+| Simulated code reads `IsOwner` (PCS0587) | Compare `OwnerId` with a player. `IsOwner` is for views and plain scripts |
+| `[Simulate]` or `[On<T>]` on one of Godot's own methods (PGC0001) | Give the method its own name |
+| `RotateY()` in simulated code | Add radians to the rotation: `Rotation += new Vector3(0f, TurnSpeed * Match.DeltaTime, 0f);` |
 
 ## A node jumps back after you move it
 
-A plain script that sets a simulated node's `Position` changes only what this machine shows. Send a [command](../commands.md), and change the position there.
-
-## `RotateY()` isn't available
-
-In a simulated method, add to the rotation instead, in radians: `Rotation += new Vector3(0f, TurnSpeed * Match.DeltaTime, 0f);`.
+A plain script that sets a simulated node's `Position` only moves it on this machine's screen. Send a [command](../commands.md), and change the position there.
 
 ## GDScript reads `OwnerId` as null
 
@@ -100,19 +80,23 @@ void ShowSeat() => Seat = unchecked((long)OwnerId.Id);
 
 ## A node field is empty in a scene you wrote by hand
 
-An exported node needs two things in the `.tscn`: its path, and its name in the header of the node that refers to it. The spelling is the field's own:
+If you write the `.tscn` yourself, an exported node needs its path, and its name in `node_paths`:
 
 ```
-[node name="Bell" type="Node3D" parent="." node_paths=PackedStringArray("tower")]
+[node name="Bell" type="Node3D" parent="." node_paths=PackedStringArray("Tower")]
 script = ExtResource("1")
-tower = NodePath("../Tower")
+Tower = NodePath("../Tower")
 ```
 
-Dragging the node in the Inspector writes both for you.
+If you drag the node in the Inspector, Godot writes both for you.
 {% endtab %}
 {% tab title="Three.js" %}
-- **`new Enemy()`**: write `Enemy.spawn({ ... })`. See [Spawning](../spawning.md).
-- **Simulated code uses the page or a sound** (PTS0003): put the line in a [View](../views.md).
+| What you wrote | What to do |
+|---|---|
+| `new Enemy()` | Write `Enemy.spawn({ ... })` ([Spawning](../spawning.md)) |
+| The page or a view changes the match (PTS0007) | Send a [command](../commands.md) |
+| Simulated code calls a method that shows something (PTS0007) | Put the call in a view: `View(() => this.flash())` |
+| Simulated code uses the page or a sound (PTS0003) | Put the line in a [View](../views.md) |
 
 ## It faces or steers the wrong way
 
@@ -122,25 +106,28 @@ Dragging the node in the Inspector writes both for you.
 * **A chase camera that looks along +Z** shows +X on the left. Subtract from the Y angle to steer right.
 {% endtab %}
 {% tab title="Unreal" %}
-- **Simulated code reads a field without `UPROPERTY`** (PUE0006): that field is local. Add `UPROPERTY` to share it.
-- **`Tick`, `BeginPlay` or a local handler changes the match** (PUE0006): it wrote a shared field, moved the Actor, or called a `SIMULATE`, `ON` or `COMMAND` method. Send a [command](../commands.md) instead.
-- **A local handler of `Spawned`, `EarlySpawned` or `Destroyed`**: override `BeginPlay` or `EndPlay` instead.
-- **Simulated code reads `IsOwner()`**: it has a different answer on each machine. Use `SIMULATE(WithOwner)` to run a method for Actors a player owns, or compare `OwnerId` with a player.
+| What you wrote | What to do |
+|---|---|
+| `Tick`, `BeginPlay` or a local handler changes the match (PUE0006) | Send a [command](../commands.md) |
+| `EndPlay` changes the match (PUE0006) | Do it in an `ON(Destroyed)` method |
+| Simulated code calls a method that shows something (PUE0006) | Mark that method `VIEW_CALL()` ([Views](../views.md)) |
+| Simulated code reads a field without `UPROPERTY` (PUE0006) | That field is local. Add `UPROPERTY` to share it |
+| `ON(Spawned, Local)` or `ON(Destroyed, Local)` | Override `BeginPlay` or `EndPlay` instead |
+| Simulated code reads `IsOwner()` (PUE0002) | Use `SIMULATE(WithOwner)`, or compare `OwnerId` with a player |
 
-## What simulated C++ can't do
+## Use the match's version in simulated code
 
-- **`new`, `delete`, `reinterpret_cast` and `const_cast`**: put an Actor in the match with `Match::Spawn`, and take it
-  out with `Destroy()`.
-- **`GetWorld()` and `SpawnActor`**: spawn with `Match::Spawn<AClass>(Location)`, and read the time from
-  `Match::DeltaTime()`, `Match::Time()` and `Match::Tick()`.
-- **Timers** (`GetWorldTimerManager`): count ticks in a `UPROPERTY`, compare `Match::Tick()`, or wait with `co_await`
-  (see [Waiting in the match's time](../waiting-and-timers.md)).
-- **Unreal's own random** (`FMath::RandRange`, `FMath::FRand`): write `Match::RandRange`, `Match::FRand` and the
-  others, which every machine rolls the same (see [Random numbers](../random.md)).
-- **A `static`** in simulated code: make it a `UPROPERTY` of the class, or `constexpr` outside it.
-- **A lambda**: make it a method.
-- **`IsOwner()`** in simulated code: `SIMULATE(WithOwner)` runs a method for Actors a player owns, and `OwnerId` says
-  whose it is.
+| Instead of | Write |
+|---|---|
+| `SpawnActor`, `new` | `Match::Spawn<AClass>(Location)` ([Spawning](../spawning.md)) |
+| `GetWorld()->GetTimeSeconds()` | `Match::Time()` |
+| `GetWorld()->GetDeltaSeconds()` | `Match::DeltaTime()` |
+| `FMath::RandRange`, `FMath::FRand` | `Match::RandRange`, `Match::FRand` ([Random numbers](../random.md)) |
+| `UGameplayStatics::SetGamePaused` | `Match::SetTimeScale(0)` ([Time scale](../time-scale.md)) |
+| `HasAuthority()`, `GetNetMode()` | Nothing. Every machine runs this code, so remove the check |
+| A `static` variable | A `UPROPERTY`, or a `constexpr` outside the class |
+
+`GetWorldTimerManager()` works as it is. In simulated code, its timers count the match's time.
 {% endtab %}
 {% endtabs %}
 

@@ -1,36 +1,64 @@
 ---
+description: Sync an Animator with PurrNet Lion - its parameters, triggers and layer weights.
 icon: circle-play
 ---
 
 # Network Animator
 
-This allows you to automatically network any parameter value within the Animator. This component needs to be on the same object as an Animator, otherwise it won't work.
+Network Animator syncs an Animator. Each machine plays the animations itself, and only what changes them is sent: parameters, triggers and layer weights.
 
 {% embed url="https://youtu.be/rNtxwYkAVT4" %}
 
-It will expose the values within the animator, of which you can toggle on and off in order to choose which to sync and which not to sync.
+## Add it
 
-**Beware:** This does not automatically sync "triggers". A trigger would have to be called through the NetworkAnimator component, similar to how it is called on a regular animator.&#x20;
+1. Add a **Network Animator** to your character (**Add Component > PurrNet > Network Animator**). It takes the Animator on the same object. If yours is on a child, drag it into **Animator**.
+2. Leave **Owner Auth** on if the owner controls the character. Turn it off if the server does.
 
-This is how you'd call a trigger:
+Your code can keep changing floats, bools and integers on the Animator itself. They are synced for you.
+
+## Play a trigger
+
+Triggers are the exception: call them on the Network Animator, or other players don't see them. It has the same methods as an Animator, so you can use it for everything:
 
 ```csharp
-private NetworkAnimator _netAnimator;
+using PurrNet;
+using UnityEngine;
 
-private void DoPunch() {
-    _netAnimator.SetTrigger("Punch");
+public class PlayerAnimations : NetworkBehaviour
+{
+    [SerializeField] private NetworkAnimator _animator;
+    [SerializeField] private CharacterController _controller;
+
+    private void Update()
+    {
+        if (!isOwner)
+            return;
+
+        _animator.SetFloat("Speed", _controller.velocity.magnitude);
+
+        if (Input.GetButtonDown("Fire1"))
+            _animator.SetTrigger("Punch");
+    }
 }
 ```
 
-The Network Animator also allows for you to control the animations directly through the Network Animator, so you don't need a reference to both the normal Animator as well as the Network Animator. So you can easily handle parameters as well:
+## Settings
 
-```csharp
-private NetworkAnimator _netAnimator;
-private RigidBody _playerRigidbody;
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Animator | The one on this object | The Animator to sync. |
+| Owner Auth | On | The owner controls the animations. When off, or when nobody owns the object, the server does. |
+| Auto Sync Parameters | On | Syncs parameters and layer weights you change on the Animator itself. Turn it off if you only use the Network Animator. |
+| Dont Sync Parameters | Empty | Names of parameters to leave out. |
 
-private void DoPunch() {
-    _netAnimator.SetFloat("Speed", _playerRigidbody.Velocity.magnitude);
-    _netAnimator.SetBool("IsMoving", _playerRigidbody.Velocity.magnitude > 0.1f);
-    //This can be done for all actions of the Animator. Above is just two examples.
-}
-```
+## Good to know
+
+* **Only the machine in control counts.** Changes made on another one aren't sent.
+* **Players who join later** get the current animations.
+* **Changing the model.** If you replace the Animator while playing, call `SetAnimator(newAnimator)` on every machine.
+* **Parameters driven by a curve** are left out, as each machine works them out itself.
+
+## Next
+
+* [Network Bones](network-bones.md): sync bones that no Animator moves.
+* [Network Transform](network-transform.md): sync where the character is.

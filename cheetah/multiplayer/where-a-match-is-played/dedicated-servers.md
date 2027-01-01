@@ -1,252 +1,189 @@
 ---
-description: Build your match as a server program, start it where players can reach it, and join it.
+description: Run the match as a small server program on your own machine, and let players join it by its address.
 ---
 
 # Dedicated servers
 
-A dedicated server runs the match on a machine you control, with no engine and no player in it. Use one when:
-
-* your game [hides information from players](../hiding-state.md), so no player's machine should hold the whole match
-* nobody should be able to end the match by leaving
-* you want the match to run on your own hardware
-
-The server is a program built from your game's simulated code. One server can hold several matches.
-
-{% tabs %}
-{% tab title="Unreal" %}
-{% hint style="info" %}
-In Unreal, **Tools** builds a level's match as a server program, and a game joins it by its address. The server can't
-run your project's authenticator yet, and the names of these tools may still change.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity / Godot / Godot C# / Unreal" %}
-## Test with a server as you make the game
-
-While you work on the game, you don't build the server yourself:
-{% endtab %}
-{% endtabs %}
+A dedicated server runs the match on a machine of yours, with no player on it. Nobody can end the match by leaving, and no player's computer holds secrets, such as the cards of the other players.
 
 {% tabs %}
 {% tab title="Unity" %}
-1. On your `PurrRunner`, set **Hosting Mode** to **Dedicated Server**.
-{% endtab %}
+The server is a small program of its own. It doesn't need Unity.
 
-{% tab title="Godot / Godot C#" %}
-1. Set **Project Settings > Cheetah > Hosting Mode** to **Dedicated Server**.
-{% endtab %}
+## Try it in the editor
 
-{% tab title="Unreal" %}
-1. Set **Project Settings > Plugins > PurrNet Cheetah > Hosting Mode** to **Dedicated Server**.
-{% endtab %}
-{% endtabs %}
+1. On your runner, set **Hosting Mode** to **Dedicated Server**.
+2. Press **Play**. The editor builds the server, runs it on your computer and joins it.
 
-{% tabs %}
-{% tab title="Unity / Godot / Godot C# / Unreal" %}
-2. Press Play. The editor builds the server and runs it while you play, and your game joins it.
+You don't need more than this while you work on the game. When your code changes, the server starts again with it.
 
-This needs the [start flags](../where-a-match-is-played.md#start-flags-in-detail), which are on unless you turned them off. If the server stops, the editor's log says why.
-{% endtab %}
-{% endtabs %}
+## Build the server
 
-## 1. Build the server
-
-{% tabs %}
-{% tab title="Unity" %}
 1. Open **Tools > PurrNet Cheetah > Build Dedicated Server...**.
-2. Choose who joins it: **Built players (release)** or **The editor's Play (debug)**. The other kind can't join.
-3. To build a Linux server, choose Linux under **Runs on**. This works on any system.
-
-To build from a script or a build machine, see [Build in batch mode](#build-in-batch-mode).
+2. In **Runs on**, pick your server machine's system. You can build a Linux server on any computer.
+3. In **Output**, pick a folder of its own, and press **Build**.
 {% endtab %}
-
 {% tab title="Godot / Godot C#" %}
-1. Open **Project > Tools > Cheetah: Build Dedicated Server...**.
-2. Choose who joins it: exported games or the editor's Play. The other kind can't join.
-3. Choose whether it runs on Windows or Linux.
-{% endtab %}
+The server is a small program of its own. It doesn't need Godot.
 
+## Try it in the editor
+
+1. Set **Project Settings > Cheetah > Hosting Mode** to **Dedicated Server**.
+2. Press **Play**. The editor builds the server, runs it on your computer and joins it.
+
+You don't need more than this while you work on the game. When your code changes, the server starts again with it.
+
+## Build the server
+
+1. Open **Project > Tools > Cheetah: Build Dedicated Server...**.
+2. In **Runs on**, pick your server machine's system. You can build a Linux server on any computer.
+3. Pick a folder of its own, and save.
+{% endtab %}
 {% tab title="Three.js" %}
-Build and start it from the project's folder:
+## Build the server
+
+Run this in your project's folder:
 
 ```sh
-npx purr-server build                 # dist/server/<name>-server
-npx purr-server run --port 7777       # builds and starts it, and prints its room
+npx purr-server build
 ```
 
-The server prints its room on stderr. These builds are joined by pages from `vite dev`. For pages made with `vite build`, add `--release`. See [Build options](#build-options).
+The server is now in `dist/server`. Pages from `npm run dev` can join it. For the pages of `npm run build`, add `--release`. To build a Linux server on any computer, add `--linux`.
+{% endtab %}
+{% tab title="Unreal" %}
+The server is a small program of its own. It doesn't need Unreal.
+
+## Try it in the editor
+
+1. Set **Project Settings > Plugins > PurrNet Cheetah > Hosting Mode** to **Dedicated Server**.
+2. Press **Play**. The editor builds the server, runs it on your computer and joins it.
+
+You don't need more than this while you work on the game. When your code changes, the server starts again with it.
+
+## Build the server
+
+1. Open the level that the server runs.
+2. Choose **Tools > PurrNet > Build Dedicated Server > For Packaged Games...**. For a Linux server, pick the entry with **on Linux**.
+3. Pick a folder of its own, and save.
 {% endtab %}
 {% endtabs %}
-
-A Linux server runs on Ubuntu 20.04, Debian 11 and newer, with nothing to install. After you copy it there from Windows, run `chmod +x` on it once.
 
 ## Start the server
 
-Start the built program with these options:
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+Copy the whole folder to your server machine and start the program:
 
-* `--port <n>`: the port it listens on.
-* `--anonymous`: anyone may make and join matches. You don't need it if your game has an [authenticator](../who-may-join.md), which checks players instead.
-* `--udp-only`: direct UDP, with no room on the relay.
-* `--one-match`: the server runs a single match, for everybody who connects.
+```sh
+chmod +x my-game-server
+./my-game-server --port 7777 --one-match --udp-only --anonymous
+```
+
+| Option | What it does |
+|---|---|
+| `--port` | The UDP port that players connect to. Open it in the machine's firewall |
+| `--one-match` | Everyone who joins plays in the same match |
+| `--udp-only` | Players join by address, without PurrNet's relay |
+| `--anonymous` | Anyone can join. Leave it out if your game [checks who joins](../who-may-join.md) |
+
+`--help` lists the rest. On Windows, you don't need `chmod`.
+{% endtab %}
+{% tab title="Three.js" %}
+Start the program in `dist/server`. It has your project's name:
+
+```sh
+dist/server/my-game-server --one-match --anonymous
+```
+
+It prints its room code, such as `purr: server room K7QF2M`.
+
+* **`--one-match`**: everyone who joins plays in the same match.
+* **`--anonymous`**: anyone can join. Leave it out if your game [checks who joins](../who-may-join.md).
 
 `--help` lists the rest.
-
-{% tabs %}
-{% tab title="Three.js" %}
-`npx purr-server run` starts it for you. It uses the project's authenticator if you configured one. Otherwise it adds `--anonymous`. Use `--no-anonymous` only if your own C code decides who may join.
 {% endtab %}
 {% endtabs %}
 
-## Join a match on the server
-
-A server runs many matches, so players say which one they join:
-
-1. The first player adds `/0` to the server's address. The server makes a new match, and the player's room now names it.
-2. Everyone else joins with that room.
-
-If you started the server with `--one-match`, skip this: everybody joins with the server's address alone.
+## Join it
 
 {% tabs %}
 {% tab title="Unity" %}
+In your menu, join by the server's address:
+
 ```csharp
-using PurrNet.Cheetah;
-using UnityEngine;
-
-public class ServerLobby : MonoBehaviour
-{
-    public void First() => Session.Connect("203.0.113.5/0", 7777);   // /0 makes a match. PurrRunner.current.room then names it
-    public void Others(string room) => Session.Connect(room, 7777);  // the others, with that name
-}
+var result = await Session.ConnectAsync("203.0.113.5");
 ```
-{% endtab %}
 
+If you use another port than 7777, add it: `Session.ConnectAsync("203.0.113.5", 9000)`.
+
+**No menu?** Set **Address** on your runner to the server's address. Your built game then joins the server when it starts.
+{% endtab %}
 {% tab title="Godot" %}
-{% code title="server_lobby.gd" %}
+In your menu, join by the server's address:
+
 ```gdscript
-extends Node
-
-
-func first() -> void:
-	Session.connect_to("203.0.113.5/0", 7777)       # /0 makes a match. Session.room then names it
-
-
-func others(room: String) -> void:
-	Session.connect_to(room, 7777)                  # the others, with that name
+var result := await Session.connect_to_async("203.0.113.5")
 ```
-{% endcode %}
-{% endtab %}
 
+If you use another port than 7777, add it: `Session.connect_to_async("203.0.113.5", 9000)`.
+
+**No menu?** Set **Server Address** in **Project Settings > Cheetah > Testing** to the server's address. Your exported game then joins the server when it starts.
+{% endtab %}
 {% tab title="Godot C#" %}
-{% code title="ServerLobby.cs" %}
+In your menu, join by the server's address:
+
 ```csharp
-using Godot;
-using PurrNet.Cheetah;
-
-public partial class ServerLobby : Node
-{
-    public void First() => Session.ConnectTo("203.0.113.5/0", 7777);   // /0 makes a match. Session.Room then names it
-    public void Others(string room) => Session.ConnectTo(room, 7777);  // the others, with that name
-}
+var result = await Session.ConnectToAsync("203.0.113.5");
 ```
-{% endcode %}
-{% endtab %}
 
+If you use another port than 7777, add it: `Session.ConnectToAsync("203.0.113.5", 9000)`.
+
+**No menu?** Set **Server Address** in **Project Settings > Cheetah > Testing** to the server's address. Your exported game then joins the server when it starts.
+{% endtab %}
 {% tab title="Three.js" %}
-{% code title="server_lobby.ts" %}
+Set the hosting mode when you load the game, and join with the code that the server printed:
+
 ```ts
-import { Session } from "@purrnet/cheetah";
-
-export function first(serverRoom: string) {
-    Session.join(`${serverRoom}/0`);                // the room the server printed. /0 makes a match: Session.room then names it
-}
-
-export function others(room: string) {
-    Session.join(room);                             // the others, with that name
-}
+await Simulation.load(game, { hosting: "dedicated-server" });
+const result = await Session.join("K7QF2M");
 ```
-{% endcode %}
 {% endtab %}
-{% endtabs %}
+{% tab title="Unreal" %}
+In a Blueprint, use **Connect To Match** with the server's **Address**. In C++, with the [menu's](../where-a-match-is-played.md#write-your-own-menu) `Match()`:
 
-Without `--one-match`, a join with no `/<match>` at the end gets no match.
-
-{% tabs %}
-{% tab title="Unity" %}
-`--connect 203.0.113.5:7777/0` in `PurrRunner.arguments` does the same as the first call.
-
-You can call `Session.Connect` even when the project has a Lion `NetworkManager` waiting to start. The server itself runs without Unity or Lion.
-{% endtab %}
-
-{% tab title="Godot / Godot C#" %}
-Leave Godot's UDP (`godot_network`) off to join a server. It is for matches between players.
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity" %}
-## Try it on your own machine
-
-For a game without an authenticator, start the server with `--port 7777 --anonymous --udp-only --frames 200000`.
-
-1. Start one built player with `-batchmode -nographics`, and have it call `Session.Connect("127.0.0.1/0", 7777)` once.
-2. Wait until `PurrRunner.current.room` is not empty. Pass that **exact string** to the second player's `Session.Connect(room, 7777)`. Sending `/0` again would create another match.
-3. Check that each player sees the other's input.
-
-Give each wait a deadline. The frame limit counts server updates, not time, so keep a separate wall-clock deadline too.
-{% endtab %}
-
-{% tab title="Three.js" %}
-## Try it on your own machine
-
-[Testing your game](../../testing/README.md) shows how to join a local dedicated server from two pages.
-
-To stop the server after a while, set `PURR_HIDDEN=1` and pass `--frames <n>` to the launcher or to the program. It counts server loop updates, idle ones too. To stop after a specific match tick, check the tick in your test and keep a separate timeout.
-{% endtab %}
-{% endtabs %}
-
-## Details
-
-* **Rebuild both sides together.** A change to simulated code or settings needs a new server and new players.
-* **The server takes one kind of build.** The other kind is refused as a different simulation. See [Fix a refused join](../refused-joins.md).
-* **With an authenticator,** the server ships with a small program beside it that runs your check. See [On a dedicated server](../who-may-join.md#on-a-dedicated-server).
-
-{% tabs %}
-{% tab title="Unity" %}
-* **Tick rate.** The server uses the **Tick Rate** of your build's scenes ([The tick rate](../settings.md#the-tick-rate)). Start it with `--tick-rate <n>` to run at another.
-
-### Build in batch mode
-
-```powershell
-Unity.exe -batchmode -nographics -quit -projectPath <path> `
-  -executeMethod PurrNet.Cheetah.Editor.PurrServerBuild.Batch `
-  -purr-server-out <path/to/server> [-purr-server-debug] [-purr-server-linux]
+```cpp
+Match()->ConnectTo(TEXT("203.0.113.5"));
 ```
 
-If your build tool can only run a static editor method, put the call in an editor script. For a Windows release server, call `PurrNet.Cheetah.Editor.PurrServerBuild.Build("Builds/Server/Game", true, false, out var error)`. The first boolean selects a release build and the second a Linux target. If the call returns false, log `error` and exit the batch with a nonzero code.
+If you use another port than 7777, add it: `ConnectTo(TEXT("203.0.113.5"), 9000)`.
+
+**No menu?** Set **Server Address**, below **Start Client Flags** in the same settings, to the server's address. Your packaged game then joins the server when it starts.
 {% endtab %}
+{% endtabs %}
 
+## Good to know
+
+* **Update the server and the game together.** After you change simulated code or a setting, build both again. Otherwise [the join is refused](../refused-joins.md).
+
+{% tabs %}
+{% tab title="Unity / Godot / Godot C#" %}
+* **The editor can't join the server you built,** because it's a server for built games. To build one for the editor, change **Joined by**.
+* **Linux servers** need Ubuntu 20.04, Debian 11 or newer. You don't install anything on them.
+{% endtab %}
 {% tab title="Three.js" %}
-### Build options
-
-* **Match the page.** For pages made with `vite build`, use `--release` to keep the server's symbols, or `--distribution` to strip them. For `vite dev`, leave out both flags.
-* **Linux.** `--linux` builds a Linux server on any system.
-* **Settings.** The build reads `tickRate`, `maxPlayers`, `title` and the authenticator from the production Vite configuration. Options on the command line override them. Keep the simulation settings the same as the page's.
-* **Output folder.** By default, Vite clears `dist` on each page build, `dist/server` included. To rebuild either side on its own, use `npx purr-server build --release --out server-build`. Publish only the page's `dist` folder, so no server files are on your site.
-* **Local relay.** Pass `--relay <url>` to `npx purr-server run`. If you start the built program directly, set its `PURR_RELAY` environment variable to that URL.
-
-### Several Cheetah installations
-
-The page and the server must be built by the same `purr`. Set `PURR_COMMAND` to the absolute path of the same executable in every shell that builds either one.
-
-To pin it explicitly on Windows, use `purr({ purr: "D:/tools/purr/bin/purr.exe" })` in the Vite plugins list, and run `npx purr-server build --purr "D:/tools/purr/bin/purr.exe" --release --out server-build`.
-
-If either build fails, stop before you launch the server. An executable left from an earlier build can still start, and it will reject the new page as a different simulation.
+* **For a released game,** [link your project](link-your-project.md) and give its public key to the server too, in the environment variable `PURR_PROJECT_KEY`.
+* **`npm run build` clears `dist`,** and the server in it. To keep the server elsewhere, build it with `--out server-build`.
+* **Linux servers** need Ubuntu 20.04, Debian 11 or newer. You don't install anything on them.
+{% endtab %}
+{% tab title="Unreal" %}
+* **The editor can't join the server you built,** because it's a server for packaged games. To build one for the editor, choose **For Play in the Editor...**.
+* **A server runs one level.** A game joins it while that level plays.
+* **Linux servers** need Ubuntu 20.04, Debian 11 or newer. You don't install anything on them.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
+* [More about dedicated servers](dedicated-servers/details.md): run many matches on one server, or build it from a command line.
 * [Choose who can join](../who-may-join.md): check players before the server lets them in.
 * [Hide information from players](../hiding-state.md): keep secrets on the server.

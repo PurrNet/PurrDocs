@@ -1,29 +1,46 @@
-# SyncHashset
+---
+description: Keep a set without duplicates the same for every player with a SyncHashSet, such as the doors that are open.
+---
 
-Synchronized HashSet, or most commonly referred as "SyncHashSet" are easily definable in your code, and will handle automatically align a list between all [players](../../../terminology/playerid-client-connection.md).
+# SyncHashSet
 
-Working with SyncHashSet is as easy as using a regular HashSet, only having to be mindful of who has authority.
+A SyncHashSet is a set without duplicates that every player sees the same way. Use it for "is this in it or not", such as the skills a player has unlocked.
 
-SyncHashSet are built with the Network Module setup, meaning that you have to initialize it. Below is a usage example:
+## Sync a set
 
 ```csharp
-//Creates a new instance of the Hashset - `true` means it is owner auth. 
-[SerializeField] private SyncHashSet<string> myHashSet = new(true);
+private SyncHashSet<string> unlockedSkills = new();
 
 protected override void OnSpawned()
 {
-    //Subscribing to changes made to the hash set
-    myHashSet.onChanged += OnHashSetChanged;
+    unlockedSkills.onChanged += OnSkillsChanged;
 }
 
-private void OnHashSetChanged(SyncHashSetChange<string> change)
+// Call this on the server
+private void Unlock(string skill)
 {
-    //This is called for everyone when the hash set changes.
-    //It will log out the Value and operation
-    Debug.Log($"HashSet updated: {change}");
+    if (unlockedSkills.Add(skill))
+        Debug.Log($"{skill} is new");
+}
+
+private bool CanUse(string skill) => unlockedSkills.Contains(skill);
+
+private void OnSkillsChanged(SyncHashSetChange<string> change)
+{
+    Debug.Log($"{change.operation}: {change.value}");
 }
 ```
 
-The HashSet is serialized in the Unity editor as a list, for easy debugging. You can't modify values here.
+`Remove`, `Clear`, `Count`, `foreach` and set operations such as `UnionWith` work as in a `HashSet<T>`. A change has the `operation` `Added`, `Removed` or `Cleared`.
 
-<figure><img src="../../../.gitbook/assets/image (5) (1) (1) (1).png" alt=""><figcaption></figcaption></figure>
+## Good to know
+
+* **The owner can change it instead.** Use `new(ownerAuth: true)`.
+* **The Inspector shows the items** as a list with `[SerializeField]`, for looking only.
+
+<figure><img src="../../../.gitbook/assets/image (5) (1) (1) (1).png" alt="A SyncHashSet with its items in the Inspector"><figcaption></figcaption></figure>
+
+## Next
+
+* [SyncDictionary](syncdictionary.md): a value for each key.
+* [Sync Types](README.md): all of them, and what they share.

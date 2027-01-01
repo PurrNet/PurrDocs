@@ -1,57 +1,46 @@
 ---
-description: Keep a PurrNet Lion session alive when the host leaves.
+description: Keep a PurrNet Lion game running when the host leaves. Another player becomes the host, and everyone else reconnects.
 icon: arrows-rotate
 ---
 
 # Host Migration for PurrNet Lion
 
-{% hint style="info" %}
-This package is for [PurrNet Lion](../../cheetah/README.md#cheetah-and-lion). PurrNet Cheetah has its own host migration built in, so a Cheetah match doesn't need it. See [When the host leaves](../../cheetah/multiplayer/where-a-match-is-played/when-the-host-leaves.md).
-{% endhint %}
-
-**Host Migration** keeps a session alive when the host leaves. If the host crashes or loses connection, one of the remaining players becomes the new host and everyone else reconnects to them. If the host wants to leave on purpose, it can hand the session over to another player first.
-
-It's a small layer on top of what Lion has built in. Lion does the heavy lifting of turning a client into a server (`NetworkManager.PromoteToServer()`) and moving the other clients over (`NetworkManager.TransferToNewServer()`). The Host Migration package decides *who* becomes the new host, prepares the transport so everyone can find them, and drives the whole process for you.
-
-## Features
-
-* Automatic migration when the host is lost, with no code needed
-* Graceful host handoff, so a host can leave without ending the session
-* Picks the new host with the lowest player ID by default, or use your own strategy
-* Works out of the box with PurrTransport relay rooms, the UDP Transport and the Steam Transport (peer-to-peer)
-* Keeps players' `PlayerID`s across the migration, so returning players are recognized
-* Keeps the client world alive while the new host is being set up
-* Events for every step, so your UI and gameplay can react
-
-## Requirements
-
-* PurrNet Lion (the **PurrNet** package) **1.26.0-beta.6** or newer
-
-## Installing
-
-Host Migration is a separate package, installed through the PurrNet package manager.
-
-1. Open **Tools → PurrNet → PurrNet Packages** (`Ctrl+Shift+Alt+P`)
-2. Find **Host Migration for PurrNet Lion** in the list
-3. Pick a version and hit **Install**
-
-Once installed, head over to [Getting started](getting-started.md) to set it up.
-
-## How it works
-
-While the host is healthy, every client keeps track of who is in the session, who the host is, and how to reach each player. When the host goes away, every client uses that same information to come to the same decision:
-
-```
-Host lost → Pick new host → Prepare transport → New host:  PromoteToServer()
-                                              → Everyone else: TransferToNewServer()
-```
-
-The player that was picked turns their current world into the authoritative one and starts hosting. Everyone else reconnects to them and receives the world just like a normal joining client would.
-
-## What it doesn't do
-
-Host Migration does **not** replicate your game state for you. The new host continues with whatever its own client already had. Anything that never reached that client, like private scenes, owner-only objects or objects hidden by [visibility](../network-manager/network-visibility/), can't be rebuilt. If your game relies on that kind of state, see [State continuity](events-and-state.md#state-continuity).
+When the host of a game leaves or crashes, the game normally ends for everyone. With this package, another player becomes the host and the others reconnect to them. A host who wants to leave can also hand the game over first.
 
 {% hint style="info" %}
-Host Migration 1.0 is stable. Version 1.1 is in preview, so expect things to change there.
+This is for PurrNet Lion. Cheetah has [host migration built in](../../cheetah/multiplayer/where-a-match-is-played/when-the-host-leaves.md).
 {% endhint %}
+
+## Install it
+
+You need PurrNet 1.27.0 or newer.
+
+1. Open **Tools > PurrNet > PurrNet Packages** (`Ctrl+Shift+Alt+P`).
+2. Find **Host Migration for PurrNet Lion**, pick a version and press **Install**.
+
+Then follow [Getting started](getting-started.md).
+
+## What stays and what is lost
+
+The new host continues with the world as its own machine had it. The other players keep their world while they reconnect, then get it from the new host like someone who joins.
+
+What the new host never received is lost:
+
+* private scenes it wasn't in
+* objects and values only their owner could see
+* objects hidden from it by [visibility](../network-manager/network-visibility/README.md)
+* anything your scripts kept only on the server
+
+If your game needs those, save them yourself so that the new host can load them, or [choose a new host](choose-the-new-host.md) that has them.
+
+[PurrDiction](../../client-side-prediction/README.md) works with host migration. The new host continues from what it predicted.
+
+## Good to know
+
+* **Transports.** It works right away with Purr Transport, UDP Transport and Steam Transport (peer-to-peer). For others, see [Transports](transport-adapters.md).
+* **Kicked players** leave the game. They don't take part in a migration.
+
+## Next
+
+* [Getting started](getting-started.md): add it to your game and try it.
+* [Hand over the host](graceful-handoff.md): let the host leave without anyone losing the game.

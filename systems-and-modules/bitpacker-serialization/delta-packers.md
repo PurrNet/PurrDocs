@@ -1,64 +1,80 @@
 ---
-description: Per-value delta serialization (auto + custom)
+description: Send only the difference between an old and a new value, in an RPC or in your own code.
 icon: box-open-full
 ---
 
-# Delta Packers
+# Delta Packing
 
-Delta packers write only the differences between an old value and a new value. This reduces bandwidth compared to writing the full value every time.
+A delta is the difference between an old value and a new one. When a value changes little, sending the delta takes far fewer bits. If nothing changed, almost nothing is sent.
 
-PurrNet automatically generates delta serializers for your types. You can also define custom delta logic when you need more control. If something goes wrong, we fall back to a safe path that behaves like "changed flag + full value".
+## In an RPC
 
-## When to use
-
-Use delta packers when:
-
-* Your values change slightly or sparsely (e.g., vectors, rotations, small structs).
-* You want fewer bits on the wire than full value writes.
-* You're fine with the automatic delta, or you want to override it with your own logic.
-
-If a delta isn't applicable (or an error occurs), we'll automatically write a small "changed" marker and, if needed, the full value.
-
-## API (per-type)
-
-Only the essentials you'll typically call:
+Add `deltaPacked: true`. Lion remembers the last values it sent and sends what is different:
 
 ```csharp
-// Emits a delta from oldValue -> newValue.
-// Returns true if any bits were written.
-bool DeltaPacker<T>.Write(BitPacker packer, T oldValue, T newValue)
-
-// Reads a delta and applies it to oldValue, producing the result.
-void DeltaPacker<T>.Read(BitPacker packer, T oldValue, ref T newValue)
+[ObserversRpc(deltaPacked: true)]
+private void ShowTurret(Vector3 aim, int ammo, bool isFiring) { }
 ```
 
-Notes:
+It works for `ObserversRpc` and `TargetRpc`, and not together with `bufferLast`.
 
-* You don't need to register anything for built-in or auto-discovered static serializers.
-* If no delta is available, a compact fallback is used automatically.
+## In your own code
 
-## How it works (high level)
-
-* Write decides if anything changed and writes only what's needed.
-* Read consumes exactly what Write produced to rebuild the current value from the old one.
-* If a type doesn't have a delta serializer available, we write a single "changed" bit and, when true, the full value (safe fallback).
-
-## Examples
-
-Only write changed fields of a Vector3.
+`DeltaPacker<T>` writes the difference. To read it, the receiver needs the same old value:
 
 ```csharp
-// Writing
-DeltaPacker<Vector3>.Write(packer, oldPosition, newPosition);
+private void WriteMove(BitPacker packer, Vector3 before, Vector3 now)
+{
+    DeltaPacker<Vector3>.Write(packer, before, now);
+}
 
-// Reading
-Vector3 oldValue = ..;
-Vector3 result = default;
-var currentPosition = DeltaPacker<Vector3>.Read(packer, oldValue, ref result);
+private Vector3 ReadMove(BitPacker packer, Vector3 before)
+{
+    Vector3 now = default;
+    DeltaPacker<Vector3>.Read(packer, before, ref now);
+    return now;
+}
 ```
 
-## Custom delta (advanced, optional)
+`Write` returns `true` if the value changed.
 
-If you want to override the automatic behavior, define your own static delta serializer similar to how you'd do for normal packers. PurrNet will discover static serializers defined under your static class and use them automatically.
+## Write your own delta
 
-You don't need to manually register these—discovery is automatic.
+Lion makes a delta for your structs and classes, field by field. To do better, write a static class with a `Write` and a `Read` method. Lion finds it by itself. This one sends hit points as a small step:
+
+```csharp
+public struct HitPoints
+{
+    public int value;
+}
+
+public static class HitPointsDelta
+{
+    public static bool Write(
+        BitPacker packer, HitPoints before, HitPoints now)
+    {
+        bool changed = before.value != now.value;
+        Packer<bool>.Write(packer, changed);
+
+        if (changed)
+            Packer<PackedInt>.Write(packer, now.value - before.value);
+        return changed;
+    }
+
+    public static void Read(
+        BitPacker packer, HitPoints before, ref HitPoints now)
+    {
+        now = before;
+        if (Packer<bool>.Read(packer))
+            now.value += Packer<PackedInt>.Read(packer);
+    }
+}
+```
+
+`Read` has to read exactly what `Write` wrote.
+
+## Next
+
+* [BitPacker](README.md): types that take fewer bits.
+* [Bandwidth Profiler](../bandwidth-profiler.md): see whether it helped.
+* [More about RPCs](../remote-procedure-call-rpc/details.md): every option of an RPC.

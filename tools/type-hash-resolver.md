@@ -1,21 +1,19 @@
 ---
+description: Find the C# type behind a type hash in a PurrNet Lion error message.
 icon: hashtag
 ---
 
 # Type Hash Resolver
 
-PurrNet identifies networked types with stable 32-bit hashes. Logs can sometimes contain only that numeric ID, especially when a received type is not registered. The Type Hash Resolver maps the ID back to matching types in the assemblies currently loaded by the Unity Editor.
+Lion sends a number, the type's hash, instead of the name of a type. Some error messages only contain that number, for example when a type isn't registered. This tool tells you which type it is.
 
-Open **Tools > PurrNet > Analysis > Type Hash Resolver**, enter the hash from the log, and select **Resolve**. The input accepts:
+1. Open **Tools > PurrNet > Analysis > Type Hash Resolver**.
+2. Paste the number from the message into **Hash ID**. Decimal, negative and `0x` numbers all work.
+3. Press **Resolve**.
 
-* An unsigned decimal value, such as `3153982458`
-* A signed decimal representation, such as `-1140984838`
-* A hexadecimal value prefixed with `0x`
+You see the type's name, its assembly, and whether it's registered with Lion. **Copy** copies the name, and **AQN** copies it with its assembly.
 
-Each result shows the full type name, assembly, hash, and whether the type is registered with PurrNet. Use **Copy** for the full type name or **AQN** for its assembly-qualified name.
+## Good to know
 
-The resolver scans loaded assemblies, so it can find a type that exists in the project even when PurrNet has not registered it. If there is no match, confirm that the assembly containing the type compiled successfully and is loaded in the current Editor session.
-
-{% hint style="info" %}
-The tool diagnoses the ID; it does not register the type or change project files.
-{% endhint %}
+* **No match.** The type isn't in this project, or its assembly didn't compile. If the number came from another player, check that you both run the same version of the game.
+* **It only looks things up.** It doesn't register the type or change your project.

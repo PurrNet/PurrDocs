@@ -1,60 +1,58 @@
+---
+description: Keep a list the same for every player with a SyncList, such as an inventory or a scoreboard.
+---
+
 # SyncList
 
-A Synchronized List, more commonly referred to as a "SyncList", is easily definable in your code. It will handle automatically aligning the contents of a list between all [players](../../../terminology/playerid-client-connection.md).
+A SyncList is a list that every player sees the same way. The server changes it like any `List<T>`, and only the change is sent.
 
-Working with SyncLists is as easy as using a regular list, you have only to be mindful of who has authority over it.
-
-SyncLists are built with the Network Module setup, meaning that you have to initialize it. Below is a usage example:
+## Sync a list
 
 ```csharp
-//Creates a new instance of the list - `true` means it is owner auth. 
-[SerializeField] private SyncList<int> myList = new(true);
+private SyncList<string> items = new();
 
 protected override void OnSpawned()
 {
-    //Subscribing to changes made to the list
-    myList.onChanged += OnListChanged;
+    items.onChanged += OnItemsChanged;
 }
 
-private void OnListChanged(SyncListChange<int> change)
+// Call this on the server
+private void PickUp(string item)
 {
-    //This is called for everyone when the list changes.
-    //It will log out the value, index and operation
-    Debug.Log($"List updated: {change}");
+    items.Add(item);
 }
 
-private void ChangeMyList()
+private void OnItemsChanged(SyncListChange<string> change)
 {
-    //This will change or add a value
-    myList[0] = 69;
-    
-    //This will remove the value
-    myList.Remove(69);
-    
-    //This will remove the entry at the given index
-    myList.RemoveAt(0);
-    
-    //This will clear the list
-    myList.Clear();
-    
-    //This will insert a value at the given index
-    myList.Insert(1, 420f);
-    
-    //This will mark the index as dirty
-    myList.SetDirty(0);
+    if (change.operation == SyncListOperation.Added)
+        Debug.Log($"{change.value} is now in slot {change.index}");
 }
 ```
 
-The SyncList is serialized in editor, however, you shouldn't edit it here. This is purely for visual debugging
+You can use `Add`, `Insert`, `Remove`, `RemoveAt`, `Clear`, `Sort`, `items[0] = "Sword"` and `foreach` as usual.
 
-<figure><img src="../../../.gitbook/assets/image (7) (1) (1).png" alt=""><figcaption></figcaption></figure>
+## What a change tells you
 
-### SyncListChange&#x20;
+| `operation` | `value` | `oldValue` | `index` |
+|---|---|---|---|
+| `Added` | The new item | | Where it was added |
+| `Insert` | The new item | | Where it was inserted |
+| `Set` | The new item | The item before | Which one changed |
+| `Removed` | The removed item | | Where it was |
+| `Cleared` | | | |
 
-When working with the SyncListChange which comes with the onChanged callback, you have some basic information available to you.
+## Good to know
 
-The `.operation` tells you what the change is, that can be: Added, Removed, Insert, Set, Cleared.
+* **The owner can change it instead.** Use `new(ownerAuth: true)`.
+* **Start with items** by passing a list: `new(new List<string> { "Torch" })`.
+* **If you change something inside an item**, call `SetDirty(index)` to send that item again.
+* **For lists that change very often**, raise `sendIntervalInSeconds` to send less often.
+* **The Inspector shows the items** with `[SerializeField]`. That view is for looking, so change the list in code.
 
-The  `.value` is the new value which it has been changed. This is of type T to match the type of the SyncList.
+<figure><img src="../../../.gitbook/assets/image (7) (1) (1).png" alt="A SyncList with its items in the Inspector"><figcaption></figcaption></figure>
 
-The `.index` tells you at what index this change is relevant.
+## Next
+
+* [SyncArray](synclist-1.md): a fixed number of slots.
+* [SyncDictionary](syncdictionary.md): find values by a key.
+* [Sync Types](README.md): all of them, and what they share.

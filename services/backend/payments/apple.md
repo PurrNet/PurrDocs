@@ -1,91 +1,58 @@
+---
+description: How selling through Apple's App Store with Unity IAP will work, from the product setup to redeeming a purchase.
+---
+
 # Apple App Store (coming soon)
 
-> **Coming soon.** Built from Apple's documentation and tested against recordings, but no real sandbox purchase has gone through it yet, so the dashboard does not switch it on. The rest of this page is how it will work.
+{% hint style="info" %}
+This store can't be switched on yet. It is built, but no real sandbox purchase has been made with it. This page shows how it will work.
+{% endhint %}
 
-Players buy with Apple's own purchase sheet, through Unity IAP. The game hands us the purchase Apple signed; we check Apple's signature and your app, and grant.
+Players buy with Apple's own purchase sheet, through Unity IAP. The game sends the signed purchase to the backend, which checks it and gives the player the product.
 
-| | |
-| --- | --- |
-| You need | your app's bundle ID and its Apple ID (a number) |
-| Where | iOS |
-| Per product in App Store Connect | one in-app purchase (consumable or non-consumable); Apple sets its price |
-| Refunds | taken back automatically, once App Store Server Notifications are set up |
-| Not supported yet | subscriptions |
-| Tested with a real account | not yet |
+## Set it up
 
-## Setting it up
+1. In App Store Connect, open your app's **In-App Purchases** and create the products, for example `com.studio.game.gems500`. Apple sets their prices.
+2. On the dashboard, open **In-game purchases** and click **Apple**. Enter the **Bundle ID** and the **Apple ID of the app**, a number from **App Information**, and press **Save**. You now see a webhook URL.
+3. On the **Products** tab, tick Apple under **Sold through** and enter Apple's product id.
+4. For refunds, open **App Information → App Store Server Notifications** in App Store Connect. Choose Version 2 and paste the webhook URL.
 
-1. App Store Connect → your app → **In-App Purchases**: create the products, for example `com.studio.game.gems500`.
-2. Save your bundle ID and the app's **Apple ID** (App Store Connect → App Information):
+## Buy
 
-   ```
-   set_payment_provider  provider: apple  scope: staging  enabled: true
-     settings: { bundleId: "com.studio.game", appAppleId: "1234567890" }
-   ```
-
-3. Name Apple's product in each product: `"apple": { "productId": "com.studio.game.gems500" }`.
-4. For refunds: App Store Connect → App Information → **App Store Server Notifications**, Version 2, and paste the webhook URL from step 2's answer (the Sandbox URL in your test scope, the Production URL in `production`).
-
-## Buying
-
-Right before each purchase, hand Apple the player's **buyer token**, then buy with Unity IAP 5 as usual. When the purchase comes back, send its signed transaction (StoreKit 2's JWS) before confirming it:
+With Unity IAP 5, prepare the store right before each purchase:
 
 ```csharp
+var purchases = PurrServices.purchases;
 var store = UnityIAPServices.StoreController();
 
-// 1. Right before buying: this player's buyer token, as StoreKit's appAccountToken.
-var ready = await purchases.PrepareStoreAsync(PaymentProviderIds.Apple, new UnityIapStoreBuyer(store));
-if (!ready.success) return; // nothing was set: don't start the purchase
-store.PurchaseProduct("com.studio.game.gems500");
-
-// 2. In store.OnPurchasePending:
-var redeemed = await purchases.RedeemAsync(PurchaseReceipt.Apple(order.Info.Apple.jwsRepresentation));
-switch (PurchaseReceipt.NextStep(redeemed))
-{
-    case ReceiptNextStep.Confirm: store.ConfirmPurchase(order); break; // only now: until then Apple keeps it for you
-    case ReceiptNextStep.RetryLater: break;                            // leave it: Apple hands it back on the next start
-    case ReceiptNextStep.Refused: break;                               // refused for good: don't confirm, don't redeem again
-}
+var ready = await purchases.PrepareStoreAsync(
+    PaymentProviderIds.Apple, new UnityIapStoreBuyer(store));
+if (ready.success)
+    store.PurchaseProduct("com.studio.game.gems500");
 ```
 
-If the game closes before `RedeemAsync` answers, Apple hands the unconfirmed purchase back the next time the game starts, and redeeming it then grants it (once).
+When the purchase comes back in `store.OnPurchasePending`, redeem it before you confirm it:
 
-### The buyer token
+```csharp
+var redeemed = await purchases.RedeemAsync(
+    PurchaseReceipt.Apple(order.Info.Apple.jwsRepresentation));
 
-A purchase is bound to the player who made it, so a receipt can't be handed to another account and redeemed there.
-
-- **What it is**: a token per player, a keyed hash of your project and the player id (never the id itself). For Apple it is a lower-case UUID. It is the same in every scope of the project and different in another project.
-- **Where the game gets it**: `GET /api/payments/options` answers it for the signed-in player, as `buyerToken` on the Apple provider (`PaymentProviderOption.buyerToken`, or `.appleAppAccountToken` as a `Guid`).
-- **The call**: `purchases.PrepareStoreAsync(PaymentProviderIds.Apple, store)` reads the options if it has none for this player, then hands the token to the store. PurrServices reads them again by itself when another player signs in.
-- **What it calls in Unity IAP**: `UnityIapStoreBuyer` (in PurrServices, compiled only when `com.unity.purchasing` 5.0.0 or later is installed) calls `store.Apple.SetAppAccountToken(Guid)`. Apple keeps it in the signed transaction as `appAccountToken`. With another store SDK, implement `IStoreBuyerTarget` with its own call.
-
-The backend then refuses:
-
-| Code | When |
-| --- | --- |
-| `receipt_other_buyer` (400) | the transaction carries another player's token: it was bought for another account. Nothing is granted, and the purchase stays its buyer's |
-| `receipt_buyer_missing` (400) | the transaction carries no token, and you switched on `requireBuyerToken` |
-
-Purchases without a token (from builds made before you set it) are accepted, unless you set the provider's `requireBuyerToken` setting to `"true"` once every build in players' hands sets it (your other settings stay as they are):
-
-```
-set_payment_provider  provider: apple  scope: production  settings: { requireBuyerToken: "true" }
+if (PurchaseReceipt.NextStep(redeemed) == ReceiptNextStep.Confirm)
+    store.ConfirmPurchase(order);
 ```
 
-### Family Sharing, restores and scopes
+[Redeem Apple and Google purchases](receipts.md) explains the other answers.
 
-- **A purchase shared through Family Sharing is not redeemed** (400 `receipt_family_shared`): only the buyer's own transaction grants.
-- **Restoring a non-consumable never grants twice.** A restore on another device is signed with a new transaction id, so the backend keys a non-consumable on its `originalTransactionId`: however often it is restored, it is one purchase. The same player in the same scope gets their order back; anyone else gets `receipt_used`.
-- **One transaction is redeemed once in your whole project**, across all its scopes: a receipt granted in `staging` is `receipt_used` in `production`.
+## Test it
 
-`receipt_other_buyer`, `receipt_buyer_missing`, `receipt_family_shared` and `receipt_used` are refusals for good: `PurchaseReceipt.NextStep` answers `Refused`, and the game neither confirms the purchase nor redeems it again.
+1. In App Store Connect, create a sandbox tester under **Users and Access → Sandbox → Test Accounts**.
+2. On the iPhone, sign in with it under **Settings → App Store → Sandbox Account**.
+3. Run the game from Xcode or TestFlight and buy something. Nothing is charged.
 
-## Testing in the sandbox
+Xcode's local StoreKit testing (a `.storekit` file) doesn't work, because Xcode signs those purchases instead of Apple.
 
-1. App Store Connect → **Users and Access → Sandbox → Test Accounts**: create a sandbox tester.
-2. On the iPhone: **Settings → App Store → Sandbox Account**, sign in with the tester.
-3. Run your game from Xcode or TestFlight and buy: nothing is charged, and the order is marked sandbox.
+## Good to know
 
-Xcode's local StoreKit testing (a `.storekit` file) does **not** work with the backend: those purchases are signed by Xcode, not Apple, and are refused. Use a sandbox tester.
-
-Sandbox purchases never grant in `production`.
+* **Subscriptions aren't supported yet.** You can sell consumables and non-consumables.
+* **Restoring a purchase on another device** never gives the product a second time.
+* **A purchase shared through Family Sharing** only counts for the player who bought it.

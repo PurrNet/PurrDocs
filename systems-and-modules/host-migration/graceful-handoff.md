@@ -1,63 +1,60 @@
 ---
+description: Let the host of a PurrNet Lion game leave by handing the game over to another player first.
 icon: handshake
 ---
 
-# Graceful handoff
+# Hand over the host
 
-When the host wants to leave but the game should keep going, it can hand the session over to another player before it goes. Unlike a lost host, the old host is still around while this happens, so if anything goes wrong it simply stays the host.
+A host who wants to leave can hand the game to another player first. This is smoother than a lost host: everyone is ready before the host stops. If something goes wrong, the host stays the host.
 
-## Starting a handoff
+## Hand it over
 
-Call `TryBeginHostHandoff()` on the current host, for example from your "Leave game" button:
+Call `TryBeginHostHandoff()` on the host, for example from your "Leave game" button:
 
 ```csharp
-if (!_orchestrator.TryBeginHostHandoff())
+public void LeaveGame()
 {
-    // No handoff possible, so just leave and end the session
-    networkManager.StopServer();
+    // Nobody can take over, so end the game
+    if (!_orchestrator.TryBeginHostHandoff())
+        _networkManager.StopServer();
 }
 ```
 
-It returns `false` when a handoff can't start, for example when there is nobody to hand over to or the new host is still waiting for players from an earlier migration. `BeginHostHandoff()` does the same without returning anything, which is handy for UI events.
+When it returns `true`, the handoff has started. The host stops by itself once the others are ready, and `migrationCompleted` runs on it when it has stopped. Load your menu then.
 
-By default the new host is picked by your [strategy](events-and-state.md#custom-strategy), leaving out the current host. You can also pick a player yourself:
+For a button in the Inspector, use `BeginHostHandoff()`, which returns nothing.
+
+## Pick the player
+
+Without a player, your [strategy](choose-the-new-host.md) picks one. To pick yourself:
 
 ```csharp
 _orchestrator.TryBeginHostHandoff(player);
 ```
 
-Use `isOutgoingHostHandoff` to check if this host is currently in the middle of handing off.
-
-## Who can become the new host
-
-Only players that are fully in the game can take over. They have to be authenticated and have finished loading every scene they're in, both the public scenes and any private scenes they were added to. This is checked again right before the handoff goes through, and a custom strategy can't skip it.
-
-You can run the same check yourself, for example to grey out players in a "Make host" menu:
+Only a player who has loaded all their scenes can take over. To check this first, for example to grey out names in a list:
 
 ```csharp
-if (!_orchestrator.TryGetHostHandoffCandidateReadiness(player, out var failure))
-    Debug.Log($"{player} can't become host: {failure}");
+var ready = _orchestrator.TryGetHostHandoffCandidateReadiness(
+    player, out var reason);
+
+if (!ready)
+    Debug.Log($"{player} can't become the host: {reason}");
 ```
 
-This only tells you the player is connected and has loaded in. Whether they're ready from your game's point of view is up to you.
+## When it doesn't work
 
-## How it works
+The host asks every player whether they're ready, and waits up to **Host Handoff Timeout Seconds** for the answers. If someone doesn't answer, or the new host leaves, nothing changes and the host goes on. `migrationFailed` then runs on the host, and `migrationAborted` on the players who were ready. If your code opens the menu on `migrationFailed`, don't do that while `networkManager.isServer` is `true`.
 
-A handoff goes through a few steps:
+Once everyone is ready, there is no way back. The host stops, and the players move to the new one.
 
-1. **Prepare**: the host picks the new host and tells everyone a handoff is coming.
-2. **Ready**: every player answers that they're ready. The host waits up to **Host Handoff Timeout Seconds** for this.
-3. **Authorize**: if the transport needs it, the host gets a one-time authorization and sends it only to the new host.
-4. **Commit**: the host tells everyone to go ahead and stops its own client and server.
+A handoff can't start while the host is still waiting for players from an earlier migration. See [Players who haven't returned](events-and-state.md#players-who-havent-returned).
 
-After that, the new host promotes and everyone else transfers to them, just like with a lost host.
+## Players with another version
 
-If anything fails before the commit, like a player not answering in time, the new host leaving, or the transport refusing, the handoff is aborted. The host stays the host, nothing changes for the players, and `migrationAborted` is raised on the clients that were ready.
+If players can have different versions of your game, set **Handoff Compatibility Id** on the orchestrator to your version number, or `handoffCompatibilityId` from code. A player with another value refuses the handoff, and the host stays.
 
-After the commit there's no going back. The old host raises `migrationCompleted` once it has fully stopped. If the old host disappears between the ready and commit steps, the clients fall back to a normal lost host migration.
+## Next
 
-## Compatibility
-
-When a host hands over, everyone needs to be running something compatible. The handoff always checks that the players use the same version of the handoff protocol. On top of that you can set **Handoff Compatibility Id** on the orchestrator (or `handoffCompatibilityId` from code) to anything that describes your build, like your game version or a content hash. Players with a different value refuse the handoff before they say they're ready, so it gets aborted and the host stays.
-
-Leave it empty if you don't need this check.
+* [Choose the new host](choose-the-new-host.md): decide who takes over when you don't pick a player.
+* [Transports](transport-adapters.md): what a handoff needs from your transport.

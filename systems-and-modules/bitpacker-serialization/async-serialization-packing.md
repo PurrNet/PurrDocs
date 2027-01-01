@@ -1,63 +1,65 @@
-# Async Serialization (packing)
+---
+description: Wait for something, such as a download or an asset, before a type is sent or before the RPC that carries it runs.
+---
 
-PurrNet supports asynchronous serialization, allowing you to pack and unpack data fully async for RPC utilization. This is particularly useful for workflows sensitive to timing, such as working with Addressables, databases, or anything requiring data to be fetched from outside of the project at runtime.
+# Async Serialization
 
-#### IAsyncPackable
+Sometimes a type can't be sent as it is, for example because the receiver has to load an asset first. With `IAsyncPackable`, a type can wait for that. The RPC that carries it runs when it's ready.
 
-To make a type async-packable, implement the `IAsyncPackable` interface. It exposes two lifecycle methods that PurrNet calls automatically around serialization:
+For Addressables, [this exists already](../addressables/addressable-rpcs.md).
 
-| Method                  | When it's called                              |
-| ----------------------- | --------------------------------------------- |
-| PrepareForPackAsync     | Before the data is packed and sent            |
-| PrepareAfterUnpackAsync | After the data has been received and unpacked |
+## Load something when it arrives
 
-These methods return `Task<IAsyncPackable>`, so you can `await` anything inside them — asset loading, database calls, scene queries, etc.
-
-#### \[DontPack]
-
-Fields marked with `[DontPack]` are excluded from serialization entirely. Use this for references that can't or shouldn't be sent over the network, and instead resolve them inside `PrepareAfterUnpackAsync`.
-
-#### Example
-
-The following example sends a `Renderer` reference across the network. Since `Renderer` isn't directly serializable, the struct stores the GameObject's name as a string, then resolves the renderer by name on the receiving end.
+This type sends the address of an image. The receiver downloads it before the RPC runs:
 
 ```csharp
-private struct NetRenderer : IAsyncPackable
+public struct WebImage : IAsyncPackable
 {
-    public string goName;
-    [DontPack] public Renderer renderer;
+    public string url;
+    [DontPack] public Texture2D texture;
 
-    public async Task<IAsyncPackable> PrepareForPackAsync()
+    // On the sender, before it's sent
+    public ValueTask<IAsyncPackable> PrepareForPackAsync()
     {
-        if (!renderer)
-        {
-            Debug.LogWarning("PrepareForPackAsync: renderer is null");
-            return this;
-        }
-        await Task.Delay(1000);
-        goName = renderer.gameObject.name;
-        return this;
+        return new ValueTask<IAsyncPackable>(this);
     }
 
-    public async Task<IAsyncPackable> PrepareAfterUnpackAsync()
+    // On the receiver, before the RPC runs
+    public async ValueTask<IAsyncPackable> PrepareAfterUnpackAsync()
     {
-        await Task.Delay(1000);
-        var go = string.IsNullOrEmpty(goName) ? null : GameObject.Find(goName);
-        if (!go)
-        {
-            Debug.LogError($"No GO found by name: '{goName}'");
-            return this;
-        }
-        renderer = go.GetComponent<Renderer>();
+        using var request = UnityWebRequestTexture.GetTexture(url);
+        var operation = request.SendWebRequest();
+
+        while (!operation.isDone)
+            await Task.Yield();
+
+        if (request.result == UnityWebRequest.Result.Success)
+            texture = DownloadHandlerTexture.GetContent(request);
+
         return this;
     }
 }
 ```
 
-**What's happening here:**
+`[DontPack]` keeps the texture out of the message, as the receiver gets it from the address. Both methods return the type itself after they have changed it.
 
-* **Sender** — `PrepareForPackAsync` runs before the RPC is sent. It stores the GameObject's name into `goName`, which gets packed and transmitted.
-* **Receiver** — `PrepareAfterUnpackAsync` runs after unpacking. It uses `goName` to find the GameObject in the scene and resolves the local `Renderer` reference.
-* The `[DontPack]` attribute on `renderer` ensures the non-serializable component is never included in the packet itself.
+## Use it in an RPC
 
-To put very simply, since the renderer isn't serializable, we utilize the \[DontPack] attribute, to instruct the [bitpacker](./) to avoid packing this piece of data. And then we can simple get it using the name of the gameobject that's sent. This is obviously a quite silly use-case that doesn't have a big need for async code. But hopefully you can see how this is applicable in many scenarios where async can be helpful!
+```csharp
+[ObserversRpc]
+private void ShowPoster(WebImage image)
+{
+    if (image.texture)
+        poster.material.mainTexture = image.texture;
+}
+```
+
+## Good to know
+
+* **It works in RPCs only.** A SyncVar or a broadcast doesn't wait.
+* **Check the result.** If the download fails, the RPC still runs, without the texture.
+
+## Next
+
+* [Addressable RPCs](../addressables/addressable-rpcs.md): send a reference to an asset that the receiver loads.
+* [Send your own types](networking-custom-classes-structs-and-types.md): everything that doesn't have to wait.

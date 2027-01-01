@@ -1,8 +1,22 @@
+---
+description: Send Dissonance voice chat over your PurrNet Lion connection.
+---
+
 # Dissonance
 
-The PurrNet team has made a simple integration between PurrNet Lion and the Dissonance voice chat system.&#x20;
+[Dissonance](https://placeholder-software.co.uk/dissonance/) is a voice chat asset for Unity. With our integration, it uses your PurrNet connection, so players can talk as soon as they are in the same game.
 
-Setup on the Lion end is as simple as adding the PurrNetCommsNetwork component to the manager which holds the DissonanceComms component already. And the rest of the setup is on Dissonance.\
-\
-Get the integration with installation instructions here on GitHub:\
-[https://github.com/BobsiUnity/PurrNet-VoiceChat](https://github.com/BobsiUnity/PurrNet-VoiceChat)
+1. Import Dissonance into your project.
+2. In the Package Manager, choose **Install package from git URL** and paste:
+
+```
+https://github.com/PurrNet/PurrNet-Dissonance.git?path=/Assets/PurrNet-Dissonance
+```
+
+3. Add **PurrNetCommsNetwork** to the object that has your **DissonanceComms** component.
+
+It starts and stops together with your Network Manager. Everything else is set up in Dissonance, as its own documentation describes. The source is on [GitHub](https://github.com/PurrNet/PurrNet-Dissonance).
+
+{% hint style="info" %}
+Don't have Dissonance yet? [PurrVoice](../tools/purrvoice-voice-chat/README.md) is our own voice chat and is free.
+{% endhint %}

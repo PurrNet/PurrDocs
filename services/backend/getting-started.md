@@ -1,10 +1,11 @@
 ---
 icon: rocket
+description: Go from an empty Unity project to a signed-in player with cloud saves and a leaderboard.
 ---
 
 # Getting started
 
-PurrBackend is free in development and production, with no player cap or usage fees. This guide covers player sign-in and cloud saves in Unity.
+You sign a player in, save a setting and put a time on a leaderboard. It takes a few minutes.
 
 ## 1. Install PurrServices
 
@@ -14,87 +15,76 @@ In Unity's Package Manager, press **+**, choose the git URL option, paste this a
 https://github.com/PurrNet/PurrServices.git?path=Installer#dev
 ```
 
-You don't need PurrNet Lion. [Install PurrServices](../install-purrservices.md) has the details and other ways to install.
+You don't need PurrNet Lion. [Install PurrServices](../install-purrservices.md) has other ways to install.
 
-## 2. Make a project and link it
+## 2. Create a project
 
-A project is one game: its players, keys and configuration. Make it from Unity or on the website; both end the same.
+1. Open **Tools → PurrNet → PurrServices** and press **Login**.
+2. Press **+ Create**, type a name and press **Create Project**. Unity links it to your game.
+3. Turn on **Unity Editor Override** and press **Switch Editor to This Project**.
 
-**From Unity** (quickest):
+The last step gives the editor its own [scope](README.md#scopes), called `editor`. What you try there never touches the players of your released game. The link is saved in the project's settings, so your team gets it through version control.
 
-1. Open **Tools → PurrNet → PurrServices** and press **Login**. Sign in with your PurrNet account.
-2. Press **+ Create**, type a name and press **Create Project**. The project is made and linked at once.
+## 3. Turn the backend on
 
-**On the website**: sign in at [purrnet.dev/dashboard](https://purrnet.dev/dashboard) and create a project. Then
-in Unity, **Tools → PurrNet → PurrServices**, **Login**, and pick it.
+Open your project on the [dashboard](https://purrnet.dev/dashboard), go to **Services** and press **Enable backend** next to **PurrNet Backend**. Only the project's owner can do this.
 
-Either way, set the **Scope** of the editor profile to `staging`. A scope is a separate world with its own players
-and data, so what you try in the editor never touches live players (see [scopes](README.md#scopes)). The link is
-saved in the project's settings, so everyone on your team gets it from version control.
+## 4. Add a stat
 
-## 3. Enable the backend
+The leaderboard needs a stat that players can write:
 
-As the project owner, open the [project dashboard](https://purrnet.dev/dashboard). Select **Services** (called **Add-ons** in the earlier dashboard), find **PurrNet Backend** and press **Enable backend**. You can do this yourself without requesting access.
+1. On the dashboard, go to **Progression → Stats & leaderboards**.
+2. Set **Scope** to `editor`. If it isn't in the list yet, choose **Other scope…** and type it.
+3. Press **Add a stat**. Name it `besttime`, set **Order** to `asc` and **Writes** to `player`, then save.
 
-Use the scope picker to view your staging data while you test. You can also [connect an AI assistant](ai-assistants.md) from **Connect AI**.
+## 5. Sign in, save and rank
 
-Until the backend is enabled, a game's calls are refused with `backend_not_enabled`, whose message says where to
-enable it.
-
-## 4. Sign a player in and save something
-
-First, one stat for the leaderboard below: on the dashboard, open **Stats and leaderboards** in the **# backend**
-group, set **Scope** to `staging`, press **Add a stat** and add one named `besttime` that players may write
-(**Writes**: `player`), lowest first (**Order**: `asc`), then save. A player can only
-write stats defined that way; your [game server](game-servers.md) can write any stat, and its first write creates it.
+Add **Device Sign-In** (**Add Component → PurrNet → Services**) to an object in your first scene. It signs the player in when the game starts, with no account to create. Then add this script to the same object:
 
 ```csharp
 using PurrNet.Services;
 using UnityEngine;
 
+[RequireComponent(typeof(PurrDeviceSignIn))]
 public class BackendHello : MonoBehaviour
 {
-    async void Start()
+    class Settings { public float volume; }
+
+    void Awake() => GetComponent<PurrDeviceSignIn>()
+        .onSignedIn.AddListener(OnSignedIn);
+
+    async void OnSignedIn()
     {
-        // One sign-in for everything: lobbies, matchmaking and the backend use the same session.
-        var signIn = await PurrServices.auth.SignInAsync(SignIn.Device(SystemInfo.deviceUniqueIdentifier));
-        if (!signIn.success) { Debug.LogError(signIn.error); return; }
+        // A value, saved for this player
+        await PurrServices.data.SetAsync("settings",
+            new Settings { volume = 0.8f });
+        var loaded = await PurrServices.data
+            .GetAsync<Settings>("settings");
+        Debug.Log($"Volume: {loaded.data.value.volume}");
 
-        // Player data: a JSON value under a name, saved per player.
-        await PurrServices.data.SetAsync("settings", new Settings { volume = 0.8f });
-        var settings = await PurrServices.data.GetAsync<Settings>("settings");
-        Debug.Log($"volume {settings.data.value.volume}, version {settings.data.version}");
-
-        // Stats and leaderboards: a number per player, ranked.
-        await PurrServices.stats.UpdateAsync(new[] { new StatUpdate("besttime", 8125) });
-        var board = await PurrServices.stats.GetLeaderboardAsync("besttime", limit: 10);
+        // A number, ranked against the other players
+        await PurrServices.stats.UpdateAsync(new[]
+        {
+            new StatUpdate("besttime", 8125),
+        });
+        var board = await PurrServices.stats
+            .GetLeaderboardAsync("besttime", limit: 10);
         foreach (var entry in board.data.entries)
             Debug.Log($"{entry.rank}. {entry.displayName}: {entry.value}");
     }
-
-    [System.Serializable]
-    class Settings { public float volume; }
 }
 ```
 
-Press Play, then open the project on the dashboard: the player is there, and **Stats and leaderboards** shows the
-board.
+Press Play. The Console shows the volume and the leaderboard. On the dashboard, the player is under **Players → Accounts**, and the time is on the stat's page.
 
-## What else it does
+## Good to know
 
-A short tour; each page has the details.
+* **`backend_not_enabled`** means that step 3 isn't done for this project.
+* **Nothing on the leaderboard?** Check that the stat is in the same scope as the editor, and that **Writes** is `player`.
 
-| | |
-| --- | --- |
-| **[Inventory and currencies](inventory.md)** | define items and currencies on the dashboard's **Inventory** page; players buy with `PurrServices.inventory.PurchaseAsync("potion")` and your server grants loot |
-| **[Game servers](game-servers.md)** | your dedicated server acts on any player with the secret key: `PlayerServerClient.ForProject(secretKey, "staging")` |
-| **[Access policy](access-policy.md)** | what a player may read and change, and what only your server may write |
-| **[Cloud code](cloud-code/README.md)** | your own functions, called by name: `PurrServices.functions.CallAsync<Reward>("claimDailyReward")`. Deploy them from **Tools → PurrNet → PurrBackend** |
-| **[Entities](entities.md)**, **[friends](friends.md)**, **[player files](player-files.md)** | characters with their own data, friends lists, save files |
-| **[Payments](payments/README.md)** | sell items for real money through the stores |
-| **[AI assistants](ai-assistants.md)** | change the configuration in plain words from an AI client |
+## Next
 
-{% hint style="warning" %}
-The secret key never goes in a game build: anyone with the build could read every player's data. PurrServices stops
-a build that contains one.
-{% endhint %}
+* [Sign-in](sign-in/README.md): let players use Steam, Google and other accounts.
+* [Player data](player-data.md): save settings, progress and a loadout.
+* [Access policy](access-policy.md): keep coins and unlocks safe from modified games.
+* [Backend](README.md#what-you-can-build): everything else it does.

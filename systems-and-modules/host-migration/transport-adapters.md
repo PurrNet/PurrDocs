@@ -1,79 +1,53 @@
 ---
+description: What host migration needs from Purr Transport, UDP, Steam and other transports in PurrNet Lion.
 icon: route
 ---
 
-# Transport adapters
+# Transports
 
-When the host changes, the transport needs to know where the new host is. The new host may also need to set something up first, like claiming a relay room or opening a port. That's the job of a **transport adapter**.
+After a migration, every player has to find the new host. With these transports that works without any setup, and you leave **Transport Adapter** on the orchestrator empty:
 
-For the transports below this is all done for you, so you can leave the **Transport Adapter** field on the orchestrator empty:
-
-| Transport | Adapter |
+| Transport | How players find the new host |
 | --- | --- |
-| [Purr Transport](../transports/purr-transport.md) | Relay rooms, created automatically |
-| [UDP Transport](../transports/udp-transport.md) | Peer routes, created automatically |
-| [Steam Transport](../transports/steam-transport.md) (peer-to-peer) | Peer routes, created automatically |
-| Anything else | [Direct endpoint](#direct-endpoint) or a [custom adapter](#custom-adapters) |
-
-If you prefer not to write an adapter, you can also point the transport at the new host yourself in the `beforePromote` and `beforeTransfer` [events](events-and-state.md#events).
+| [Purr Transport](../transports/purr-transport.md) | The new host takes over the same room on the relay |
+| [UDP Transport](../transports/udp-transport.md) | By the IP address of the new host and your server port |
+| [Steam Transport](../transports/steam-transport.md) (peer-to-peer) | By the Steam ID of the new host |
+| Any other | You [tell them where it is](#other-transports) |
 
 ## Purr Transport
 
-When your `NetworkManager` uses the `PurrTransport`, the orchestrator creates a `PurrTransportRelayHostMigrationAdapter` for you. You can also create one yourself from **Assets → Create → PurrNet → Host Migration → PurrTransport Relay Adapter**.
+This is the safest choice. The relay knows who the host is, so there is never more than one.
 
-**When the host is lost**, the new host claims the relay room. The relay only accepts this once it has noticed the old host is gone, so the adapter keeps retrying for about 15 seconds. If two players try to claim the room at the same time, only one wins, and the other simply transfers to the winner. The other players don't need to do anything special, they keep reconnecting until the new host is up.
+When the host is lost, the relay may need some seconds to notice it. The new host keeps asking for the room for about 15 seconds.
 
-**During a graceful handoff**, the leaving host asks the relay for a one-time authorization (valid for about a minute) and sends it only to the new host. The new host uses it to claim the room while the old host is still connected.
-
-{% hint style="info" %}
-Graceful handoff needs a PurrLay relay that supports host migration authorization. On an older relay the handoff is aborted and the host stays, but a lost host migration still works.
-{% endhint %}
+If you run your own relay, keep it up to date. On an old one, the host can't [hand over](graceful-handoff.md), but a lost host is still replaced.
 
 ## UDP and Steam
 
-The `UDPTransport` and the `SteamTransport` in peer-to-peer mode know how to reach every player directly: UDP uses each player's IP and your configured server port, and Steam uses their SteamID.
+* **The new host must be reachable.** With UDP, the others connect to its IP address, so its server port has to be open. On a local network it is. Behind a home router it usually isn't.
+* **Players can see each other's IP addresses** with UDP, as every player gets the list.
+* **A short loss of connection.** If a player's own internet stops for a few seconds, it looks to them as if the host left. They can end up hosting an empty game.
 
-While the host is healthy, it shares this list of routes with every client, including players that join later. When a migration happens, the transport is pointed at the new host's route before reconnecting.
+## Other transports
 
-{% hint style="warning" %}
-With the UDP Transport, players connect to the new host directly over its IP. This works on a local network, but over the internet the new host needs to be reachable on the server port, which is often not the case behind a home router.
-{% endhint %}
-
-## Direct endpoint
-
-For transports where each possible host is reachable at a known address and port, you can use the **Direct Endpoint Transport Adapter**. Create the assets from:
-
-* **Assets → Create → PurrNet → Host Migration → Direct Endpoint Transport Adapter**
-* **Assets → Create → PurrNet → Host Migration → Endpoint Table Provider**
-
-The endpoint table maps player IDs to an address and port, with an optional fallback endpoint. The adapter puts the chosen endpoint in the plan and shares it with clients while the host is healthy, so they still know it after the host is lost.
-
-It doesn't apply the endpoint to your transport, so do that yourself in `beforeTransfer`:
+If you know the address of each possible host, for example from your lobby, set it on your transport in the `beforeTransfer` [event](events-and-state.md). It runs on each player right before they reconnect:
 
 ```csharp
 _orchestrator.beforeTransfer += plan =>
 {
-    var endpoint = plan.endpoint;
-    myTransport.address = endpoint.address;
-    myTransport.port = endpoint.port;
+    _transport.address = _lobby.GetAddress(plan.promotedPlayer);
 };
 ```
 
-If you have an external matchmaker or backend that has a better ID for the match, you can override `TryGetMigrationSessionId(...)` in your endpoint provider to use it as the session ID.
+If the addresses are only known while the host is there, use the **Direct Endpoint Transport Adapter**. The host then shares them with every player in advance:
 
-## Custom adapters
+1. Create one with **Assets > Create > PurrNet > Host Migration > Direct Endpoint Transport Adapter**, and drag it into **Transport Adapter**.
+2. Create an **Endpoint Table Provider** from the same menu, and drag it into the adapter. It lists an address and a port for each player ID.
+3. In `beforeTransfer`, set `plan.endpoint.address` and `plan.endpoint.port` on your transport. The adapter doesn't do that for you.
 
-For anything else, inherit from `HostMigrationTransportAdapter`. It's a `ScriptableObject`, so you create an asset of it and assign it to the orchestrator.
+To look up the addresses in code instead of a table, derive from `HostMigrationEndpointProvider` and override `TryGetEndpoint`.
 
-You have to implement:
+## Next
 
-* `CanHandle(context)`: return whether this adapter works with the current `NetworkManager` and transport.
-* `TryCreatePromotionTarget(...)` and `TryCreateTransferTarget(...)`: return the `HostMigrationTarget` for the plan, so where the new host will be.
-
-And you can override:
-
-* `PreparePromotion(...)` and `PrepareTransfer(...)`: coroutines that run before Lion is called. This is where you bind a port, claim a room or wait for the new host's route. If it turns out another player won, report that with `HostMigrationPreparationResult.SucceedWithResolvedPromotedPlayer(...)`.
-* `TryGetAdvertisedTransportTarget`: a route the healthy host shares with all clients.
-* `PrepareHostHandoff` and `PrepareHostHandoffAuthorization`: checks before a [graceful handoff](graceful-handoff.md), and a private authorization for the new host.
-* `CancelPreparation`: clean up when a migration is cancelled.
-* `ShouldRetryAfterPreparationFailure` and `ShouldRetryAfterTransitionFailure`: decide whether to try again after a failure.
+* [Write a transport adapter](transport-adapters/custom-adapters.md): when the new host has to claim a room or open a port first.
+* [Events and state](events-and-state.md): what else you can react to.

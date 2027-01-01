@@ -1,65 +1,88 @@
+---
+description: Collision, trigger and Character Controller events for predicted objects without a rigidbody.
+---
+
 # Predicted Physics Callbacks
 
-`PredictedPhysicsCallbacks` gives any predicted object rollback-aware 3D collision and trigger events without needing a `PredictedRigidbody`. Use it on kinematic colliders, trigger volumes, and Character Controllers that still need to know what they touched on the simulated timeline.
+`PredictedPhysicsCallbacks` gives an object without a predicted rigidbody its 3D collision and trigger events. Use it for trigger zones, moving platforms and Character Controllers.
 
-It is a `StatelessPredictedIdentity`, so it carries no state of its own. Unity's collision messages are recorded during the tick, stored in the prediction event history, and raised again in the right order when the tick is replayed, exactly like the rigidbody events.
+## Set it up
 
-## Setup
-
-1. Add a Collider (or Character Controller) to the GameObject.
-2. Add `PredictedPhysicsCallbacks` to the same GameObject.
-3. Enable **Physics 3D** under the Prediction Manager's Built In Systems and **Unity Physics 3D** in Physics Provider.
-
-Use the **Event Mask** to pick which callbacks are recorded. Every kind is enabled by default on this component, including the Stay variants; trim it down to what you read.
+1. Add **Predicted Physics Callbacks** to the object with the collider or the Character Controller.
+2. In its **Event Mask**, keep only the events you use. All of them are on by default.
+3. On the Prediction Manager, check that **Physics 3D** is on under **Built In Systems**, and **Unity Physics 3D** under **Physics Provider**.
 
 {% version range=">=1.4.0" %}
 
-## Events
-
-The struct events match the rigidbody components: `onPredictedCollisionEnter`, `onPredictedCollisionExit`, `onPredictedCollisionStay`, `onPredictedTriggerEnter`, `onPredictedTriggerExit`, and `onPredictedTriggerStay`. See [Predicted Rigidbody](predicted-rigidbody-2d-and-3d.md#collision-and-trigger-events) for the payload structs and the `otherId` contract.
+## React to a player who walks in
 
 ```csharp
-[SerializeField] private PredictedPhysicsCallbacks callbacks;
+public class Spikes : StatelessPredictedIdentity
+{
+    [SerializeField] private PredictedPhysicsCallbacks callbacks;
 
+    private void OnEnable()
+    {
+        callbacks.onPredictedTriggerEnter += OnEntered;
+    }
+
+    private void OnDisable()
+    {
+        callbacks.onPredictedTriggerEnter -= OnEntered;
+    }
+
+    private void OnEntered(PredictedTrigger trigger)
+    {
+        var other = trigger.other;
+        if (other && other.TryGetComponent(out Health health))
+            health.TakeDamage(25);
+    }
+}
+```
+
+There are six events, the same as on a [predicted rigidbody](predicted-rigidbody-2d-and-3d/details.md#events): `Enter`, `Exit` and `Stay` for collisions and for triggers.
+
+## Push things with a Character Controller
+
+`onControllerColliderHit` is raised when a Character Controller on the same object walks into something, like Unity's `OnControllerColliderHit`:
+
+```csharp
 private void OnEnable()
 {
-    callbacks.onPredictedTriggerEnter += OnTriggerEntered;
+    callbacks.onControllerColliderHit += OnWalkedInto;
 }
 
 private void OnDisable()
 {
-    callbacks.onPredictedTriggerEnter -= OnTriggerEntered;
+    callbacks.onControllerColliderHit -= OnWalkedInto;
 }
 
-private void OnTriggerEntered(PredictedTrigger trigger)
+private void OnWalkedInto(GameObject other, PhysicsControllerHit hit)
 {
-    // trigger.other and trigger.otherId identify who walked in
+    if (other && other.TryGetComponent(out PredictedRigidbody body))
+        body.AddForce(hit.moveDirection * 2f, ForceMode.Impulse);
 }
 ```
 
-The GameObject-only `onCollisionEnter`, `onTriggerEnter`, and friends are still raised but marked obsolete, and they skip the Exit raised by a deletion since they have no GameObject to pass.
-
-## Character Controller hits
-
-When the GameObject has a `CharacterController`, Unity's `OnControllerColliderHit` is recorded too. Enable **Controller Collider Hit** in the event mask and subscribe to `onControllerColliderHit`:
-
-```csharp
-callbacks.onControllerColliderHit += (GameObject other, PhysicsControllerHit hit) =>
-{
-    // hit.point, hit.normal, hit.moveDirection, hit.moveLength
-};
-```
-
-`PhysicsControllerHit` is a packed copy of the parts of `ControllerColliderHit` that matter for gameplay, so it survives rollback and replay. It is how a predicted character controller can push rigidbodies, detect walls, or stick to moving platforms on the simulated timeline.
+`hit` has `point`, `normal`, `moveDirection` and `moveLength`.
 
 {% endversion %}
 
 {% version range="<1.4.0" %}
 
-## Events
+## React to an event
 
-The component exposes `onCollisionEnter`, `onCollisionExit`, `onCollisionStay`, `onTriggerEnter`, `onTriggerExit`, and `onTriggerStay`. Collision events include a `PhysicsCollision`; trigger events provide the other GameObject.
+Subscribe to `onCollisionEnter`, `onCollisionExit`, `onCollisionStay`, `onTriggerEnter`, `onTriggerExit` or `onTriggerStay`. They pass the other GameObject, and a `PhysicsCollision` for a collision.
 
 {% endversion %}
 
-As with every predicted event, mutate predicted state inside the handler and keep one-shot presentation behind `PredictedEvent` or `predictionManager.isVerifiedView`.
+## Good to know
+
+* **Events run again when a tick is replayed.** Change predicted state in them. For sounds and particles, use a [PredictedEvent](../effects-and-sounds.md).
+* **Only predicted objects cause events.** What it touches, or a parent of it, needs a predicted identity.
+* **It is for 3D.** In a 2D game, use [Predicted Rigidbody 2D](predicted-rigidbody-2d-and-3d.md).
+
+## Next
+
+* [Predicted Rigidbody](predicted-rigidbody-2d-and-3d.md): for objects that physics moves.
+* [Work with several identities](../multi-identity-interactions.md): change another object's health or speed.

@@ -1,58 +1,68 @@
 ---
-description: Change simulated code during a shared match, save, and every machine gets the edit without a new build.
+description: Change simulated code while you play together, save, and everyone in the match gets the change without a new build.
 ---
 
 # Edit code during a shared match
 
-With **Shared Play**, the host changes simulated code and saves, and the edit goes into the running match on every machine. Nobody stops, builds or sends a build around. Use it to play-test with your team: a new speed, a different jump, a command that does something else.
+Play-test with your team and change the game as you go. Change some simulated code and save, and everyone in the match gets it: a new speed, a higher jump, a command that does something else. Nobody stops, builds or sends files around. This is called **Shared Play**.
 
-## Play together
+## Try it
 
-There is nothing to set up.
+There's nothing to set up.
 
-1. Host and join as usual, from the same project.
-2. The host changes the code inside a simulated method and saves.
-3. The first time, each other machine asks whether to run the host's edits. Choose an answer:
-   * **This match** takes every edit until the match ends.
-   * **Always in this project** never asks again on this machine.
-   * **No** keeps the code you have. The host's edit waits until you leave, and the host is told.
-4. Once every machine has built the edit, everyone switches to it together.
+1. Host and join from your editors, with the same project.
+2. Change the code inside a simulated method, and save.
+3. The first time, the others are asked if they want to run your changes:
+   * **This match**: yes, until the match ends.
+   * **Always in this project**: yes, and don't ask again.
+   * **No**: they keep their code. Your change waits until they leave, and you're told so.
+4. Once everybody has built the change, you all get it in the same moment.
 
-To go back, the host undoes the change and saves again.
+Undo it and save, and everyone goes back.
 
 {% hint style="warning" %}
-Say yes only to someone you trust. Their code is compiled and run on your machine. Edits are only as protected as your match's connection.
+Say yes only to people you trust. Their code runs on your computer.
 {% endhint %}
 
 {% tabs %}
 {% tab title="Unity" %}
-The question appears in the Unity editor. You can change your answer later in **Project Settings → PurrNet Cheetah → Take the host's edits**.
+The question appears in the Unity editor. Change your answer in **Project Settings > PurrNet Cheetah > Take the host's edits**.
 {% endtab %}
-
 {% tab title="Godot / Godot C#" %}
-The question appears in the Godot editor, behind the game's window. To be asked again after choosing **Always in this project**, delete `.godot/purr/take-host-edits`.
+The question appears in the Godot editor, behind the game's window. To be asked again after **Always in this project**, delete `.godot/purr/take-host-edits`.
 {% endtab %}
-
 {% tab title="Three.js" %}
-Each player runs the project's dev server and opens the game from it. The question appears in the page. The room, its code and the players stay as they were.
-
-To be asked again after choosing **Always in this project**, delete `node_modules/.purr/take-host-edits`.
+Each player runs `npm run dev` in the project, and opens the game from there. The question appears in the page. To be asked again after **Always in this project**, delete `node_modules/.purr/take-host-edits`.
 {% endtab %}
-
 {% tab title="Unreal" %}
-Saved C++ and compiled Blueprint graphs are both shared. The question is a notification over the Unreal editor. It can be behind the game's window. To be asked again after choosing **Always in this project**, delete `Saved/Purr/TakeHostEdits.txt`.
+Saved C++ and compiled Blueprints are both shared. The question appears as a notification in the Unreal editor, which can be behind the game's window. To be asked again after **Always in this project**, delete `Saved/Purr/TakeHostEdits.txt`.
 {% endtab %}
 {% endtabs %}
 
-## What you can change
+## Who can change the code
 
-* **You can change the code inside methods:** a speed calculation, or what a command does.
-* **You can't add a field, file, scene, package or asset.** The edit is refused, and the host is told why. Share those through version control, and start a new match.
-* **Code that only shows things isn't shared.** Views, sound and UI stay local to each machine.
+{% tabs %}
+{% tab title="Unity / Godot / Godot C# / Unreal" %}
+| The match | Who can change it |
+|---|---|
+| A [Consensus](consensus.md) room, which you get by default | Everybody who plays from their editor |
+| One that a player hosts | The host. A change by anyone else arrives after they leave |
 
-## If an edit doesn't go in
+If several of you edit in a Consensus room, all changes are in the match together. Undo yours, and the others' stay. If two of you change the same lines, the last one to save wins, and their editor says so.
+{% endtab %}
+{% tab title="Three.js" %}
+Only the host can, so set your [Hosting Mode](README.md#hosting-mode) to **Player Hosted**. In a [Consensus](consensus.md) room, your change waits until the page leaves the room. A guest's change waits the same way.
+{% endtab %}
+{% endtabs %}
 
-* **A machine can't take it.** Anything that can't take an edit holds it back for everyone. That includes a player who answered **No**, and any built game in the match.
-* **You aren't the host.** Only the host's changes are shared. Your own changes go in after you leave the match.
+## Good to know
 
-Your project's files are never changed. Shared Play isn't in exported games.
+* **Only code inside methods is shared.** A new field, file, scene, package or asset isn't, and you're told why. Share it through version control, and start again.
+* **Views, sound and UI aren't shared.** They're only on your computer.
+* **Your friends' files don't change.** They need version control to keep your change. Someone who stops Play and starts again has only their own code.
+* **A finished build can't take changes.** If one is in the match, the change waits for everyone.
+
+## Next
+
+* [Change the game while you play](../testing/while-you-play.md): on your own.
+* [Consensus](consensus.md): edit the same scene together, live.

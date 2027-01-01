@@ -1,60 +1,60 @@
 ---
 version: ">=1.5.0-beta.25"
+description: Show one object's graphics in another object's hand, or at any other point that moves with an animation.
 ---
 
 # Predicted View Attachment
 
-`PredictedViewAttachment` pins the graphics of one predicted object to a point in another object's view, such as a hand bone or an `ItemHold` transform under a player's graphics. It is visual only: the simulation, its state and its physics never see it.
+`PredictedViewAttachment` makes the graphics of one object follow a point in the graphics of another, such as a sword in an animated hand. It only changes what you see. The simulation knows nothing about it.
 
-Use it when something should look attached to an interpolated or animated part of another body. Parenting a predicted object under another object's graphics does not work, because graphics are the interpolated view and the simulation must never depend on them.
+## Set it up
 
-***
+1. The item needs a [Predicted Transform](predicted-transform.md) with **Graphics** set.
+2. Add **PurrDiction > Predicted View Attachment** next to it.
+3. **Position Offset** and **Rotation Offset** place the item in the hand. Leave **Anchor** empty if nobody holds it at the start.
 
-**Setup**
+## Attach it
 
-Add the component next to a [`PredictedTransform`](predicted-transform.md) that has a **Graphics** transform assigned.
-
-* **Anchor**: the transform the graphics follow. Leave it empty to start detached.
-* **Position Offset**: where the graphics sit in the anchor's rotation frame.
-* **Rotation Offset**: the graphics rotation relative to the anchor.
-
-***
-
-**Usage**
-
-Attach and detach from view code, based on state you already simulate:
+Do it in `UpdateView`, from what the state says:
 
 ```csharp
 public class HeldItem : PredictedIdentity<HeldItemState>
 {
-    [SerializeField] private PredictedViewAttachment _attachment;
+    [SerializeField] private PredictedViewAttachment attachment;
 
-    protected override void UpdateView(HeldItemState viewState, HeldItemState? verified)
+    protected override void UpdateView(
+        HeldItemState view, HeldItemState? verified)
     {
-        if (viewState.holder.HasValue &&
-            predictionManager.hierarchy.TryGetGameObject(viewState.holder, out var holder) &&
-            holder.TryGetComponent(out PlayerView player))
+        if (hierarchy.TryGetComponent(view.holder, out PlayerView player))
         {
-            if (_attachment.anchor != player.itemHold)
-                _attachment.Attach(player.itemHold);
+            if (attachment.anchor != player.itemHold)
+                attachment.Attach(player.itemHold);
         }
-        else if (_attachment.isAttached)
+        else if (attachment.isAttached)
         {
-            _attachment.Detach();
+            attachment.Detach();
         }
     }
 }
+
+public struct HeldItemState : IPredictedData<HeldItemState>
+{
+    public PredictedObjectID? holder;
+    public void Dispose() { }
+}
 ```
 
-While attached, the `PredictedTransform` stops moving its graphics (`updateGraphics` is off) and the component places them at the anchor every `LateUpdate`, after the Prediction Manager's view pass and after animation. `Detach()` hands the graphics back to interpolation on the next view update and restores whatever `updateGraphics` was before.
+`PlayerView` is your own script on the player, with an `itemHold` transform.
 
-`Attach(anchor, position, rotation)` sets the offsets in the same call. `Apply()` places the graphics right away, for when something moves the anchor later in the frame (for example IK running after the component).
+## Good to know
 
-***
+* **Detaching jumps to the item's real place.** Add a [Predicted Parent](predicted-parent.md) as well, so the item itself travels with its holder and the jump is small.
+* **It detaches on its own** when the hand is destroyed.
+* **Call `Apply()`** if something moves the hand after `LateUpdate`, such as your own IK.
+* **`Attach` can take the offsets too:** `Attach(hand, position, rotation)`.
+* **Scale is ignored.** The item keeps its own.
 
-**Behavior Details**
+## Next
 
-* If the anchor is destroyed, for example because its owner despawned, the component detaches on its own.
-* Disabling the component releases the graphics.
-* Scale is ignored, matching view interpolation.
-* Detaching snaps the graphics to the object's own interpolated pose. If the simulated body should travel with its holder too, also add a [`PredictedParent`](predicted-parent.md) and parent it from simulation code, so the two poses stay close and detaching does not jump.
+* [Predicted Parent](predicted-parent.md): attach the object itself, for everyone.
+* [Views and interpolation](../views-and-interpolation.md): when `UpdateView` runs, and what to do in it.

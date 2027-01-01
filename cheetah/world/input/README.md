@@ -1,16 +1,22 @@
 ---
-description: Read each player's keys, buttons, sticks and pointer in simulated code, with no networking to write.
+description: Read each player's keys, buttons, sticks and pointer in simulated code, without writing any networking code.
 ---
 
 # Player input
 
-Read the players' keys, buttons and sticks right in your simulated code. Cheetah sends the input for you, so you write no networking.
-
-This object moves or turns when its player presses the keys:
+Read player input directly in your simulated code. Cheetah sends it over the network for you.
 
 {% tabs %}
 {% tab title="Unity" %}
 {% embed url="https://youtu.be/aBgGFdXmb5k" when="available" %}
+{% endtab %}
+{% endtabs %}
+
+## Read a key
+
+{% tabs %}
+{% tab title="Unity" %}
+This turret turns while its owner holds A or D, or moves the left stick:
 
 ```csharp
 public class Turret : SimulatedIdentity
@@ -18,16 +24,19 @@ public class Turret : SimulatedIdentity
     public float speed = 90f;
 
     [Simulate]
-    void OnTick()                                    // reads the owner's keys, mouse and camera
+    void Turn()
     {
-        transform.Rotate(0f, Input.GetAxisRaw("Horizontal") * speed * Match.deltaTime, 0f);
+        float turn = Input.GetAxisRaw("Horizontal");
+        transform.Rotate(0f, turn * speed * Match.deltaTime, 0f);
     }
 }
 ```
 
-`[Simulate]` runs `OnTick` once every *tick*, a fixed step of the match's time. `Input` works as in any Unity script, except that it reads **the player who owns the object**.
+Use Unity's `Input` as you normally would. Each player only controls the objects they [own](../../simulated-code/ownership.md). The host controls the ones that nobody owns.
 {% endtab %}
 {% tab title="Godot" %}
+This character walks using four actions from your Input Map:
+
 {% code title="mover.gd" %}
 ```gdscript
 class_name Mover
@@ -37,15 +46,17 @@ extends SimulatedIdentity
 
 
 #@simulate
-func _move(delta: float) -> void:                    # reads the owner's actions
+func _move(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	position += Vector3(input.x, 0.0, input.y) * speed * delta
 ```
 {% endcode %}
 
-`#@simulate` runs `_move` once every *tick*, a fixed step of the match's time. `Input` works as in any Godot script, except that it reads **the player who owns the node**.
+Use Godot's `Input` as you normally would. Each player only controls the nodes they [own](../../simulated-code/ownership.md). The host controls the ones that nobody owns.
 {% endtab %}
 {% tab title="Godot C#" %}
+This character walks using four actions from your Input Map:
+
 {% code title="Mover.cs" %}
 ```csharp
 public partial class Mover : SimulatedIdentity
@@ -53,7 +64,7 @@ public partial class Mover : SimulatedIdentity
     [Export] public float Speed = 5f;
 
     [Simulate]
-    void Move()                                      // reads the owner's actions
+    void Move()
     {
         Vector2 input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
         Position += new Vector3(input.X, 0f, input.Y) * Speed * Match.DeltaTime;
@@ -62,9 +73,11 @@ public partial class Mover : SimulatedIdentity
 ```
 {% endcode %}
 
-`[Simulate]` runs `Move` once every *tick*, a fixed step of the match's time. `Input` works as in any Godot script, except that it reads **the player who owns the node**.
+Use Godot's `Input` as you normally would. Each player only controls the nodes they [own](../../simulated-code/ownership.md). The host controls the ones that nobody owns.
 {% endtab %}
 {% tab title="Three.js" %}
+This character walks with WASD. It reads its input from `Controls`, a class you write:
+
 {% code title="mover.ts" %}
 ```ts
 import { Match, simulate, Simulated, Vec3 } from "@purrnet/cheetah";
@@ -80,8 +93,9 @@ export class Mover extends Simulated {
 ```
 {% endcode %}
 
-`Controls` is a class of yours that holds what the player presses. Save this as `controls.ts`:
+`Controls` holds what the player presses:
 
+{% code title="controls.ts" %}
 ```ts
 import { Input, Vec2, type Devices } from "@purrnet/cheetah";
 
@@ -94,14 +108,17 @@ export class Controls extends Input {
     }
 }
 ```
+{% endcode %}
 
-* `sample` runs on the player's own machine, once every *tick* (a fixed step of the match's time). It reads the devices into the fields.
-* Only those fields are sent to the match.
-* A `@simulate` method that takes `Controls` as a parameter gets the input of **the player who owns the object**.
+* `sample` runs on the player's own machine, once per *tick* (a fixed step of the match's time). It fills the fields from the keyboard and other devices.
+* Only those fields are sent.
+* Take `Controls` as a parameter in a `@simulate` method, and Cheetah fills it in. Each player only controls the objects they [own](../../simulated-code/ownership.md). The host controls the ones that nobody owns.
 
-The fields can be numbers, booleans, vectors and the like. Text, lists, maps and sets give an error (`PTS0001`). [Your own input type](your-own-input.md) covers input classes in full.
+The fields can be numbers, booleans, vectors and the like. Text, lists, maps and sets give an error (`PTS0001`). [Your own input type](your-own-input.md) explains input classes in detail.
 {% endtab %}
 {% tab title="Unreal" %}
+This turret turns while its owner holds A or D:
+
 {% code title="Turret.h" %}
 ```cpp
 #pragma once
@@ -118,7 +135,7 @@ class ATurret : public ASimulatedActor
 public:
 	UPROPERTY(EditAnywhere) float Speed = 90;
 
-	SIMULATE(WithOwner) void Turn()                      // reads the owner's keys, mouse and camera
+	SIMULATE(WithOwner) void Turn()
 	{
 		const float Way = Input::IsKeyDown(EKeys::D) - Input::IsKeyDown(EKeys::A);
 		AddActorWorldRotation(FRotator(0, Way * Speed * Match::DeltaTime(), 0));
@@ -127,204 +144,238 @@ public:
 ```
 {% endcode %}
 
-Unreal has its own page: [Input in Unreal](../../unreal/input.md). It shows keys, axes, Enhanced Input actions and input of your own. The ideas on this page apply there too.
+Each player only controls the Actors they [own](../../simulated-code/ownership.md). `WithOwner` skips the ones that nobody owns.
+
+For axes and Enhanced Input actions, see [Input in Unreal](../../unreal/input.md).
 {% endtab %}
 {% endtabs %}
 
-## Whose input it is
+## Custom input
 
-Each object has an *owner*: the player whose input it reads. Every machine runs the same line for the object, and every machine reads that same player's keys.
-
-An object nobody owns reads **the host's** input. To skip those objects in C#, mark the method `[Simulate, With<Owner>]`.
-
-## Give an object to a player
-
-In a game for one player, that player is the owner, so you do nothing. In a game for several, give each player's object its owner when you create it:
+Not all input is a key press: a smoothed stick, an on-screen joystick or an aim assist, for example. Calculate it in an ordinary script, and send the result as custom input.
 
 {% tabs %}
 {% tab title="Unity" %}
+Create a struct that implements `IInput`, and fill it from an ordinary script:
+
+{% code title="AimControls.cs" %}
 ```csharp
-public class Spawner : SimulatedIdentity
+public struct Aim : IInput
 {
-    public Turret turretPrefab;
+    public float turn;
+}
 
-    [On<Events.PlayerJoined>]
-    void AddPlayer(Events.PlayerJoined joined)
+// Every frame, on the player's own machine
+public class AimControls : MonoBehaviour
+{
+    float turn;
+
+    void Update()
     {
-        foreach (var theirs in FindAll<Turret>())
-            if (theirs.owner == joined.player) return;   // they came back, and still have it
-
-        var turret = Instantiate(turretPrefab);
-        turret.GiveOwnership(joined.player);         // their input turns it
+        turn = Mathf.MoveTowards(turn, Input.GetAxisRaw("Horizontal"), 4f * Time.deltaTime);
+        PurrRunner.current.SetInput(new Aim { turn = turn });
     }
 }
 ```
+{% endcode %}
+
+In simulated code, take it as a parameter. The turret now speeds up and slows down smoothly:
+
+{% code title="Turret.cs" %}
+```csharp
+public class Turret : SimulatedIdentity
+{
+    public float speed = 90f;
+
+    [Simulate]
+    void Turn(in Aim aim)                   // the owner's input
+    {
+        transform.Rotate(0f, aim.turn * speed * Match.deltaTime, 0f);
+    }
+}
+```
+{% endcode %}
 {% endtab %}
 {% tab title="Godot" %}
-{% code title="spawner.gd" %}
+Create a script that extends `SimulatedInput`:
+
+{% code title="steps.gd" %}
 ```gdscript
-class_name Spawner
-extends SimulatedIdentity
+class_name Steps
+extends SimulatedInput
 
-@export var player_scene: PackedScene
-
-
-#@on(Simulated.player_joined)
-func _join(player: int) -> void:
-	for theirs: Mover in Simulated.find_all(Mover):
-		if theirs.owner_id == player:
-			return                                   # they came back, and still have it
-
-	var body := player_scene.instantiate() as Mover
-	body.give_ownership(player)                      # their input moves it
-	add_sibling(body)
+var move := Vector2.ZERO
 ```
 {% endcode %}
 
-`player_scene` is a scene whose root node has `mover.gd` on it. Set it on the spawner in the Inspector.
+Fill it from an ordinary node:
+
+{% code title="controls.gd" %}
+```gdscript
+extends Node
+
+var steps := Steps.new()
+
+
+func _process(delta: float) -> void:
+	var wanted := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	steps.move = steps.move.move_toward(wanted, 6.0 * delta)
+	Purr.set_input(steps)
+```
+{% endcode %}
+
+In simulated code, take it as a parameter. The character now speeds up and slows down smoothly:
+
+{% code title="mover.gd" %}
+```gdscript
+class_name Mover
+extends SimulatedIdentity
+
+@export var speed := 5.0
+
+
+#@simulate
+func _move(delta: float, steps: Steps) -> void:
+	position += Vector3(steps.move.x, 0.0, steps.move.y) * speed * delta
+```
+{% endcode %}
 {% endtab %}
 {% tab title="Godot C#" %}
-{% code title="Spawner.cs" %}
+Create a struct that implements `IInput`, fill it from an ordinary node, and take it as a parameter in simulated code. The character now speeds up and slows down smoothly:
+
+{% code title="Steps.cs" %}
 ```csharp
-public partial class Spawner : SimulatedIdentity
+public struct Steps : IInput
 {
-    [Export] public PackedScene PlayerScene;
+    public Vector2 Move;
+}
+```
+{% endcode %}
 
-    [On<Events.PlayerJoined>]
-    void AddPlayer(Events.PlayerJoined joined)
+{% code title="Controls.cs" %}
+```csharp
+// Every frame, on the player's own machine
+public partial class Controls : Node
+{
+    Vector2 move;
+
+    public override void _Process(double delta)
     {
-        foreach (var theirs in FindAll<Mover>())
-            if (theirs.OwnerId == joined.Player) return;   // they came back, and still have it
-
-        var body = PlayerScene.Instantiate<Mover>();
-        body.GiveOwnership(joined.Player);           // their input moves it
-        AddSibling(body);
+        Vector2 wanted = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
+        move = move.MoveToward(wanted, 6f * (float)delta);
+        Session.SetInput(new Steps { Move = move });
     }
+}
+```
+{% endcode %}
+
+{% code title="Mover.cs" %}
+```csharp
+public partial class Mover : SimulatedIdentity
+{
+    [Export] public float Speed = 5f;
+
+    [Simulate]
+    void Move(in Steps steps) => Position += new Vector3(steps.Move.X, 0f, steps.Move.Y) * Speed * Match.DeltaTime;
 }
 ```
 {% endcode %}
 {% endtab %}
 {% tab title="Three.js" %}
-{% code title="spawner.ts" %}
-```ts
-import { Events, on, Simulated, Vec3 } from "@purrnet/cheetah";
-import { Mover } from "./mover.js";
-
-export class Spawner extends Simulated {
-    @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
-        for (const theirs of Mover.findAll())
-            if (theirs.owner === e.player) return;                  // they came back, and still have it
-
-        Mover.spawn({ position: Vec3.zero, owner: e.player });      // their input moves it
-    }
-}
-```
-{% endcode %}
+`Controls` above is custom input already. Besides `sample`, your page can fill its fields with `sim.setInput`.
 {% endtab %}
 {% tab title="Unreal" %}
-{% code title="TurretSpawner.h" %}
+Create a struct that derives from `FMatchInput`, fill it in `Tick`, and take it as a parameter in simulated code. The turret now speeds up and slows down smoothly:
+
+{% code title="Turret.h" %}
 ```cpp
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Simulated.h"
-#include "Turret.h"
-#include "TurretSpawner.generated.h"
+#include "Turret.generated.h"
+
+USTRUCT()
+struct FAim : public FMatchInput
+{
+	GENERATED_BODY()
+
+	UPROPERTY() float Turn = 0;
+};
 
 UCLASS()
-class ATurretSpawner : public ASimulatedActor
+class ATurret : public ASimulatedActor
 {
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere) TSubclassOf<ATurret> TurretClass;
+	UPROPERTY(EditAnywhere) float Speed = 90;
+	float Eased = 0;                                    // no UPROPERTY: this machine's own
 
-	ON(PlayerJoined) void AddPlayer(FPlayerID Player)
-	{
-		for (ATurret* Theirs : Match::FindAll<ATurret>())
-		{
-			if (Theirs->OwnerId == Player) return;       // they came back, and still have it
-		}
+	virtual void Tick(float DeltaSeconds) override;     // every frame, on this machine
 
-		ATurret* Turret = Match::Spawn(TurretClass, GetActorLocation(), FRotator::ZeroRotator);
-		Turret->GiveOwnership(Player);                   // their input turns it
-	}
+	SIMULATE(WithOwner) void Turn(const FAim& Aim);     // every tick, with the owner's input
 };
+```
+{% endcode %}
+
+{% code title="Turret.cpp" %}
+```cpp
+#include "Turret.h"
+
+#include "GameFramework/PlayerController.h"
+
+void ATurret::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!IsOwner() || !Player) return;
+	const float Wanted = Player->IsInputKeyDown(EKeys::D) - Player->IsInputKeyDown(EKeys::A);
+	Eased = FMath::FInterpConstantTo(Eased, Wanted, DeltaSeconds, 4);
+	FAim Aim;
+	Aim.Turn = Eased;
+	Session::SetInput(Aim);
+}
+
+void ATurret::Turn(const FAim& Aim)
+{
+	AddActorWorldRotation(FRotator(0, Aim.Turn * Speed * Match::DeltaTime(), 0));
+}
 ```
 {% endcode %}
 {% endtab %}
 {% endtabs %}
 
-See [Spawning objects](../../simulated-code/spawning.md) for more.
+You can still read keys as well. For more, see [Your own input type](your-own-input.md).
 
 ## Input or a command
 
-Not every key press belongs in input. Some are better sent as a [command](../../simulated-code/commands.md), a single request to the match.
+Use input for what a player does in the world. For a button in a menu, send a [command](../../simulated-code/commands.md) instead.
 
 | Use | For | Examples |
 |---|---|---|
-| **Input** | What the player steers all the time, or what only makes sense at one exact tick | Moving, turning, aiming, holding a button, kicking a ball |
-| **A command** | A single request that can wait a tick or two | Buying an item, a menu button, a ping on the map |
+| **Input** | Movement, and actions that need exact timing | Moving, aiming, jumping, picking up, kicking a ball |
+| **A command** | Choices that can wait a tick or two | Buying an item, picking a team, a ping on the map |
 
-Send one command per press, from a local script. When the command runs, check that it is allowed: the owner, the range, the cooldown, the price. The command uses the player's position at that later tick.
+## Good to know
 
-Input can arrive late, and a very short tap can even be lost. [Taps, holds and late input](presses-and-holds.md) shows how to handle that.
-
-## Read input in code that only shows things
-
-A [view method](../../simulated-code/views.md) runs every frame and only shows things. There, input is **this machine's own**, as it is in that frame.
+* **A key press counts for one tick,** not one frame. If a player taps a key between two ticks, the next tick still sees it. For very short taps and long holds, see [Taps, holds and late input](presses-and-holds.md).
+* **A [view](../../simulated-code/views.md) reads the local player's input,** no matter who owns the object.
 
 {% tabs %}
 {% tab title="Unity" %}
-A view method is a `[View]` method.
-{% endtab %}
-{% tab title="Godot" %}
-A view method is `_process`.
+* **To skip objects that nobody owns,** mark the method `[Simulate, With<Owner>]`.
+* **`GetAxis` isn't smoothed.** It returns the same value as `GetAxisRaw`.
+* **`Camera.main` is the owner's camera** in simulated code. It is read once per tick.
 {% endtab %}
 {% tab title="Godot C#" %}
-A view method is a `[View]` method, or an unmarked `_Process`.
-{% endtab %}
-{% tab title="Three.js" %}
-A view method is a `@view` method.
-{% endtab %}
-{% tab title="Unreal" %}
-A view method is `Tick`, a method marked `ON(Event, Local)`, or a `VIEW_CALL()` method.
+* **To skip nodes that nobody owns,** mark the method `[Simulate, With<Owner>]`.
 {% endtab %}
 {% endtabs %}
 
-## Details
-
-### What happens to late input
-
-Your own movement shows at once, because your machine predicts it. Your input also goes to the server. If it arrives after the server has run that tick, your machine goes back to the server's result and carries on from there.
-
-### What differs from your engine's input
-
-* **A tick, not a frame.** A key going down is true for one tick. If a tap starts and ends between two ticks, the next tick still sees it.
-* **The owner's input, not this machine's.** This is true everywhere in simulated code.
-
 {% tabs %}
-{% tab title="Unity" %}
-* **`GetAxis` has no easing.** It reads as `GetAxisRaw`.
-* **The camera is read once per tick.** You get what the owner's machine worked out in the frame its input was taken.
-* **A finger lifts like a key.** You see it go up on the tick after it lifted. On that tick, it comes after the fingers still on the screen. So when the first finger lifts while a second one holds, `GetTouch(0)` is the second.
-* **Touch phases.** Canceled reads as Ended. A tap within one tick reads Began, then Ended on the next tick.
-* **A key field holds only keys the build found by name.** If the build never saw the object that sets it (one from an asset bundle, for example), that key is never held.
-
-**Joystick axes** in the old Input Manager use Unity's Windows numbering for an Xbox pad, on every machine:
-
-| Axis | What it is |
-|---|---|
-| X and Y | Left stick |
-| 3rd | Both triggers |
-| 4th and 5th | Right stick |
-| 6th and 7th | D-pad |
-| 9th and 10th | Each trigger on its own |
-
-Off Windows, Unity numbers some axes differently per driver. On macOS the right stick is typically the 3rd and 4th. On Linux the triggers are the 3rd and 6th. For gamepads that work the same everywhere, use the Input System package.
-{% endtab %}
 {% tab title="Godot / Godot C#" %}
-* **One pad per machine.** A second gamepad on the same machine isn't read.
+* **Only one gamepad per machine works.** A second one is ignored.
 {% endtab %}
 {% endtabs %}
 
@@ -333,4 +384,4 @@ Off Windows, Unity numbers some axes differently per driver. On macOS the right 
 * [Keys, buttons and actions](keys-and-buttons.md): everything you can read from the keyboard, mouse and gamepad.
 * [Camera, pointer and touch](camera-and-pointer.md): aim with the mouse, and read fingers on a touch screen.
 * [Taps, holds and late input](presses-and-holds.md): count presses and holds reliably.
-* [Your own input type](your-own-input.md): send values that your own code works out.
+* [Your own input type](your-own-input.md): other ways to fill it, and how other machines guess its values.

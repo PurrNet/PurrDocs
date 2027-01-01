@@ -1,60 +1,64 @@
-# Installation and setup
+---
+description: >-
+  Install PurrDiction with a Git URL or OpenUPM, set up the Prediction Manager
+  in your scene and check that it works.
+---
 
-PurrDiction is an addon to PurrNet Lion. Install a compatible version of Lion (the **PurrNet** package) first; PurrDiction's package does not declare it as an automatic UPM dependency.
+# Install PurrDiction
 
-## Supported Unity versions
+PurrDiction is a separate package for Unity 2022 and Unity 6. [Install PurrNet Lion](../getting-started/installation-setup.md) first, because PurrDiction doesn't install it for you.
 
-The package compiles on Unity 2022 as well as Unity 6: the runtime and prebuilt components select the correct Rigidbody velocity API and physics material type for the editor version automatically.
+## Add the package
 
-The prebuilt sample components do not require the Input System package. When the new Input System is not enabled, they fall back to the legacy Input Manager for keyboard polling.
+With a Git URL:
 
-## Install from Git
-
-In Unity, open **Window > Package Manager**, select **Add package from git URL**, and use the stable branch:
+1. Open **Window > Package Manager**, press **+** and choose **Add package from git URL**.
+2. Paste this URL:
 
 ```text
 https://github.com/PurrNet/PurrDiction.git?path=/Assets/PurrDiction#release
 ```
 
-Use the development branch only when you intentionally need unreleased work:
-
-```text
-https://github.com/PurrNet/PurrDiction.git?path=/Assets/PurrDiction#dev
-```
-
-Git must be installed and available to Unity. Restart Unity and Unity Hub after installing Git.
-
-## Install from OpenUPM
-
-PurrDiction's package name is `dev.purrnet.purrdiction`:
+Or with [OpenUPM](https://openupm.com):
 
 ```shell
 openupm add dev.purrnet.purrdiction
 ```
 
-You can also configure the OpenUPM scoped registry and add the package by name through Unity's Package Manager.
+For features that aren't released yet, use the Git URL with `#dev` at the end instead of `#release`.
 
-## Configure a scene
+## Set up a scene
 
-1. Add one **Prediction Manager** to each scene that owns a predicted world.
-2. Select which **Built In Systems** the scene needs: hierarchy, players, time, random, and 2D or 3D physics.
-3. If using Unity physics, enable the matching flag in **Physics Provider** as well as the matching built-in physics system.
-4. Choose whether view updates run in `Update`, `LateUpdate`, or not at all with **Update View Mode**.
-5. Create a **Predicted Prefabs** asset from **Assets > Create > PurrNet > Purrdiction > PredictedPrefabs** and assign it to the manager when the hierarchy will create predicted prefabs.
+Every scene with predicted objects needs one Prediction Manager:
 
-The Predicted Prefabs asset can scan a selected folder, or all of `Assets`, for prefabs containing a `PredictedIdentity`. Each entry can optionally use pooling and a warmup count.
+1. Add an empty object and give it a **Prediction Manager**.
+2. Next to **Predicted Prefabs**, press **New**. Open the new asset and set its **Folder / Scene** to your prefabs folder. The list then updates itself when you add a prefab with a predicted script.
+3. If you use rigidbodies, select **Unity Physics 3D** or **Unity Physics 2D** in **Physics Provider**. Nothing is selected by default.
 
 {% hint style="warning" %}
-Both **Built In Systems > Physics 3D/2D** and the corresponding **Physics Provider** flag are required for PurrDiction-managed Unity physics. Do not drive predicted physics from `FixedUpdate`; the Prediction Manager advances physics during its tick simulation.
+With a physics provider selected, PurrDiction steps Unity's physics in its own ticks. Move predicted bodies in `Simulate`, not in `FixedUpdate`.
 {% endhint %}
 
-## First verification
+## Check that it works
 
-Enter Play Mode as host and confirm that:
+1. Make a player prefab with **PurrDiction > Prebuilt > Transform > Top Down Movement** on it. This adds a Character Controller and a Predicted Transform as well.
+2. Add a **Predicted Player Spawner** to the scene and drag the prefab into **Player Prefab**.
+3. Press Play. You can move with WASD.
 
-* The Prediction Manager spawns without registration errors.
-* Any predicted prefab used by `PredictedHierarchy.Create` appears in the assigned Predicted Prefabs asset.
-* Input and simulation callbacks run at the PurrNet tick rate.
-* A remote client receives verified frames and corrects after simulated latency or packet loss.
+The package also has an example scene, `Examples/SimpleSetup`. Copy it into your `Assets` folder to open it.
 
-After setup, continue with [Predicted Identities](predicted-identities.md) or the [built-in components](built-in-components/README.md).
+## The other settings
+
+| Setting on the Prediction Manager | What it does |
+| --- | --- |
+| Built In Systems | Time, random numbers, players, object creation and physics. All are on, and most games keep them. |
+| Update View Mode | Whether [view code](views-and-interpolation.md) runs in `Update` (default), in `LateUpdate`, or not at all. |
+| Extrapolate Missing Inputs | What the server does when [a player's input is missing](input-handling/missing-input.md). |
+| Server Update Rate | How often the server [sends updates](overview/network-traffic.md#send-fewer-updates). |
+| Lag Compensation | How far a [hit test](lag-compensation.md) can look back. |
+| Desync Policy | What happens when a [Deterministic Identity](deterministic-identity.md) differs between machines. |
+
+## Next
+
+* [Move a player](README.md#move-a-player): your first predicted script.
+* [Built-in components](built-in-components/README.md): predicted transforms, rigidbodies and projectiles.

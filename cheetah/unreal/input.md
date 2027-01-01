@@ -1,239 +1,130 @@
 ---
-description: Read the player's keys, axes and Enhanced Input actions in Unreal simulated code, and send input of your own.
+description: Read keys, Enhanced Input actions, the camera and the mouse in Unreal simulated code and Blueprints.
 ---
 
 # Input in Unreal
 
-Simulated code can read the keys, axes and actions of the player who owns an Actor. Cheetah sends them to the match for you.
-
-This is the Arena sample's hero. It moves with WASD and shoots with Space:
-
-{% code title="Hero.cpp" %}
-```cpp
-void AHero::Step()
-{
-	FVector Way = FVector(0, 0, 0);
-	if (Input::IsKeyDown(EKeys::W) || Input::IsKeyDown(EKeys::Up)) Way.X += 1;
-	if (Input::IsKeyDown(EKeys::S) || Input::IsKeyDown(EKeys::Down)) Way.X -= 1;
-	if (Input::IsKeyDown(EKeys::D) || Input::IsKeyDown(EKeys::Right)) Way.Y += 1;
-	if (Input::IsKeyDown(EKeys::A) || Input::IsKeyDown(EKeys::Left)) Way.Y -= 1;
-	Way = Way.GetSafeNormal();
-	Body->SetPhysicsLinearVelocity(FVector(Way.X * Speed, Way.Y * Speed, Body->GetPhysicsLinearVelocity().Z));
-	if (!Way.IsZero()) SetActorRotation(Way.Rotation());
-
-	if (Reload > 0) Reload--;
-	if (Reload == 0 && (Input::IsKeyDown(EKeys::SpaceBar) || Input::IsKeyDown(EKeys::LeftMouseButton)))
-	{
-		ABullet* Bullet = Match::Spawn<ABullet>(GetActorLocation() + GetActorForwardVector() * 90, GetActorQuat());
-		Bullet->Shooter = this;
-		Reload = 8;
-	}
-}
-```
-{% endcode %}
-
-`Step` is declared `SIMULATE(WithOwner) void Step();`. It runs once every *tick*, a fixed step of the match's time, for each hero a player owns. The *owner* is the player whose input moves the Actor. `Input::` reads that player's keys, on every machine.
-
-There are three kinds of input, and you can mix them:
-
-| You want | Use |
-|---|---|
-| A device's keys and axes | `Input::IsKeyDown(EKeys::W)` |
-| Enhanced Input actions, with the player's own mappings, modifiers and triggers | `Input::Axis2D(MoveAction)` |
-| Something your own code works out, such as the way the camera looks | A struct you set with `Session::SetInput` |
-
-## Read keys and axes
-
-| Function | What it gives |
-|---|---|
-| `Input::IsKeyDown(Key)` | Whether the key or button is held this tick |
-| `Input::WasKeyJustPressed(Key)` | Whether it went down this tick |
-| `Input::WasKeyJustReleased(Key)` | Whether it went up this tick |
-| `Input::Axis(Key)` | An axis: `EKeys::Gamepad_LeftX`, `EKeys::MouseX` and the rest |
-| `Input::Axis2D(Key)` | A 2D axis: `EKeys::Gamepad_Left2D`, `EKeys::Gamepad_Right2D`, `EKeys::Mouse2D` |
-
-For the mouse's movement, read `Input::Axis2D(EKeys::Mouse2D)`. It adds up the movement of all the frames in a tick.
-
-In a Blueprint, the nodes are under **Cheetah > Input**: **Match Is Key Down**, **Match Was Key Just Pressed**, **Match Was Key Just Released**, **Match Input Axis** and **Match Input Axis 2D**.
+In a `SIMULATE(WithOwner)` method, `Input::` gives you the input of the player who owns the Actor. Cheetah sends it to everyone, so you write no networking code.
 
 ## Read Enhanced Input actions
 
-1. Check that **Project Settings > Engine > Input > Default Player Input Class** is **EnhancedPlayerInput**. If it isn't, the Output Log says so.
-2. Add your Input Mapping Context as always, with `AddMappingContext` in your Player Controller.
-3. Give the Actor a `UPROPERTY` for each action, and choose the assets in the Details panel.
-4. Read the actions in a `SIMULATE(WithOwner)` method.
+This character walks and jumps with your own Input Actions:
 
-{% code title="Pilot.h" %}
+{% code title="Walker.h" %}
 ```cpp
-UCLASS()
-class APilot : public ASimulatedActor
-{
-	GENERATED_BODY()
-public:
-	UPROPERTY(EditAnywhere, Category = "Input") TObjectPtr<UInputAction> MoveAction;
-	UPROPERTY(EditAnywhere, Category = "Input") UInputAction* JumpAction;
-	UPROPERTY() FVector Went;
-	UPROPERTY() int32 Jumps = 0;
-	UPROPERTY() int32 Held = 0;
-	SIMULATE(WithOwner) void Fly();
-};
-```
-{% endcode %}
+#pragma once
 
-{% code title="Pilot.cpp" %}
-```cpp
-void APilot::Fly()
-{
-	const FVector2D Move = Input::Axis2D(MoveAction);
-	Went += FVector(Move.X, Move.Y, 0) * Match::DeltaTime();
-	if (Input::Started(JumpAction)) Jumps++;
-	if (Input::Triggered(JumpAction) && !Input::IsKeyDown(EKeys::LeftShift)) Held++;
-}
-```
-{% endcode %}
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Walker.generated.h"
 
-| Function | What it gives |
-|---|---|
-| `Input::Triggered(Action)` | Whether the action is triggered this tick |
-| `Input::Started(Action)` | The first tick it is triggered |
-| `Input::Completed(Action)` | The tick after the last one it was triggered |
-| `Input::Axis(Action)`, `Input::Axis2D(Action)`, `Input::Axis3D(Action)` | The value of an Axis1D, Axis2D or Axis3D action |
-
-Enhanced Input runs on the player's machine, so mappings, modifiers, triggers and rebinding work as they do in Unreal.
-
-For the mouse's movement, read `EKeys::Mouse2D`, not an action. An action has the value of one frame, so it would lose the movement of the others.
-
-In a Blueprint, the nodes are **Match Action Started**, **Match Action Triggered**, **Match Action Completed**, **Match Action Axis**, **Match Action Axis 2D** and **Match Action Axis 3D**, under **Cheetah > Input**. Choose the asset on the node, or wire it from a variable.
-
-## Send input of your own
-
-Some input isn't a key: the way the camera looks, a stick you smooth, a target the player picked on screen. Your local code (code that runs only on this machine) works it out, then sends it with `Session::SetInput`.
-
-1. Make a `USTRUCT` that derives from `FMatchInput`. A game has one.
-2. Fill it in `Tick` and pass it to `Session::SetInput`.
-3. Take it as a parameter in a simulated method.
-
-{% code title="Aimer.h" %}
-```cpp
-class AAimer;
 class UInputAction;
 
-UENUM() enum class EAimStance : uint8 { Stand, Crouch };
-
-USTRUCT() struct FAimLean { GENERATED_BODY()  UPROPERTY() float Left = 0;  UPROPERTY() float Right = 0; };
-
-// The player's input, which plain code sets with Session::SetInput
-USTRUCT(BlueprintType)
-struct FAimInput : public FMatchInput
+UCLASS()
+class AWalker : public ASimulatedActor
 {
 	GENERATED_BODY()
-	UPROPERTY(BlueprintReadWrite, Category = "Aim") float Yaw = 0;
-	UPROPERTY() FVector2D Move = FVector2D::ZeroVector;
-	UPROPERTY() FRotator View;
-	UPROPERTY(BlueprintReadWrite, Category = "Aim", meta = (DontExtrapolate)) bool bFire = false;   // Let go at once in a guess
-	UPROPERTY() EAimStance Stance = EAimStance::Stand;
-	UPROPERTY() FAimLean Lean;
-	UPROPERTY(meta = (Absolute)) TObjectPtr<AAimer> Target;    // Kept while a guess goes on
-	float Smoothed = 0;                          // This machine's: no UPROPERTY
+
+public:
+	UPROPERTY(EditAnywhere) TObjectPtr<UInputAction> MoveAction;
+	UPROPERTY(EditAnywhere) TObjectPtr<UInputAction> JumpAction;
+	UPROPERTY(EditAnywhere) float Speed = 500;
+	UPROPERTY() int32 Jumps = 0;
+
+	SIMULATE(WithOwner) void Walk()
+	{
+		const FVector2D In = Input::Axis2D(MoveAction);
+		const FVector Way(In.Y, In.X, 0);
+		AddActorWorldOffset(Way * Speed * Match::DeltaTime());
+		if (Input::Started(JumpAction)) Jumps++;
+	}
 };
+```
+{% endcode %}
+
+1. Choose the two assets in the Details panel.
+2. Add your Input Mapping Context in your Player Controller or Pawn, as usual.
+
+Mappings, modifiers, triggers and rebinding work as they do everywhere in Unreal.
+
+| You write | You get |
+|---|---|
+| `Input::Axis(Action)`, `Axis2D`, `Axis3D` | The action's value |
+| `Input::Triggered(Action)` | Whether it is triggered this tick |
+| `Input::Started(Action)` | Whether this is the first tick it is triggered |
+| `Input::Completed(Action)` | Whether it stopped being triggered this tick |
+
+## Read keys and axes
+
+You can also read a key, a button or a stick without an asset:
+
+| You write | You get |
+|---|---|
+| `Input::IsKeyDown(EKeys::W)` | Whether the key or button is held |
+| `Input::WasKeyJustPressed(EKeys::LeftMouseButton)` | Whether it was pressed this tick |
+| `Input::WasKeyJustReleased(EKeys::Gamepad_FaceButton_Bottom)` | Whether it was released this tick |
+| `Input::Axis2D(EKeys::Gamepad_Left2D)` | A stick |
+| `Input::Axis(EKeys::Gamepad_LeftTriggerAxis)` | A trigger |
+| `Input::Axis2D(EKeys::Mouse2D)` | How far the mouse moved since the last tick |
+| `Input::Axis(EKeys::MouseWheelAxis)` | How far the wheel turned since the last tick |
+
+## Aim with the camera
+
+This archer turns with its owner's camera, and finds what is under their mouse:
+
+{% code title="Archer.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Archer.generated.h"
 
 UCLASS()
-class AAimer : public ASimulatedActor
+class AArcher : public ASimulatedActor
 {
 	GENERATED_BODY()
+
 public:
-	UPROPERTY(EditAnywhere) TObjectPtr<UInputAction> JumpAction;
-	UPROPERTY() FAimInput Aim;                        // Plain code fills it, so it's this machine's
-	UPROPERTY() float Facing = 0;
-	UPROPERTY() int32 Shots = 0;
+	UPROPERTY() FVector Target = FVector::ZeroVector;
 
-	virtual void Tick(float DeltaSeconds) override;
+	SIMULATE(WithOwner) void Aim()
+	{
+		SetActorRotation(FRotator(0, Input::GetControlRotation().Yaw, 0));
 
-	SIMULATE(WithOwner) void Walk(const FAimInput& In);
+		FHitResult Hit;
+		if (Input::GetHitResultUnderCursor(ECC_Visibility, false, Hit))
+			Target = Hit.ImpactPoint;
+	}
 };
 ```
 {% endcode %}
 
-{% code title="Aimer.cpp" %}
-```cpp
-void AAimer::Tick(float DeltaSeconds)
-{
-	Super::Tick(DeltaSeconds);
-	if (!IsOwner()) return;
-	Aim.Yaw += GetWorld()->GetFirstPlayerController()->GetInputAxisValue(TEXT("Turn"));
-	Aim.bFire = true;
-	Session::SetInput(Aim);
-}
+Turn the camera itself as in any Unreal game, with your Player Controller or a Spring Arm.
 
-void AAimer::Walk(const FAimInput& In)
-{
-	AddActorWorldOffset(FVector(In.Move.X, In.Move.Y, 0) * Match::DeltaTime());
-	if (In.bFire && Input::Started(JumpAction)) Shots++;
-}
-```
-{% endcode %}
+## Read input in a Blueprint
 
-In a Blueprint, wire your struct into **Set Input** (**Cheetah > Input**) in Event Tick. The simulated graph reads it from **Simulated Tick (Aim)**, listed with your struct's name, on its **Input** pin. The struct itself is a C++ one.
+Start from **Simulated Tick (With Owner)**. The nodes are under **Cheetah > Input**:
 
-### Set it
+| Nodes | For |
+|---|---|
+| **Match Action Started**, **Triggered**, **Completed**, **Axis**, **Axis 2D**, **Axis 3D** | Enhanced Input. Choose the action on the node |
+| **Match Is Key Down**, **Match Was Key Just Pressed**, **Match Was Key Just Released** | Keys and buttons |
+| **Match Input Axis**, **Match Input Axis 2D** | Sticks, triggers and the mouse |
+| **Match Get Control Rotation**, **Match Get Hit Result Under Cursor By Channel** | The camera and the mouse |
 
-* You can call `Session::SetInput` wherever the value is known: an Actor's or component's tick, a Player Controller, a widget.
-* It sets the input from now until the next call. Every tick sends the last one set.
-* Input set before the match starts is used for its first tick.
-* If a `bool` was `true` and is `false` again before a tick runs, that tick still sees it as `true`.
+## Send your own values
 
-### Read it
+For a smoothed stick or a target the player picked, send a struct of your own with `Session::SetInput`, or with the **Set Input** node. See [Your own input type](../world/input/your-own-input.md).
 
-A simulated method takes it as `const FAimInput&` or by value. `SIMULATE` methods and the Actor's own `ON` methods can.
+## Good to know
 
-### Choose what is sent
-
-* Each `UPROPERTY` of the struct is sent every tick. It can be a number, `bool`, enum, vector, rotator, player, pointer to a simulated Actor, or a struct of those.
-* A member without `UPROPERTY` stays on this machine.
-* A field of the struct's type in an Actor, such as `Aim` above, is local too. Local code fills it.
-
-### When another player's input is late
-
-Cheetah guesses it. By default, a field keeps its last value for a short while. You can change that per field:
-
-* `meta = (Absolute)` keeps the value for as long as the guess goes on.
-* `meta = (DontExtrapolate)` goes back to the default at once. Use it for a trigger you don't want fired twice.
-
-## Details
-
-* Only what your code reads is sent, so an action you never read costs nothing.
-* An action triggered for less than a tick still counts for one tick.
-* An action's asset comes from the player's own Actor, so two Blueprints of one class can each have their own. If a player owns several Actors of one class with different assets, the first one's counts.
-* A function key you bind in the [console](console.md) belongs to the console from then on. The match no longer sees it.
-
-{% hint style="info" %}
-Not available in Unreal yet: an action's elapsed time, and the actions of a second local player.
-{% endhint %}
-
-## If something goes wrong
-
-**An action never fires.** A property with no asset reads as never pressed. The Output Log has a warning.
-
-**`Session::SetInput` returns `false`.** The struct can't be the match's input, and the Output Log says why. It isn't the one the match takes, it points at an Actor the match doesn't have, or the build is older than the struct.
-
-These are errors at their line, each with what to write instead:
-
-* an action that isn't a property of this Actor: another Actor's, or one held in a local variable,
-* text or an array in the input struct, or a second input struct,
-* input kept, made or changed by simulated code,
-* input taken by a `COMMAND` (send the field instead), by a method that waits, or by a handler of an event for the whole match,
-* `FAimInput&` without `const`,
-* `Session::SetInput` in simulated code,
-* reading a member of the struct that has no `UPROPERTY`,
-* `Absolute` or `DontExtrapolate` on a field of anything but the input, or both on one field.
-
-In a Blueprint, these give an error too:
-
-* **Set Input** in a simulated graph.
-* Reading Input after a Delay. Set a variable to the part you need before the Delay.
+* **An action never fires?** Check that its asset is set. An empty one counts as never pressed, and the Output Log warns you. Also check that **Project Settings > Engine > Input > Default Player Input Class** is **EnhancedPlayerInput**.
+* **A joining player's camera can be missing for the first few ticks.** For a shot that goes straight ahead, use `GetActorForwardVector()` instead.
+* **Only one gamepad per machine works,** and only the first local player's actions are read.
 
 ## Next
 
-* [Physics in Unreal](physics.md): a character that walks and jumps with the player's input.
-* [Commands: changing the match from UI](../simulated-code/commands.md): a button that changes the match.
-* [Player input](../world/input/README.md): input explained for every engine.
+* [More about input in Unreal](input/details.md): touch, more camera functions and errors.
+* [Your own input type](../world/input/your-own-input.md): send values that your own code calculates.
+* [Characters](../world/physics/character.md): a character that walks and jumps.

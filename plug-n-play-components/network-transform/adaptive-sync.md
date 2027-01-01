@@ -1,123 +1,40 @@
+---
+description: Choose how much bandwidth Network Transform saves while an object moves in a predictable way.
+---
+
 # Adaptive sync
 
-Adaptive sync reduces Network Transform bandwidth without lowering the configured tick rate. The controlling peer still captures the transform every tick, but skips an update while receiving peers can reconstruct the missing states accurately.
+With adaptive sync, a [Network Transform](../network-transform.md) skips updates that other machines can work out for themselves. A car on a straight road or a ball in an arc needs far fewer of them. The object isn't shown any later.
 
-The sender verifies the same reconstruction against the states it captured. As soon as the reconstructed motion no longer matches, Network Transform sends an update and establishes a new baseline. Erratic movement therefore falls back to normal syncing automatically.
+It's on by default. When the movement can't be predicted, Lion sends an update every tick, as it would without it.
 
-Adaptive sync is enabled by default and does not add render delay. The built-in strategy handles:
+## Choose a level
 
-* Straight movement and scale changes through linear reconstruction
-* Curved movement such as turns, orbits, arches and projectile-like paths
-* Rotation continuing at a constant angular rate
+Set **Adaptive Sync** on the Network Transform:
 
-It also forces periodic updates during reconstructible motion. The default maximum interval is `0.3` seconds, limiting how long packet loss can leave a receiver without a new baseline.
+| Level | When to use it |
+| --- | --- |
+| Off | Sends every change, every tick. |
+| Conservative | The movement has to be as exact as possible. |
+| Balanced | The default, right for most objects. |
+| Aggressive | Many objects, where small differences on other machines don't show. |
+| VeryAggressive | Saves the most, and is the least exact. |
 
-{% hint style="info" %}
-Keep the built-in strategy unless your object follows a motion model it cannot reconstruct well. A custom strategy only saves more bandwidth when its reconstruction matches the object's real movement.
-{% endhint %}
-
-## Runtime control
-
-Adaptive sync can be toggled at runtime:
+You can change it from code too:
 
 ```csharp
-networkTransform.adaptiveSync = true;
+networkTransform.adaptiveSyncLevel = AdaptiveSyncLevel.Aggressive;
 ```
 
-`hasSyncStrategy` reports whether an adaptive strategy is currently active. Disabling `adaptiveSync` also disables any custom strategy assigned to the component.
+This isn't sent to other players, so run it on every machine.
 
-To use the built-in strategy with a different maximum send interval, create and assign it directly:
+## Good to know
 
-```csharp
-var strategy = new NetworkTransformDefaultStrategy
-{
-    maxSendInterval = 0.2f
-};
+* **What it can predict.** Straight lines, curves such as turns and arcs, steady rotation, and steady changes of scale.
+* **Moving objects still send now and then.** However steady the movement is, an update is sent every 0.3 seconds, or every 0.6 with VeryAggressive. So a lost packet never matters for long.
+* **Change it while you play.** In the editor, changing the level in the Inspector during Play does reach the other players, so you can compare levels.
 
-networkTransform.SetSyncStrategy(strategy);
-```
+## Next
 
-Call `SetSyncStrategy` before the object spawns where possible. Assigning one after spawning is supported and takes effect immediately. Passing `null` returns to the shared built-in strategy:
-
-```csharp
-networkTransform.SetSyncStrategy(null);
-```
-
-## Creating a strategy
-
-A strategy is a plain C# class derived from `NetworkTransformSyncStrategy`. Override `TryReconstruct` to describe how a state should be reconstructed from the three states supplied to it.
-
-This example fits a quadratic curve through the three position samples. Rotation and scale keep the linear values already provided in `result`:
-
-```csharp
-using PurrNet;
-using UnityEngine;
-
-public sealed class QuadraticPositionStrategy : NetworkTransformSyncStrategy
-{
-    protected override bool TryReconstruct(
-        in NetworkTransformSample prev,
-        in NetworkTransformSample from,
-        in NetworkTransformSample to,
-        float t,
-        ref NetworkTransformSample result)
-    {
-        Vector3 velocity = (to.position - prev.position) * 0.5f;
-        Vector3 acceleration = prev.position - 2f * from.position + to.position;
-
-        result.position = from.position + velocity * t + acceleration * (0.5f * t * t);
-        return true;
-    }
-}
-```
-
-Assign it from a component on the same object:
-
-```csharp
-using PurrNet;
-using UnityEngine;
-
-[RequireComponent(typeof(NetworkTransform))]
-public sealed class QuadraticPositionSync : MonoBehaviour
-{
-    private void Awake()
-    {
-        var strategy = new QuadraticPositionStrategy
-        {
-            maxSendInterval = 0.2f
-        };
-
-        GetComponent<NetworkTransform>().SetSyncStrategy(strategy);
-    }
-}
-```
-
-{% hint style="warning" %}
-Assign the same strategy with the same settings on every peer. `SetSyncStrategy` does not replicate the strategy itself. Keeping the setup component on the shared network prefab ensures the sender and receivers use the same reconstruction.
-{% endhint %}
-
-`TryReconstruct` receives world-space samples. `t` is `0` at `from`, `1` at `to`, and can be greater than `1` when extrapolating. `result` is already filled with the linear reconstruction, so only replace the properties your strategy handles. Return `true` when the result was shaped, or `false` to keep the linear reconstruction.
-
-The method must be pure and deterministic. It runs independently on the sender and receivers, so it must not depend on `Time`, randomness, scene queries, or mutable state that is not derived from the supplied samples. A strategy instance can be shared between Network Transforms when it is stateless, or when any cached state is keyed entirely by its inputs.
-
-The strategy does not blindly suppress updates. PurrNet compares its output with the captured transform states and resumes sending whenever the result falls outside the accepted serialized tolerance.
-
-## Combining strategies
-
-`NetworkTransformCompositeStrategy` tries several strategies in order. The first strategy returning `true` provides the reconstructed state. This is useful when an object has a specialized movement mode but should fall back to the built-in strategy for everything else:
-
-```csharp
-var strategy = new NetworkTransformCompositeStrategy
-{
-    maxSendInterval = 0.2f,
-    strategies = new NetworkTransformSyncStrategy[]
-    {
-        new RailMovementStrategy(),
-        new NetworkTransformDefaultStrategy()
-    }
-};
-
-networkTransform.SetSyncStrategy(strategy);
-```
-
-The composite's `maxSendInterval` is used for the whole chain. Intervals set on its child strategies are ignored.
+* [Custom sync strategies](adaptive-sync/custom-strategies.md): describe a movement that Lion can't predict well by itself.
+* [Bandwidth Profiler](../../systems-and-modules/bandwidth-profiler.md): see what your objects send.

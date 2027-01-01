@@ -1,107 +1,91 @@
+---
+description: >-
+  Simulate gameplay that gives the exact same result on every machine, so its
+  state never has to be sent.
+---
+
 # Deterministic Identity
 
-`DeterministicIdentity<STATE>` is a variant designed for strict, bit‑stable simulation. It mirrors the lifecycle of `PredictedIdentity<STATE>` but uses deterministic math (`sfloat`) and can validate state equality across client/server when enabled.
+A Deterministic Identity simulates with numbers that give the exact same result on every machine. Its state isn't sent each tick, because everyone works it out from the same inputs. Use it for large numbers of units, a strategy game, or logic such as spawners and rounds.
 
-***
+For a player character or physics, the normal [Predicted Identity](predicted-identities.md) is easier. Unity's physics isn't deterministic.
 
-**When to Use**
+## Write one
 
-* Systems that can produce identical results on all machines from the same inputs (e.g., strategy sim, deterministic AI, fixed math gameplay).
-
-If you don’t require strict bit‑determinism, prefer [`PredictedIdentity<STATE>`](predicted-identities.md) for simpler float‑based logic.
-
-***
-
-**Key Properties**
-
-* Uses `sfloat` delta in `Simulate`/`LateSimulate` for deterministic time steps.
-* History, rollback, and interpolation are the same pattern as stateful identities.
-* Networking: it doesn’t send simulation state each tick; ownership metadata syncs when it changes, and the optional desync policy detects divergence from compact state hashes.
-
-Prediction Manager settings (**Determinism** section):
-
-* **Desync Policy**: how the server responds when a client’s deterministic state diverges from its own. `Ignore` (default) does no hashing and has zero overhead. `Report` raises `predictionManager.onDesyncDetected` on the server and `onLocalDesync` on the diverged client, with no automatic recovery. `Resync` re‑baselines the diverged client’s entire timeline with a full frame. `Correct` heals just the diverged identity by resending its authoritative state.
-* **Desync Check Interval**: how often clients report tick‑salted hashes of settled deterministic state to the server, in seconds (default 0.25). Hashing only runs when at least one identity’s resolved policy is not `Ignore`.
-
-Each `DeterministicIdentity` also has its own **Desync Policy** field (`Inherit` by default) that overrides the global setting; it is resolved once during setup. Hashes are compared at the same settled tick on both peers, so latency, jitter, and frame hitches never produce false positives.
-
-Prediction policies:
-
-* `FullPrediction`, `ServerRelay`, and `PredictedIfOwned` are supported without turning deterministic identities into ordinary per-tick state replication.
-* `SoftCorrection` is not supported because deterministic identities do not receive the authoritative state deltas required to build a correction target. Selecting it keeps `SoftCorrection` as the configured policy, but the identity behaves as `ServerRelay` on clients. The non‑owner branch of `PredictedIfOwnedWithSoftFallback` falls back to `ServerRelay` the same way.
-
-See [Prediction Policies](prediction-policies.md) for the client timeline behavior.
-
-***
-
-**Overrides**
-
-* `protected virtual void GetUnityState(ref STATE state)` / `protected virtual void SetUnityState(STATE state)`
-* `protected virtual void SimulationStart()`
-* `protected virtual void Simulate(ref STATE state, sfloat delta)`
-* `protected virtual void LateSimulate(ref STATE state, sfloat delta)`
-* `protected virtual void UpdateView(STATE viewState, STATE? verified)`
-* `protected virtual STATE Interpolate(STATE from, STATE to, float t)`
-
-Note the `sfloat` delta: use deterministic math throughout your simulation. You can also mix in `FP` for fixed point math.
-
-***
-
-**STATE Requirements**
-
-* `STATE : struct, IPredictedData<STATE>`, same as other identities.
-* Provide deterministic operations via `IMath<STATE>` (used by default interpolation): `Add`, `Scale`, `Negate`.
-* Avoid non‑deterministic data (raw `float` computation); prefer `sfloat` or integer/fixed‑point math inside state operations.
-
-***
-
-**Example**
+Use `sfloat` instead of `float` in your state and in `Simulate`:
 
 ```csharp
-using PurrNet.Prediction;
-
-public struct OscState : IPredictedData<OscState> {
-    public sfloat phase; public sfloat speed; public sfloat amplitude;
-    public void Dispose() {}
+public struct PlatformState : IPredictedData<PlatformState>
+{
+    public sfloat time;
+    public sfloat height;
+    public void Dispose() { }
 }
 
-public class Oscillator : DeterministicIdentity<OscState>
+public class Platform : DeterministicIdentity<PlatformState>
 {
-    protected override OscState GetInitialState() => new OscState {
-        speed = (sfloat)1.5f, amplitude = (sfloat)2f, phase = 0
-    };
+    [SerializeField] private Transform _visual;
 
-    protected override void GetUnityState(ref OscState s) { /* read if needed */ }
-    protected override void SetUnityState(OscState s) { /* apply on rollback if needed */ }
-
-    protected override void Simulate(ref OscState s, sfloat dt)
+    protected override void Simulate(ref PlatformState state, sfloat delta)
     {
-        s.phase += s.speed * dt;
-        var y = sfloat.Sin(s.phase) * s.amplitude;
-        // use y for downstream deterministic effects; drive visuals in UpdateView
+        state.time += delta;
+        state.height = MathS.Sin(state.time) * 2f;
     }
 
-    protected override void UpdateView(OscState view, OscState? verified)
+    // float is fine here, it's only for drawing
+    protected override void UpdateView(
+        PlatformState viewState, PlatformState? verified)
     {
-        // Convert to float for rendering only
+        var height = viewState.height.ToFloat();
+        _visual.localPosition = new Vector3(0f, height, 0f);
     }
 }
 ```
 
-***
+`sfloat` has the usual operators, and `MathS` has functions such as `Sin`, `Sqrt` and `Lerp`. You can also use integers, or `FP` with `MathFP` for fixed-point numbers. Everything else, such as `GetInitialState` and `Interpolate`, works as in a Predicted Identity.
 
-**Inputs and Convergence**
+For something a player controls, derive from `DeterministicIdentity<INPUT, STATE>`. [Input](input-handling.md) works the same way.
 
-`DeterministicIdentity<INPUT, STATE>` mirrors `PredictedIdentity<INPUT, STATE>`: implement `GetFinalInput`, `UpdateInput`, and `SanitizeInput` the same way, and `Simulate(INPUT input, ref STATE state, sfloat delta)` receives the deterministic delta. Because every peer must feed identical inputs into the simulation, these inputs are delivered on a guaranteed transcript rather than best‑effort: the server includes every input tick since the client’s last acknowledged frame in each outgoing frame, up to a 32 tick window, so a lost packet is repaired by the next one.
+## Detect a difference
 
-If a client falls further behind than that window, the server sends a full frame that re‑anchors its deterministic timeline. Either way the simulation converges; packet loss can delay deterministic state but never permanently fork it.
+When two machines do get a different result, nothing corrects it, because the state isn't sent. Set **Desync Policy** on the Prediction Manager to find out:
 
-***
+| Desync Policy | What happens when a client differs |
+| --- | --- |
+| `Ignore` (default) | Nothing. Nothing is compared, so it costs nothing. |
+| `Report` | `onDesyncDetected` is raised on the server and `onLocalDesync` on that client. Good while you develop. |
+| `Correct` | The server sends that client the state of the object that differs. |
+| `Resync` | The server sends that client everything. |
 
-**Best Practices**
+With any policy but `Ignore`, clients send a short checksum of their state every 0.25 seconds. Change that with **Desync Check Interval**. A Deterministic Identity can also have its own **Desync Policy**.
 
-* Use `sfloat` and integer math for all simulation‑impacting calculations.
-* Avoid sampling Unity time or random APIs directly; use `PredictedTime` and `PredictedRandom`.
-* Keep any conversions to `float` purely in `UpdateView`.
-* Only mutate state from the simulated timeline: `SimulationStart`, `Simulate`, or events that fire from inside another identity's simulation (like `PredictedPlayers.onPlayerAdded`). Never mutate state from `Awake`, `LateAwake`, or other Unity callbacks; those run at setup time, which differs per peer, and deterministic state is never corrected afterwards. `SimulationStart` is the right place for one-time state setup that reads other identities, since it runs at the first simulated tick and its executed flag is part of the rollback state. A peer that starts from a snapshot where it has already run gets the resulting state and skips the call, so don't cache component references or do other per-machine setup there.
-* Leave **Desync Policy** on `Ignore` unless you need divergence detection. `Report` is a good development default; `Resync` or `Correct` are safe to ship when you want automatic recovery, at the cost of periodic hashing and reporting.
+```csharp
+public class DesyncLog : MonoBehaviour
+{
+    [SerializeField] private PredictionManager _prediction;
+
+    private void OnEnable()
+        => _prediction.onDesyncDetected += Log;
+
+    private void OnDisable()
+        => _prediction.onDesyncDetected -= Log;
+
+    private void Log(PredictedIdentity identity, PlayerID player,
+        ulong tick, DesyncPolicy policy)
+    {
+        Debug.LogWarning($"{identity.name} differs for {player}");
+    }
+}
+```
+
+## Good to know
+
+* **Change state only in `SimulationStart`, in `Simulate`, or in methods called from there.** `Awake` and `LateAwake` run at a different time on each machine.
+* **Get time and random numbers from PurrDiction.** Use `predictionManager.time` and `predictionManager.random` with `NextSFloat`, not `Time` and `Random`.
+* **Don't read values that aren't deterministic,** such as the position of a rigidbody.
+* **`SoftCorrection` doesn't work here.** The object acts as [`ServerRelay`](prediction-policies.md) instead. The other policies work.
+
+## Next
+
+* [State handling](state-handling.md): what belongs in state.
+* [Best practices](best-practices.md): keep a simulation safe to replay.

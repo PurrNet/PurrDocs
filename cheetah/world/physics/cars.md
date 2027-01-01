@@ -19,16 +19,16 @@ A car is a physics body held up by its wheels. Each wheel finds the ground under
 1. Put a `PurrRigidbody` with a **Mass** of 1500 and a `BoxCollider` on the car.
 2. Under it, add an empty object for each wheel, at the top of its suspension. Give each a **Purr Wheel Collider**.
 3. Set each wheel's **Radius** and **Suspension Distance** to fit your model. The Scene view draws both.
-4. Drag the wheel's model into **Wheel Mesh**. It then turns, steers and bounces by itself.
+4. Drag the wheel's model into **Wheel Mesh**. The model then turns, steers and bounces without code.
 
-The model must be an object of its own, not a parent of its wheel.
+Keep the model next to the wheel's object, not above it.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 1. Make a `VehicleBody3D` with a **Mass** of 1000 and a `CollisionShape3D`.
 2. Under it, add a `VehicleWheel3D` for each wheel, at the top of its suspension.
 3. Turn on **Use As Traction** for the wheels the engine drives, and **Use As Steering** for the ones that steer.
 4. Set each wheel's **Radius** and **Rest Length** to fit your model, and its **Stiffness** to about 40.
-5. Put the wheel's model under its `VehicleWheel3D`. It then turns, steers and bounces by itself.
+5. Put the wheel's model under its `VehicleWheel3D`. The model then turns, steers and bounces without code.
 
 These are Godot's own nodes, so a car you already have works too. The car's front faces **+z**.
 {% endtab %}
@@ -36,16 +36,16 @@ These are Godot's own nodes, so a car you already have works too. The car's fron
 Give the entity a body, a collider, a `Physics3D.Car` and a wheel for each corner. The example in step 2 has all of them.
 
 * `center` is the top of the wheel's suspension.
-* `mesh: "WheelFL"` names the wheel's object in your model. It then turns, steers and bounces by itself.
+* `mesh: "WheelFL"` names the wheel's object in your model. That object then turns, steers and bounces without code.
 * The car's front faces **+z**, as in glTF models.
 {% endtab %}
 {% tab title="Unreal" %}
 1. Make a Blueprint of your car's class. Its root is the body: a **Box Collision**, or a mesh with collision.
 2. **Add > Purr Body**, with a **Mass** of 1500.
 3. **Add > Purr Wheel** for each wheel, where the wheel is at rest. Set its **Wheel Radius**, **Suspension Max Raise** and **Suspension Max Drop**.
-4. Put each wheel's mesh under its Purr Wheel. It then turns, steers and bounces by itself.
+4. Put each wheel's mesh under its Purr Wheel. The mesh then turns, steers and bounces without code.
 
-Chaos Vehicles can't be used here: they aren't the same on two machines.
+Chaos Vehicles don't work in a match, because they behave a little differently on every machine.
 {% endtab %}
 {% endtabs %}
 
@@ -133,7 +133,10 @@ Ask for the car in the tick, and give it the pedals:
 
 {% code title="racer.ts" %}
 ```ts
-import { defineEntity, Events, Input, on, Physics3D, simulate, Simulated, Vec3, type Devices, type f32 } from "@purrnet/cheetah";
+import {
+    defineEntity, Events, Input, on, Physics3D, simulate, Simulated, Vec3,
+    type Devices, type f32,
+} from "@purrnet/cheetah";
 
 export class Pedals extends Input {
     gas: f32 = 0;
@@ -168,10 +171,18 @@ export const RaceCar = defineEntity({
     body: new Physics3D.Body({ mass: 1500 }),
     box: new Physics3D.BoxCollider({ size: new Vec3(1.8, 0.5, 4) }),
     car: new Physics3D.Car({ topSpeed: 50, drive: "all" }),
-    frontLeft: new Physics3D.WheelCollider({ ...WHEEL, center: new Vec3(0.8, -0.1, 1.3) }),
-    frontRight: new Physics3D.WheelCollider({ ...WHEEL, center: new Vec3(-0.8, -0.1, 1.3) }),
-    rearLeft: new Physics3D.WheelCollider({ ...WHEEL, center: new Vec3(0.8, -0.1, -1.3) }),
-    rearRight: new Physics3D.WheelCollider({ ...WHEEL, center: new Vec3(-0.8, -0.1, -1.3) }),
+    frontLeft: new Physics3D.WheelCollider({
+        ...WHEEL, center: new Vec3(0.8, -0.1, 1.3),
+    }),
+    frontRight: new Physics3D.WheelCollider({
+        ...WHEEL, center: new Vec3(-0.8, -0.1, 1.3),
+    }),
+    rearLeft: new Physics3D.WheelCollider({
+        ...WHEEL, center: new Vec3(0.8, -0.1, -1.3),
+    }),
+    rearRight: new Physics3D.WheelCollider({
+        ...WHEEL, center: new Vec3(-0.8, -0.1, -1.3),
+    }),
 });
 ```
 {% endcode %}
@@ -188,21 +199,33 @@ Give the car a **Purr Car**. It finds the wheels itself. In C++, make it in the 
 
 {% code title="Racer.h" %}
 ```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "PurrCar.h"
+#include "Racer.generated.h"
+
 UCLASS()
 class ARacer : public ASimulatedActor
 {
 	GENERATED_BODY()
+
 public:
-	// #include "PurrCar.h"
+	// Its body and wheels are in its Blueprint
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPurrCarComponent> Pedals;
 
-	// Its body and wheels are in its Blueprint
-	ARacer() { Pedals = CreateDefaultSubobject<UPurrCarComponent>(TEXT("Pedals")); }
+	ARacer()
+	{
+		Pedals = CreateDefaultSubobject<UPurrCarComponent>(TEXT("Pedals"));
+	}
 
 	SIMULATE(WithOwner) void Drive()
 	{
-		Pedals->Throttle = (Input::IsKeyDown(EKeys::W) ? 1 : 0) - (Input::IsKeyDown(EKeys::S) ? 1 : 0);
-		Pedals->Steer = (Input::IsKeyDown(EKeys::D) ? 1 : 0) - (Input::IsKeyDown(EKeys::A) ? 1 : 0);
+		Pedals->Throttle =
+			Input::IsKeyDown(EKeys::W) - Input::IsKeyDown(EKeys::S);
+		Pedals->Steer =
+			Input::IsKeyDown(EKeys::D) - Input::IsKeyDown(EKeys::A);
 		Pedals->bHandbrake = Input::IsKeyDown(EKeys::SpaceBar);
 	}
 };
@@ -272,9 +295,9 @@ A pedal stays where it is until your code moves it.
 
 ## Good to know
 
-* **PurrCar knows the car's speed**, for a dashboard or an engine sound. It is below 0 when the car goes backwards.
-* **Leave the wheels to PurrCar.** It sets their motor, brakes and steering every tick. To do that yourself, see [Car wheels](wheels.md).
-* **A parked car stays put**, on a slope too, and costs almost nothing until something moves it.
+* **Read `speed` for a dashboard or an engine sound.** It is the car's forward speed, and below 0 when it drives backwards.
+* **Don't set the wheels yourself while the car has a PurrCar.** It sets their motor, brakes and steering every tick. To drive them from your own code, see [Car wheels](wheels.md).
+* **A parked car stays where it is,** on a slope too. It costs almost nothing until something moves it.
 
 ## Next
 

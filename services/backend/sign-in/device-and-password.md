@@ -1,51 +1,88 @@
-# Device, username, email & password
+---
+description: Sign players in with their device, a username or an email address, without an account from another service.
+---
 
-The ways in that need no account with anyone else. Device and username need no setup; email needs it switched on.
+# Device & password
+
+These ways in need no account from Steam, Google or anyone else. The device and the username work right away. You turn the email on first.
+
+| | Player id | Set up |
+| --- | --- | --- |
+| Device | `system-uuid:<hash>` | Nothing |
+| Username | `username-password:<hash>` | Nothing |
+| Email | `email-password:<random>` | Turn it on under **Players → Sign-in** |
 
 ## Device
 
-The device's own identifier is the player. Nothing to type, nothing to set up.
+The player types nothing. Add **Device Sign-In** (**Add Component → PurrNet → Services**) to an object in your first scene. It signs the player in when the game starts, and keeps a session from last time.
+
+From code, it is one call:
 
 ```csharp
-await PurrServices.auth.SignInAsync(SignIn.Device(SystemInfo.deviceUniqueIdentifier));
+await PurrServices.auth.SignInAsync(
+    SignIn.Device(PurrDeviceSignIn.DeviceId()));
 ```
 
-Player id `system-uuid:<hash>`. The account is lost with the device unless the player [links](README.md#one-account-several-ways-in) another way in, so offer one before it matters.
+`DeviceId()` works on every platform, WebGL included. In the editor, each copy of your project and each Multiplayer Play Mode player gets its own id, so you can test with several players on one computer.
+
+{% hint style="warning" %}
+A player who loses the device loses the account. Offer to [add another way in](README.md#one-account-several-ways-in) before that happens.
+{% endhint %}
 
 ## Username & password
 
 ```csharp
-await PurrServices.auth.SignInAsync(SignIn.NewPassword("whiskers", "a password")); // create
-await PurrServices.auth.SignInAsync(SignIn.Password("whiskers", "a password"));    // sign in
+var auth = PurrServices.auth;
+
+// The first time
+await auth.SignInAsync(SignIn.NewPassword("whiskers", "a password"));
+
+// From then on
+await auth.SignInAsync(SignIn.Password("whiskers", "a password"));
 ```
 
-Player id `username-password:<hash>`. Passwords are stored only as hashes. A player who started on a device can add a username and password to the same account:
+To give a username to a player who started with the device, use `LinkAsync`:
 
 ```csharp
-await PurrServices.links.LinkAsync(SignIn.NewPassword("whiskers", "a password"));
+await PurrServices.links.LinkAsync(
+    SignIn.NewPassword("whiskers", "a password"));
 ```
 
 ## Email & password
 
-Switch **Email & password** on in the project's **Player sign-in** page. The player proves the address with a code PurrNet mails them before the account exists, so nobody can take an address that is not theirs:
+The player gets a code by email, and creates the account with it:
 
 ```csharp
-var auth = PurrServices.auth;
-await auth.RequestEmailCodeAsync("cat@example.com", EmailCodePurpose.Register);              // mails a code
-await auth.SignInAsync(SignIn.NewEmail("cat@example.com", "a password", codeFromTheMail));    // create
-await auth.SignInAsync(SignIn.Email("cat@example.com", "a password"));                       // sign in
+await auth.RequestEmailCodeAsync(
+    "cat@example.com", EmailCodePurpose.Register);
+
+await auth.SignInAsync(
+    SignIn.NewEmail("cat@example.com", "a password", codeFromEmail));
 ```
 
-A forgotten password:
+From then on, they sign in with the address and the password:
 
 ```csharp
-await auth.RequestEmailCodeAsync("cat@example.com", EmailCodePurpose.Reset);
-await auth.ResetPasswordAsync("cat@example.com", codeFromTheMail, "a new password");
-// every device signed in to the account is signed out; sign in with the new password
+await auth.SignInAsync(SignIn.Email("cat@example.com", "a password"));
 ```
 
-- The code request always answers the same, so it never tells anyone whether an address has an account. If the address already has one, the mail says so instead of sending a code.
-- Codes look like `ABCD-EFGH`, last 15 minutes and allow 5 tries; asking again replaces the code. Too many requests answer `too_many_email_codes` or `rate_limited`.
-- A wrong or expired code is `email_code_invalid`. Registering an address that already has an account gives the same answer.
-- A wrong email or password is `wrong_email_or_password`, the same answer whether or not the address exists.
-- Player id `email-password:<random>`: it says nothing about the address. Link it to an existing account with `links.LinkAsync(SignIn.NewEmail(...))`, again with a code.
+If they forget the password, a new code sets a new one. That signs them out on every device:
+
+```csharp
+await auth.RequestEmailCodeAsync(
+    "cat@example.com", EmailCodePurpose.Reset);
+
+await auth.ResetPasswordAsync(
+    "cat@example.com", codeFromEmail, "a new password");
+```
+
+## Good to know
+
+* **A code looks like `ABCD-EFGH`.** It works for 15 minutes and five tries. Asking again replaces it.
+* **Errors don't say whether an address has an account.** A wrong password and an unknown address both answer `wrong_email_or_password`, and a wrong or old code answers `email_code_invalid`.
+* **An address that already has an account** gets an email that says so, without a code.
+
+## Next
+
+* [Sign-in](README.md): the saved session, and adding a second way in.
+* [Error codes](../limits-and-errors/error-codes.md#sign-in-and-links): everything a sign-in can answer.

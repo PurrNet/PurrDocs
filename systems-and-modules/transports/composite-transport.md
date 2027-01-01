@@ -1,9 +1,35 @@
+---
+description: Run several transports together in PurrNet Lion, so browser, Steam and desktop players can join the same game.
+---
+
 # Composite Transport
 
-The composite transport takes in multiple transports and will automatically pick the support transport. The easiest example is if you have the [Web Transport](web-transport.md) and the [UDP Transport](udp-transport.md), and upload the game to the web, it will automatically utilize the [Web Transport](web-transport.md).
+The Composite Transport combines several transports. The server accepts players on all of them, and each client uses one. Players in a browser, on Steam and on another store can then play in the same match.
 
-This works by automatically picking the first supported transport layer in the list. This allows you to easily utilize multiplayer transport layers in your project without needing to manually manage anything.
+## Set it up
 
-This also allows for easy cross platform support, as the server spins up all possible transport layers, and clients will pick one to connect to. So you can have players playing together between web, Steam, Epic and more!
+1. Add the transports you want to the Network Manager's object, for example a [UDP Transport](udp-transport.md) and a [Web Transport](web-transport.md). Give each its own port.
+2. Add a **Composite Transport**, and put the others in its list.
+3. Drag the Composite Transport to **Transport** on the [Network Manager](../network-manager/README.md).
 
-<figure><img src="../../.gitbook/assets/CompositeTransportExample.png" alt=""><figcaption><p>Example of composite transport component with web transport and udp transport</p></figcaption></figure>
+<figure><img src="../../.gitbook/assets/CompositeTransportExample.png" alt="A Composite Transport with a Web Transport and a UDP Transport in its list"><figcaption><p>A Composite Transport with two transports</p></figcaption></figure>
+
+A client uses the **first transport in the list that works on its platform**. UDP doesn't work in a browser, so with UDP first and Web second, desktop players use UDP and browser players use WebSockets. With Web first, everyone would use Web, as it works everywhere.
+
+## Choose the client's transport yourself
+
+Call this before the client starts, for example when a player picks "Play on LAN":
+
+```csharp
+compositeTransport.SetClientTransport<UDPTransport>();
+networkManager.StartClient();
+```
+
+## Good to know
+
+* **The server counts as started when one transport has started.** Turn on **Ensure All Servers Start** to wait for all of them.
+
+## Next
+
+* [Web Transport](web-transport.md): let browser players join your server
+* [Steam Transport](steam-transport.md): let players join through Steam

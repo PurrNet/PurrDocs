@@ -6,28 +6,37 @@ description: Run a tick method before or after another one, or around the physic
 
 The tick methods of a class run in the order you wrote them. When that isn't enough, say what a method runs before or after.
 
-You rarely need this for physics or animation. A tick that moves a body already runs before the physics step, and one that only reads its animator runs after the animator step.
+You rarely need this for physics or animation. A method that moves a body already runs before the physics step, and one that only reads its animator already runs after the animator step.
 
 {% tabs %}
 {% tab title="Unity" %}
 ```csharp
 public class Wolf : SimulatedIdentity
 {
-    public float hunger;
+    public Enemy prey;
+    public int meals;
 
-    [Simulate] void Move() => hunger += Match.deltaTime;
-    // After another method of this class
-    [Simulate, After(nameof(Move))] void Bite() { }
-    // After Enemy's methods
-    [Simulate, After<Enemy>] void Chase() { }
-    // Before every other tick method
-    [Simulate, Before(Stages.Tick)] void Prep() { }
-    // After every other tick method
-    [Simulate, After(Stages.Tick)] void Clamp() { }
-    // After the physics step
-    [Simulate, After(Stages.Physics)] void Land() { }
+    // Runs after every Enemy's own methods, so prey.hp is this tick's
+    [Simulate, After<Enemy>]
+    void Eat()
+    {
+        if (prey == null || prey.hp > 0) return;
+        meals++;
+        prey = null;
+    }
 }
 ```
+
+| Write | It runs |
+|---|---|
+| `[Simulate, After(nameof(Move))]` | After `Move` of the same class |
+| `[Simulate, After<Enemy>]` | After all tick methods of `Enemy` |
+| `[Simulate, Before(Stages.Tick)]` | Before every other tick method |
+| `[Simulate, After(Stages.Tick)]` | After every other tick method |
+| `[Simulate, After(Stages.Animation)]` | After the animator step, before physics |
+| `[Simulate, After(Stages.Physics)]` | After the physics step |
+
+`Before` takes the same things as `After`.
 {% endtab %}
 {% tab title="Godot" %}
 {% code title="wolf.gd" %}
@@ -35,92 +44,92 @@ public class Wolf : SimulatedIdentity
 class_name Wolf
 extends SimulatedIdentity
 
-var hunger := 0.0
+@export var prey: Enemy
+var meals := 0
 
 
-#@simulate
-func _move(delta: float) -> void:
-	hunger += delta
-
-
-# After another function of this script
-#@simulate @after(_move)
-func _bite(_delta: float) -> void:
-	pass
-
-
-# After Enemy's
+# Runs after every Enemy's own functions, so prey.hp is this tick's
 #@simulate @after(Enemy)
-func _chase(_delta: float) -> void:
-	pass
-
-
-# Before every other tick function
-#@simulate @before(Stages.TICK)
-func _prep(_delta: float) -> void:
-	pass
-
-
-# After every other tick function
-#@simulate @after(Stages.TICK)
-func _clamp(_delta: float) -> void:
-	pass
-
-
-# After the physics step
-#@simulate @after(Stages.PHYSICS)
-func _land(_delta: float) -> void:
-	pass
+func _eat(_delta: float) -> void:
+	if prey and prey.hp <= 0:
+		meals += 1
+		prey = null
 ```
 {% endcode %}
+
+| Write | It runs |
+|---|---|
+| `#@simulate @after(_move)` | After `_move` of the same script |
+| `#@simulate @after(Enemy)` | After all tick functions of `Enemy` |
+| `#@simulate @before(Stages.TICK)` | Before every other tick function |
+| `#@simulate @after(Stages.TICK)` | After every other tick function |
+| `#@simulate @after(Stages.ANIMATION)` | After the animator step, before physics |
+| `#@simulate @after(Stages.PHYSICS)` | After the physics step |
+
+`@before` takes the same things as `@after`.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Wolf.cs" %}
 ```csharp
 public partial class Wolf : SimulatedIdentity
 {
-    public float Hunger;
+    [Export] public Enemy Prey;
+    public int Meals;
 
-    [Simulate] void Move() => Hunger += Match.DeltaTime;
-    // After another method of this class
-    [Simulate, After(nameof(Move))] void Bite() { }
-    // After Enemy's methods
-    [Simulate, After<Enemy>] void Chase() { }
-    // Before every other tick method
-    [Simulate, Before(Stages.Tick)] void Prep() { }
-    // After every other tick method
-    [Simulate, After(Stages.Tick)] void Clamp() { }
-    // After the physics step
-    [Simulate, After(Stages.Physics)] void Land() { }
+    // Runs after every Enemy's own methods, so Prey.Hp is this tick's
+    [Simulate, After<Enemy>]
+    void Eat()
+    {
+        if (Prey == null || Prey.Hp > 0) return;
+        Meals++;
+        Prey = null;
+    }
 }
 ```
 {% endcode %}
+
+| Write | It runs |
+|---|---|
+| `[Simulate, After(nameof(Move))]` | After `Move` of the same class |
+| `[Simulate, After<Enemy>]` | After all tick methods of `Enemy` |
+| `[Simulate, Before(Stages.Tick)]` | Before every other tick method |
+| `[Simulate, After(Stages.Tick)]` | After every other tick method |
+| `[Simulate, After(Stages.Animation)]` | After the animator step, before physics |
+| `[Simulate, After(Stages.Physics)]` | After the physics step |
+
+`Before` takes the same things as `After`.
 {% endtab %}
 {% tab title="Three.js" %}
 {% code title="wolf.ts" %}
 ```ts
-import { after, before, Match, simulate, Simulated, Stages } from "@purrnet/cheetah";
+import { after, simulate, Simulated, type i32 } from "@purrnet/cheetah";
 import { Enemy } from "./enemy.js";
 
 export class Wolf extends Simulated {
-    hunger = 0;
+    prey: Enemy | null = null;
+    meals: i32 = 0;
 
-    // Once per tick, even with no wolves
-    @simulate static plan() { }
-    @simulate @after(() => Wolf.plan) move() { this.hunger += Match.deltaTime; }
-    // After another method of this class
-    @simulate @after(() => Wolf.prototype.move) bite() { }
-    // After Enemy's methods
-    @simulate @after(Enemy) chase() { }
-    // Before every other tick method
-    @simulate @before(Stages.Tick) prep() { }
-    // After every other tick method
-    @simulate @after(Stages.Tick) clamp() { }
-    // After the physics step
-    @simulate @after(Stages.Physics) land() { }
+    // Runs after every Enemy's own methods, so prey.hp is this tick's
+    @simulate @after(Enemy) eat() {
+        if (!this.prey || this.prey.hp > 0) return;
+        this.meals++;
+        this.prey = null;
+    }
 }
 ```
 {% endcode %}
+
+| Write | It runs |
+|---|---|
+| `@simulate @after(() => Wolf.prototype.move)` | After `move` of `Wolf` |
+| `@simulate @after(() => Wolf.plan)` | After the static method `plan` of `Wolf` |
+| `@simulate @after(Enemy)` | After all tick methods of `Enemy` |
+| `@simulate @before(Stages.Tick)` | Before every other tick method |
+| `@simulate @after(Stages.Tick)` | After every other tick method |
+| `@simulate @after(Stages.Animation)` | After the animator step, in a game with animators |
+| `@simulate @after(Stages.Physics)` | After the physics step, in a game with physics |
+
+`@before` takes the same things as `@after`. `Stages` comes from `@purrnet/cheetah`.
 {% endtab %}
 {% tab title="Unreal" %}
 {% code title="Wolf.h" %}
@@ -131,46 +140,49 @@ class AWolf : public ASimulatedActor
 	GENERATED_BODY()
 
 public:
-	UPROPERTY() float Hunger = 0;
+	UPROPERTY(EditInstanceOnly) TObjectPtr<AEnemy> Prey;
+	UPROPERTY() int32 Meals = 0;
 
-	SIMULATE() void Move();
-	// After another method of this class
-	SIMULATE(After = Move) void Bite();
-	// After every class's AEnemy::Chase
-	SIMULATE(After = AEnemy::Chase) void Chase();
-	// Before every other tick method
-	SIMULATE(Before = Stages::Tick) void Prep();
-	// After every other tick method
-	SIMULATE(After = Stages::Tick) void Clamp();
-	// After the physics step
-	SIMULATE(After = Stages::Physics) void Land();
+	// Runs after every AEnemy::Move of this tick, so Prey->Hp is up to date
+	SIMULATE(After = AEnemy::Move) void Eat();
 };
 ```
 {% endcode %}
 
-You name a method here, not a class. `After = AEnemy::Chase` runs after that method in every class that has it.
+{% code title="Wolf.cpp" %}
+```cpp
+void AWolf::Eat()
+{
+	if (!IsValid(Prey) || Prey->Hp > 0) return;
+	Meals++;
+	Prey = nullptr;
+}
+```
+{% endcode %}
+
+| Write | It runs |
+|---|---|
+| `SIMULATE(After = Move)` | After `Move` of the same class |
+| `SIMULATE(After = AEnemy::Move)` | After `Move` of every `AEnemy` |
+| `SIMULATE(Before = Stages::Tick)` | Before every other tick method |
+| `SIMULATE(After = Stages::Tick)` | After every other tick method |
+| `SIMULATE(After = Stages::Animation)` | After the animator step, before physics |
+| `SIMULATE(After = Stages::Physics)` | After the physics step |
+
+`Before` takes the same things as `After`. Both need a method, not a class.
 {% endtab %}
 {% endtabs %}
 
 ## Good to know
 
-* **"After every other tick method" includes the ones after physics.** If yours has to run before the physics step, it skips those.
-
-{% tabs %}
-{% tab title="Unity / Godot C#" %}
-* **Changing another object's fields is safe.** The result is the same on any number of threads.
-* **`After<Crane>` orders methods, not objects.** If two cranes can grab one tool, check in your code that the tool is still free.
-{% endtab %}
-{% tab title="Unreal" %}
-* **An `ON` method has no stage.** It runs when its event is sent.
-{% endtab %}
-{% endtabs %}
+* **"After every other tick method" includes the ones after physics.** If your method also moves a body, it has to run before the physics step, so it skips those.
+* **You order methods, not objects.** If two cranes can grab the same tool in one tick, check that the tool is still free before you take it.
 
 {% tabs %}
 {% tab title="Three.js" %}
 ## Run code once for the whole match
 
-A `@simulate static` method with no parameters runs once a tick, even if you never spawn its class:
+A `@simulate static` method with no parameters runs once per tick, even if you never spawn its class:
 
 {% code title="weather.ts" %}
 ```ts
@@ -190,9 +202,7 @@ export class Weather extends Simulated {
 ```
 {% endcode %}
 
-With parameters, it runs once for each entity that has those components.
-
-Use `Math.PI` directly in simulated methods. A module-level `const TAU = Math.PI * 2;` is worked out on the page, and reading it from the match gives `PTS0003`. Write the number instead: `const TAU = 6.2831853;`.
+**A constant above the class** has to be a plain number, such as `const TAU = 6.2831853;`. With `const TAU = Math.PI * 2;` you get `PTS0003`, because the page calculates it.
 {% endtab %}
 {% endtabs %}
 

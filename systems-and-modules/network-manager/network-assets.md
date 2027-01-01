@@ -1,22 +1,49 @@
+---
+description: List project assets such as materials, sprites and ScriptableObjects, so PurrNet Lion can send them in RPCs and synced values.
+---
+
 # Network Assets
 
-The Network Assets is a scriptable object used by PurrNet to cross identify any object in your project. This is used for cross referencing during the reading and writing process, meaning anything in this scriptable can be utilized for syncing, RPC's and more!
-
-This is set as a reference on your [NetworkManager](./)
+With a Network Assets list, you can send an asset in an RPC or a [SyncVar](../network-modules/sync-types/syncvar.md): a material, a sprite, an audio clip or a ScriptableObject. You only need the list if your game does that.
 
 {% embed url="https://youtu.be/fj61Q8NEL9o" %}
 
-Settings of the Network Assets scriptable allows you to easily modify which project objects/assets it will pull when you hit the generate button.
+## Create the list
 
-Refreshing the type list might be necessary if you add or remove types from your game, like making a new scriptable object for example.
+1. On your [Network Manager](README.md), click **New** next to **Network Assets**.
+2. Under **Filter Types**, tick the types you want to send, for example **Material**. If a type you added is missing, click **Refresh Type List**.
+3. Set **Folder / Scene** to where those assets are, and click **Generate**. With **Auto generate** on, the list updates by itself when your assets change.
 
-The **Folder / Scene** field also accepts a scene. The registry then pulls the assets that scene references, filtered by the enabled types, and regenerates when the scene is saved. With auto generate on, the list mirrors what the scan finds, so assets that are no longer referenced are removed. Pair it with a `NetworkSceneAssets` component in the scene to make those assets [scene scoped](scene-scoped-prefabs-and-assets.md), so they load and unload with the scene.
+You can also drag assets into the list by hand. A large list can link other Network Assets.
 
-### How to use it?
+## Send an asset
 
-All you need is the network assets assigned in your network manager and do networking as you normally would and it will just work!\
-(Make sure your asset is in the assets list)
+Use the asset as a parameter. Only its number in the list is sent, not the asset itself:
 
-### Is this needed?
+```csharp
+using PurrNet;
+using UnityEngine;
 
-Absolutely not. This is an "opt-in" situation. You can utilize it for networking anything, but you don't have to, and you can still easily write your own serialization as well. This is used as a first layer of fallback, so if some type can't be written, it'll send it from the Network Assets Scriptable.
+public class PaintedWall : NetworkBehaviour
+{
+    [SerializeField] private Renderer _renderer;
+
+    [ObserversRpc(runLocally: true)]
+    public void SetMaterial(Material material)
+    {
+        _renderer.sharedMaterial = material;
+    }
+}
+```
+
+## Good to know
+
+* **An asset that isn't in the list can't be sent.** A warning in the sender's console names it.
+* **The list has to match.** Make a new build for every player after you change it.
+* **Prefabs you spawn have their own list**, [Network Prefabs](network-prefabs.md).
+* **Your own serialization still works.** The list is only used for types that have none.
+
+## Next
+
+* [Scene Scoped Prefabs & Assets](scene-scoped-prefabs-and-assets.md): load a level's assets only with that level
+* [Remote Procedure Calls](../remote-procedure-call-rpc/README.md): send the asset to other players

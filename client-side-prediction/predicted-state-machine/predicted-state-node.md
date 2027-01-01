@@ -1,42 +1,84 @@
+---
+description: Every method of a state in the predicted state machine, and how to write a state that reads input.
+---
+
 # Predicted State Node
 
-A predicted state node is a class you can inherit from in order to build your own states for the [predicted state machine](./).
+The base class of a state in the [Predicted State Machine](README.md). `PredictedStateNode<STATE>` has a state, and `PredictedStateNode<INPUT, STATE>` also has input.
 
-There are multiple predicted state node types to inherit from:
+## Methods to override
 
-* `PredictedStateNode<STATE>` This allows your statenode to hold and simulate state
-* `PredictedStateNode<INPUT, STATE>` This allows your statenode to hold and simulate state w. input. Optimal for characters/players'
+| Method | When it runs |
+| --- | --- |
+| `Enter()` | When the state begins, before its first `StateSimulate`. |
+| `StateSimulate(ref state, delta)` | Every tick while the state is active. |
+| `StateSimulate(in input, ref state, delta)` | The same, for a state with input. |
+| `Exit()` | When the state ends. |
+| `ViewEnter(isVerified)` | On screen, when the state begins. |
+| `StateUpdateView(viewState, verified)` | Every frame while the state is active. |
+| `ViewExit(isVerified)` | On screen, when the state ends. |
 
-### Overrides
+`ViewEnter` and `ViewExit` run twice for a switch: with `false` when it becomes visible on this screen, and with `true` when the server has confirmed it.
 
-These can override a few different methods, in order for you to run functionality unique to the individual states:
-
-* `Enter` This is optimal for running simulation logic upon entering the state
-* `Exit` This is optimal for running simulation logic upon exiting the state
-* `StateSimulate` This is your per‑tick state simulation; runs only when this state is active
-* `ViewEnter` Run view/visual logic upon entering the state (predicted or verified)
-* `ViewExit` Run view/visual logic upon exiting the state (predicted or verified)
-
-Mind you, you still have the normal predicted identity override as well! Those run on every node, every tick, even when the node isn't active. Each node keeps its own state and input, see [State and input across transitions](./#state-and-input-across-transitions).
-
-### Snippet
+## Write a state with input
 
 ```csharp
-public class AttackState : PredictedStateNode<MyInput, MyState>
+using PurrNet.Prediction.StateMachine;
+
+public class AttackNode : PredictedStateNode<AttackInput, AttackState>
 {
-    public override void Enter() { /* start attack windup */ }
+    [SerializeField] private AudioSource swing;
 
-    // Required by PredictedIdentity<TInput, TState>. Runs every tick, even when this node isn't active
-    protected override void Simulate(MyInput input, ref MyState state, float delta) { }
-
-    protected override void StateSimulate(in MyInput i, ref MyState s, float dt)
+    protected override void GetFinalInput(ref AttackInput input)
     {
-        // simulate attack timing using only s and i
-        s.attackTimer = Mathf.Max(0, s.attackTimer - dt);
-        if (s.attackTimer == 0) machine.SetState(nextState);
+        input.block = Input.GetMouseButton(1);
     }
 
-    public override void ViewEnter(bool verified)
-    { /* play VFX/SFX, camera shake, etc */ }
+    public override void Enter()
+    {
+        currentState.time = 0;
+    }
+
+    protected override void StateSimulate(
+        in AttackInput input, ref AttackState state, float delta)
+    {
+        state.time += delta;
+        if (input.block || state.time > 0.6f)
+            machine.Next();
+    }
+
+    public override void ViewEnter(bool isVerified)
+    {
+        if (!isVerified)
+            swing.Play();
+    }
+
+    // You have to write it, but it can stay empty
+    protected override void Simulate(
+        AttackInput input, ref AttackState state, float delta) { }
+}
+
+public struct AttackInput : IPredictedData
+{
+    public bool block;
+    public void Dispose() { }
+}
+
+public struct AttackState : IPredictedData<AttackState>
+{
+    public float time;
+    public void Dispose() { }
 }
 ```
+
+## Good to know
+
+* **A state is a predicted identity too.** Its ordinary `Simulate` and `UpdateView` run all the time, also while it isn't active. Put what belongs to the state in the `State…` methods.
+* **Input is read all the time.** `GetFinalInput` runs for every state of a player, and each one sends its input. If several states need the same input, [read it in one place](share-data.md).
+* **Change the `state` you get, not `currentState`,** inside `StateSimulate`. A change to `currentState` is overwritten there.
+* **`machine` and `stateId`** give you the machine, and the state's place in its list.
+
+## Next
+
+* [Share data between states](share-data.md): one script for input and speed.
+* [Views and interpolation](../views-and-interpolation.md): more about the methods that run on screen.

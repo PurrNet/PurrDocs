@@ -1,10 +1,12 @@
 ---
-description: Find every object of a class in simulated code or in a HUD, and remember one of them.
+description: Loop over every object of a class, keep one in a field, and find objects from a HUD.
 ---
 
 # Find other objects
 
-Simulated code can ask for every object of a class. This turret finds the nearest target in reach and hurts it:
+## Find the nearest
+
+This turret loops over every `Target` in the match, and hurts the nearest one in reach:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -20,12 +22,11 @@ public class Turret : SimulatedIdentity
         float best = reach;
         foreach (var t in FindAll<Target>())
         {
-            float away = Vector3.Distance(t.transform.localPosition, transform.localPosition);
-            if (away >= best) continue;
-            best = away;
+            var offset = t.transform.localPosition - transform.localPosition;
+            if (offset.magnitude >= best) continue;
+            best = offset.magnitude;
             target = t;
         }
-        // Another object's method
         if (target != null) target.Hurt(1);
     }
 }
@@ -51,12 +52,11 @@ func _shoot(_delta: float) -> void:
 		best = away
 		target = t
 	if target != null:
-		# Another node's function
 		target.hurt(1)
 ```
 {% endcode %}
 
-Give the loop variable its type, as in `for t: Target in ...`.
+Write the loop variable's type, as in `for t: Target in ...`.
 {% endtab %}
 {% tab title="Godot C#" %}
 {% code title="Turret.cs" %}
@@ -77,7 +77,6 @@ public partial class Turret : SimulatedIdentity
             best = away;
             target = t;
         }
-        // Another node's method
         if (target != null) target.Hurt(1);
     }
 }
@@ -107,7 +106,6 @@ export class Turret extends Simulated {
             best = away;
             target = t;
         }
-        // Another object's method
         if (target !== null) target.hurt(1);
     }
 }
@@ -124,12 +122,12 @@ void ATurret::Shoot()
 	float Best = Reach;
 	for (ATarget* T : Match::FindAll<ATarget>())
 	{
-		const float Away = FVector::Dist(T->GetActorLocation(), GetActorLocation());
+		const FVector Offset = T->GetActorLocation() - GetActorLocation();
+		const float Away = Offset.Size();
 		if (Away >= Best) continue;
 		Best = Away;
 		Target = T;
 	}
-	// Another Actor's method
 	if (Target) Target->Hurt(1);
 }
 ```
@@ -139,13 +137,17 @@ void ATurret::Shoot()
 
 {% tabs %}
 {% tab title="Unreal" %}
-It finds simulated components too. In a Blueprint, the node is **Match Find All**.
+It finds simulated components too. In a Blueprint, use **Match Find All**.
+
+Unreal's own names work as well, such as `TActorRange`, `GetActorOfClass` and `GetAllActorsWithTag`. In simulated code, they find what is in the match.
 {% endtab %}
 {% endtabs %}
 
-## Remember one
+To find the object a player owns, see [Get a player's object](../player-objects.md).
 
-Keep it in a field of its class. You can read its fields and call its methods. Test it first, because the object may be gone:
+## Keep one in a field
+
+Then you don't need to search again. Test it before you use it, because the object can be destroyed:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -186,57 +188,52 @@ if (Target) Target->Hurt(1);
 {% endtab %}
 {% endtabs %}
 
-## From a HUD
+Without the test, reading a destroyed object gives zeros and changing it does nothing. While you develop, the log shows an error for it.
+
+## Find objects from a HUD
 
 {% tabs %}
 {% tab title="Unity" %}
-In plain C#, find active Unity objects by their simulated class:
+In an ordinary script, use Unity's own call:
 
 ```csharp
-var targets = UnityEngine.Object.FindObjectsByType<Target>(FindObjectsSortMode.None);
+var targets = Object.FindObjectsByType<Target>(FindObjectsSortMode.None);
 ```
+
+On Unity 6000.5 and newer, leave out `FindObjectsSortMode.None`.
 {% endtab %}
 {% tab title="Godot" %}
-Use `Simulated.find_all(Target)` in a HUD's `_process`.
+`Simulated.find_all(Target)` works in a HUD's `_process` too.
 {% endtab %}
 {% tab title="Godot C#" %}
-Use `Match.FindAll<Target>()` in `_Process` or a plain script.
+In `_Process` or an ordinary script, use `Match.FindAll<Target>()`.
 {% endtab %}
 {% tab title="Three.js" %}
-Use `sim.entities(Target)` on the page. It gives you the same object each frame while it lives.
+On the page, use `sim.entities(Target)`. You get the same object each frame, for as long as it lives.
 {% endtab %}
 {% tab title="Unreal" %}
-Find them as you find any Actor. The Unreal sample's HUD sends a command to its arena this way:
-
-```cpp
-for (AArena* Arena : TActorRange<AArena>(GetWorld())) Arena->SendCommand<&AArena::Restart>();
-```
+Find them as you find any Actor of the level, for example with `TActorRange<ATarget>(GetWorld())`.
 {% endtab %}
 {% endtabs %}
 
 ## Good to know
 
+* **Don't count on the order.** It is the same on every machine, but it can differ from the order in your scene. To fill the lowest free seat, compare a seat number.
+
 {% tabs %}
-{% tab title="Unity" %}
-* **`FindObjectsByType`** searches the objects this machine shows. `FindAll<T>()` searches the match, in simulated code.
-* **`entity`** is the object as the match knows it. A field of type `Entity` can name any object, and `target.Send(...)` sends it an [event](../events.md).
-* **Using an object that is gone** reads zeros and changes nothing. Unity would throw.
+{% tab title="Unity / Godot C#" %}
+* **A field of type `Entity`** can hold any object, whatever its class. You can destroy it, or send it an [event](../events.md).
 {% endtab %}
 {% tab title="Godot" %}
-* **Count them** with `size()` or `is_empty()`.
-* **Keep some of them** in a typed array: `var winners: Array[Target] = []`.
-* **The order** can differ from the scene tree. To fill the lowest free seat, compare a seat number.
-{% endtab %}
-{% tab title="Godot C#" %}
-* **`Entity`** is the node as the match knows it. A field of type `Entity` can name any node, and `target.Send(...)` sends it an [event](../events.md).
+* **To count them,** use `size()` or `is_empty()`.
+* **To keep some of them,** append them to a typed array: `var winners: Array[Target] = []`.
 {% endtab %}
 {% tab title="Unreal" %}
-* **In simulated code,** a pointer to an Actor that is gone tests as false.
-* **In local code,** it is the Actor that shows the object, or null when none does.
+* **An Actor's tags** are part of the match when your simulated code names them.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-* [Many objects and plain data](../many-objects.md): one method over thousands of objects.
 * [Events](../events.md): tell another object what happened.
+* [Many objects](../many-objects.md): run one method over thousands of objects.

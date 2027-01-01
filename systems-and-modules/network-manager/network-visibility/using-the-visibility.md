@@ -1,56 +1,47 @@
+---
+description: When PurrNet Lion checks who can see an object, and how to ask for a new check when players or objects move.
+---
+
 # Evaluating visibility
 
-Visibility is not checked every tick, and this is for good reason!
+Lion doesn't check visibility on every tick, because most of the time nothing changed. It checks when it knows something did, and leaves the rest to you.
 
-Rules can be expensive, and most of the time nothing relevant has changed. If we evaluated every second and you had 1.000 identities all standing still, that would be 1.000 evaluations per player, every second, that could have easily been avoided. So PurrNet only evaluates at the moments it knows something changed, and leaves the rest to you.
+## When Lion checks by itself
 
-## When PurrNet evaluates on its own
+* An object spawns or changes parent.
+* A player loads a scene, which includes joining the game. All objects in that scene are checked for them.
+* A player is added to or removed from a [whitelist or blacklist](whitelist-and-blacklist.md).
 
-* **An object spawns.** It is evaluated for every player in its scene.
-* **A player loads a scene**, which includes joining the game. Every object in that scene is evaluated for them.
-* **An identity changes parent.**
-* **A player is added to or removed from a** [**whitelist or blacklist**](whitelist-and-blacklist.md)**.** The identity is evaluated for that player on the next tick.
+It doesn't check when objects or players move, when an object gets a new owner, when you change the rules, or when something your own rule reads changes.
 
-Nothing else triggers an evaluation. In particular:
+## Ask for a check
 
-* Objects and players moving around doesn't, so the [Distance condition](distance-condition.md) only does its job if you evaluate regularly.
-* Changing ownership doesn't. A new owner who couldn't see the object before only gets it once it is evaluated for them.
-* Anything your own rules read doesn't.
-* Assigning a different rule-set or adding rules at runtime doesn't.
-
-## Evaluating it yourself
-
-Call `EvaluateVisibility` on any identity, from the server:
+Call `EvaluateVisibility` on the server:
 
 ```csharp
-// This identity and its networked children, for every player in the scene
+// This object and its children, for every player in the scene
 identity.EvaluateVisibility();
 
-// The same, but for a single player
+// The same, for one player
 identity.EvaluateVisibility(player);
 ```
 
-Observers are added and removed right away, and the spawns and despawns that follow are sent to the affected players. Calling it on a client does nothing.
-
-When it is a player that changed rather than an object, you can evaluate everything that is spawned for that one player:
+To check every spawned object for one player:
 
 ```csharp
 using PurrNet.Modules;
 
-networkManager.GetModule<HierarchyFactory>(true).EvaluateVisibilityForPlayer(player);
+networkManager.GetModule<HierarchyFactory>(true)
+    .EvaluateVisibilityForPlayer(player);
 ```
 
-{% hint style="info" %}
-While testing, you can right-click a Network Identity component in the inspector and pick `PurrNet > Evaluate Visibility` to run an evaluation by hand.
-{% endhint %}
+While testing, you can also right-click a Network Identity in the inspector and choose **PurrNet > Evaluate Visibility**.
 
-## Deciding when to evaluate
+## When things move
 
-This depends entirely on your game. The goal is to evaluate when the answer could have changed, and not more often than that.
+With the [Distance condition](distance-condition.md), two things can change. When an object moves, other players may start or stop seeing **it**. When a player moves, what **they** see changes too, including objects that never move.
 
-For anything distance based there are two sides to it. When an object moves, the players who can see **it** may change. When a player moves, what **they** can see may change, and that includes objects that never move at all. Evaluating only the things that moved isn't enough: a player walking up to a chest that has been standing still all game would never get it.
-
-The component below covers both. Put it on the player's character, and on anything else that moves around:
+This script covers both. Put it on the player's character and on anything else that moves:
 
 ```csharp
 using PurrNet;
@@ -69,8 +60,9 @@ public class VisibilityRefresher : NetworkBehaviour
             return;
 
         var position = transform.position;
+        var moved = (position - _lastPosition).magnitude;
 
-        if ((position - _lastPosition).sqrMagnitude < _moveThreshold * _moveThreshold)
+        if (moved < _moveThreshold)
             return;
 
         _lastPosition = position;
@@ -80,11 +72,22 @@ public class VisibilityRefresher : NetworkBehaviour
 
         // What can I see?
         if (owner.HasValue)
-            networkManager.GetModule<HierarchyFactory>(true).EvaluateVisibilityForPlayer(owner.Value);
+        {
+            networkManager.GetModule<HierarchyFactory>(true)
+                .EvaluateVisibilityForPlayer(owner.Value);
+        }
     }
 }
 ```
 
-Nothing is evaluated while the object stands still, and the threshold decides how far it has to travel before it's worth another look. Keep the threshold well below the range of your rule, or objects will show up noticeably late.
+Nothing is checked while the object stands still. Keep the threshold well below the range of your rule, or objects appear late.
 
-`EvaluateVisibility()` asks the rules once per player in the scene, and `EvaluateVisibilityForPlayer` once per spawned object. Neither is free with a lot of players or objects. If evaluations start showing up in the profiler, raise the threshold, or move the objects that matter most to [whitelists and blacklists](whitelist-and-blacklist.md), which don't need rules to be evaluated at all.
+## Good to know
+
+* **Checks cost time in a large game.** `EvaluateVisibility()` asks the rules once for each player in the scene, `EvaluateVisibilityForPlayer` once for each spawned object. If they show up in the profiler, raise the threshold, or use [whitelists and blacklists](whitelist-and-blacklist.md).
+* **Clients can't ask.** On a client, `EvaluateVisibility` does nothing.
+
+## Next
+
+* [Distance condition](distance-condition.md): show only what is near a player
+* [Whitelist and blacklist](whitelist-and-blacklist.md): decide from code, without rules

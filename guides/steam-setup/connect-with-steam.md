@@ -61,7 +61,7 @@ Click on the newly created PurrNet GameObject and feel free to name it whatever 
 
 <figure><img src="../../.gitbook/assets/stg_rename_network_manager.png" alt=""></figure>
 
-Remove the UDP Transport and add the Steam Transport:
+Remove the transport on the Network Manager and add the Steam Transport:
 
 <figure><img src="../../.gitbook/assets/stg_remove_udp.png" alt=""></figure>
 

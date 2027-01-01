@@ -1,83 +1,64 @@
 ---
+description: The backends PurrLobby comes with, their preset assets, and every setting of them.
 icon: plug
 ---
 
 # Providers
 
-A provider is a ScriptableObject implementing one of four roles. You assign one of each to a [`GameOrchestrator`](how-it-works.md#the-orchestrator), and PurrLobby never talks to a backend directly.
+A backend is an orchestrator asset with four providers: sign-in, lobbies, matchmaking, and the game allocator, which connects the match. Assign one of these to your **LobbyManager**, from `Assets/PurrLobby/Providers`:
 
-Every backend ships **preset assets** under `Assets/PurrLobby/Providers/<backend>/Preset`, including a pre-filled orchestrator. Drag `Orchestrator.PurrNet`, `Orchestrator.Steam` or `Orchestrator.Nakama` onto your `LobbyManager` and you are running.
+| Orchestrator | Players sign in with | The match runs over |
+| --- | --- | --- |
+| `PurrNet/Preset/Orchestrator.PurrNet` | Their device | PurrTransport |
+| `PurrNet/Preset/Orchestrator.PurrNetSteam` | Steam | PurrTransport |
+| `PurrNet/Preset/Matchmaking/Orchestrator.ServiceCasual` | Their device | PurrTransport, from a [queue](matchmaking.md) |
+| `PurrNet/Preset/Matchmaking/Orchestrator.ServiceRanked` | Steam | A dedicated server, from a [queue](matchmaking.md) |
+| `Steam/Preset/Orchestrator.Steam` | Steam | Steam |
+| `Nakama/Preset/Orchestrator.Nakama` | Their device | Nakama |
 
-## Capabilities
-
-Lobby providers declare what they support through `LobbyCapabilities`:
-
-`CreateLobby`, `JoinLobbyById`, `JoinLobbyByCode`, `JoinRandom`, `QueryLobbies`, `PrivateLobbies`.
-
-The menu reads these and hides what a backend cannot do, so a provider without `QueryLobbies` shows no browser button and one without `PrivateLobbies` shows no visibility toggle. Providers default to `All`, so a custom provider only overrides the property when it needs to restrict something.
+Every slot works on its own, so you can combine them. Nakama lobbies with a match over PurrTransport is a common choice: only swap the asset in **Game Allocator**.
 
 ## PurrNet Services
 
-The smallest complete backend, and the best reference when writing your own.
+Needs [PurrServices](../../services/install-purrservices.md), linked to your project.
 
-| Asset | Settings |
-| ----- | -------- |
-| `PurrNetSessionProvider` | None. Uses PurrServices device login, pushing a login view when needed. |
-| `PurrNetLobbyProvider` | `Max Players` (default 4) |
-| `PurrTransportGameAllocator` | `Game Scene` |
-| `LobbyMatchmaker` (generic) | `Lobby Provider`, `Lobby Name Prefix` |
+| Provider | Settings |
+| --- | --- |
+| `PurrNetSessionProvider` | None. Shows a sign-in screen the first time. |
+| `PurrNetLobbyProvider` | **Max Players**, 8 in the preset |
+| `PurrTransportGameAllocator` | **Game Scene**. **Use P2P** connects players directly if possible, and is on by default. |
 
-Requires PurrServices. Game traffic runs over PurrTransport relay, with the lobby id used as the room name.
+With `Orchestrator.PurrNetSteam`, players sign in with their Steam account. It also needs Steamworks.NET, PurrServices 1.2.0 or newer, and your own App ID and key under **Players → Sign-in → Steam** on the [dashboard](../../services/backend/sign-in/steam.md). Valve's test app 480 doesn't work.
 
 ## Steam
 
-Full capability set, including private lobbies and the friends and overlay flow.
+Needs [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET), and works on Windows, macOS and Linux. Invites from the Steam overlay work without any setup.
 
-| Asset | Settings |
-| ----- | -------- |
+| Provider | Settings |
+| --- | --- |
 | `SteamSessionProvider` | None. Uses the running Steam client. |
-| `SteamLobbyProvider` | `Max Players` (default 4) |
-| `SteamGameAllocator` | `Game Scene` |
-| `LobbyMatchmaker` (generic) | `Lobby Provider`, `Lobby Name Prefix` |
-
-Requires [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET). Game traffic runs over Steam relay sockets to the lobby owner's SteamID. Accepted overlay invites arrive through `onExternalJoinRequested` and are handled without any work on your side.
+| `SteamLobbyProvider` | **Max Players**, 4 in the preset |
+| `SteamGameAllocator` | **Game Scene** |
 
 ## Nakama
 
-The most capable backend PurrLobby ships with, and the one to use if you want your lobby layer and the rest of your live game on one server. Covers session, lobby, matchmaking and game allocation in a single stack, self-hosted or on Heroic Cloud.
+See [Nakama](nakama.md).
 
-| Asset | Settings |
-| ----- | -------- |
-| `NakamaConfig` | `Scheme` (Http), `Host` (127.0.0.1), `Port` (7350), `Server Key` (defaultkey) |
-| `NakamaSessionProvider` | `Config`, `Session PlayerPref Key` |
-| `NakamaLobbyProvider` | `Session Provider`, `Max Players`, `Snapshot Timeout Ms` (4000), `Query Limit` (100) |
-| `NakamaMatchmakingProvider` | `Min Count` (2), `Max Count` (4) |
-| `NakamaGameAllocator` | `Game Scene`, `Wait For Game Start Flag` (off) |
+## The default matchmaker
 
-Nakama runs locally in Docker, so you can develop against a real server from the start.
+Every backend but Nakama and the two queue presets uses `LobbyMatchmaker`: **Matchmake** joins an open lobby, or creates one if there is none.
 
-{% hint style="warning" %}
-`NakamaGameAllocator` runs gameplay over Nakama's relayed match socket, a WebSocket with a custom message protocol. It suits turn-based games, not fast-paced ones. Keep Nakama for session, lobby and matchmaking and swap just the allocator for `PurrTransportGameAllocator` or `SteamGameAllocator` when you need tighter networking.
-{% endhint %}
+| Setting | What it does |
+| --- | --- |
+| Lobby Provider | The provider whose lobbies it searches. Change it when you switch the lobby provider. |
+| Lobby Name Prefix | The name of the lobbies it creates. Default `Matchmaking`. |
 
-{% hint style="success" %}
-See the dedicated [**Nakama**](nakama.md) page for running a server locally, pointing PurrLobby at it, and extending the lobby browser with a server module.
-{% endhint %}
+## Good to know
 
-Requires the Nakama Unity SDK. See [Installing Nakama](nakama.md#installing-nakama) for the recommended route and the project settings Heroic Labs requires.
+* **Buttons hide themselves.** A lobby provider says what it supports, and the menu hides the rest. Nakama, for example, has no private lobbies.
+* **A missing package** shows a warning with an install button on the **LobbyManager**.
 
-## The generic matchmaker
+## Next
 
-`LobbyMatchmaker` gives lobby-based backends matchmaking without a dedicated matchmaking service. It quick-joins an open lobby when the provider supports `JoinRandom`, otherwise it queries and joins, and creates one named with `Lobby Name Prefix` if nothing suitable exists.
-
-Settings: `Lobby Provider`, `Lobby Name Prefix` (default `Matchmaking`).
-
-## Missing SDKs
-
-Provider code is wrapped in compile guards keyed to its SDK (`STEAMWORKS`, `NAKAMA`, `PURR_SERVICES`). A backend whose package is not installed compiles out entirely, so you only need the SDKs for the backends you actually use.
-
-Providers also carry `[ProviderDependency]`, which surfaces a clear inspector warning naming the missing package instead of a compile error.
-
-## Writing your own
-
-See [Custom providers](custom-providers.md).
+* [Matchmaking queues](matchmaking.md): casual and ranked matches.
+* [Custom providers](custom-providers.md): use a backend that isn't listed here.

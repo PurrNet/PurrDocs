@@ -1,115 +1,105 @@
 ---
 icon: chart-network
+description: Put networked state and RPCs in a class that any object can use. Write a NetworkModule for health, ammo or an inventory.
 ---
 
 # Network Modules
 
-As your multiplayer game grows, you'll quickly find yourself wanting to reuse networking logic across different objects. Maybe multiple enemy types all need a health system, or several different objects share the same sync pattern. Putting all of that into MonoBehaviours can get messy, especially when you want to share logic between objects that don't share a component hierarchy.
+A network module is a class with its own RPCs and synced state, which you add to an object as a field. Write one when several objects need the same thing, such as health for players, enemies and crates. It isn't a component, so nothing has to be added to the prefab.
 
-NetworkModule is a base class that solves this. It allows you to create modular, network-aware components that are not MonoBehaviours. These modules can be attached to any [NetworkIdentity](../network-identity/), enabling code reuse and clean separation of concerns in your networked game.
+You use modules already: [SyncVar, SyncList and the other sync types](sync-types/README.md) are all modules.
 
 {% embed url="https://youtu.be/1gY0oXmiIqo" %}
 
-### Key Features
+## Write a module
 
-* Modularity: Encapsulate specific functionality into reusable modules.
-* Network Integration: Access networking properties like isServer, isClient, and send RPCs.
-* Lifecycle Hooks: Override OnSpawn and OnDespawned for initialization and cleanup and many others.
-
-### Example: HealthModule with State Synchronization
-
-Here's a concise example of a HealthModule that synchronizes a health value across the network, ensuring proper state synchronization even if clients reconnect.
+Inherit from `NetworkModule`. Inside, you have `isServer`, `isOwner`, RPCs and other modules, as in a NetworkBehaviour:
 
 ```csharp
-using PurrNet;
-using PurrNet.Transports;
 using System;
+using PurrNet;
+using UnityEngine;
 
+[Serializable]
 public class HealthModule : NetworkModule
 {
-    private float _health;
+    [SerializeField] private SyncVar<int> health = new(100);
+    [SerializeField] private SyncVar<int> potions = new(3);
 
-    public event Action<float> OnHealthChanged;
+    public event Action onDied;
 
-    public float Health
-    {
-        get => _health;
-        set
-        {
-            if (!isServer) return;
-
-            // Synchronize health with all clients
-            RpcUpdateHealth(value);
-        }
-    }
-
-    public HealthModule(float initialHealth)
-    {
-        _health = initialHealth;
-    }
+    public int current => health.value;
 
     public override void OnSpawn()
     {
-        base.OnSpawn();
-        if (isServer)
-        {
-            // Ensure new or reconnecting clients receive the current health
-            RpcUpdateHealth(_health);
-        }
+        health.onChanged += OnHealthChanged;
     }
 
-    [ObserversRPC(Channel.Reliable, bufferLast: true, runLocally: true)]
-    private void RpcUpdateHealth(float healthValue)
+    public void TakeDamage(int damage)
     {
-        _health = healthValue;
-        OnHealthChanged?.Invoke(_health);
+        if (!isServer || health.value <= 0) return;
+        health.value = Mathf.Max(0, health.value - damage);
+    }
+
+    [ServerRpc]
+    public void UsePotion()
+    {
+        if (potions.value <= 0) return;
+
+        potions.value--;
+        health.value = Mathf.Min(100, health.value + 25);
+    }
+
+    private void OnHealthChanged(int value)
+    {
+        if (value == 0) onDied?.Invoke();
     }
 }
 ```
 
-### Explanation
+## Add it to an object
 
-* Buffered RPC: The RpcUpdateHealth method uses bufferLast: true to buffer the last health value so new or reconnecting clients receive the correct state.
-* Server Authority: Only the server can modify the Health property to maintain authoritative game state.
-* Event Handling: Clients can subscribe to OnHealthChanged to react to health updates.
-
-### Attaching HealthModule to a NetworkIdentity
+Declare it as a field in any NetworkBehaviour. With `[SerializeField]` you see it in the Inspector:
 
 ```csharp
-using UnityEngine;
-using PurrNet;
-
-public class Player : NetworkIdentity
+public class Enemy : NetworkBehaviour
 {
-    private HealthModule healthModule = new HealthModule(100); //Default to 100hp
+    [SerializeField] private HealthModule health = new();
 
-    public override void OnSpawn()
+    protected override void OnSpawned()
     {
-        healthModule.OnHealthChanged += OnHealthChanged;
+        health.onDied += () => Debug.Log($"{name} died");
     }
 
-    public override void OnDespawned()
+    public void Hit(int damage)
     {
-        healthModule.OnHealthChanged -= OnHealthChanged;
-    }
-
-    private void OnHealthChanged(float newHealth)
-    {
-        // Update UI or other client-side logic
-        Debug.Log($"Player health is now {newHealth}");
-    }
-
-    public void TakeDamage(float damage)
-    {
-        if (!isServer) return;
-
-        healthModule.Health -= damage;
-
-        if (healthModule.Health <= 0)
-        {
-            // Handle player death
-            Debug.Log("Player has died.");
-        }
+        health.TakeDamage(damage);
     }
 }
 ```
+
+## Events in a module
+
+Override these. They are `public` in a module:
+
+| Method | When it runs |
+|---|---|
+| `OnSpawn()` | The object has spawned |
+| `OnDespawned()` | The object has despawned |
+| `OnOwnerChanged(old, new, asServer)` | The object has another owner, or none |
+| `OnObserverAdded(player)`, `OnObserverRemoved(player)` | On the server: a player starts or stops seeing the object |
+| `OnPoolReset()` | The object returns to its [pool](../network-identity/pooling.md). Put the module back to how it started |
+
+`OnSpawn` and `OnDespawned` also exist with `bool asServer`. Those run twice on a host, once as the server and once as a client.
+
+## Good to know
+
+* **`parent`** is the object that the module belongs to.
+* **An RPC in a module** asks for the owner of that object, as in a NetworkBehaviour.
+* **A module has to exist before the object spawns.** [Common Pitfalls](common-pitfalls.md) shows what works and what doesn't.
+
+## Next
+
+* [Sync Types](sync-types/README.md): the modules that come with Lion.
+* [Common Pitfalls](common-pitfalls.md): where to create a module, and where not to.
+* [Owner Only](owner-only.md): send a module's data only to the owner.

@@ -1,58 +1,98 @@
+---
+description: A light, round projectile that flies, bounces and hits things, without a rigidbody.
+---
+
 # Predicted Projectile 3D
 
-`PredictedProjectile3D` is a lightweight spherical projectile simulation. It advances velocity, applies optional gravity, and sphere-casts along each tick's travel distance so fast projectiles are less likely to tunnel through geometry.
+`PredictedProjectile3D` is a sphere that flies with a velocity and, if you want, gravity. It checks its whole path each tick, so a fast shot doesn't skip through a wall. It is cheaper than a rigidbody, which suits bullets, rockets and grenades.
 
-It requires `PredictedTransform`, but not a Rigidbody or Collider.
+## Set it up
 
-## Settings
+Add **PurrDiction > Unity Physics > Predicted Projectile 3D** to your projectile prefab. It needs a [Predicted Transform](predicted-transform.md), and no rigidbody or collider.
 
-| Setting | Effect |
-| --- | --- |
-| Gravity | Y acceleration applied every tick. Use `0` for straight flight. |
-| Physics Material | Supplies bounciness for solid impacts. Bounciness is read during startup and is not intended to change at runtime. |
-| Radius | Radius used by collision casts. It is clamped to a small positive value. |
-| Is Trigger | Passes through hits and raises trigger events instead of applying a solid bounce. |
-| Layer Mask | Limits collision queries to relevant layers. |
-| Event Mask | Chooses which enter, exit, stay, collision, and trigger events are produced. |
-| Soft Velocity Correction Rate | Blends verified velocity error when using `SoftCorrection`. |
+## Fire it
 
-Set initial values in the inspector, then use the runtime properties or `AddImpulse` from simulation code:
+Create the projectile in your weapon's `Simulate`, and push it:
 
 ```csharp
-protected override void SimulationStart()
-{
-    projectile.velocity = transform.forward * launchSpeed;
-}
+[SerializeField] private GameObject rocketPrefab;
 
-protected override void Simulate(ref ShotState state, float delta)
+protected override void Simulate(
+    GunInput input, ref GunState state, float delta)
 {
-    if (state.boostThisTick)
-        projectile.AddImpulse(transform.forward * boostImpulse);
+    state.cooldown -= delta;
+    if (!input.fire || state.cooldown > 0)
+        return;
+
+    state.cooldown = 0.5f;
+    if (hierarchy.TryCreateAndGet(
+            rocketPrefab, transform.position, transform.rotation,
+            out PredictedProjectile3D rocket, owner))
+        rocket.AddImpulse(transform.forward * 30f);
 }
 ```
 
-## Events
+`AddImpulse` adds to the velocity. You can also set `velocity`, `gravity`, `radius` and `isTrigger` yourself, from a script on the projectile.
 
-{% version range="<1.4.0" %}
-
-The component exposes `onCollisionEnter/Exit/Stay` and `onTriggerEnter/Exit/Stay`. Solid events include `PhysicsCollision`; trigger events provide the other GameObject.
-
-{% endversion %}
+## React to a hit
 
 {% version range=">=1.4.0" %}
 
-The component exposes `onPredictedCollisionEnter/Exit/Stay` and `onPredictedTriggerEnter/Exit/Stay`. Collision events hand you a `PredictedCollision` with the other GameObject, its `PredictedComponentID`, and the `PhysicsCollision` contact data. Trigger events hand you a `PredictedTrigger` with the GameObject and id. On an Exit caused by the other object being deleted, the GameObject is null but the id is still valid, so store ids rather than objects. The payloads are described on the [Predicted Rigidbody](predicted-rigidbody-2d-and-3d.md#collision-and-trigger-events) page.
+Put a script on the prefab. This one removes the rocket when it hits something:
 
-The GameObject-only `onCollisionEnter/Exit/Stay` and `onTriggerEnter/Exit/Stay` events still fire but are marked obsolete, and they skip the Exit raised by a deletion since they have no GameObject to pass.
+```csharp
+public class Rocket : StatelessPredictedIdentity
+{
+    [SerializeField] private PredictedProjectile3D projectile;
+
+    private void OnEnable()
+    {
+        projectile.onPredictedCollisionEnter += OnHit;
+    }
+
+    private void OnDisable()
+    {
+        projectile.onPredictedCollisionEnter -= OnHit;
+    }
+
+    private void OnHit(PredictedCollision hit)
+    {
+        predictionManager.hierarchy.Delete(this);
+    }
+}
+```
+
+The events are the same as on a [predicted rigidbody](predicted-rigidbody-2d-and-3d/details.md#events). With **Is Trigger** on, or when it hits a trigger, you get the trigger events instead.
 
 {% endversion %}
 
-Only objects resolvable to predicted component IDs participate in the predicted event stream. Configure the Layer Mask narrowly, and use the Event Mask to avoid recording callbacks the projectile does not need.
+{% version range="<1.4.0" %}
 
-{% hint style="info" %}
-Use a Rigidbody projectile when you need full Unity physics behavior. Use Predicted Projectile 3D for high-volume, sphere-shaped shots where cast-based movement, simple gravity, bounce, and trigger handling are enough.
-{% endhint %}
+Subscribe to `onCollisionEnter`, `onCollisionExit`, `onCollisionStay` or the `onTrigger…` ones. They pass the other GameObject, and a `PhysicsCollision` for a collision.
 
-`PredictedProjectile3D` supports all four [prediction policies](../prediction-policies.md), including soft pose and velocity correction.
+{% endversion %}
+
+## Settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Gravity | 0 | Added to the vertical speed. Use `-9.81` for a normal fall. |
+| Physics Material | None | Its **Bounciness** makes the projectile bounce. It is read once, when the projectile is created. |
+| Radius | 0.1 | The size of the sphere. |
+| Is Trigger | Off | Flies through what it hits, with trigger events. |
+| Layer Mask | Everything | What it can hit. |
+| Event Mask | All | Which events you get. |
+| Soft Velocity Correction Rate | 8 | How fast the velocity moves toward the server's with a soft correction [policy](../prediction-policies.md). |
 
 <figure><img src="../../.gitbook/assets/image (4).png" alt="Predicted Projectile 3D inspector"><figcaption></figcaption></figure>
+
+## Good to know
+
+* **Only predicted objects cause events.** The projectile still bounces off a wall without a predicted identity, but you get no event for it.
+* **No `Exit` for a deleted object.** If the object it was touching is deleted, there is no `Exit` event.
+* **It needs Physics 3D.** Without **Physics 3D** in the Prediction Manager's **Built In Systems** it flies, but raises no events.
+
+## Next
+
+* [Spawning predicted objects](../predicted-hierarchy.md): more about creating and deleting.
+* [Lag compensation](../lag-compensation.md): for weapons that hit instantly, without a projectile.

@@ -1,38 +1,54 @@
+---
+description: Sign players in with their Google account, in the browser or with Google's own sign-in on the device.
+---
+
 # Google
 
-Players sign in with their Google account, in the browser or in the game with Google's ID token.
+Players sign in with their Google account, on any platform.
 
 | | |
 | --- | --- |
 | Player id | `oidc-google:<hash>` |
-| You need | a Google Cloud project (free) |
-| Browser sign-in | yes |
-| Tested with a real account | yes |
+| You need | A Google Cloud project (free) |
+| In the browser | Yes |
 
 ## Set it up at Google
 
-1. In Google Cloud Console, [create a project](https://console.cloud.google.com/projectcreate) for your game, or pick one.
-2. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and press **Get started**: your game's name, a support email, audience **External**, a contact email. This is what players see on Google's sign-in page.
-3. Under **Audience → Test users**, add your own Google account. While the app is in *Testing*, only test users can sign in; everyone else gets an error from Google. Press **Publish app** there before you release.
-4. **Clients → Create client**, type **Web application**. Under **Authorized redirect URIs**, add the redirect URI from the dashboard's setup form. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`). The client secret is not needed.
+1. In Google Cloud, [create a project](https://console.cloud.google.com/projectcreate) for your game, or pick one.
+2. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and press **Get started**. Enter your game's name and a support email, and choose the audience **External**. Players see this on Google's page.
+3. Under **Audience → Test users**, add your own Google account.
+4. Go to **Clients → Create client** and choose **Web application**. Under **Authorized redirect URIs**, add the redirect URI that the dashboard shows when you press **Set up**.
+5. Copy the **Client ID**. It ends in `.apps.googleusercontent.com`. You don't need the client secret.
 
-## On the dashboard
+{% hint style="warning" %}
+Until you press **Publish app** under **Audience**, only your test users can sign in. Do that before you release.
+{% endhint %}
 
-**Auth → Google → Set up**, paste the Client ID, **Add**, switch it on, then **Test sign-in**.
+## Turn it on
 
-If your Android or iOS app signs in with Google itself, add its client IDs too, comma-separated after the web one (up to 5). Browser sign-in uses the first.
+On the dashboard, go to **Players → Sign-in** and press **Set up** next to **Google**. Paste the client ID, press **Add** and turn it on. **Test sign-in** tries it with your own account.
 
 ## In the game
 
 ```csharp
-// No token in the game: the player signs in in a browser.
-await PurrServices.auth.SignInWithBrowserAsync("google", prompt => ShowCode(prompt));
+await PurrServices.auth.SignInWithBrowserAsync(
+    OpenIdProviders.Google,
+    prompt => codeLabel.text = prompt.userCode);
+```
 
-// Or with an ID token from Google Sign-In / Credential Manager on the device.
-await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Google, idToken));
+If your Android or iOS app uses Google's own sign-in, pass the ID token it gives you:
+
+```csharp
+await PurrServices.auth.SignInAsync(
+    SignIn.OpenId(OpenIdProviders.Google, idToken));
 ```
 
 ## Good to know
 
-- Google writes its issuer both as `https://accounts.google.com` and `accounts.google.com`; both are accepted and give the same player.
-- Which client ID Google puts in an iOS app's token has not been confirmed. If an iOS sign-in is refused as "issued for a different application", add the iOS client ID to the list.
+* **Android and iOS apps have their own client IDs.** If you use their ID tokens, add those IDs after the web one, with commas between them, up to five. The browser uses the first.
+* **"Issued for a different application"** means that the token's client ID isn't in that list.
+
+## Next
+
+* [Sign-in](README.md): the code for the browser, the saved session, and adding a second way in.
+* [Google Play Games](google-play-games.md): the Android player's Play Games profile.

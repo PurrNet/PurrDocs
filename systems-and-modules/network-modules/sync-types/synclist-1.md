@@ -1,46 +1,53 @@
+---
+description: Keep an array the same for every player with a SyncArray, such as a hotbar or a board with a fixed number of slots.
+---
+
 # SyncArray
 
-A Synchronized Array, more commonly referred to as a "SyncArray", is easily definable in your code. It will handle automatically aligning the contents of an array between all [players](../../../terminology/playerid-client-connection.md).
+A SyncArray is an array that every player sees the same way. Use it when the number of slots matters, such as for a hotbar or a chess board.
 
-Working with SyncArrays is as easy as using a regular array, you have only to be mindful of who has authority over it.
+## Sync an array
 
-SyncArrays are built with the Network Module setup, meaning that you have to initialize it. Below is a usage example:
+Give it its length when you create it:
 
 ```csharp
-//Creates a new instance of the array
-//20 sets the initial length of the array
-//`true` means it is owner auth. 
-public SyncArray<int> syncArray = new(20, true);
+private SyncArray<int> hotbar = new(8);
 
 protected override void OnSpawned()
 {
-    //Subscribing to changes made to the array
-    syncArray.onChanged += OnArrayChange;
+    hotbar.onChanged += OnHotbarChanged;
 }
 
-private void OnArrayChange(SyncArrayChange<int> change)
+// Call this on the server
+private void Equip(int slot, int itemId)
 {
-    //This is now called for everyone when the array changes.
-    //It will log out the value, index and operation
-    Debug.Log(change);
+    hotbar[slot] = itemId;
 }
 
-private void ChangeMyArray()
+private void OnHotbarChanged(SyncArrayChange<int> change)
 {
-    //This will change or add a value
-    syncArray [0] = 69;
-    
-    //Resized the array to 15 elements
-    syncArray.Length = 15;
+    if (change.operation == SyncArrayOperation.Set)
+        Debug.Log($"Slot {change.index} now has {change.value}");
 }
 ```
 
-### SyncArrayChange&#x20;
+To change the number of slots, set `hotbar.Length`. `Clear()` sets every slot to its default value.
 
-When working with the SyncArrayChange which comes with the onChanged callback, you have some basic information available to you.
+## What a change tells you
 
-The `.operation` tells you what the change is, that can be: Set, Cleared, Resized.
+| `operation` | What happened |
+|---|---|
+| `Set` | The slot `index` changed from `oldValue` to `value` |
+| `Cleared` | Every slot is back to its default value |
+| `Resized` | The array has a new `Length` |
 
-The  `.value` is the new value which it has been changed. This is of type T to match the type of the SyncArray.
+## Good to know
 
-The `.index` tells you at what index this change is relevant.
+* **The owner can change it instead.** Use `new(8, ownerAuth: true)`.
+* **If you change something inside an item**, call `SetDirty(index)` to send that slot again.
+* **It has no `Add` or `Remove`.** Use a [SyncList](synclist.md) for that.
+
+## Next
+
+* [SyncList](synclist.md): a list that grows and shrinks.
+* [Sync Types](README.md): all of them, and what they share.

@@ -1,172 +1,113 @@
 ---
-description: Non-mono bound predicted code for maximum flexibility
+description: >-
+  Move part of a predicted script into a module with its own state, and use it
+  in every script that needs it.
 ---
 
 # Predicted Modules
 
-The PredictedModule system allows you to encapsulate specific game logic and state into reusable, self-contained units. Instead of writing a monolithic `PredictedIdentity` that handles movement, health, inventory, and abilities all in one script, you can break these features down into individual modules.
+A Predicted Module is a part of a predicted script with its own state and its own `Simulate`. Write one when several scripts need the same thing, such as stamina, a cooldown or an inventory. PurrDiction already has a [timer](predicted-timer-module.md).
 
-## Why use modules?
+## Write a module
 
-* Encapsulation: Keep logic and state (e.g., a Timer or Health system) isolated from other systems.
-* Reusability: Write a module once (like a `ProjectileMovementModule`) and drop it into any `PredictedIdentity`.
-* Network efficiency: Modules have their own delta compression, so unchanged module state does not need a full resend.
-* Automatic History & Rollbacks: Modules automatically participate in the prediction rollback system, saving you from manually managing history buffers for every variable.
-
-Modules follow the simulation and reconciliation timeline of their containing identity. Configure [prediction policies](../prediction-policies.md) on the identity or its nearest scope, not on individual modules.
-
-{% hint style="info" %}
-Performance note: A predicted module acts similar to a predicted identity. This means that it's another state, and another simulation to handle. Pros of this is that it adds flexibility and modularity easily. The con being that now your identity is handling multiple simulations and multiple states which can be heavier for performance on both CPU and bandwidth. It's about weighing re-usability and flexibility vs performance.\
-However, this is **not** heavier than having multiple predicted identities.
-{% endhint %}
-
-***
-
-## Implementation Guide
-
-Creating a module involves two steps: defining the state and creating the module logic.
-
-**1. Define the State**
-
-Create a struct that implements `IPredictedData<T>`. This holds the data you want to sync and predict.
+Give it a state and derive from `PredictedModule<STATE>`:
 
 ```csharp
-public struct HealthState : IPredictedData<HealthState>
+public struct StaminaState : IPredictedData<StaminaState>
 {
-    public int currentHealth;
-    public int maxHealth;
-
+    public float amount;
     public void Dispose() { }
 }
-```
 
-**2. Create the Module**
-
-Inherit from `PredictedModule<TState>`. You typically override `Simulate` for logic and `UpdateView` for visuals.
-
-```csharp
-public class HealthModule : PredictedModule<HealthState>
+public class StaminaModule : PredictedModule<StaminaState>
 {
-    // You can customize the constructor for custom needs
-    public HealthModule(PredictedIdentity identity, int startingHealth) : base(identity)
-    {
-        currentState.currentHealth = startingHealth;
+    private readonly float _max;
 
-        // Updates the visual buffer to match the new current state immediately
-        ResetInterpolation();
+    public StaminaModule(PredictedIdentity identity, float max)
+        : base(identity)
+    {
+        _max = max;
     }
 
-    // logic: runs on fixed ticks
-    protected override void Simulate(ref HealthState state, float delta)
-    {
-        // Example: Regen health over time
-        if (state.currentHealth < state.maxHealth)
-        {
-            state.currentHealth++;
-        }
-    }
+    protected override void SimulationStart()
+        => currentState.amount = _max;
 
-    public void ChangeHealth(int change) => currentState.currentHealth += change;
+    // Comes back by 10 per second
+    protected override void Simulate(ref StaminaState state, float delta)
+        => state.amount = Mathf.Min(state.amount + 10f * delta, _max);
 
-    // Visuals: runs every frame
-    protected override void UpdateView(HealthState viewState, HealthState? verifiedState)
+    public bool TryUse(float cost)
     {
-        // Update UI or visual effects based on the interpolated viewState
-        // Easiest to utilize events to communicate out of the module
+        if (currentState.amount < cost) return false;
+
+        currentState.amount -= cost;
+        return true;
     }
 }
 ```
 
-***
+## Use it in a script
 
-#### Using a Module
-
-Modules constructed before the first simulation tick (typically inside `LateAwake`) are static. They live for the lifetime of the identity and are not state-tracked. Modules constructed during simulation are dynamic and replicate automatically.
-
-Static modules frame the identity's state payload, so every peer must construct the same static modules in the same order. Do not gate their construction on ownership, `isServer`, or other per-peer conditions; use a dynamic module when a module should exist only sometimes.
-
-When a peer decodes state whose static roster differs from its own, PurrDiction raises `PredictedModuleRosterMismatchException`, logs an error describing both rosters, and suspends state replication for that identity until it is destroyed or respawned. Fix the mismatch by making static module registration unconditional on every peer.
-
-To use a module, instantiate it within your `PredictedIdentity`. It will automatically register itself with the identity's prediction lifecycle.
+Create the module in `LateAwake`. That is all it needs: it is now simulated, sent and rolled back together with your script.
 
 ```csharp
-public class PlayerController : PredictedIdentity
+public struct RunInput : IPredictedData
 {
-    private HealthModule _health;
-    private TimerModule _timer; // Built-in example
+    public Vector2 move;
+    public bool sprint;
+    public void Dispose() { }
+}
+
+public struct RunState : IPredictedData<RunState>
+{
+    public void Dispose() { }
+}
+
+public class Runner : PredictedIdentity<RunInput, RunState>
+{
+    private StaminaModule _stamina;
 
     protected override void LateAwake()
-    {
-        base.Awake();
-        // Create and register the modules
-        _health = new HealthModule(this, 100);
-        _timer = new TimerModule(this);
-    }
+        => _stamina = new StaminaModule(this, 100f);
 
-    // You can now access public methods or properties of your modules
-    public void TakeDamage(int amount)
+    protected override void Simulate(
+        RunInput input, ref RunState state, float delta)
     {
-        _health.ChangeHealth(-amount);
+        var sprints = input.sprint && _stamina.TryUse(20f * delta);
+        var move = new Vector3(input.move.x, 0f, input.move.y);
+        transform.position += move * ((sprints ? 8f : 5f) * delta);
     }
 }
 ```
 
-***
+{% hint style="warning" %}
+Create the same modules in the same order on every machine. Don't put them behind `isOwner` or `isServer`. If the modules differ, the object logs an error and stops syncing until it is spawned again.
+{% endhint %}
 
-#### Dynamic Modules
+To add a module only while you need it, see [modules you add during the match](dynamic-modules.md).
 
-Modules can also be constructed during simulation. When this happens, the module becomes part of the replicated state. Other peers reconcile the module's existence automatically through the same rollback path used for predicted state.
+## Methods you can override
 
-This is useful when a module's existence depends on gameplay events. For example, attaching a temporary `BurnEffectModule` when a player catches fire, then disposing it when the effect ends.
+| Method | When it runs |
+| --- | --- |
+| `SimulationStart()` | Before the module's first tick. Set its first state here. |
+| `Simulate(ref STATE, float delta)` | Every tick, before `Simulate` of your script. |
+| `LateSimulate(float delta)` | After physics, before `LateSimulate` of your script. |
+| `UpdateView(viewState, verifiedState)` | Every frame. |
+| `Interpolate(from, to, t)` | When the view needs a state between two ticks. |
+| `OnInitialize()` | In the module's constructor, before your own constructor code. |
+| `OnDisposed()` | When the module is removed. |
+| `Destroyed()` | When the object it belongs to is destroyed. |
 
-```csharp
-protected override void Simulate(MyInput input, ref MyState state, float delta)
-{
-    if (input.applyBurn && !TryGetModule<BurnEffectModule>(out _))
-    {
-        var burn = new BurnEffectModule(this);
-        burn.StartFor(3f);
-    }
-}
-```
+Inside a module, `identity` is the script it belongs to. `currentState`, `verifiedState` and `predictionManager` work as in a script.
 
-Disposing a dynamic module is done by calling `Dispose()` on the module itself. The module is removed from the identity and torn down on every peer through the same reconcile path.
+## Good to know
 
-```csharp
-protected override void Simulate(MyInput input, ref MyState state, float delta)
-{
-    if (input.cancelBurn && TryGetModule<BurnEffectModule>(out var burn))
-        burn.Dispose();
-}
-```
+* **Each module costs about as much as a second predicted script.** It has its own state to save and compare. A module that didn't change isn't sent.
+* **The [prediction policy](../prediction-policies.md) comes from the script.** A module has no policy.
+* **A `StatelessPredictedIdentity` can't have modules.**
 
-Constraints on dynamic modules:
+## Next
 
-* The module type must expose a public constructor whose first parameter is `PredictedIdentity`. Any additional parameters must be optional. The reconcile path uses this constructor to recreate the module on remote peers.
-* Per-instance configuration that affects simulation must live in the module's state, not in constructor arguments. Optional constructor parameters fall back to their defaults during reconciliation.
-* Static modules cannot be disposed. Calling `Dispose()` on a module created before the first simulation tick is a no-op and logs an error.
-
-The `onDisposed` event fires when a module is torn down, whether by an explicit `Dispose()` call or by rollback reconciliation. Use it to drop any external references.
-
-***
-
-#### Looking up Modules
-
-Caching a dynamic module reference outside state is risky. Rollback may tear the module down and recreate it on replay, leaving the cached reference dangling.
-
-Prefer looking the module up from the identity's live module list:
-
-```csharp
-if (TryGetModule<BurnEffectModule>(out var burn))
-    burn.Refresh();
-```
-
-Available accessors on `PredictedIdentity`:
-
-<table data-header-hidden><thead><tr><th width="240"></th><th></th></tr></thead><tbody><tr><td><strong>Member</strong></td><td><strong>Description</strong></td></tr><tr><td><code>modules</code></td><td>The live, ordered list of modules attached to the identity. Static first, then dynamic in registration order.</td></tr><tr><td><code>TryGetModule&#x3C;T>(out T module)</code></td><td>Returns the first module of type <code>T</code> attached to the identity.</td></tr><tr><td><code>GetModules&#x3C;T>(List&#x3C;T> results)</code></td><td>Appends every module of type <code>T</code> to the given list, in registration order.</td></tr></tbody></table>
-
-***
-
-#### Key Overrides
-
-<table data-header-hidden><thead><tr><th width="177"></th><th></th></tr></thead><tbody><tr><td><strong>Method</strong></td><td><strong>Description</strong></td></tr><tr><td><code>Simulate</code></td><td>Main Logic. Executed every tick. Modify <code>state</code> here to advance simulation.</td></tr><tr><td><code>UpdateView</code></td><td>Visuals. Executed every frame. Use <code>viewState</code> (interpolated) for smooth rendering.</td></tr><tr><td><code>Initialize</code></td><td>Setup. Called when the module is created. Use this instead of Awake/Start.</td></tr><tr><td><code>Interpolate</code></td><td>Smoothing. (Optional) Custom logic for blending states between ticks. Defaults to standard linear interpolation.</td></tr></tbody></table>
+* [Timer module](predicted-timer-module.md): count down, and act when the time is up.
+* [Modules you add during the match](dynamic-modules.md): a burn effect, a buff, a temporary shield.

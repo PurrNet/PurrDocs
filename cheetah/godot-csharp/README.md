@@ -1,51 +1,73 @@
 ---
 title: "Rollback netcode for Godot in C#: PurrNet Cheetah"
-description: Free rollback netcode for Godot in C#. What Cheetah needs in Godot's .NET build, and what is special about it there.
+description: What Cheetah needs in Godot's .NET build, the platforms your game can run on, and what works differently from Godot.
 ---
 
-# About Cheetah for Godot C#
+# What Cheetah supports in Godot C#
 
-PurrNet Cheetah is a free, MIT-licensed addon that adds rollback netcode to Godot. Every machine runs the same deterministic match. Your own input is predicted, and a wrong prediction is rolled back and replayed for you.
-
-You write the match in C#, in Godot's .NET build, with scenes, nodes and the Inspector as usual. A class is part of the match when it derives from `SimulatedIdentity` (or one of the simulated Godot body base classes) instead of `Node3D`.
+PurrNet Cheetah is free rollback netcode for Godot, with an MIT license. You write C# with scenes, nodes and the Inspector, as in any Godot game.
 
 New here? [Install Cheetah](installation.md), then make [your first game](../getting-started/your-first-game.md).
 
-To write your game in GDScript, pick **Godot** in the engine picker and see [About Cheetah for Godot](../godot/README.md).
+Do you write GDScript? See [What Cheetah supports in Godot](../godot/README.md).
 
 ## What you need
 
-* Godot's .NET build.
-* The .NET SDK 8.0.400 or newer.
+* Godot 4.5 or newer, the .NET build.
+* The .NET SDK 8.0.400 or newer. Godot 4.8 needs version 10 or newer.
+* Windows 10, Ubuntu 20.04 or macOS 14 on Apple silicon, or newer.
 
-## Your scripts
+## Where your game can run
 
-* **Attributes mark what a method does.**
-  * `[Simulate]` runs every tick, a fixed step of the match's time.
-  * `[On<T>]` runs on an event.
-  * `[Command]` is a request from a button or menu.
-  * `[View]` and `[Local]` are for this machine only.
-* **One line in your `.csproj` sets up C#.** It gives your scripts Cheetah's types and turns on generic attributes such as `[On<T>]`. It also underlines a line simulated code can't run, as you type it ([Installation](installation.md)).
-* **Use one language for the simulated code.** It is all C# or all GDScript. Plain scripts of either language can be mixed with it.
-* **`purr-cs` reads your simulated C#.** It comes with `purr`, and runs with your .NET SDK's `dotnet`.
+| Your game on | Oldest version | You can build it on |
+|---|---|---|
+| Windows, x64 | Windows 10 | Windows |
+| Linux, x64 | Ubuntu 20.04, Debian 11 | Windows, Linux or macOS |
+| macOS, Apple silicon and Intel | macOS 12 | A Mac with Apple silicon |
+| Android, ARM64 and x64 | Android 10 | Windows, Linux or macOS |
+| iOS | iOS 15 | Windows, Linux or macOS, then Xcode on a Mac |
+
+Intel Macs are supported until the end of 2027.
+
+**Consoles** are possible, but they need extra work, and access to the console maker's private SDK. If you have that access, [talk to us](../../readme/for-studios.md).
+
+A [dedicated server](../multiplayer/where-a-match-is-played/dedicated-servers.md) runs on Windows, Linux or macOS.
+
+Godot can't export a C# game to the web. For a web game, use [GDScript](../godot/README.md).
+
+## What you can use
+
+These work in [simulated scripts](../simulated-code/simulated-scripts.md) as you know them: `Input`, `Instantiate`, `await`, `MoveAndSlide()`, LINQ, exported fields and your collision shapes.
+
+A few nodes have a version for the match:
+
+| Instead of | Use |
+|---|---|
+| `CharacterBody3D`, `RigidBody3D`, `Area3D` and their 2D versions | The same name with `Simulated`: `SimulatedCharacterBody3D`. See [all of them](../simulated-code/simulated-scripts.md#pick-the-class-to-extend) |
+| `VehicleBody3D` | `SimulatedVehicleBody3D`. See [Cars](../world/physics/cars.md) |
+| `NavigationAgent3D` | `PurrNavigationAgent3D`. See [Navigation](../world/navigation.md) |
+| `AnimationPlayer`, only if hits or movement depend on it | `PurrAnimator`. See [Animation](../world/animation.md) |
+
+Already have a game? [Convert its scripts](making-scripts-simulated.md).
 
 ## In the editor
 
-* **The Cheetah panel**, at the bottom, shows the progress of the `purr` download. It also lists mistakes in simulated scripts: double-click one to go to its line. At its top, you can sign in and [link a PurrNet project](../multiplayer/where-a-match-is-played/relay-rooms.md#link-your-project-before-you-release).
-* **Project > Tools > Cheetah** can build, check, show the order your code runs in, and build a dedicated server.
-* **The debugger's Cheetah tabs** show where each tick's time goes, and let you go back in time.
-* **Settings** are one line of C#, `[assembly: Settings(...)]`, or **Project Settings > Cheetah** ([Match settings](../multiplayer/settings.md)).
-* **Export** needs no setup. Your exported game brings its match along.
+* **The Cheetah panel,** at the bottom, lists mistakes in your simulated scripts. Double-click one to go to its line.
+* **Project > Tools > Cheetah** can build and check your game, and build a dedicated server.
+* **The Cheetah tabs of the debugger** show how long each tick takes, and let you [go back in time](../testing/time-travel.md).
 
-## Connecting players
+## Good to know
 
-Cheetah needs no other networking library. Players connect with a room code through PurrNet's free relay, on your own network or on a dedicated server ([Host, join and leave](../multiplayer/where-a-match-is-played.md)).
+* **Write all simulated scripts in one language.** Your other scripts can be in C# or GDScript.
+* **Physics feels a little different.** The match has its own physics, so that every machine gets the same result. Play your game and adjust weights and friction. See [Differences from your engine](../world/physics/differences.md).
+* **Agents walk through each other.** They find their way, but they don't avoid other agents.
+* **Time can't run faster.** You can slow the match down or [pause it](../simulated-code/time-scale.md).
+* **A room holds 2 to 64 players** if [nobody hosts](../multiplayer/consensus.md#what-a-room-can-hold).
+* **The match has one current scene.** To add another part of a level, instantiate its `PackedScene`. See [Scenes](../world/scenes.md).
+* **For a floor, use a wide flat box.** `WorldBoundaryShape3D` and `SeparationRayShape3D` don't work in the match.
+* **Concave and height map shapes** only work on a `StaticBody3D`.
 
-## Is it the right pick?
+## Next
 
-Cheetah suits games where players act on the same world and it has to feel responsive: fighting games, shooters, sports and physics games. Before you start, know that:
-
-* only the code and objects that are part of the match are rolled back
-* the match uses Cheetah's own physics, not Godot's ([Differences from your engine](../world/physics/differences.md))
-
-[Is it right for your game?](../README.md#is-it-right-for-your-game) says more.
+* [Match settings](../multiplayer/settings.md): change the tick rate and the number of players.
+* [Host, join and leave](../multiplayer/where-a-match-is-played.md): let friends join with a code.

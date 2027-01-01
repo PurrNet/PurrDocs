@@ -1,53 +1,54 @@
+---
+description: PlayerIdentity gives every script in PurrNet Lion access to your own player, one player, or all of them.
+---
+
 # PlayerIdentity
 
-A very common need in multiplayer games is to find a specific player's object, whether that's the local player, a targeted player, or all players at once. Without a dedicated system for this, you'd end up writing your own player registry, managing dictionaries of player references, and handling edge cases like players joining and leaving. PlayerIdentity takes care of all that.
+Derive your player's script from `PlayerIdentity`, and any other script can find your own player, the player of a `PlayerID`, or all players. You don't have to keep a list yourself.
 
-The PlayerIdentity allows you to very easily have access to your players based on ownership. It inherits from NetworkIdentity, so you still have all networking capabilities available, it's simply a layer on top to make your life easier!
+## Find a player
 
-You can easily utilize any of these:
-
-**bool TryGetLocal(out T player)** -> Will output the local player\
-**bool TryGetPlayer(PlayerID playerId, out T player)** -> Will output the player with the given playerId\
-**allPlayers** ->  returns a readonly dictionary of all the registered players
-
-Simple example usage:
+Use your own class as its type parameter:
 
 ```csharp
-public class PlayerMovement : PlayerIdentity<PlayerMovement>
-{
-    public void Teleport(Vector3 destination) {
-        //Do whatever to teleport here
-    }
-}
+using PurrNet;
+using UnityEngine;
 
-public class GameManager : NetworkIdentity 
+public class Player : PlayerIdentity<Player>
 {
-    [SerializeField] private Transform teleportDestination;
-    
-    public void TeleportPlayer(PlayerID targetPlayer) 
+    public void Teleport(Vector3 position)
     {
-        //Returns true if it finds the player
-        if(!PlayerMovement.TryGetPlayer(targetPlayer, out var player)
-            return;
-            
-        player.Teleport(teleportDestination.position);
-    }
-
-    public void TeleportLocalPlayer() 
-    {
-        //Returns true if it finds the local player
-        if(!PlayerMovement.TryGetLocal(out var player)
-            return;
-            
-        player.Teleport(teleportDestination.position);
-    }
-    
-    public void TeleportAllPlayers() 
-    {
-        //allPlayers gives you a dictionary of all the players registered
-        foreach(var player in PlayerMovement.allPlayers) {
-            player.value.Teleport(teleportDestination.position);
-        }
+        transform.position = position;
     }
 }
 ```
+
+Now you can reach it from everywhere:
+
+```csharp
+// Your own player
+if (Player.TryGetLocal(out var me))
+    me.Teleport(Vector3.zero);
+
+// One player
+if (Player.TryGetPlayer(playerId, out var other))
+    other.Teleport(Vector3.up);
+
+// All players
+foreach (var player in Player.allPlayers.Values)
+    player.Teleport(Vector3.zero);
+```
+
+`TryGetLocal` and `TryGetPlayer` return false when the player has no such object, for example because it hasn't spawned yet.
+
+## Good to know
+
+* **It uses [ownership](ownership.md).** An object belongs to the player who owns it, and one without an owner isn't found. The [Player Spawner](../../guides/setting-up-a-player.md) sets the owner for you.
+* **It's a networked script like any other**, with RPCs, synced values and all [events](networkbehaviour.md#events).
+* **Call the base method** when you override `OnSpawned()`, `OnOwnerChanged`, `OnDespawned(bool)`, `OnDestroy` or `OnPoolReset`. The list of players depends on them.
+* **If a player owns several**, you get the one they owned first.
+
+## Next
+
+* [Setting up a player](../../guides/setting-up-a-player.md): the prefab and the spawner
+* [Connection & Player Events](../network-manager/connection-and-player-events.md): react when a player joins or leaves

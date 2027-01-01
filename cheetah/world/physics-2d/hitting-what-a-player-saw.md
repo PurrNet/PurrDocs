@@ -4,151 +4,141 @@ description: Make a 2D shot hit when it was on target on the shooter's screen, e
 
 # Lag compensation: hit what a player saw
 
-Make a shot count when it was on target on the shooter's screen. Because of network delay, a player always sees the others
-where they were a moment ago. You can check the shot against that moment.
+A player sees the others where they were a moment ago, because of the network delay. Check a shot against that moment, and it hits what the shooter aimed at.
 
 {% tabs %}
 {% tab title="Unreal" %}
-{% hint style="info" %}
-2D physics isn't available in Unreal. Make a 2D game with 3D bodies held in a plane:
-
-* Set **Project Settings > Physics > Default Degrees of Freedom**, or a Purr Body's **Plane**.
-* The collision of Paper2D sprites works with it.
-
-Start with [Physics in Unreal](../../unreal/physics.md).
-{% endhint %}
+Cheetah has no 2D physics in Unreal. [Use 3D bodies that stay in a plane](README.md) instead.
 {% endtab %}
 {% endtabs %}
 
 ## Rewind a shot
 
-It takes three steps:
-
-1. Set how many seconds of history to keep.
-2. Turn on **Rewind** for each body that can be shot.
-3. Cast the shot in the rewound world, from the shooter's simulated code. Simulated code is part of the match and runs the
-   same on every machine.
-
 {% tabs %}
 {% tab title="Unity" %}
+1. Tick **Rewind** on each `PurrRigidbody2D` that can be shot.
+2. Set how many seconds to remember, and cast the shot in the past:
+
 ```csharp
 [assembly: Settings(maxRewind = 0.5f)]
 
 public class Gunner : SimulatedIdentity
 {
-    public bool hitAny;
+    public int hits;
 
     [Simulate]
     void Fire()
     {
         if (!Input.GetKeyDown(KeyCode.F)) return;
-        if (!PurrPhysics2D.Rewind(out var world)) return;     // too long ago
-        var hit = world.Raycast(transform.position, Vector2.right, 50f);
-        hitAny = hit;
+        if (!PurrPhysics2D.Rewind(out var world)) return;   // too long ago
+
+        if (world.Raycast(transform.position, Vector2.right, 50))
+            hits++;
     }
 }
 ```
 
-1. `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second of history.
-2. Tick **Rewind** on each `PurrRigidbody2D` that can be shot. You can also set `rb.rewind = true` in simulated code.
-3. `PurrPhysics2D.Rewind(out var world)` gives the world as the shooter saw it. It returns false if that is too long ago.
-
-The shooter is the *owner* of this object, the player whose input moves it.
+`world` is the match as this object's owner saw it. It has `Raycast`, `Linecast`, `CircleCast`, `BoxCast`, `CapsuleCast`, `OverlapPoint`, `OverlapCircle`, `OverlapBox` and their `All` forms.
 {% endtab %}
 {% tab title="Godot" %}
+1. Set **Project Settings > Cheetah > Max Rewind** to the seconds to remember, such as 0.5.
+2. Tick **Rewind** on each simulated body that can be shot.
+3. Cast the shot in the past:
+
 {% code title="gunner.gd" %}
 ```gdscript
 class_name Gunner
-extends SimulatedRigidBody2D
+extends SimulatedCharacterBody2D
 
-var hit_x := 0.0
+var hits := 0
 
 
 #@simulate
 func _fire(_delta: float) -> void:
+	if not Input.is_action_just_pressed("ui_accept"):
+		return
 	var space := Simulated.rewind_2d()
 	if space == null:
-		return                                  # too long ago, or Max Rewind is 0
-	var ray := PhysicsRayQueryParameters2D.create(position, position + Vector2.RIGHT * 5000.0)
+		return   # too long ago
+	var to := position + Vector2.RIGHT * 5000.0
+	var ray := PhysicsRayQueryParameters2D.create(position, to)
 	ray.exclude = [self]
 	var shot := space.intersect_ray(ray)
 	if shot:
-		hit_x = shot.position.x
+		hits += 1
 ```
 {% endcode %}
 
-1. Set **Project Settings > Cheetah > Max Rewind** to the number of seconds to keep.
-2. Tick **Rewind** in the Inspector of each body that can be shot. You can also set `rewind = true` in its code. It works
-   on `SimulatedRigidBody2D`, `SimulatedAnimatableBody2D` and `SimulatedCharacterBody2D`.
-3. `Simulated.rewind_2d()` gives the world as the shooter saw it. It is `null` if that is too long ago, or if **Max
-   Rewind** is 0.
+`space` is the match as this object's owner saw it. Use it like `direct_space_state`.
 {% endtab %}
 {% tab title="Godot C#" %}
+1. Tick **Rewind** on each simulated body that can be shot.
+2. Set how many seconds to remember, and cast the shot in the past:
+
 {% code title="Gunner.cs" %}
 ```csharp
 [assembly: Settings(maxRewind = 0.5f)]
 
-public partial class Gunner : SimulatedRigidBody2D
+public partial class Gunner : SimulatedCharacterBody2D
 {
-    public bool HitAny;
+    public int Hits;
 
     [Simulate]
     void Fire()
     {
+        if (!Input.IsActionJustPressed("ui_accept")) return;
         var space = Simulated.Rewind2D();
-        // What it can hit is on layer 1, and this body isn't
-        var ray = PhysicsRayQueryParameters2D.Create(Position, Position + Vector2.Right * 5000f, 1);
+        var to = Position + Vector2.Right * 5000f;
+        var ray = PhysicsRayQueryParameters2D.Create(Position, to);
+        ray.Exclude = new Godot.Collections.Array<Rid> { GetRid() };
         var shot = space.IntersectRay(ray);
-        HitAny = shot.Count > 0;
+        if (shot.Count > 0) Hits++;
     }
 }
 ```
 {% endcode %}
 
-1. `[assembly: Settings(maxRewind = 0.5f)]` keeps half a second of history.
-2. Tick **Rewind** in the Inspector of each body that can be shot. You can also set `Rewind = true` in its code.
-3. `Simulated.Rewind2D()` gives the world as the shooter saw it. If that is too long ago, the ray hits nothing.
-
-The shooter is the *owner* of this node, the player whose input moves it.
+`space` is the match as this object's owner saw it. If that is too long ago, the ray hits nothing.
 {% endtab %}
 {% tab title="Three.js" %}
+1. Set how many seconds to remember in your Vite config: `purr({ maxRewind: 0.5 })`.
+2. Give each body that can be shot `rewind: true`.
+3. Pass `rewind: true` to the query:
+
 ```ts
-import { after, Physics2D, simulate, Simulated, Stages, Vec2 } from "@purrnet/cheetah";
+import {
+    Physics2D, simulate, Simulated, Vec2, type i32,
+} from "@purrnet/cheetah";
+import { Controls } from "./controls.js";
 
 export class Gunner extends Simulated {
-    hitAny = false;
+    hits: i32 = 0;
 
-    @simulate @after(Stages.Physics) fire(body: Physics2D.Body) {
+    @simulate fire(body: Physics2D.Body, controls: Controls) {
+        if (!controls.fire) return;
         const from = body.position;
-        const shot = Physics2D.raycast(from, from.add(new Vec2(50, 0)), { ignore: this, rewind: true });
-        this.hitAny = shot !== null;
+        const to = from.add(new Vec2(50, 0));
+        const shot = Physics2D.raycast(from, to, { ignore: this, rewind: true });
+        if (shot !== null) this.hits += 1;
     }
 }
 ```
 
-1. Set `purr({ maxRewind: 0.5 })` in your Vite config to keep half a second of history.
-2. Give each body that can be shot `rewind: true`.
-3. Pass `rewind: true` to the query, as above.
+The query sees the match as this entity's owner saw it.
 {% endtab %}
 {% endtabs %}
 
-## Details
+## Good to know
 
-- Bodies without **Rewind** stay solid where they are now. A shot still can't pass through walls.
+* **Only bodies with Rewind are moved back.** Everything else stays where it is now, so a shot still can't pass through walls.
 
 {% tabs %}
 {% tab title="Unity" %}
-- Call `PurrPhysics2D.Rewind(out var world)` in a `[Simulate]` or `[Command]` method of an owned object. It uses the
-  owner's view time.
-- To use a time your input carries, call `PurrPhysics2D.Rewind(time, out var world)`.
-- The rewound `world` has these queries, which work as on `Physics2D`:
-  - `Raycast`, `Linecast`, `CircleCast`, `BoxCast`, `CapsuleCast` and their `All` forms;
-  - `OverlapPoint`, `OverlapCircle`, `OverlapBox` and their `All` forms.
+* **It also works in a `[Command]`,** or with a time from your input: `PurrPhysics2D.Rewind(time, out var world)`.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [Raycasts and queries](queries.md) for everything a query can ask.
-- [A game's settings](../../multiplayer/settings.md) for the other settings of the whole match.
-- [Lag compensation in 3D](../physics/hitting-what-a-player-saw.md).
+* [Raycasts and queries](queries.md): everything you can ask.
+* [Lag compensation in 3D](../physics/hitting-what-a-player-saw.md): make a shot hit what the shooter aimed at.

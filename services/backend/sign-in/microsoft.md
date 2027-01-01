@@ -1,45 +1,58 @@
+---
+description: Sign players in with a personal Microsoft account, or with a work or school account too.
+---
+
 # Microsoft
 
-Players sign in with a Microsoft account: a personal one (Outlook, Xbox, Skype), and if you choose, a work or school one.
+Players sign in with the Microsoft account they use for Xbox, Outlook or Windows. You can allow work and school accounts too.
 
 | | |
 | --- | --- |
 | Player id | `oidc-microsoft:<hash>`, or `oidc-microsoft-personal:<hash>` |
-| You need | an Azure account (free) |
-| Browser sign-in | yes |
-| Tested with a real account | yes, with a personal account |
-
-There are two rows on the dashboard:
-
-- **Microsoft (personal, work and school accounts)**: anyone with any Microsoft account.
-- **Microsoft (personal accounts only)**: personal accounts, no organisations.
+| You need | An Azure account (free) |
+| In the browser | Yes |
 
 ## Set it up at Microsoft
 
-1. Azure portal → **Microsoft Entra ID** → **App registrations** → **New registration**.
-2. **Supported account types**: "Any Entra ID Tenant + Personal Microsoft accounts" (the wording changes between portal versions; pick the one that includes both).
-3. **Redirect URI**: platform **Web**, the redirect URI from the dashboard's setup form.
-4. Open **Authentication** (under Manage), its **Settings** tab, and turn on **ID tokens (used for implicit and hybrid flows)**. Save.
-5. Copy the **Application (client) ID** from the app's Overview.
+1. In the Azure portal, go to **Microsoft Entra ID → App registrations → New registration**.
+2. For the supported account types, pick the one that has both Entra ID tenants and personal Microsoft accounts.
+3. For the redirect URI, choose the platform **Web** and add the redirect URI that the dashboard shows when you press **Set up**.
+4. Open **Authentication → Settings**, turn on **ID tokens (used for implicit and hybrid flows)** and save.
+5. Copy the **Application (client) ID** from the app's overview.
 
-{% hint style="warning" %}
-Microsoft accepts plain `http` redirect URIs only on `localhost`. Use your real `https` address everywhere else.
-{% endhint %}
+## Turn it on
 
-## On the dashboard
+On the dashboard, go to **Players → Sign-in** and press **Set up** next to one of the two rows:
 
-**Auth → Microsoft (...) → Set up**, paste the Application (client) ID, **Add**, switch it on, **Test sign-in**. The same client ID works for both rows.
+* **Microsoft (personal, work and school accounts)** lets in anyone with a Microsoft account.
+* **Microsoft (personal accounts only)** leaves out companies and schools.
+
+Paste the client ID, press **Add** and turn it on. **Test sign-in** tries it with your own account.
 
 ## In the game
 
 ```csharp
-await PurrServices.auth.SignInWithBrowserAsync("microsoft", prompt => ShowCode(prompt));
-
-// Or with an ID token from MSAL on the device.
-await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Microsoft, idToken));
+await PurrServices.auth.SignInWithBrowserAsync(
+    OpenIdProviders.Microsoft,
+    prompt => codeLabel.text = prompt.userCode);
 ```
+
+If your game gets an ID token from MSAL, pass that:
+
+```csharp
+await PurrServices.auth.SignInAsync(
+    SignIn.OpenId(OpenIdProviders.Microsoft, idToken));
+```
+
+For the row with personal accounts only, use `OpenIdProviders.MicrosoftPersonal`.
 
 ## Good to know
 
-- A player from an organisation is a different player from the same person's personal account, and players of two organisations never share an id.
-- Microsoft's personal-account tokens are dated five minutes back and live 24 hours; that is expected.
+* **The two rows give different player ids.** Choose one and keep it.
+* **Work and personal accounts are different players,** even when they belong to the same person.
+* **Redirect URIs need `https`.** Microsoft takes plain `http` only for `localhost`.
+
+## Next
+
+* [Sign-in](README.md): the code for the browser, the saved session, and adding a second way in.
+* [Player data](../player-data.md): save something for the player who signed in.

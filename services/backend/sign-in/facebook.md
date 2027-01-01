@@ -1,44 +1,53 @@
+---
+description: Sign players in with Facebook Login on Android, PC and the web.
+---
+
 # Facebook
 
-Two ways, for two kinds of device:
+Players sign in with their Facebook account. Your game gets an access token from Facebook's SDK and passes it on.
 
-- **Facebook Login** (Android, PC, web): the game sends a user access token.
-- **Limited Login** (iOS): the game sends an ID token.
-
-They are different providers, so the same person gets two players unless they link the two.
-
-| | Facebook Login | Limited Login |
-| --- | --- | --- |
-| Player id | `facebook:<hash>` | `oidc-facebook:<hash>` |
-| Dashboard row | Facebook | Facebook (Limited Login, iOS) |
-| You need | App ID and App secret | App ID |
-| Tested with a real account | yes | pending |
-
-We tested recorded Limited Login responses. Verification on an iPhone is pending. Test Limited Login on iOS before release.
+| | |
+| --- | --- |
+| Player id | `facebook:<hash>` |
+| You need | A Meta developer account (free) |
+| In the browser | No |
 
 ## Set it up at Meta
 
-1. [developers.facebook.com](https://developers.facebook.com) → **Create app**, use case "Authenticate and request data from users with Facebook Login". You can skip connecting a business portfolio.
-2. **App settings → Basic**: copy the **App ID** and **App secret**.
+1. At [Meta for Developers](https://developers.facebook.com), press **Create app** and choose the use case for logging in with Facebook. You can skip the business portfolio.
+2. Under **App settings → Basic**, copy the **App ID** and the **App secret**.
 
-{% hint style="info" %}
-**First time on Meta for Developers?** Registering asks you to verify your account with a mobile number (or a credit card). Meta also asks for your Facebook password again when you create the app and when you press **Show** on the App secret: look for the password box if a button seems to do nothing.
-
-While the app is in **development** mode only people with a role on it (you, and anyone you add under **App roles**) can sign in, and the consent screen shows a "Submit for Login Review" notice; that is expected. Publish the app before players use it.
+{% hint style="warning" %}
+While the app is in development mode, only you and the people under **App roles** can sign in. Publish it before you release.
 {% endhint %}
 
-## Facebook Login
+## Turn it on
 
-Dashboard: **Auth → Facebook → Set up**, App ID and App secret, **Save**, switch it on. We ask Facebook whether the token is valid and was issued to your app.
+On the dashboard, go to **Players → Sign-in** and press **Set up** next to **Facebook**. Enter the App ID and the App secret, press **Save** and turn it on.
 
-```csharp
-await PurrServices.auth.SignInAsync(SignIn.Facebook(AccessToken.CurrentAccessToken.TokenString));
-```
-
-## Limited Login (iOS)
-
-Dashboard: **Auth → Facebook (Limited Login, iOS) → Set up**, the App ID as the client ID, **Add**, switch it on.
+## In the game
 
 ```csharp
-await PurrServices.auth.SignInAsync(SignIn.OpenId(OpenIdProviders.Facebook, authenticationToken));
+await PurrServices.auth.SignInAsync(
+    SignIn.Facebook(AccessToken.CurrentAccessToken.TokenString));
 ```
+
+## Limited Login on iOS
+
+On iOS, Facebook's SDK can use Limited Login, which gives another kind of token. It has its own row, **Facebook (Limited Login, iOS)**, which is **coming soon**: you can't turn it on yet. The game will pass the token like this:
+
+```csharp
+await PurrServices.auth.SignInAsync(
+    SignIn.OpenId(OpenIdProviders.Facebook, authenticationToken));
+```
+
+## Good to know
+
+* **The player's name** is their name on Facebook.
+* **Limited Login gives another player id,** `oidc-facebook:<hash>`. Someone who uses both has two accounts, unless they [link](README.md#one-account-several-ways-in) them.
+* **A new Meta developer account** has to be verified with a phone number or a credit card. If a button on Meta's page seems to do nothing, look for a box that asks for your password.
+
+## Next
+
+* [Sign-in](README.md): the saved session, and adding a second way in.
+* [Google](google.md): an account that also works in the browser.

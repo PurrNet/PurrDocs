@@ -4,7 +4,7 @@ description: Replay matches on your own machines instead of purrnet.dev's.
 
 # Run the check yourself
 
-Most games don't need this page: [purrnet.dev checks matches for you](check-match.md). Use it if you want to replay matches on your own machines.
+[purrnet.dev checks matches for you](check-match.md), so most games don't need this page. Use it if you want to replay matches on your own machines.
 
 Your server needs a **replay file** (`.prw`) for each build you release. It contains the game's simulation.
 

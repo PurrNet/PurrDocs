@@ -4,67 +4,49 @@ description: Make 2D bodies that fall, collide and jump, the same way on every m
 
 # 2D physics
 
-Give your 2D game bodies that fall, collide, bounce and turn. They move the same way on every machine, so you write no
-networking code for them.
+Use your engine's 2D bodies and colliders as you always do. Cheetah simulates them the same way on every machine, so you write no networking code for them.
 
 {% tabs %}
 {% tab title="Unreal" %}
-{% hint style="info" %}
-2D physics isn't available in Unreal. Make a 2D game with 3D bodies held in a plane:
+Cheetah has no 2D physics in Unreal. Make your 2D game with 3D bodies that stay in a plane:
 
-* Set **Project Settings > Physics > Default Degrees of Freedom**, or a Purr Body's **Plane**.
+* Set **Project Settings > Physics > Default Degrees of Freedom**, or the **Plane** of a Purr Body.
 * The collision of Paper2D sprites works with it.
 
 Start with [Physics in Unreal](../../unreal/physics.md).
-{% endhint %}
 {% endtab %}
 {% endtabs %}
 
-## Make a body that falls and collides
-
-Start from a project that already runs a match, such as [Your first game](../../getting-started/your-first-game.md).
+## Make a body that falls
 
 {% tabs %}
 {% tab title="Unity" %}
-1. Make a sprite for the ground and add a `BoxCollider2D`. A 2D collider with no body is scenery: it never falls.
-2. Make a second sprite above it, and add a `BoxCollider2D`.
-3. On the second sprite, choose **Add Component > PurrNet Cheetah > Purr Rigidbody 2D**. This is its *body*, the part
-   that physics moves.
+1. Create a sprite for the ground, and add a `BoxCollider2D`. A collider without a body is scenery, so it never falls.
+2. Create a second sprite above it, and add a `BoxCollider2D`.
+3. On the second sprite, choose **Add Component > PurrNet Cheetah > Purr Rigidbody 2D**. It has the same fields and members as Unity's `Rigidbody2D`, but it is part of the match.
 4. Press **Play**. The sprite falls and lands on the ground.
-
-You need no script for this. `PurrRigidbody2D` has the same fields and members as Unity's `Rigidbody2D`, but it is part
-of the match. Use it in place of `Rigidbody2D` on everything the match moves.
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
 In your main scene:
 
-1. Add a `StaticBody2D` for the ground. Give it a `CollisionShape2D` child with a shape.
-2. Add a `RigidBody2D` above it, also with a `CollisionShape2D` child and a shape. This is a *body*, a node that physics
-   moves.
+1. Add a `StaticBody2D` for the ground, with a `CollisionShape2D` child.
+2. Add a `RigidBody2D` above it, also with a `CollisionShape2D` child.
 3. Press **F5**. The body falls and lands on the ground.
-
-You need no script for this. To control the body from code, attach a script that extends `SimulatedRigidBody2D`, as in
-the next section.
 {% endtab %}
 {% tab title="Three.js" %}
-This makes a level and a box that falls onto it. The box also has a `jump` method, explained in the next section.
+`defineEntity` puts a body and its colliders on an object. This makes a floor out of tiles, and a box that falls onto it:
 
+{% code title="stage.ts" %}
 ```ts
-import { defineEntity, Events, on, Physics2D, simulate, Simulated, Vec2 } from "@purrnet/cheetah";
-
-export class JumperState extends Simulated {
-    wantsToJump = false;
-
-    @simulate jump(body: Physics2D.Body) {
-        if (this.wantsToJump) body.impulse = new Vec2(0, 5);
-    }
-}
+import { defineEntity, Events, on, Physics2D, Simulated, Vec2 } from "@purrnet/cheetah";
+import { JumperState } from "./jumper.js";
 
 export const Level = defineEntity({
     body: new Physics2D.Body({ type: "static" }),
     tiles: new Physics2D.TilemapCollider({
-        columns: 10, rows: 2, tileSize: new Vec2(1, 1), offset: new Vec2(-5, -2),
-        solid: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1],
+        columns: 10, rows: 1,
+        tileSize: new Vec2(1, 1), offset: new Vec2(-5, -1),
+        solid: [1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
     }),
 });
 
@@ -81,157 +63,124 @@ export class Stage extends Simulated {
     }
 }
 ```
-
-What's new here:
-
-- `defineEntity` makes a kind of object. Give it a `Physics2D.Body` and one or more colliders, which are its shape.
-- `Level` is `static`, so it never moves. Its `TilemapCollider` is a grid of square tiles, with a gap in the top row.
-- `Jumper` is a box that falls. `fixedRotation: true` keeps it from turning.
-- `Stage` spawns both when the match starts.
+{% endcode %}
 {% endtab %}
 {% endtabs %}
 
 ## Make it jump
 
-To move a body, push it. An *impulse* is a push given all at once.
-
 {% tabs %}
 {% tab title="Unity" %}
-Add this script to the sprite that falls:
+Add this script to the sprite that falls. It jumps when its owner presses Space:
 
 ```csharp
 public class Jumper : SimulatedIdentity
 {
-    public bool wantsToJump;
+    PurrRigidbody2D rb;
+
+    void Awake() => rb = GetComponent<PurrRigidbody2D>();
 
     [Simulate]
     void Jump()
     {
-        var rb = GetComponent<PurrRigidbody2D>();
-        if (wantsToJump)
+        if (Input.GetKeyDown(KeyCode.Space))
             rb.AddForce(Vector2.up * 5, ForceMode2D.Impulse);
     }
 }
 ```
-
-- `SimulatedIdentity` makes the script part of the match.
-- `[Simulate]` runs `Jump` once every *tick*, a fixed step of the match's time.
-- While `wantsToJump` is set, the body is pushed up every tick. Set it from your game's input.
 {% endtab %}
 {% tab title="Godot" %}
-Save this as `jumper.gd` and attach it to the `RigidBody2D`:
+Attach this script to the `RigidBody2D`. It jumps when its owner presses Space:
 
 {% code title="jumper.gd" %}
 ```gdscript
 class_name Jumper
 extends SimulatedRigidBody2D
 
-var wants_to_jump := false
-
 
 #@simulate
 func _jump(_delta: float) -> void:
-	if wants_to_jump:
+	if Input.is_action_just_pressed("ui_accept"):
 		apply_central_impulse(Vector2.UP * 500.0)
 ```
 {% endcode %}
-
-- `SimulatedRigidBody2D` makes the script part of the match.
-- `#@simulate` runs `_jump` once every *tick*, a fixed step of the match's time.
-- While `wants_to_jump` is set, the body is pushed up every tick. Set it from your game's input.
-- The impulse is in pixels, so its number is large.
 {% endtab %}
 {% tab title="Godot C#" %}
-Save this as `Jumper.cs` and attach it to the `RigidBody2D`:
+Attach this script to the `RigidBody2D`. It jumps when its owner presses Space:
 
 {% code title="Jumper.cs" %}
 ```csharp
 public partial class Jumper : SimulatedRigidBody2D
 {
-    public bool WantsToJump;
-
     [Simulate]
     void Jump()
     {
-        if (WantsToJump)
+        if (Input.IsActionJustPressed("ui_accept"))
             ApplyCentralImpulse(Vector2.Up * 500f);
     }
 }
 ```
 {% endcode %}
-
-- `SimulatedRigidBody2D` makes the script part of the match.
-- `[Simulate]` runs `Jump` once every *tick*, a fixed step of the match's time.
-- While `WantsToJump` is set, the body is pushed up every tick. Set it from your game's input.
-- The impulse is in pixels, so its number is large.
 {% endtab %}
 {% tab title="Three.js" %}
-In the code above, `JumperState` holds the jumper's own fields and methods.
+This is the `JumperState` of the box above. It jumps when its owner presses Space:
 
-- `@simulate` runs `jump` once every *tick*, a fixed step of the match's time.
-- While `wantsToJump` is set, `body.impulse` pushes the body up every tick. Set it from your game's input.
+{% code title="jumper.ts" %}
+```ts
+import { Input, Physics2D, simulate, Simulated, Vec2, type Devices } from "@purrnet/cheetah";
+
+export class Controls extends Input {
+    jump = false;
+
+    sample(devices: Devices) {
+        this.jump = devices.keyboard.space.pressed;
+    }
+}
+
+export class JumperState extends Simulated {
+    held = false;
+
+    @simulate jump(body: Physics2D.Body, controls: Controls) {
+        if (controls.jump && !this.held) body.impulse = new Vec2(0, 5);
+        this.held = controls.jump;
+    }
+}
+```
+{% endcode %}
 {% endtab %}
 {% endtabs %}
-
-Push the body, and don't move the object's transform yourself. After each physics step, the transform is set from the
-body. [Push and move bodies](moving-bodies.md) shows the other ways to move one.
 
 {% tabs %}
-{% tab title="Godot / Godot C#" %}
-## Units and directions
-
-Distances are pixels, as in Godot, and y points down. 100 pixels are a meter. Gravity is the project's 2D gravity: 980
-pixels per second squared, downward.
-{% endtab %}
-{% tab title="Three.js" %}
-## Units and directions
-
-Distances are meters, and y points up. Gravity is `Physics2D.gravity`, which is `(0, -10)` by default.
-
-`@purrnet/three` shows a 2D body at `(x, y, 0)`, turned about z.
+{% tab title="Unity / Godot / Godot C# / Three.js" %}
+It also jumps in the air. To allow only one jump, [check for the ground](queries.md) first.
 {% endtab %}
 {% endtabs %}
 
-## Find what you need
-
-| You want to | Read |
-|---|---|
-| Choose a body and its shape | [Bodies and colliders](bodies-and-colliders.md) |
-| Push a body, or send it to a place | [Push and move bodies](moving-bodies.md) |
-| Know when two things touch | [Collisions and triggers](touches.md) |
-| Cast a ray, or check for ground | [Raycasts and queries](queries.md) |
-| Choose what collides with what | [Layers](layers.md) |
-| Make a platformer character | [Characters](character.md) |
-| Make platforms you jump up through | [One-way platforms](one-way-platforms.md) |
-| Hold bodies together with hinges, springs or ropes | [Joints](joints.md) |
-| Make shots hit what the shooter saw | [Lag compensation](hitting-what-a-player-saw.md) |
-| Show a body's speed or place in the HUD | [Physics outside simulated code](plain-code.md) |
-| Check why something behaves differently | [Differences from your engine](differences.md) |
-
-## Details
-
-- 2D physics works like [3D physics](../physics/README.md), with 2D shapes: boxes, circles, capsules, polygons and edges.
-  Bodies move in x and y and turn about z.
-- The match uses its own physics, built on the Box2D package. It is rolled back and replayed with the rest of the match,
-  and checked every tick. [Why the match has its own physics](../physics/README.md#why-the-match-has-its-own-physics)
-  explains the reason.
+## Good to know
 
 {% tabs %}
 {% tab title="Unity" %}
-- Keep your `BoxCollider2D`, `CircleCollider2D`, `CapsuleCollider2D`, `PolygonCollider2D`, `EdgeCollider2D` and Physics
-  Material 2D as they are. The build reads them from your scenes.
-- Use the package's 2D [joints](joints.md) between `PurrRigidbody2D`s.
-- Unity's own 2D physics still runs as your project has it. An object with a Unity `Rigidbody2D` belongs to Unity, and
-  its physics isn't part of the match.
-- A project can have both 2D and 3D physics. The match gets both automatically.
+* **Move the body, not its transform.** Setting the transform teleports it, as in Unity. See [Push and move bodies](moving-bodies.md).
+* **Keep your 2D colliders and Physics Material 2D as they are.** For bodies and joints, use the ones under **PurrNet Cheetah**. You can [convert the ones you have](bodies-and-colliders.md#convert-objects-that-use-unitys-physics) with a right-click.
+* **A Unity `Rigidbody2D` isn't part of the match.** Use one for things that only this player sees, such as debris.
+* **You can use 2D and 3D physics in the same game.**
 {% endtab %}
 {% tab title="Godot / Godot C#" %}
-- The script bases are `SimulatedRigidBody2D`, `SimulatedAnimatableBody2D`, `SimulatedCharacterBody2D` and
-  `SimulatedArea2D`. Add `CollisionShape2D` or `CollisionPolygon2D` children, and set up the Inspector as usual.
-- Plain `StaticBody2D` and `TileMapLayer` nodes in your main scene are part of the match. They need no script.
-- A game has 2D physics or 3D physics, not both.
+* **A script on a body extends its simulated version:** `SimulatedRigidBody2D`, `SimulatedAnimatableBody2D`, `SimulatedCharacterBody2D` or `SimulatedArea2D`.
+* **Nodes without a script work too:** `StaticBody2D`, `RigidBody2D` and `TileMapLayer` nodes in your main scene are part of the match.
+* **Distances are pixels,** as in Godot. 100 pixels are a meter, and gravity is the 2D gravity of your project.
+* **A game has 2D physics or 3D physics,** not both.
 {% endtab %}
 {% tab title="Three.js" %}
-- A game has `Physics2D` or `Physics3D`, not both.
+* **Distances are meters, and y points up.** Gravity is `Physics2D.gravity`, which is `(0, -10)` by default.
+* **Your renderer shows the bodies.** `@purrnet/three` shows a body at `(x, y, 0)`, turned around z. `@purrnet/pixi` and `@purrnet/phaser` show it in pixels.
+* **A game has `Physics2D` or `Physics3D`,** not both.
 {% endtab %}
 {% endtabs %}
+
+## Next
+
+* [Bodies and colliders](bodies-and-colliders.md): choose a body and its shape.
+* [Collisions and triggers](touches.md): pick up a coin, or take damage.
+* [Raycasts and queries](queries.md): check for the ground, or find who is near.
+* [Characters](character.md): make a platformer character.

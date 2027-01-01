@@ -1,101 +1,93 @@
 ---
 icon: code
+description: Take arguments, return results, set time limits, use everything on the function context and test a cloud function in C#.
 ---
 
 # Functions in C#
 
-`PurrNet.Functions` turns static methods into functions PurrNet Services can call. They run in an ASP.NET Core app on your own host, and can share code with your Unity project: one copy of a rule, so the game can show what the server will grant.
+A cloud function in C# is a static method with `[PurrFunction]`. This page shows what it can take, return and reach, whether [PurrNet hosts it](hosted.md) or [you do](csharp/own-host.md).
+
+## Take arguments and return a result
+
+The first parameter is always the `FunctionContext`. A second one gets what the game sent:
 
 ```csharp
-public static class DailyRewardFunctions
+public static class ChestFunctions
 {
-    [PurrFunction("claimDailyReward", timeoutMs = 5000, callsPerPlayerPerMinute = 10)]
-    public static async Task<DailyRewardResult> ClaimDailyReward(FunctionContext ctx)
-    {
-        var last = await ctx.data.GetAsync<string>("private.dailyReward.lastDay");
-        if (last.success && last.data.value == Today()) throw new FunctionError("already_claimed");
+    public class OpenChestArgs { public string chest; }
+    public class ChestLoot { public int gold; }
 
-        var gems = DailyRewardRules.GemsFor(streak);                 // shared with the game
-        await ctx.data.SetAsync("private.gems", held + gems);        // as the caller, with the call grant
-        return new DailyRewardResult { gems = gems, streak = streak };
+    [PurrFunction("openChest", callsPerPlayerPerMinute = 20)]
+    public static async Task<ChestLoot> OpenChest(
+        FunctionContext ctx, OpenChestArgs args)
+    {
+        if (args?.chest != "gold")
+            throw new FunctionError("unknown_chest");
+
+        var used = await ctx.inventory.ConsumeAsync("chest.gold");
+        if (!used.success) throw new FunctionError("no_chest");
+
+        await ctx.inventory.GrantAsync("gold", 100);
+        return new ChestLoot { gold = 100 };
     }
 }
 ```
 
-```csharp
-// Program.cs
-if (PurrFunctions.WriteManifestIfAsked(args)) return;   // the deploy asks for the list of functions
-if (FunctionStubs.WriteIfAsked(args)) return;           // typed calls for the game (below)
+Never trust the arguments. They come from the game, so check them before you use them.
 
-var app = WebApplication.CreateBuilder(args).Build();
-app.MapGet("/health", () => "ok");
-app.MapPurrFunctions("/purr");                          // keys from PURR_FUNCTION_KEYS; no key, no start
-app.Run();
-```
+## Set the limits of a function
 
-## A function
+Each is a field of the attribute:
 
-- **`[PurrFunction("name")]`** on a static method. Its first parameter is a `FunctionContext`; a second one, if any, receives the call's arguments (any JSON type). It returns its result, a `Task` of it, or nothing.
-- **Bounds** (the backend enforces them): `timeoutMs` (100 to 15,000, default 5,000), `argsMaxBytes` (up to 64 KiB, default 16 KiB), `resultMaxBytes` (up to 256 KiB, default 64 KiB), `callsPerPlayerPerMinute` (1 to 600, default 60).
-- **`callers`**: `FunctionCallers.Players` (default), `Servers` or `Any`. See [who may call a function](README.md#who-may-call-a-function).
-- **Refuse** with `throw new FunctionError("code")`: lower-case letters, digits and `_`. The game gets `function_error` with that code; the message is for your logs only. Anything else thrown is logged on your host and is only `function_failed` to the game.
+| Field | Default | Range |
+| --- | --- | --- |
+| `timeoutMs` | 5,000 | 100 to 15,000 |
+| `callsPerPlayerPerMinute` | 60 | 1 to 600 |
+| `argsMaxBytes` | 16 KiB | up to 64 KiB |
+| `resultMaxBytes` | 64 KiB | up to 256 KiB |
+| `callers` | `Players` | `Players`, `Servers` or `Any`. See [who can call it](README.md#who-can-call-it) |
 
-## The context
+## What the context has
 
 | | |
 | --- | --- |
-| `ctx.playerId` | the player the call is for: the caller, from sign-in; or the player a game server named; `null` when a server called for nobody |
+| `ctx.playerId` | The player who called, or the one your server named. Null if a server named nobody |
+| `ctx.data`, `ctx.files`, `ctx.stats`, `ctx.inventory` | That player's [data](../player-data.md), [files](../player-files.md), [stats](../stats-and-leaderboards.md) and [items](../inventory.md) |
 | `ctx.caller` | `FunctionCaller.Player` or `FunctionCaller.Server` |
-| `ctx.scope`, `ctx.projectId` | where the call was made |
-| `ctx.callId` | this call's id. A game may call again after a timeout: key a change on it when doing it twice would be wrong |
-| `ctx.data`, `ctx.stats`, `ctx.inventory`, `ctx.files` | that player's, through PurrNet Services with the call grant |
-| `ctx.backend` | the whole [`PlayerServerClient`](../game-servers.md) for that player: entities, friends, passes, purchases |
-| `ctx.cancellationToken` | ends when the call does |
-| `ctx.schedule` | the [schedule](schedules.md) that ran this call, or `null` |
-| `ctx.@event`, `ctx.rule` | the event a [rule](rules.md) called this function about, and the rule's name; `null` on every other call |
+| `ctx.callId` | The id of this call. Save it when doing something twice would be wrong |
+| `ctx.scope`, `ctx.projectId` | Where the call was made |
+| `ctx.cancellationToken` | Ends when the call runs out of time |
+| `ctx.Log(line)` | Writes a line to the log |
+| `ctx.secrets`, `ctx.http` | [API keys and other services](hosted/secrets.md) |
+| `ctx.schedule` | The [schedule](schedules.md) that started the call, or null |
+| `ctx.@event`, `ctx.rule` | The event and [rule](rules.md) that started the call, or null |
+| `ctx.backend` | The player's whole [`PlayerServerClient`](../game-servers.md), with entities, friends and purchases. Only on your own host |
 
-The call grant works for `ctx.playerId` only. A function that needs other players (a gift, a guild) keeps the project's **secret key** on its own host and makes its own `PlayerServerClient`.
+## Errors in the game
 
-`ctx.backend` is made for you. Code that handles the signed request itself, without `PurrNet.Functions`, makes the same client from the call's grant (`fg_...`), backend address and scope:
+The game gets the code of a `FunctionError` in `errorDetail.functionError`. Codes use lower-case letters, digits and `_`. The second argument is a message for your logs, which players never see.
 
-```csharp
-var me = PlayerServerClient.ForFunctionCall(call.backendUrl, call.grant, call.scope);
-await me.Inventory(call.playerId).GrantAsync("gems", 50);
-```
+| `errorCode` | |
+| --- | --- |
+| `function_error` | Your function refused with its own code |
+| `function_failed` | Your function threw something else. Look at the logs |
+| `function_timeout` | No answer in time. It may still have run |
+| `function_not_found` | No such function in this scope, or this caller can't call it |
+| `function_args_too_large` | The arguments are over `argsMaxBytes` |
+| `rate_limited` | The player called too often. Wait for `retryAfterSeconds` |
+| `function_quota_exceeded` | The project is far over its [fair use](README.md#fair-use) |
 
-It acts on the calling player only, for the call's timeout and a few seconds. Another player, or a route the grant does not open, answers 403 `function_grant_other_player` or `function_grant_not_accepted`. A secret key, an `http://` address or an empty scope is refused before anything is sent.
+## Test it
 
-## Shared code with Unity
-
-The template keeps game rules in `Assets/Shared`, compiled by Unity (`PurrShared.asmdef`) and by the functions project (`<Compile Include="../Assets/Shared/**/*.cs" />`). `Shared.Check` builds that folder the way Unity would (C# 9, `netstandard2.1`, no `UnityEngine`), so a shared file Unity could not compile fails CI, not your game.
-
-## Typed calls for the game
-
-```bash
-dotnet run --project Functions -- --purr-stubs ../Assets/PurrFunctions/PurrFunctionStubs.cs --purr-shared ../Assets/Shared
-```
-
-This writes one method per function, with its argument and result types, into your Unity project:
+Call the method with a test context. `backend` is a `PlayerServerClient` for a [backend on your computer](../self-hosting.md):
 
 ```csharp
-await PurrServices.functions.ClaimDailyRewardAsync();           // players and any functions
-await server.Functions.RewardMatchAsync(new MatchResult { won = true }, playerId);   // servers and any functions
+var ctx = FunctionContext.ForTest("steam:1", backend);
+var reward = await RewardFunctions.ClaimDailyReward(ctx);
 ```
 
-- Each client gets only the functions its callers may call, so a game never even sees a server-only one.
-- A type the game cannot see (not declared under `--purr-shared`, or not public) stops the run and names the function.
-- The template's tests compile the stubs against PurrServices and fail while they are out of date: CI catches a function changed without them. Run the command again after changing a function.
-- `Assets/PurrFunctions/PurrFunctionStubs.asmdef` puts them in an assembly that references your shared code and PurrServices.
+## Next
 
-## Testing
-
-Call a function directly with a test context:
-
-```csharp
-var ctx = FunctionContext.ForTest("steam:1", backend);   // backend: a PlayerServerClient against a local backend or a fake
-var result = await DailyRewardFunctions.ClaimDailyReward(ctx);
-```
-
-## Getting started
-
-Copy the template (PurrServices `dotnet/template`): `Assets/Shared`, `Functions`, `Functions.Tests`, `Shared.Check`, the `Dockerfile`, `fly.toml` and the deploy workflow. Then follow [Deploying](deploying.md).
+* [Hosted by PurrNet](hosted.md): deploy from the editor.
+* [C# on your own host](csharp/own-host.md): the template, shared code and typed calls.
+* [Rules](rules.md) and [Scheduled functions](schedules.md): call a function without the game.

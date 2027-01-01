@@ -1,15 +1,92 @@
 ---
-description: Move a simulated object to a new place at once, without a glide on screen.
+description: Move a simulated object to a new place instantly, for a respawn or a portal.
 ---
 
 # Teleport
 
-On screen, an object glides from one tick's place to the next. After a respawn or a portal, it would slide across the whole level, so tell the match that it is a jump.
+On screen, objects move smoothly from one tick to the next. So after a respawn or a portal, an object would slide across the whole level. Tell the match that it is a jump.
+
+This crate falls off the level, and appears at its home again:
 
 {% tabs %}
-{% tab title="Unreal" %}
-Call `TeleportTo(Location, Rotation)`. The Actor appears at its new place at once:
+{% tab title="Unity" %}
+```csharp
+public class Crate : SimulatedIdentity
+{
+    public Vector3 home;
 
+    [Simulate]
+    void Fall()
+    {
+        if (transform.localPosition.y > -10) return;
+        transform.localPosition = home;
+        entity.Snap();
+    }
+}
+```
+
+Call `Snap()` in the same tick as the move. For another object, call `other.entity.Snap()`.
+{% endtab %}
+{% tab title="Godot" %}
+{% code title="crate.gd" %}
+```gdscript
+class_name Crate
+extends SimulatedIdentity
+
+var home := Vector3.ZERO
+
+
+#@simulate
+func _fall(_delta: float) -> void:
+	if position.y > -10.0:
+		return
+	position = home
+	Simulated.snap(self)
+```
+{% endcode %}
+
+Call `Simulated.snap` in the same tick as the move. For another simulated node, call `Simulated.snap(other)`.
+{% endtab %}
+{% tab title="Godot C#" %}
+{% code title="Crate.cs" %}
+```csharp
+public partial class Crate : SimulatedIdentity
+{
+    public Vector3 Home;
+
+    [Simulate]
+    void Fall()
+    {
+        if (Position.Y > -10f) return;
+        Position = Home;
+        Entity.Snap();
+    }
+}
+```
+{% endcode %}
+
+Call `Snap()` in the same tick as the move. For another node, call `other.Entity.Snap()`.
+{% endtab %}
+{% tab title="Three.js" %}
+{% code title="crate.ts" %}
+```ts
+import { simulate, Simulated, Vec3 } from "@purrnet/cheetah";
+
+export class Crate extends Simulated {
+    home = Vec3.zero;
+
+    @simulate fall() {
+        if (this.position.y > -10) return;
+        this.position = this.home;
+        this.snap();
+    }
+}
+```
+{% endcode %}
+
+Call `snap()` in the same tick as the move. For another object, call `other.snap()`.
+{% endtab %}
+{% tab title="Unreal" %}
 {% code title="Crate.h" %}
 ```cpp
 UCLASS()
@@ -28,113 +105,13 @@ public:
 ```
 {% endcode %}
 
-- To move another Actor, call `Other->TeleportTo(...)`.
-- An Actor with a Purr Body arrives without pushing what is between, and keeps its speed.
-{% endtab %}
-{% tab title="Unity" %}
-Move the object, then snap it in the same tick. It appears at its new place at once:
+For another Actor, call `Other->TeleportTo(...)`. An Actor with a Purr Body arrives without pushing what is between, and keeps its speed.
 
-```csharp
-public class Crate : SimulatedIdentity
-{
-    public Vector3 home;
-
-    [Simulate]
-    void Fall()
-    {
-        if (transform.localPosition.y > -10) return;
-        transform.localPosition = home;
-        entity.Snap();
-    }
-}
-```
-
-To snap another object, call `other.entity.Snap()`.
-{% endtab %}
-{% tab title="Godot" %}
-Move the node, then snap it in the same tick. It appears at its new place at once:
-
-{% code title="crate.gd" %}
-```gdscript
-class_name Crate
-extends SimulatedIdentity
-
-var home := Vector3.ZERO
-
-
-#@simulate
-func _fall(_delta: float) -> void:
-	if position.y > -10.0:
-		return
-	position = home
-	Simulated.snap(self)
-```
-{% endcode %}
-
-To snap another simulated node, call `Simulated.snap(other)`.
-{% endtab %}
-{% tab title="Godot C#" %}
-Move the node, then snap it in the same tick. It appears at its new place at once:
-
-{% code title="Crate.cs" %}
-```csharp
-public partial class Crate : SimulatedIdentity
-{
-    public Vector3 Home;
-
-    [Simulate]
-    void Fall()
-    {
-        if (Position.Y > -10f) return;
-        Position = Home;
-        Entity.Snap();
-    }
-}
-```
-{% endcode %}
-
-To snap another node, call `other.Entity.Snap()`.
-{% endtab %}
-{% tab title="Three.js" %}
-Move the object, then snap it in the same tick. It appears at its new place at once:
-
-```ts
-import { simulate, Simulated, Vec3 } from "@purrnet/cheetah";
-
-export class Crate extends Simulated {
-    home = Vec3.zero;
-
-    @simulate fall() {
-        if (this.position.y > -10) return;
-        this.position = this.home;
-        this.snap();
-    }
-}
-```
-
-To snap another object, call `other.snap()`.
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity" %}
-{% hint style="info" %}
-Call `Snap()` directly in a `[Simulate]`, `[On<T>]` or `[Command]` method. In a helper it can give an error (PCS0579).
-{% endhint %}
-{% endtab %}
-{% tab title="Godot" %}
-{% hint style="info" %}
-Call `Simulated.snap` directly in a tick handler or a handler of the node's own signal. A helper can't snap, and neither can a handler of `Simulated.player_joined` or another signal of the whole match.
-{% endhint %}
-{% endtab %}
-{% tab title="Godot C#" %}
-{% hint style="info" %}
-Call `Snap()` directly in a `[Simulate]`, `[On<T>]` or `[Command]` method. In a helper it can give an error (PCS0579).
-{% endhint %}
+Calls that take an `ETeleportType`, such as `SetActorLocation`, can teleport too. Pass `ETeleportType::TeleportPhysics`.
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-* [Smooth a model you place yourself](../views/smoothing.md): what happens when the server corrects a place.
-* [Spawning objects](../spawning.md): make and destroy objects.
+* [Smooth a model you place yourself](../views/smoothing.md): make your own model follow the object.
+* [Load, restart and change levels](../../world/scene-loads.md): move everyone to another level.

@@ -1,19 +1,26 @@
-# Creating your own converter
+---
+description: Teach the PurrNet Conversion Tool to convert projects from another networking library.
+---
 
-The Conversion Tool uses a recipe system that makes it straightforward to add support for other networking libraries. Each converter lives in its own folder and consists of three classes.
+# Create your own converter
 
-## 1. Mappings
+A converter teaches the [Conversion Tool](README.md) another networking library. It is a folder with three classes: one for code, one for prefabs and one for scenes.
 
-Extend `NetworkSystemMappings` and define your mappings in the constructor:
+## 1. Convert code
+
+Derive from `NetworkSystemMappings` and list what each name becomes:
 
 ```csharp
+using System.Collections.Generic;
 using PurrNet.ConversionTool;
 
-public class MySystemMappings : NetworkSystemMappings
+public class MyMappings : NetworkSystemMappings
 {
-    public MySystemMappings()
+    public MyMappings()
     {
         SystemName = "MyNetworkLib";
+
+        // Files with one of these words are converted
         SystemIdentifiers = new List<string> { "MyNetworkLib" };
 
         NamespaceMappings = new Dictionary<string, string>
@@ -37,59 +44,62 @@ public class MySystemMappings : NetworkSystemMappings
         {
             { "OnClientStart", "OnSpawned" }
         };
-
-        // ... and so on for MemberMappings, MethodCallMappings,
-        // AttributeMappings, AttributeParameterMappings, etc.
     }
 }
 ```
 
-For cases that don't fit into simple mappings, override `SpecialCaseHandler` to do custom Roslyn syntax tree transformations.
+There are more lists, for attributes, method calls and default values, in [`NetworkSystemMappings.cs`](https://github.com/PurrNet/PurrNet-Conversion-Tool/blob/dev/Assets/PurrNet-Conversion/NetworkSystemMappings.cs). For what a list can't say, override `SpecialCaseHandler` and change the Roslyn syntax tree yourself.
 
-## 2. Prefab handling
+## 2. Convert prefabs
 
-Extend `NetworkPrefabHandling` and override `ConvertPrefab`:
+Derive from `NetworkPrefabHandling`. You get the root of each prefab. Replace the old components, also on its children, and return `true` if you changed something:
 
 ```csharp
+using PurrNet;
 using PurrNet.ConversionTool;
 using UnityEngine;
 
-public class MySystemPrefabHandling : NetworkPrefabHandling
+public class MyPrefabHandling : NetworkPrefabHandling
 {
     public override bool ConvertPrefab(GameObject prefab)
     {
-        // Find old components, add PurrNet equivalents, copy settings
-        // Return true if anything was changed
-        return false;
+        var olds = prefab.GetComponentsInChildren<OldTransform>(true);
+
+        foreach (var old in olds)
+        {
+            old.gameObject.AddComponent<NetworkTransform>();
+            UnityEngine.Object.DestroyImmediate(old, true);
+        }
+
+        return olds.Length > 0;
     }
 }
 ```
 
-## 3. Scene handling
+## 3. Convert scenes
 
-Extend `NetworkSceneHandling` and override `ConvertSceneObject`:
+Do the same for scenes, for example to replace the old network manager. Here you get every object, children too:
 
 ```csharp
 using PurrNet.ConversionTool;
 using UnityEngine;
 
-public class MySystemSceneHandling : NetworkSceneHandling
+public class MySceneHandling : NetworkSceneHandling
 {
     public override bool ConvertSceneObject(GameObject sceneObject)
     {
-        // Convert scene-specific objects like NetworkManager
-        // Return true if anything was changed
+        // Replace the old components, as for prefabs
         return false;
     }
 }
 ```
 
-## Assembly setup
+## 4. Set up the folder
 
-Your converter folder needs its own `.asmdef` that references `PurrNet.ConversionTool` and the source networking library. Set it to **Editor only** and add a `defineConstraints` entry so it only compiles when the source library is present.
+1. Put each class in a file with the same name, all in one folder.
+2. Add an assembly definition for the **Editor** platform only. Reference `PurrNet.ConversionTool`, `PurrNet.Runtime` and the old library.
+3. Under **Define Constraints**, add a define that the old library sets, such as `FISHNET`. The converter then only compiles in projects that have it.
 
-Take a look at the [FishNet converter on GitHub](https://github.com/PurrNet/PurrNet-Conversion-Tool/tree/dev/Assets/PurrNet-Conversion/Converters/FishNet%20Converter) for a full working example.
+Press **Refresh Converters** in the Conversion Tool, and your converter is in the list. The code and prefab classes have to be there. The one for scenes is optional.
 
-## Discovery
-
-The tool automatically discovers converters through reflection. As long as your three classes are in the same folder and extend the right base classes, they will show up in the dropdown. No registration needed.
+For a complete example, see the [FishNet converter on GitHub](https://github.com/PurrNet/PurrNet-Conversion-Tool/tree/dev/Assets/PurrNet-Conversion/Converters/FishNet%20Converter).

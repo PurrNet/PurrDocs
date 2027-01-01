@@ -1,29 +1,35 @@
+---
+description: Try your shop before you have a store account, with a pretend store where the player presses Approve or Cancel.
+---
+
 # Test store
 
-A pretend store: the player presses Approve or Cancel instead of paying. Use it to build and try your shop before you have any store account.
+A pretend store: the player presses Approve or Cancel instead of paying. Use it to build your shop before you have an account with a real store. It works on every platform and in every [scope](../README.md#scopes) but `production`.
 
-| | |
-| --- | --- |
-| You need | nothing |
-| Where | every platform, in any scope except `production` |
-| Payments | always sandbox: never granted in `production` |
+## Set it up
 
-## Setting it up
+1. On the dashboard, open **In-game purchases** and choose the scope you test in.
+2. Click **Test store**, tick **On** and press **Save**.
+3. On the **Products** tab, tick the test store under **Sold through** for each product.
 
-Switch it on in a scope you test in, for example `staging`:
+## Buy
 
-```
-set_payment_provider  provider: test  scope: staging  enabled: true
-```
-
-and add `"test": {}` to the `stores` of each product it should sell (the product needs `prices`).
-
-## Buying
+Show your own Approve and Cancel buttons, then finish the order with the answer:
 
 ```csharp
+var purchases = PurrServices.purchases;
+
 var started = await purchases.CheckoutAsync("test", "gems_500");
-// next.type is "test": show your own Approve / Cancel dialog
-var done = await purchases.FinishAsync(started.data.order.id, PurchaseFields.TestFinish(approve: true));
+if (!started.success) return;
+
+bool approve = await AskPlayer();
+var done = await purchases.FinishAsync(
+    started.data.order.id, PurchaseFields.TestFinish(approve));
 ```
 
-Approve grants the product once; Cancel leaves the order `failed`. The PurrNet Backend sample's Store page does exactly this.
+Approve gives the player the product. Cancel ends the order as `failed`.
+
+## Next
+
+* [Payments](README.md): the shop and the code for every store.
+* [Stripe](stripe.md): take real money in web and desktop builds.

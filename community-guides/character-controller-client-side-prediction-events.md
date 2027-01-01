@@ -183,6 +183,6 @@ public class CharacterEffects : MonoBehaviour
 ## Conclusion
 Congratulations! You (hopefully) have a Character Controller that can now play audio, play effects, or debug logs during predicted events! Fire up a client and use the [PurrTransport](../systems-and-modules/transports/purr-transport.md) and try it out with real world latency!
 
-Some further resources to look into would be [PredictedEventMode](../client-side-prediction/multi-identity-interactions.md#verified-only-events-and-view-mode-dev-branch), as this can be handy in certain situations!
+Some further resources to look into would be [PredictedEventMode](../client-side-prediction/effects-and-sounds.md#play-it-right-away-for-everyone), as this can be handy in certain situations!
 
 If you have any questions, feel free to ask in the [Discord server](https://discord.gg/HnNKdkq9ta)!

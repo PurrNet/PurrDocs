@@ -1,65 +1,87 @@
-# Predicted Timer Module
+---
+description: >-
+  Count down in a predicted script with TimerModule, show the remaining time
+  and act when it runs out.
+---
 
-The TimerModule is a built-in module for handling networked countdowns. It manages the synchronization of time between server and client, ensuring that timers roll back correctly during prediction corrections.
+# Timer module
 
-#### Basic Usage
+`TimerModule` counts down in ticks and is rolled back with your script. Use it for a fuse, a round clock or a charging weapon.
 
-Instantiate the module within your `PredictedIdentity`. By default, the timer automatically ticks down by `delta` every simulation tick.
+## Count down
+
+This bomb starts its fuse when it is spawned and removes itself after five seconds:
 
 ```csharp
-public class Bomb : PredictedIdentity
+public struct BombState : IPredictedData<BombState>
 {
-    private TimerModule _fuseTimer;
+    public void Dispose() { }
+}
+
+public class Bomb : PredictedIdentity<BombState>
+{
+    [SerializeField] private TMP_Text _label;
+
+    private TimerModule _fuse;
 
     protected override void LateAwake()
     {
-        // Create the timer (default: automatic countdown)
-        _fuseTimer = new TimerModule(this);
-
-        // Hook into events
-        _fuseTimer.onTimerEnded += Explode;
-        _fuseTimer.onPredictedTimerUpdated_View += UpdateTimerUI;
+        _fuse = new TimerModule(this);
+        _fuse.onTimerEnded += Explode;
+        _fuse.onPredictedTimerUpdated_View += ShowTime;
     }
 
-    public void Activate()
-    {
-        // Only the server (or owner, if allowed) needs to start it
-        if (isServer)
-            _fuseTimer.StartTimer(5.0f);
-    }
+    protected override void SimulationStart() => _fuse.StartTimer(5f);
 
-    private void Explode() { /* Boom */ }
+    // Runs in the simulation: change state here
+    private void Explode() => hierarchy.Delete(this);
 
-    private void UpdateTimerUI(float timeRemaining)
-    {
-        // Use the event value for smooth UI updates
-        _uiText.text = timeRemaining.ToString("F1");
-    }
+    // Runs in the view: show it here
+    private void ShowTime(float left) => _label.text = left.ToString("F1");
 }
 ```
 
-#### Manual Ticking
+{% hint style="warning" %}
+`onTimerEnded` can run again when the client replays that tick. For a sound or an explosion effect, use a [Predicted Event](../effects-and-sounds.md).
+{% endhint %}
 
-You can disable automatic counting to control the timer manually (e.g., for a charging weapon that only advances while a button is held).
+## Count by hand
+
+With `manualTick`, the timer only moves when you tell it to. This weapon charges while a button is held:
 
 ```csharp
-protected override void LateAwake()
+public struct ChargeInput : IPredictedData
 {
-    // Enable manual tick mode
-    _chargeTimer = new TimerModule(this, manualTick: true);
+    public bool charge;
+    public void Dispose() { }
 }
 
-protected override void Simulate(ref MyState state, float delta)
+public class ChargedWeapon : PredictedIdentity<ChargeInput, BombState>
 {
-    if (state.isCharging)
+    private TimerModule _charge;
+
+    protected override void LateAwake()
+        => _charge = new TimerModule(this, manualTick: true);
+
+    protected override void SimulationStart() => _charge.StartTimer(2f);
+
+    protected override void Simulate(
+        ChargeInput input, ref BombState state, float delta)
     {
-        // Manually advance the timer
-        // Use -delta to count down, or +delta to count up
-        _chargeTimer.TickTimer(-delta);
+        if (input.charge) _charge.TickTimer(-delta);
     }
 }
 ```
 
-#### API References
+## Members
 
-<table data-header-hidden><thead><tr><th width="266"></th><th></th></tr></thead><tbody><tr><td><strong>Member</strong></td><td><strong>Description</strong></td></tr><tr><td>Properties</td><td></td></tr><tr><td><code>remaining</code></td><td>The current authoritative time remaining.</td></tr><tr><td><code>isTimerRunning</code></td><td>Returns <code>true</code> if the timer is currently active (value is not null).</td></tr><tr><td><code>predictedViewTimer</code></td><td>The smoothed time value for visual use (Update/LateUpdate).</td></tr><tr><td>Methods</td><td></td></tr><tr><td><code>StartTimer(float time)</code></td><td>Sets the timer to the specified value and starts it.</td></tr><tr><td><code>StopTimer(bool silent)</code></td><td>Stops the timer. If <code>silent</code> is true, <code>onTimerEnded</code> is not invoked.</td></tr><tr><td><code>TickTimer(float amount)</code></td><td>Manually adjusts the timer by the given amount.</td></tr><tr><td>Events</td><td></td></tr><tr><td><code>onTimerEnded</code></td><td>Invoked when the timer reaches 0.</td></tr><tr><td><code>onPredictedTimerUpdated_View</code></td><td>Invoked when the visual time changes. Use this for UI.</td></tr><tr><td><code>onVerifiedTimerUpdated_View</code></td><td>Invoked when the authoritative state is updated.</td></tr></tbody></table>
+| Member | What it does |
+| --- | --- |
+| `StartTimer(float time)` | Starts the timer, or starts it over. |
+| `StopTimer(bool silent = false)` | Stops it. This also raises `onTimerEnded`, unless `silent` is `true`. |
+| `TickTimer(float amount)` | Adds an amount. Use `-delta` to count down and `delta` to count up. |
+| `remaining` | The time left, or 0 when it isn't running. |
+| `isTimerRunning` | Whether it is running. |
+| `predictedViewTimer`, `verifiedViewTimer` | The time to show, as predicted here or as confirmed by the server. |
+| `onTimerEnded` | Raised in the simulation when the time reaches 0. |
+| `onPredictedTimerUpdated_View`, `onVerifiedTimerUpdated_View` | Raised in the view when the time to show changes. |

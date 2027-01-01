@@ -1,80 +1,81 @@
 ---
 icon: megaphone
+description: Send your own struct to the server or to every player with a broadcast, without a networked object.
 ---
 
 # Broadcasts
 
-Sometimes you need to send data over the network that isn't tied to any specific game object. Think of things like a chat message, a global game event ("the match is starting"), or sending some data before the player has even spawned in. RPCs are tied to Network Identities, so they can't help you here.
-
-Broadcasts fill that gap. They allow you to easily send and receive data without requiring network identities. It can be useful in certain systems and situations, however, for most setups, it will be just as good and easier to work with [RPC's](remote-procedure-call-rpc/).
+A broadcast sends a struct to every script that listens for it. It needs no networked object, and the scripts don't have to know each other. Use one for chat, announcements or data that several systems react to. In most cases an [RPC](remote-procedure-call-rpc/README.md) is less code.
 
 {% embed url="https://youtu.be/bwIiKxbK-HE" %}
 
-In order to work with broadcasts, you need 3 things:
+## Send and receive a broadcast
 
-* Custom data structure to send
-* Subscribing to the broadcasting event
-* Sending the data
-
-The client can only broadcast directly to the server, where as the server/host can broadcast to everyone.
-
-A basic broadcasting setup will look something like this:
+Players send to the server, and the server sends to everyone. Here a player's chat message reaches all players:
 
 ```csharp
-private void Start()
-{
-    //We subscribe to receiving this type of data
-    InstanceHandler.NetworkManager.Subscribe<DataToSend>(OnReceiveData);
-    //Below is an example of how you can subscribe only as the server. False for client
-    //This can potentially give you some more control
-    //InstanceHandler.NetworkManager.Subscribe<DataToSend>(OnReceiveData, true);
-}
+using PurrNet;
+using PurrNet.Packing;
+using UnityEngine;
 
-private void OnDestroy()
+public class Chat : MonoBehaviour
 {
-    //Remember to unsubscribe again to avoid possible errors and issues
-    InstanceHandler.NetworkManager.Unsubscribe<DataToSend>(OnReceiveData);
-}
+    [SerializeField] private NetworkManager manager;
 
-private void Update()
-{
-    //Press the 1 key to send data
-    if (Input.GetKeyDown(KeyCode.Alpha1))
+    private struct ChatMessage : IPackedAuto
     {
-        if (InstanceHandler.NetworkManager.isServer)
+        public PlayerID sender;
+        public string text;
+    }
+
+    private void OnEnable() => manager.Subscribe<ChatMessage>(OnMessage);
+    private void OnDisable() => manager.Unsubscribe<ChatMessage>(OnMessage);
+
+    public void Say(string text)
+    {
+        manager.SendToServer(new ChatMessage { text = text });
+    }
+
+    private void OnMessage(PlayerID player, ChatMessage message,
+        bool asServer)
+    {
+        if (asServer)
         {
-            //If we are the server, we build the data and send it to every player
-            var data = new DataToSend()
-            {
-                intValue = 69,
-                boolValue = false
-            };
-            InstanceHandler.NetworkManager.SendToAll(data);
+            // On the server: pass it on
+            message.sender = player;
+            manager.SendToAll(message);
         }
         else
         {
-            //If we are not the server, we send some data to the server
-            var data = new DataToSend()
-            {
-                intValue = 420,
-                boolValue = true
-            };
-            InstanceHandler.NetworkManager.SendToServer(data);
+            // On every player's machine
+            Debug.Log($"{message.sender}: {message.text}");
         }
-        
     }
 }
-
-private void OnReceiveData(PlayerID player, DataToSend data, bool asserver)
-{
-    //We've now received data
-    Debug.Log($"Received data from player {player}: {data.intValue}, {data.boolValue}");
-}
-
-//We need to know what data type we are sending around
-private struct DataToSend : IPackedAuto
-{
-    public int intValue;
-    public bool boolValue;
-}
 ```
+
+`IPackedAuto` tells Lion to prepare the struct for sending. You can [write it yourself](bitpacker-serialization/networking-custom-classes-structs-and-types.md) too.
+
+## Choose who gets it
+
+| Method | Who can call it | Who gets it |
+|---|---|---|
+| `SendToServer(data)` | Players | The server |
+| `SendToAll(data)` | The server | Every player |
+| `Send(player, data)` | The server | One player, or a list of players |
+| `SendToScene(sceneId, data)` | The server | Every player in that scene |
+
+All of them take a channel as their last parameter, for example `Channel.Unreliable`.
+
+## Good to know
+
+* **You can subscribe before you connect.** The subscription stays for the next connection too.
+* **To listen on one side only,** pass `true` for the server or `false` for players: `Subscribe<ChatMessage>(OnMessage, true)`.
+* **Check what players send you.** On the server, `player` is who really sent it. Don't trust an ID inside the data.
+* **Late joiners don't get earlier broadcasts.**
+
+## Next
+
+* [Static RPC](remote-procedure-call-rpc/static-rpc.md): the same without subscribing, for one method.
+* [Instance Handler](instance-handler.md): find the NetworkManager from any script.
+* [Broadcast chat system](../community-guides/broadcast-chat-system.md): a chat with a UI, step by step.

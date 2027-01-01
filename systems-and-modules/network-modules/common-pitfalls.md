@@ -1,129 +1,68 @@
+---
+description: Where to create a network module or a SyncVar, and what doesn't work, such as lists of modules or replacing one after spawn.
+---
+
 # Common Pitfalls
 
-## Common Pitfalls
+Lion finds the modules of an object when it spawns, so they have to be there by then and stay the same. This holds for your own [network modules](README.md) and for every [sync type](sync-types/README.md).
 
-### 1. Modules Must Be Fields or Properties
-
-Network modules **must** be declared as a field or property on a `NetworkIdentity`.\
-**Do not** create them dynamically or store them in collections.
+## Create it where you declare it
 
 ```csharp
-public class MyNetworkObject : NetworkIdentity
-{
-    public SyncVar<int> health; // ✅ Correct
-    private SyncList<string> names; // ✅ Correct
-
-    // ❌ Incorrect: Do not use lists of modules
-    public List<SyncVar<int>> invalidList; 
-}
+private SyncVar<int> health = new(100);
+private SyncList<string> items = new();
 ```
 
-***
-
-### 2. Editor Serialization
-
-Modules can be serialized and shown in the Unity Editor.\
-Just mark them with `[SerializeField]` or make them `public`.
+If a module needs something that you only know later, create it in `OnInitializeModules`. That runs before the object spawns:
 
 ```csharp
-[SerializeField]
-private SyncVar<int> health; // Will show up in the Inspector
+[SerializeField] private int startAmmo = 30;
 
-public SyncList<string> names; // Also visible if public
-```
+private SyncVar<int> ammo;
 
-***
-
-### 3. Initialization: Use `OnInitializeModules()`
-
-You can create, override, or initialize modules in the\
-`protected virtual void OnInitializeModules()` callback.\
-This runs **before** networking sends data or assigns IDs.
-
-```csharp
 protected override void OnInitializeModules()
 {
-    health = new SyncVar<int>(100);
-    // Custom initialization here
+    ammo = new SyncVar<int>(startAmmo);
 }
 ```
 
-***
+`Awake` and the constructor work too.
 
-### 4. Do Not Replace Modules After Spawn
+## Don't put modules in a list or an array
 
-**Once spawned, never assign a new module instance to a field/property.**\
-Doing so will break networking or cause undefined behavior.\
-Modules are meant to be **constant** after spawn.
+Lion only finds modules in fields and properties. Use one module that holds the list instead:
 
 ```csharp
-// ❌ Don't do this after spawn:
-health = new SyncVar<int>(200); // Will break networking!
+// Doesn't sync
+private List<SyncVar<int>> scoreList;
+
+// Works
+private SyncList<int> scores = new();
 ```
 
-***
+## Don't replace a module after spawn
 
-### 5. Nesting Modules
-
-You can nest modules—meaning a network module can use other modules like `SyncVar` as fields or properties.
+Change its value, not the module:
 
 ```csharp
-public class MyModule : NetworkModule
+private void ResetHealth()
 {
-    public SyncVar<int> score; // ✅ Allowed
+    health.value = 100;                // Works
+    // health = new SyncVar<int>(100); // Stops syncing
 }
 ```
 
-**Do not create circular dependencies.**\
-If Module A uses Module B, and Module B uses Module A, it will break.\
-Nesting must form a tree, not a loop.
+## Don't let two modules contain each other
 
-```csharp
-// ❌ Not allowed: Circular reference
-public class ModuleA : NetworkModule
-{
-    public ModuleB b;
-}
+A module can have other modules as fields. If `ModuleA` has a `ModuleB`, then `ModuleB` can't have a `ModuleA`.
 
-public class ModuleB : NetworkModule
-{
-    public ModuleA a; // This creates a cycle and will cause compiler error
-}
-```
+## Good to know
 
-***
+* **Static fields don't work.** A module belongs to one object.
+* **Subscribe in `OnSpawned()`, not in `Awake`.** A pooled object clears the handlers of its sync types when it's reused.
+* **`OnSpawned(bool asServer)` runs twice on a host.** If you subscribe there, your method is also called twice for every change.
 
-### 6. No Lists of Modules
+## Next
 
-You **cannot** create a list or array of modules.\
-Modules must be declared as fields or properties at compile time.
-
-```csharp
-// ❌ Not allowed:
-public List<SyncVar<int>> moduleList;
-
-// ✅ Allowed:
-public SyncVar<int> health;
-public SyncVar<int> mana;
-```
-
-***
-
-### 7. Module Events
-
-Modules have similar events to `NetworkIdentity`, such as:
-
-* `OnSpawned`
-* `OnOwnerChanged`
-* `OnDespawned`
-
-You can use these for custom logic inside your modules.
-
-```csharp
-public class MyModule : NetworkModule
-{
-    protected override void OnSpawned() { /* ... */ }
-    protected override void OnOwnerChanged(..) { /* ... */ }
-    protected override void OnDespawned() { /* ... */ }
-}
-```
+* [Network Modules](README.md): write your own module.
+* [Sync Types](sync-types/README.md): find the right one.

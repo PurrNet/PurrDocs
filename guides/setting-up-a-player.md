@@ -1,22 +1,14 @@
 ---
-description: Spawn a Unity player prefab for each connection and enable input only for its owner.
+description: Spawn a player prefab for everyone who joins your Unity game, and let only its owner move it.
 ---
 
 # Setting up a player
 
-This guide gives every player who joins a character of their own, which only they control. You need a scene with a working [Network Manager](../getting-started/getting-started.md).
+Give every player who joins a character that only they control. You need a scene with a working [Network Manager](../getting-started/getting-started.md).
 
-## Make the player prefab
+## 1. Write the movement script
 
-1. Make your player object in the scene, for example a capsule.
-2. On its root, add a **[Network Transform](../plug-n-play-components/network-transform.md)** and check that **Owner Auth** is on. The player who owns the object then moves it, and everyone else sees it move.
-3. Add your movement script to the root (see below).
-4. Drag the object into your project to make it a prefab, then delete it from the scene.
-5. Check that the prefab is in the [Network Prefabs](../systems-and-modules/network-manager/network-prefabs.md) list your Network Manager uses.
-
-## Move only your own player
-
-Every machine has a copy of every player, so your script has to check whose copy it is. Derive it from `NetworkBehaviour` and use `isOwner`:
+Every machine has a copy of every player, so your script must check whose copy it is. Inherit from `NetworkBehaviour` and use `isOwner`:
 
 ```csharp
 using PurrNet;
@@ -32,28 +24,49 @@ public class PlayerMovement : NetworkBehaviour
         if (!isOwner)
             return;
 
-        var input = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
-        transform.position += input.normalized * (_speed * Time.deltaTime);
+        var x = Input.GetAxisRaw("Horizontal");
+        var z = Input.GetAxisRaw("Vertical");
+        var input = new Vector3(x, 0f, z).normalized;
+        transform.position += input * (_speed * Time.deltaTime);
     }
 }
 ```
 
-The example reads Unity's `Input` class. If your project uses only the Input System package, read your own input actions there instead.
+If your project uses the Input System package, read your own input actions instead of `Input`.
 
-## Turn on the camera for its owner
+## 2. Set up the prefab
 
-If the prefab has a camera, every copy brings one. Add a **[Network Ownership Toggle](../plug-n-play-components/network-ownership-toggle.md)** to the prefab and put the camera's GameObject in its **Game Objects** list, with the toggle on the right turned on. The camera is then active only for the player who owns it. Add other objects the same way, and scripts to its **Components** list. Then remove the scene's own **Main Camera**, or two cameras draw at once.
+Add these to the root of your player prefab:
 
-## Spawn one for each player
+1. Your movement script.
+2. A [Network Transform](../plug-n-play-components/network-transform.md) with **Owner Auth** on, which is the default. The owner moves the object, and everyone else sees it move.
 
-1. In your scene, add an empty object and give it the **Player Spawner** component (**Add Component > PurrNet > Player Spawner**).
+Then check that the prefab is in your Network Manager's [Network Prefabs](../systems-and-modules/network-manager/network-prefabs.md) list.
+
+## 3. Spawn one for each player
+
+1. Add an empty object to your scene and give it a **Player Spawner** (**Add Component > PurrNet > Player Spawner**).
 2. Drag your prefab into **Player Prefab**.
-3. Optional: add empty objects where players should appear and drag them into **Spawn Points**. The spawner uses them in turn.
+3. If you want, drag some empty objects into **Spawn Points**. The spawner uses them in turn.
 
-When a player has loaded the scene, the server spawns the prefab and makes that player its owner.
+Press Play. Your player appears, and you can move it. When someone else joins and has loaded the scene, they get their own.
 
-Press Play. Your player appears, and you can move it. Next, [test with a second player](test-with-friends/README.md).
+## Give only the owner a camera
 
-## Before you release
+If your prefab has a camera, every copy brings one. A [Network Ownership Toggle](../plug-n-play-components/network-ownership-toggle.md) keeps only yours on:
 
-With **Owner Auth**, each player's own machine decides where they are, so a modified game can move its player anywhere. That is fine for a co-op game with friends. If players compete, let the server move them: send input with [SyncInput](../systems-and-modules/network-modules/sync-types/syncinput.md), or use [PurrDiction](../client-side-prediction/README.md) for movement that also responds at once.
+1. Add it to the prefab.
+2. Put the camera's object in its **Game Objects** list, and turn on the toggle beside it.
+3. Remove the **Main Camera** from your scene.
+
+Use its **Components** list the same way for scripts that only the owner needs.
+
+## Good to know
+
+* **With Owner Auth, a cheater can move their player anywhere,** because each player's own machine decides where they are. That is fine for a co-op game with friends. If players compete, let the server move them with [SyncInput](../systems-and-modules/network-modules/sync-types/syncinput.md) or [PurrDiction](../client-side-prediction/README.md).
+
+## Next
+
+* [Test with friends](test-with-friends/README.md): join with a second player.
+* [SyncVar](../systems-and-modules/network-modules/sync-types/syncvar.md): give your player health that everyone sees.
+* [Spawning and despawning](../systems-and-modules/network-identity/spawning-and-despawning/README.md): spawn bullets, enemies and other objects.

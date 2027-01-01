@@ -1,111 +1,128 @@
 ---
-description: Read a 2D body's speed or place from a HUD, a camera or another plain script.
+description: Read a 2D body's speed or place from a HUD, a camera or another script that isn't simulated.
 ---
 
 # Physics outside simulated code
 
-A HUD or a camera can show what the match's 2D bodies do. It is *plain code*: code that isn't part of the match and runs
-only on this machine.
-
-Plain code can read a body but can't change it. A change there would happen on one machine only, and the match must be the
-same on all of them. Change bodies in [simulated code](moving-bodies.md) instead.
+A HUD or a camera can show what the match's bodies do. It can read them, but it can't change them. Change bodies in [simulated code](moving-bodies.md).
 
 {% tabs %}
 {% tab title="Unreal" %}
-{% hint style="info" %}
-2D physics isn't available in Unreal. Make a 2D game with 3D bodies held in a plane:
-
-* Set **Project Settings > Physics > Default Degrees of Freedom**, or a Purr Body's **Plane**.
-* The collision of Paper2D sprites works with it.
-
-Start with [Physics in Unreal](../../unreal/physics.md).
-{% endhint %}
+Cheetah has no 2D physics in Unreal. [Use 3D bodies that stay in a plane](README.md) instead.
 {% endtab %}
 {% endtabs %}
 
-## Read a body from a HUD
+## Show a body's speed
 
 {% tabs %}
 {% tab title="Unity" %}
-In a plain script or a `[View]` method, read the live values from the component:
+Read the `PurrRigidbody2D` from any script:
 
-- **`PurrRigidbody2D`:** `position`, `rotation`, `linearVelocity` (`velocity`), `angularVelocity`, `bodyType`,
-  `simulated`, the dampings, `gravityScale`, `IsSleeping()` and `IsAwake()`.
-- **A 2D joint:** `reactionForce`, `reactionTorque`, `jointAngle`, `jointSpeed`, `jointTranslation` and
-  `jointLinearSpeed`.
+```csharp
+public class Speedometer : MonoBehaviour
+{
+    public PurrRigidbody2D car;
+    public Text label;
 
-If a plain script sets a value or pushes a body while the game runs, nothing changes. The Console reports it once, and
-shows the `[Simulate]` method to write instead.
+    void Update() =>
+        label.text = $"{car.linearVelocity.magnitude:0} m/s";
+}
+```
 
-## Hear a touch in a plain script
+| On | You can read |
+|---|---|
+| `PurrRigidbody2D` | `position`, `rotation`, `linearVelocity`, `angularVelocity`, `bodyType`, `simulated`, `gravityScale`, the dampings, `IsSleeping()`, `IsAwake()` |
+| A 2D joint | `reactionForce`, `reactionTorque`, `jointAngle`, `jointSpeed`, `jointTranslation`, `jointLinearSpeed` |
 
-A plain script's `OnCollisionEnter2D` never runs for the match's touches. On a simulated object, it runs only when a Unity
-`Rigidbody2D` touches the collider. The same goes for the other five messages. Use the marked messages in [Collisions and
-triggers](touches.md) instead.
+If a plain script sets one of these, nothing changes, and the Console tells you what to write instead.
 
-## Unity's own 2D physics
+## Use Unity's own physics
 
-Unity's own 2D physics keeps running as your project has it. A Unity `Rigidbody2D` falls and sends its messages as in any
-Unity project. It never moves a simulated object, because that object has no `Rigidbody2D`.
+Unity's own 2D physics keeps running. A Unity `Rigidbody2D` is good for things that only this player sees, such as debris. It lands on the level, and passes through the bodies of the match.
 
-The two share only the 2D colliders. The runner's **Physics Mirror** setting decides what Unity's physics sees of them, as
-in [3D](../physics/plain-code.md#unitys-own-physics):
+To let it hit those bodies too, or to use `Physics2D.Raycast` in `Update`, set **Physics Mirror** on the runner:
 
-| Physics Mirror | What Unity's 2D physics sees | Cost |
+| Physics Mirror | What Unity's physics sees | Cost |
 |---|---|---|
-| **Off** (the default) | Scenery only. The colliders of an object with a `PurrRigidbody2D`, on it or above it, are turned off when the object first shows | None |
-| **When Asked** | Every collider. Unity learns where the moved ones are when its own step or a plain query, such as `Physics2D.Raycast`, asks | Only in a frame that asks |
-| **Every Frame** | Every collider. Unity learns where the moved ones are every frame | In each frame that moved a collider |
+| **Off** (the default) | Only the level | None |
+| **When Asked** | Everything | Only in a frame with a query |
+| **Every Frame** | Everything | In every frame where something moved |
 
-With **Off**, a Unity `Rigidbody2D` lands on the level with nothing to set up, and passes through what the match moves.
+## Good to know
 
-## Details
-
-- The package never sets `Physics2D.simulationMode` or calls `Physics2D.Simulate`.
-- Physics Mirror leaves alone the colliders of an object with `UnityOnlyPhysics` or a Unity `Rigidbody2D`, on it or above
-  it.
-
-**With the mirror off:**
-
-- The colliders that were turned off stay off when the game ends.
-- Scenery that your simulated code turns off stays on for Unity.
-
-**With the mirror on:**
-
-- A collider that your simulated code turns off is off for Unity too, so a plain query misses it.
-- Unity sees a simulated body's colliders as static. A Unity `Rigidbody2D` resting on one isn't woken or carried along
-  when it moves.
-- A plain `Physics2D.Raycast` meets the collider of a body that isn't `simulated`. The match's queries don't.
+* **`OnCollisionEnter2D` in a plain script** runs only when a Unity `Rigidbody2D` touches the object. For touches of the match, use the marked messages in [Collisions and triggers](touches.md).
+* **With the mirror on, the match's bodies are static to Unity.** Debris that rests on one isn't carried along.
 {% endtab %}
-{% tab title="Godot / Godot C#" %}
-Save the value in a simulated field, and read that field from the HUD:
+{% tab title="Godot" %}
+Copy the value into a field in simulated code:
 
-1. In the simulated tick (a fixed step of the match's time), write `grounded = is_on_floor()` right after
-   `move_and_slide()`.
-2. In the HUD, read `grounded`.
+{% code title="car.gd" %}
+```gdscript
+class_name Car
+extends SimulatedRigidBody2D
 
-The [3D page](../physics/plain-code.md#reading-physics-from-a-hud) has the full pattern.
+var speed := 0.0
 
-Don't call `is_on_floor()` or read a rigid body's velocity in plain code, or in a view. Those answers come from Godot, not
-from the match. A character can report false while it stands on a platform, and a moving ball can report zero speed.
 
-## Details
+#@simulate
+func _measure(_delta: float) -> void:
+	speed = linear_velocity.length()
+```
+{% endcode %}
 
-- The build flags these reads where it can identify the simulated body (PGD0115 in GDScript, PGC0010 in C#). It covers
-  character contacts, character velocity and rigid body velocities, in 2D and 3D.
-- Give HUD parameters the simulated script's type, so the build can check them. It can't check a lookup such as
-  `get_node("Player").is_on_floor()`, which can still return Godot's local answer with no error.
-- Godot's own physics never moves a simulated body. The runner freezes each `RigidBody2D` it shows, and sets each node's
-  place from its body.
+Then read the field in the HUD:
+
+{% code title="speedometer.gd" %}
+```gdscript
+extends Label
+
+@export var car: Car
+
+
+func _process(_delta: float) -> void:
+	text = "%d px/s" % car.speed
+```
+{% endcode %}
+
+Don't read `linear_velocity`, `velocity` or `is_on_floor()` in the HUD itself. Godot answers there, not the match, so a moving ball can report a speed of zero.
+{% endtab %}
+{% tab title="Godot C#" %}
+Copy the value into a field in simulated code:
+
+{% code title="Car.cs" %}
+```csharp
+public partial class Car : SimulatedRigidBody2D
+{
+    public float Speed;
+
+    [Simulate]
+    void Measure() => Speed = LinearVelocity.Length();
+}
+```
+{% endcode %}
+
+Then read the field in the HUD:
+
+{% code title="Speedometer.cs" %}
+```csharp
+public partial class Speedometer : Label
+{
+    [Export] public Car Car;
+
+    public override void _Process(double delta) =>
+        Text = $"{Car.Speed:0} px/s";
+}
+```
+{% endcode %}
+
+Don't read `LinearVelocity`, `Velocity` or `IsOnFloor()` in the HUD itself. Godot answers there, not the match, so a moving ball can report a speed of zero.
 {% endtab %}
 {% tab title="Three.js" %}
-`@purrnet/three` already moves each model from its 2D body every frame. It shows the body at `(x, y, 0)`, turned about z.
-
-For everything else that runs on this machine only, see [Showing the match on screen](../../simulated-code/views.md).
+Your renderer already moves each model with its body. For a speed on a HUD, or anything else that only this machine shows, use a [view](../../simulated-code/views.md).
 {% endtab %}
 {% endtabs %}
 
 ## Next
 
-- [Showing the match on screen](../../simulated-code/views.md) for what only this machine shows.
-- [Differences from your engine](differences.md).
+* [Show the match on screen](../../simulated-code/views.md): everything that only this machine shows.
+* [Differences from your engine](differences.md): where the match behaves differently.

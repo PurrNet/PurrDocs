@@ -1,25 +1,17 @@
 ---
-description: >-
-  Learn step by step how you can go about building a multiplayer survival game
-  in Unity
+description: Build a multiplayer survival game in Unity with PurrNet Lion, step by step on video.
 ---
 
 # 🪓 Survival Game
 
-The whole series is out as videos, and more videos can be added in the future, so keep an eye on the playlist.
-
 {% embed url="https://www.youtube.com/playlist?list=PLF6lFlLzb6CQbKcDLXBNYzCCLKkFV63c0" %}
 
-In the series, we go over various topics so it all works in multiplayer with Unity and PurrNet! \
-Some of the topics we go over:
+This video series builds a multiplayer survival game from an empty project:
 
-* Setting up the character w. animations
-* Drag and drop inventory system
-* Equip, drop or consume items
-* Hit resources with loot drops
-* Dynamically spawn resources
-* Use a storage chest that everyone can access
-* Health & Hunger
-* And more
+* Set up a character with animations.
+* Drag and drop items in an inventory, then equip, drop or eat them.
+* Hit resources that drop loot, and spawn new ones while the game runs.
+* Share a storage chest with everyone.
+* Add health and hunger.
 
-So get started with making your own survival multiplayer game from scratch completely for free!
+If you get stuck, ask in the comments or on [Discord](https://discord.gg/NP9tP9Qx9R).

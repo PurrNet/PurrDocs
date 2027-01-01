@@ -1,61 +1,39 @@
 ---
+description: Add host migration to a PurrNet Lion game, test it, and show players what is happening.
 icon: flag-checkered
 ---
 
 # Getting started
 
-Here we'll add host migration to an existing scene. You'll need a scene with a PurrNet Lion `NetworkManager` already set up. If you don't have that yet, start with the [Minimal Setup](../../getting-started/getting-started.md).
+You need a scene with a working [Network Manager](../../getting-started/getting-started.md) and the [Host Migration package](README.md#install-it).
 
-## 1. Add the orchestrator
+## 1. Add the component
 
-Add the **Host Migration Orchestrator** component (**PurrNet → Host Migration → Host Migration Orchestrator**) to the same GameObject as your `NetworkManager`. If you put it somewhere else, assign the **Network Manager** field yourself.
+Add a **Host Migration Orchestrator** to the object with your Network Manager (**Add Component > PurrNet > Host Migration > Host Migration Orchestrator**).
 
-You can also set it up from code with a single call:
+From then on, players who lose the host start a migration by themselves.
 
-```csharp
-HostMigrationOrchestrator.EnsureConfigured(networkManager);
-```
+## 2. Set the network rules
 
-This adds the orchestrator if it's missing and picks a transport adapter for you.
+In your [Network Rules](../network-manager/network-rules.md), under **Host Migration Rules**, turn on both:
 
-## 2. Check the settings
+* **Migrate As Host**: the new host also keeps playing. When it's off, it becomes a server without a player.
+* **Share Player Cookies With Peers**: the new host recognizes returning players, so they keep their `PlayerID`. When it's off, everyone comes back as a new player.
 
-The defaults work for most games, so you can usually leave everything as is.
+On the Network Manager, leave **Cookie Scope** on **Live With Process**, or use **Store Persistently**. With **Live With Connection**, players also come back with a new `PlayerID`.
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| **Strategy** | Empty | Decides who becomes the new host. When empty, the connected client with the lowest player ID is picked. See [Custom strategy](events-and-state.md#custom-strategy). |
-| **Transport Adapter** | Empty | Prepares the transport so players can reach the new host. PurrTransport, UDP and Steam (peer-to-peer) are handled automatically, so you only need this for other transports. See [Transport adapters](transport-adapters.md). |
-| **Migrate Automatically On Disconnect** | On | Clients start a migration on their own when they lose the host. |
-| **Ignore Client Requested Disconnects** | On | Leaving on purpose (for example calling `StopClient`) doesn't start a migration. |
-| **Migration Delay Seconds** | 0.25 | How long to wait after losing the host before migrating. |
-| **Migration Timeout Seconds** | 30 | How long one migration attempt may take. This is also how long the new host waits for old players to come back. |
-| **Host Handoff Timeout Seconds** | 2 | How long a [graceful handoff](graceful-handoff.md) waits for every player to be ready. |
-| **Handoff Compatibility Id** | Empty | Optional version string. Players with a different value refuse a graceful handoff. See [Compatibility](graceful-handoff.md#compatibility). |
+## 3. Try it
 
-## 3. Network rules
+Start a host and two clients, for example with Multiplayer Play Mode ([how to](../../guides/test-with-friends/README.md)). Then close the host. One client becomes the new host, and the other reconnects to it.
 
-A couple of settings in your [Network Rules](../network-manager/network-rules.md) under **Host Migration Rules** decide how the new host behaves:
+You can also stay in Play mode and use the two buttons on the orchestrator:
 
-* **Migrate As Host**: the new host also starts its client, so they keep playing as a host instead of becoming a server only. You'll want this on for most games.
-* **Share Player Cookies With Peers**: the host shares the reconnect cookies with the other players, so the new host recognizes returning players and they keep their `PlayerID`. Without it, everyone reconnects as a new player.
+* **Simulate Lost Host (Client)**: press it on a client. It acts as if the host was lost.
+* **Begin Host Handoff (Host)**: press it on the host. It [hands the game over](graceful-handoff.md) to another player.
 
-Also make sure the **Cookie Scope** on your `NetworkManager` is set to `LiveWithProcess` or `StorePersistently`. Every player reconnects during a migration, so with `LiveWithConnection` they'd all come back with a new `PlayerID`. The orchestrator logs a warning when this is the case.
+## 4. Tell your players
 
-## 4. Try it!
-
-You'll need a host and at least two clients to see everything: one client gets promoted and the other transfers to it. You can use Multiplayer Play Mode or builds for this (see [Test with friends](../../guides/test-with-friends/)).
-
-The easiest way to test is to close the host. The clients notice they lost the host, one becomes the new host, and the other reconnects to it.
-
-While in play mode, the orchestrator inspector also has two buttons:
-
-* **Begin Host Handoff (Host)**: press this on the host to [hand the session over](graceful-handoff.md) to another player.
-* **Simulate Lost Host (Client)**: press this on a client to act as if the host was lost. Don't press it on the host.
-
-## 5. Let your game know
-
-Migration takes a moment, so you'll usually want to show something to the player while it happens, and handle the case where it fails. Here's a simple example:
+A migration takes a moment. Show a message while it runs, and leave to the menu if it fails:
 
 ```csharp
 using PurrNet.HostMigration;
@@ -66,42 +44,44 @@ public class HostMigrationUI : MonoBehaviour
     [SerializeField] private HostMigrationOrchestrator _orchestrator;
     [SerializeField] private GameObject _reconnectingPanel;
 
-    private void OnEnable()
+    private void OnEnable() => _orchestrator.migrationFailed += OnFailed;
+    private void OnDisable() => _orchestrator.migrationFailed -= OnFailed;
+
+    private void Update()
     {
-        _orchestrator.planSelected += OnPlanSelected;
-        _orchestrator.migrationCompleted += OnMigrationCompleted;
-        _orchestrator.migrationFailed += OnMigrationFailed;
+        _reconnectingPanel.SetActive(_orchestrator.isMigrating);
     }
 
-    private void OnDisable()
+    private void OnFailed(string reason)
     {
-        _orchestrator.planSelected -= OnPlanSelected;
-        _orchestrator.migrationCompleted -= OnMigrationCompleted;
-        _orchestrator.migrationFailed -= OnMigrationFailed;
-    }
-
-    private void OnPlanSelected(HostMigrationPlan plan)
-    {
-        _reconnectingPanel.SetActive(true);
-        Debug.Log(plan.shouldPromote ? "We are the new host" : $"Moving to {plan.promotedPlayer}");
-    }
-
-    private void OnMigrationCompleted(HostMigrationPlan plan)
-    {
-        _reconnectingPanel.SetActive(false);
-    }
-
-    private void OnMigrationFailed(string reason)
-    {
-        _reconnectingPanel.SetActive(false);
         Debug.LogWarning($"Host migration failed: {reason}");
         // Send the player back to the main menu
     }
 }
 ```
 
-All the events are listed on the [Events & state](events-and-state.md) page.
+## Settings
 
-## What's next?
+The defaults work for most games.
 
-Take a look at [Graceful handoff](graceful-handoff.md) to let a host leave without ending the game, or [Transport adapters](transport-adapters.md) if you're not using PurrTransport, UDP or Steam.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Network Manager | The one on this object | Set it if the orchestrator is on another object. |
+| Strategy | Empty | Who becomes the new host. Empty picks the lowest player ID, usually whoever joined first. See [Choose the new host](choose-the-new-host.md). |
+| Transport Adapter | Empty | How players find the new host. Empty works for Purr Transport, UDP and Steam. See [Transports](transport-adapters.md). |
+| Migrate Automatically On Disconnect | On | Players start a migration when they lose the host. When it's off, call `BeginMigration()`. |
+| Ignore Client Requested Disconnects | On | A player who leaves, for example with `StopClient()`, doesn't start a migration. |
+| Migration Delay Seconds | 0.25 | How long to wait after losing the host. |
+| Migration Timeout Seconds | 30 | How long a migration may take. The new host also waits this long for the others to return. |
+| Committed Recovery Timeout Seconds | 60 | How long players keep trying after a [handoff](graceful-handoff.md) went through. 0 never gives up. |
+| Host Handoff Timeout Seconds | 2 | How long a handoff waits for all players to be ready. |
+| Handoff Compatibility Id | Empty | Players with another value refuse a handoff. See [Players with another version](graceful-handoff.md#players-with-another-version). |
+| Allow Hosting | On | Whether this player may become the host. New in version 1.1, which is in preview. |
+
+To add it from code, call `HostMigrationOrchestrator.EnsureConfigured(networkManager)`.
+
+## Next
+
+* [Hand over the host](graceful-handoff.md): let the host leave without anyone losing the game.
+* [Events and state](events-and-state.md): everything your game can react to.
+* [Choose the new host](choose-the-new-host.md): decide who takes over.

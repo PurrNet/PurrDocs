@@ -1,38 +1,63 @@
+---
+description: Sign players in with their Steam account, from the game with a Steam ticket or in the browser.
+---
+
 # Steam
 
-Players sign in with their Steam account: in the browser on Steam's own page, or in the game with a Steam ticket. Both give the same player.
+Players sign in with their Steam account. A game that runs on Steam signs them in without asking anything. Anywhere else, they sign in on Steam's page in the browser. Both give the same player.
 
 | | |
 | --- | --- |
 | Player id | `steam:<steamid64>` |
-| You need | nothing for browser sign-in; for in-game tickets, your App ID and a publisher Web API key |
-| Browser sign-in | yes, with nothing set up |
-| Tested with a real account | yes |
+| You need | For the game: your App ID and a publisher Web API key. For the browser: nothing. |
+| In the browser | Yes |
 
-## Browser sign-in
+## Set it up at Steam
 
-Switch **Steam** on. That is all: players sign in on Steam's own page, and **Test with Steam** on the dashboard tries it with your account.
+You only need this to sign in from the game:
 
-```csharp
-await PurrServices.auth.SignInWithBrowserAsync("steam", prompt => ShowCode(prompt));
-```
+1. In Steamworks, open **Users & Permissions → Manage Groups** and pick a group that owns your app, or create one.
+2. Copy the group's **Web API key**. A personal key from steamcommunity.com doesn't work, and neither does the test app 480.
 
-## In-game tickets
+## Turn it on
 
-For signing in without a browser, the game gets a Web API ticket from Steam and we ask Steam whose it is.
+On the dashboard, go to **Players → Sign-in** and turn **Steam** on. That is enough for the browser.
 
-1. In Steamworks → **Users & Permissions** → **Manage Groups**, create or open a group that owns your app and copy its **Web API key**. It must be a **publisher** key: a personal key from steamcommunity.com does not work, and neither does Valve's test app 480.
-2. Dashboard: **Auth → Steam → Settings**, enter your App ID and the key, **Save**, then **Check key with Steam**.
-3. In the game, with Steamworks.NET installed:
+For the game, press **Settings**, enter your App ID and the key, press **Save**, and then **Check key with Steam**.
+
+{% hint style="warning" %}
+Saving a key turns off sign-in with the browser. If your game uses both, untick the two rules that block banned accounts and tick **Allow browser sign-in** before you save.
+{% endhint %}
+
+## In the game
+
+With [Steamworks.NET](https://steamworks.github.io/) in your project, one call gets the ticket and signs the player in:
 
 ```csharp
 var result = await PurrSteamAuth.LoginAsync();
 ```
 
-or get the ticket yourself with `SteamUser.GetAuthTicketForWebApi(AuthService.SteamTicketIdentity)` and pass its hex to `SignIn.Steam(ticketHex)`.
+With another Steam library, ask Steam for a Web API ticket for the identity `AuthService.SteamTicketIdentity`, and pass it on as hex:
+
+```csharp
+await PurrServices.auth.SignInAsync(SignIn.Steam(ticketHex));
+```
+
+In the browser:
+
+```csharp
+await PurrServices.auth.SignInWithBrowserAsync(
+    SignInProviders.Steam,
+    prompt => codeLabel.text = prompt.userCode);
+```
 
 ## Good to know
 
-- The player's name is their Steam persona name.
-- Family-shared copies are allowed by default (the player is the borrower). You can refuse accounts you banned as publisher, and accounts with a VAC ban.
-- The key is stored encrypted and never shown again.
+* **The player's name** is their Steam name.
+* **Family sharing** is allowed. The player is the one who borrowed the game. You can turn it off in the settings.
+* **Banned accounts.** Accounts that you banned as the publisher are refused, and you can refuse accounts with a VAC ban too. Steam only tells us about bans with a ticket, so the browser is off while one of these rules is on.
+
+## Next
+
+* [Sign-in](README.md): the code for the browser, the saved session, and adding a second way in.
+* [Payments with Steam](../payments/steam.md): sell items through the Steam wallet.

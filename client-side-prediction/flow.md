@@ -1,240 +1,99 @@
-# Execution Flow
+---
+description: >-
+  Every method you can override in a predicted script, what it is for, and the
+  order PurrDiction calls them in.
+---
 
-This page clarifies when each override runs and how a tick proceeds from input → simulation → physics → networking → view.
+# Execution order
 
-***
+A page to look things up in: which method runs when, on which machine, and how often. New to PurrDiction? Read [how it works](overview.md) first.
 
-**At a Glance**
+## One tick
 
-```mermaid
-flowchart TD
-  A[Pre-Tick] --> B[Prepare Inputs]
-  B --> C[Save Pre-Sim State]
-  C --> D[Simulate]
-  D --> E[Physics]
-  E --> F[Late Simulate]
-  F --> G[Save Post-Sim]
-  G --> H[Networking]
-  H --> I[PostSim]
-  I --> J[Advance Tick]
-```
-
-Client reconciliation (when a verified frame arrives):
-
-```mermaid
-flowchart TD
-  K[Verified Frame] --> L[Rollback to Tick]
-  L --> M[Simulate Verified Tick]
-  M --> N[Replay to Latest]
-  N --> O[Sync Transforms]
-  O --> P[Update Interpolation]
-```
-
-Per-frame view update (client):
+The server and every client run the same steps, each tick:
 
 ```mermaid
 flowchart LR
-  Q[Update or LateUpdate] --> R[UpdateView per Identity]
+  A["Read input"] --> B["Save state"]
+  B --> C["Simulate"]
+  C --> D["Physics"]
+  D --> E["LateSimulate"]
+  E --> F["Send"]
+  F --> G["PostSimulate"]
 ```
 
-***
+Each step runs for all objects before the next one starts. So in `LateSimulate`, every object has moved and physics has run.
 
-**Startup & Registration**
+## When the server's result arrives
 
-* `PredictionManager.Awake`
+A client applies new updates once per frame, before it draws:
 
-  * Registers instance per scene, sets Unity physics to script mode per provider, initializes pooling.
+1. It restores the server's state for the last verified tick (**rollback**).
+2. It simulates the newly verified ticks with the inputs the server used.
+3. It simulates every tick after that again, up to the present, with its own saved inputs (**replay**).
+4. The difference is blended away in the view.
 
-* `OnEarlySpawn`
+Steps 2 and 3 run `Simulate`, physics, `LateSimulate` and `PostSimulate` like any other tick. Input isn't read again. [Prediction policies](prediction-policies.md) other than `FullPrediction` leave some of these steps out.
 
-  * Registers built‑in systems (Hierarchy, Players, Physics2D/3D, Time).
+## Every frame
 
-  * Registers scene `PredictedIdentity` components and assigns IDs/owners.
+`UpdateInput` runs for the objects you control. Then `UpdateView` runs for all objects, and after that `LateUpdateView` for all objects. Set **Update View Mode** on the Prediction Manager to run both view methods in Unity's `LateUpdate` instead. They run on clients and hosts, not on a dedicated server.
 
-* `PredictedIdentity.Setup`
+## Methods for spawning
 
-  * Called per identity with `NetworkManager`, `PredictionManager`, component ID, and owner.
+| Method | When it runs |
+| --- | --- |
+| `LateAwake()` | On every spawn, on every machine. For references, events and [modules](predicted-modules/README.md). |
+| `GetInitialState()` | Right after `LateAwake`. Returns the first state. |
+| `SimulationStart()` | Before the first `Simulate`. A client that joins later skips it. See [where setup code goes](predicted-identities.md#put-setup-code-in-the-right-place). |
+| `OnPreSetup()` | Before the object gets its ID and its owner. Rarely needed. |
+| `Destroyed()` | When the object is deleted or goes back to the pool. |
+| `OnAddedToPool()`, `OnRemovedFromPool()` | When a pooled object is put away and used again. |
+| `ResetState()` | When a pooled object is prepared for its next use. Clear your own fields here and call `base.ResetState()`. |
 
-  * On first spawn, calls `LateAwake()` once.
+## Methods for input
 
-***
+Only in `PredictedIdentity<INPUT, STATE>`. See [input handling](input-handling.md).
 
-**Per‑Tick (OnPreTick)**
+| Method | When it runs |
+| --- | --- |
+| `UpdateInput(ref INPUT)` | Every frame, for the objects you control. Collect key presses here. |
+| `GetFinalInput(ref INPUT)` | Once per tick, for the objects you control. |
+| `SanitizeInput(ref INPUT)` | Right after `GetFinalInput`, and again on the server. |
+| `ModifyExtrapolatedInput(ref INPUT)` | When an old input is used for a tick without one. |
+| `GetDefaultInput()` | When there is no input to use. Returns `default` unless you override it. |
 
-Order (server and client):
+## Methods for simulation
 
-1. Mark simulation context
+| Method | When it runs |
+| --- | --- |
+| `Simulate(...)` | Every tick, and again on replays. |
+| `LateSimulate(...)` | After `Simulate` of all objects and after physics. |
+| `PostSimulate()` | At the end of the tick, after `LateSimulate` of all objects. |
+| `GetUnityState(ref STATE)` | After `PostSimulate`, and once on spawn. Copy values from Unity components into state. |
+| `SetUnityState(STATE)` | On a rollback. Put those values back into the components. |
 
-* `isSimulating = true`; on server, `isVerified = true`.
+## Methods for the view
 
-2. Input preparation
+| Method | When it runs |
+| --- | --- |
+| `ViewStart(viewState, verified)` | Once per spawn, before the first `UpdateView`. |
+| `UpdateView(viewState, verified)` | Every frame. |
+| `LateUpdateView(viewState, verified)` | Every frame, after `UpdateView` of all objects. For cameras and IK. |
+| `OnViewOwnerChanged(old, new)` | In the first frame after the owner changed. |
+| `Interpolate(from, to, t)` | When the view needs a state between two ticks. |
 
-* Server: consumes each client's input stamped for the current tick. Clients resend recent input ticks until the server acknowledges them, so a lost input packet is recovered by the next one.
+## Check what is running
 
-* For each identity: `PrepareInput(isServer, isController, localTick, extrapolate)`
+These are on `predictionManager`, for code that is called from `Simulate`:
 
-  * On local controller: calls your `GetFinalInput`, `SanitizeInput`, writes to history.
+| Property | `true` when |
+| --- | --- |
+| `isSimulating` | A tick is running, new or replayed. |
+| `isReplaying` | A client is going through ticks again after an update. |
+| `isVerified` | The tick is final: always on the server, and on a client with the server's inputs and state. |
+| `isVerifiedView` | The same, but never twice for one tick. Use it for something that may happen only once. |
 
-  * On server for remotes: consumes `QueueInput` or optionally extrapolates.
+For effects, a [Predicted Event](effects-and-sounds.md) makes this choice for you.
 
-3. Save pre‑simulation state
-
-* `SaveStateInHistory(localTick)` for non‑event identities.
-
-* Server: write initial frame payloads for state and inputs.
-
-4. Simulation passes
-
-* `SimulateTick(localTick, delta)` → your `Simulate(...)` implementation.
-
-* `DoPhysicsPass()` integrates Unity physics for the tick.
-
-* `LateSimulateTick(delta)` → your `LateSimulate(...)` implementation.
-
-5. Save post‑simulation state
-
-* `SaveStateInHistory(localTick)` for event‑handler identities.
-
-* Server: write event streams and send frames to clients.
-
-6. Post‑simulate & finish
-
-* `PostSimulate()` per identity for any finalization.
-
-* Finalize input/state per role (server vs client).
-
-* Advance `localTick`.
-
-* `isSimulating = false`.
-
-***
-
-**Reconciliation (OnPostTick on client)**
-
-Client tick labels are server ticks. The client simulates a few ticks ahead of the last verified server tick, stamps its inputs with the server ticks it predicts they will execute at, and every server frame is addressed by the tick it verifies.
-
-* Frames arrive over unreliable delivery. Frames at or below the verified tick are stale and get discarded.
-
-* Fire `onStartingToRollback`.
-
-* For each newer frame:
-
-  * Full frames (join, resync) load the complete world at their server tick.
-
-  * Delta frames decode against a baseline tick both sides already verified. If earlier frames were lost, the gap ticks are first re-simulated with the real inputs carried in the frame, so a lost frame costs replay work instead of a retransmission round trip.
-
-  * The verified tick is simulated, its result is saved to history, and the verified tick advances.
-
-* Under sustained heavy loss the server notices a client's acknowledged baseline has stopped advancing and temporarily promotes that client to reliable full frames, one per acknowledgement round trip, until the client catches up. See the [networking model](overview.md#networking-model) for details.
-
-* If the client's lead over the server drifts out of range, the manager re-centers the local tick. Corrections only move the tick forward or briefly pause it; the timeline never rewinds.
-
-* Mark `isVerified = false`, then replay from the first unverified tick to the latest local tick.
-
-* `SyncTransforms()` and `UpdateInterpolation(accumulateError: true)` to smooth visual corrections.
-
-* Fire `onRollbackFinished`.
-
-Prediction policies alter which parts of this path run for an identity:
-
-* `FullPrediction` restores and replays normally.
-
-* `ServerRelay` skips speculative client simulation and runs verified ticks only.
-
-* `SoftCorrection` does not restore the live identity. It compares the verified state with client history, freezes physics while other systems replay, and consumes the resulting correction during later live ticks.
-
-* `PredictedIfOwned` resolves to full prediction or server relay for the current client before applying these rules.
-
-* `PredictedIfOwnedWithSoftFallback` resolves to full prediction for the local owner and soft correction for everyone else; identities that do not support soft correction fall back to server relay for the non local owner branch.
-
-The server ignores these client timeline differences and simulates every identity. See [Prediction Policies](prediction-policies.md).
-
-View updates are not part of tick callbacks; see below.
-
-***
-
-**View Update (Client)**
-
-* `PredictionManager.Update` or `LateUpdate` (based on `UpdateViewMode`):
-
-  * The manager advances the shared view clock, then for each identity: `UpdateView(Time.unscaledDeltaTime)`
-
-  * Identities compute/advance `viewState` and render visuals.
-
-  * Then for each identity: `LateUpdateView(Time.unscaledDeltaTime)`, once every `UpdateView` has run.
-
-* Ownership changes trigger `OnViewOwnerChanged(old, new)` inside `UpdateView`.
-
-***
-
-**Override Cheat‑Sheet**
-
-* Spawning/Pooling
-
-  * `OnPreSetup()` — before `Setup` on server‑side systems.
-
-  * `LateAwake()`: once per fresh spawn, on every machine; per-machine and view setup, not predicted state.
-
-  * `ResetState()` — clear owner/IDs and interpolation; called when reusing pooled instances.
-
-  * `Destroyed()` — cleanup on despawn/unregister.
-
-* Input (on `PredictedIdentity<INPUT, STATE>`)
-
-  * `GetFinalInput(ref INPUT)` — per tick, returns current frame input for the controller.
-
-  * `UpdateInput(ref INPUT)` — per Unity frame; cache edge‑triggered inputs.
-
-  * `SanitizeInput(ref INPUT)` — clamp/normalize before simulation.
-
-  * `ModifyExtrapolatedInput(ref INPUT)` — strip non‑continuous inputs during remote extrapolation.
-
-* Simulation
-
-  * `SimulationStart()`: before the first `Simulate` for this identity; initial predicted state only. A client that starts from a snapshot where it has already run skips it. See [Where setup code goes](predicted-identities.md).
-
-  * `Simulate(...)` — deterministic tick logic; mutate only `STATE`.
-
-  * `LateSimulate(...)` — optional second pass each tick.
-
-  * `PostSimulate()` — finalize per tick.
-
-* State ↔ Unity
-
-  * `GetUnityState(ref STATE)` — read Unity → state when needed.
-
-  * `SetUnityState(STATE)` — apply rollback state → Unity.
-
-* Reconciliation / History
-
-  * `SaveStateInHistory(tick)` — invoked by manager before/after simulation.
-
-  * `Rollback(tick)` — restore snapshot and apply to Unity.
-
-  * `ClearFuture(tick)` — drop states beyond a given tick.
-
-  * `GetLatestUnityState()` — manager asks identities to resync after replays.
-
-* View & Interpolation
-
-  * `UpdateRollbackInterpolationState(delta, accumulateError)` — accumulate/compute view corrections.
-
-  * `ResetInterpolation()` — clear smoothing (e.g., teleports).
-
-  * `ViewStart(STATE viewState, STATE? verified)`: once per fresh spawn, before the first `UpdateView`.
-
-  * `UpdateView(STATE viewState, STATE? verified)` — render visuals.
-
-  * `LateUpdateView(STATE viewState, STATE? verified)`: after every identity's `UpdateView` this frame.
-
-  * `OnViewOwnerChanged(old, new)` — view‑only ownership transitions; not called when a pooled instance respawns with the same owner.
-
-* Lag compensation (inside `Simulate`)
-
-  * `lagCompensationTick`: the tick the controlling player was presenting; feed it to `predictionManager.lagCompensation` queries. See [Lag Compensation](lag-compensation.md).
-
-## One-shot side effects during catch-up
-
-`isVerified` can also be true while PurrDiction re-runs an already verified tick to rebuild state. Deterministic state mutation must still execute, but audio, VFX, UI notifications, achievements, and similar one-shot reactions should not.
-
-Use `predictionManager.isVerifiedView` when a side effect should run only on the first verified delivery, or use `PredictedEvent` to apply the appropriate owner/server/verified filtering automatically. `predictionManager.isCatchingUpFrames` exposes the underlying catch-up state for advanced cases.
+`predictionManager` also has the events `onStartingToRollback`, `onRollbackFinished`, `onBeforePhysicsPass` and `onAfterPhysicsPass`.

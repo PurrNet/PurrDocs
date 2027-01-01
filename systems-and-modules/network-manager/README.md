@@ -1,97 +1,96 @@
 ---
 icon: brain
-description: PurrNet Lion's NetworkManager connects players. Add it to choose transports, prefabs and permissions.
+description: PurrNet Lion's Network Manager starts the server and the client, knows who is connected, and holds your network settings.
 ---
 
 # Network Manager
 
-Every multiplayer game needs a central place that manages the connection, keeps track of who's connected, and holds the settings that define how your networking behaves. Without it, you'd have to wire up connections, transports, prefab registration, and rules all manually across different scripts.
-
-The Network Manager is that central place. It acts as the heart and brain of PurrNet, so all settings of your network are setup through your network manager.
-
-Look at the [Installation/Setup](../../getting-started/installation-setup.md) segment for a guide on the setup.
+The Network Manager is the component that connects your game. It starts the server and the client, knows who is connected, and holds the prefabs, the rules and the other settings. Every game needs one.
 
 {% embed url="https://youtu.be/CdkCjyjMF7w?si=VDKglsqtj5PzcQTi" %}
 
-### Settings in the Network manager
+## Set it up
 
-**Start Server Flags: These** are the conditions for the server to automatically start upon seeing the NetworkManager
+1. In your first scene, choose **GameObject > PurrNet > NetworkManager**. This also adds a [Purr Transport](../transports/purr-transport.md), which lets players join over the internet with no port forwarding.
+2. Set **Network Rules**. `Unsafe` lets every player spawn and change objects, which is the fastest way to prototype. [Network Rules](network-rules.md) compares the presets.
+3. Click **New** next to **Network Prefabs**, to create the list of [prefabs you can spawn](network-prefabs.md).
+4. Press Play. The editor starts as [host](../../terminology/host.md): a server and a client together.
 
-**Start Client Flags:** These are the conditions for the client to automatically start upon seeing the NetworkManager
+To add a second player, open a second editor with Multiplayer Play Mode or ParrelSync and press Play there. It joins as a client.
 
-**Cookie Scope**: PurrNet has cookie/caching for data, and this is where and how the cookies act within PurrNet.\
-\- Live With Connection: Nothing is stored once the connection stops\
-\- Live With Process: Nothing is stored once the game/process stops\
-\- Store Persistently:  Cookies are stored in the player prefs of your system
+## Start from a menu
 
-**Transport:** This is what transport to use for the data sending. By default, you'd likely want to be using the UDP transport. You can just add the transport to the same gameobject and drag it to this field.
-
-**Network Prefabs:** These are the [Network Prefabs](network-prefabs.md) to use. Just simply select the scriptable.
-
-**Network Rules:** These are the [Network Rules](network-rules.md) to use with the Network Manager. Just simply select the scriptable you want to use. This can be overwritten on the individual [network identity](../network-identity/).
-
-**Visibility Rules:** This is the [Visibility ](network-visibility/)rule-set to use. This will decipher the default rules for player to Network Identity relation. This can be overwritten on the individual [network identity](../network-identity/).
-
-## Kicking and disconnecting players
-
-To remove a player from the server, call `KickPlayer` on the players manager with their `PlayerID`. The server closes their connection if they still have one, unregisters the player, and tells every other client they left, so `onPlayerLeft` fires as it would for a normal disconnect (see [Connection & Player Events](connection-and-player-events.md) for the other join and leave events). Call it from the server:
+By default, the game connects as soon as the scene loads. To let players choose, set **Start Server Flags** and **Start Client Flags** to **None** and call these methods from your buttons:
 
 ```csharp
-if (networkManager.isServer)
-    networkManager.playerModule.KickPlayer(playerToKick);
+using PurrNet;
+using UnityEngine;
+
+public class MainMenu : MonoBehaviour
+{
+    [SerializeField] private NetworkManager _manager;
+
+    public void Host() => _manager.StartHost();
+
+    public void Join() => _manager.StartClient();
+
+    public void Leave()
+    {
+        _manager.StopClient();
+
+        // Stopping the server disconnects everyone
+        if (_manager.isServer)
+            _manager.StopServer();
+    }
+}
 ```
 
-`playerModule` resolves to the server-side players manager when the server is running, and to the client-side one otherwise. You can also fetch it explicitly:
+A dedicated server calls `StartServer()`, or keeps **Server Build** in **Start Server Flags**.
 
-```csharp
-if (networkManager.TryGetModule<PlayersManager>(asServer: true, out var players))
-    players.KickPlayer(playerToKick);
-```
+## Settings in the Network Manager
 
-There is no API for a client to kick anyone; send a `ServerRpc` and let the server decide.
+| Setting | What it does |
+| --- | --- |
+| **Start Server Flags** | Where a server starts by itself. Default: the editor and server builds. |
+| **Start Client Flags** | Where a client starts by itself. Default: the editor, its clones and client builds. |
+| **Cookie Scope** | How long a player keeps their `PlayerID`. See below. |
+| **Dont Destroy On Load** | Keeps the manager when you change scenes. |
+| **Transport** | [How the data is sent](../transports/README.md): PurrNet's relay, UDP, Steam and others. |
+| **Network Prefabs** | The [prefabs](network-prefabs.md) you can spawn. |
+| **Network Assets** | The [project assets](network-assets.md) you can send, such as materials. |
+| **Network Rules** | [What clients may do](network-rules.md). |
+| **Visibility Rules** | [Which objects each player receives](network-visibility/README.md). Empty means all of them. |
+| **Authenticator** | [Checks players](authentication.md) before they join. |
+| **Tick Rate** | How many times per second the network updates. Default: 20. |
+| **MTU Exceeded Behaviour** | What happens to [large unreliable messages](large-unreliable-messages.md). |
+| **Stop Playing On Disconnect** | Leaves Play Mode when the client disconnects. |
 
-To leave a game yourself, stop the local side of the connection:
+A single object can use other rules than the manager's, with **Override Defaults** on its [Network Identity](../network-identity/README.md).
 
-```csharp
-networkManager.StopClient(); // disconnect this client from the server
-networkManager.StopServer(); // shut the server down, which disconnects everyone
-```
+### Cookie Scope
 
-Both stop the underlying transport. On a host, stopping the server also ends its local client.
+A client that comes back with the same cookie gets the same `PlayerID` back.
 
-## Unreliable messages and the MTU
+| Scope | The player stays the same |
+| --- | --- |
+| **Live With Connection** | Never. Every connection is a new player. |
+| **Live With Process** (default) | Until the game is closed. |
+| **Store Persistently** | After a restart too. The cookie is saved in `PlayerPrefs`. |
 
-**MTU Exceeded Behaviour** controls what happens when a message is too large for one packet on an `Unreliable` or `UnreliableSequenced` [channel](../../terminology/channels.md). The setting is under the Network Manager's runtime settings and defaults to **Fragment**.
+## Use it in code
 
-| Mode | Behavior | Use when |
-| --- | --- | --- |
-| Fragment | Splits the message into MTU-sized unreliable fragments. The complete message is delivered only if every fragment arrives; missing fragments are not resent. | You want to preserve unreliable delivery and can tolerate losing the entire message. |
-| Upgrade To Reliable | Sends the oversized message as `ReliableOrdered` and logs a warning. | Delivery matters more than preserving latency and unreliable semantics. |
-| Drop | Discards the oversized message and logs an error. | Oversized messages indicate a mistake and must never silently become reliable or consume fragment bandwidth. |
+In a `NetworkBehaviour`, read `networkManager`. Everywhere else, use `NetworkManager.main`.
 
-The MTU is reported by the active transport and can vary by transport, channel, connection, and platform. Avoid designing around one hard-coded byte count.
+| Member | What it tells you |
+| --- | --- |
+| `isServer`, `isClient`, `isHost` | What this machine runs as |
+| `localPlayer` | This client's `PlayerID` |
+| `players`, `playerCount` | Who is connected |
+| `onTick` | An event for every network tick, with an `asServer` flag |
 
-{% hint style="warning" %}
-Fragmentation is a fallback, not a substitute for controlling message size. Each additional fragment is another packet that can be lost. For large data that must arrive intact, use a reliable channel or a purpose-built system such as [SyncBigData](../network-modules/syncbigdata/README.md).
-{% endhint %}
+## Next
 
-You can also inspect or change the mode in code before connecting:
-
-```csharp
-using PurrNet.Transports;
-
-networkManager.mtuExceededBehaviour = MTUExceededBehaviour.Fragment;
-```
-
-### Per-RPC override
-
-Individual RPCs can override the Network Manager setting through the `mtuExceeded` attribute parameter:
-
-```csharp
-[ObserversRpc(channel: Channel.Unreliable, mtuExceeded: MTUBehaviour.Fragment)]
-private void SendSnapshot(SnapshotData data) { }
-```
-
-`MTUBehaviour.NetworkManager` is the default and follows the global setting. The override is ignored on `UnreliableSequenced`: sequencing is a property of the whole channel, so only the Network Manager setting applies there and the code generator warns about it at build time.
-
-Fragmented messages that fail to complete are counted in the [Bandwidth Profiler](../bandwidth-profiler.md), including the payload type and the reason the message was dropped.
+* [Network Rules](network-rules.md): decide what clients may do
+* [Connection & Player Events](connection-and-player-events.md): react when a player joins or leaves
+* [Setting up a player](../../guides/setting-up-a-player.md): spawn a character for each player
+* [Transports](../transports/README.md): choose how players connect

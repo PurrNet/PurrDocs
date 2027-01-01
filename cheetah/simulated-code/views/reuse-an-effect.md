@@ -1,16 +1,19 @@
 ---
-description: Give an effect a name, and start it from several places in your simulated code.
+description: Put an effect in a method, and play it from several places in your simulated code.
 ---
 
 # Reuse an effect
 
-A *view call* is a [View](../views.md#play-something-once) with a name. Write one when several places start the same effect, or when the effect is longer than a line.
+Does the same effect play in several places of your code? Put it in a method, and mark the method. Then call it like any other.
 
 {% tabs %}
 {% tab title="Unity" %}
-Mark the method `[ViewCall]`, then call it from simulated code:
-
 ```csharp
+public struct Hit : IEvent
+{
+    public int damage;
+}
+
 public partial class Knight : SimulatedIdentity
 {
     public int hp = 10;
@@ -19,18 +22,18 @@ public partial class Knight : SimulatedIdentity
     public AudioSource cheer;
 
     [ViewCall]
-    void PlayHit(int amount) => animator.SetTrigger(amount > 3 ? "Stagger" : "Hit");
+    void PlayHit(int damage) =>
+        animator.SetTrigger(damage > 3 ? "Stagger" : "Hit");
 
     [ViewCall]
-    public void Cheer(float loud) => cheer.PlayOneShot(cheer.clip, loud);
+    public void Cheer(float volume) => cheer.PlayOneShot(cheer.clip, volume);
 
-    [On<Damage>]
-    void Hurt(Damage d)
+    [On<Hit>]
+    void Hurt(Hit hit)
     {
-        hp -= d.amount;
-        PlayHit(d.amount);
-        // Plays on the other knight
-        if (rival != null) rival.Cheer(0.5f);
+        hp -= hit.damage;
+        PlayHit(hit.damage);
+        if (rival != null) rival.Cheer(0.5f);   // plays on the other knight
     }
 }
 ```
@@ -38,22 +41,21 @@ public partial class Knight : SimulatedIdentity
 The class must be `partial`.
 {% endtab %}
 {% tab title="Godot" %}
-Write `#@view_call` above the function, then call it from simulated code:
-
 {% code title="knight.gd" %}
 ```gdscript
 class_name Knight
 extends SimulatedIdentity
 
-signal damaged(amount: int)
+signal hit(damage: int)
 
 var hp := 10
 var rival: Knight
 
 
 #@view_call
-func _play_hit(amount: int) -> void:
-	($AnimationPlayer as AnimationPlayer).play("stagger" if amount > 3 else "hit")
+func _play_hit(damage: int) -> void:
+	var player := $AnimationPlayer as AnimationPlayer
+	player.play("stagger" if damage > 3 else "hit")
 
 
 #@view_call
@@ -61,23 +63,25 @@ func _cheer() -> void:
 	($Cheer as AudioStreamPlayer3D).play()
 
 
-#@on(damaged)
-func _hurt(amount: int) -> void:
-	hp -= amount
-	_play_hit(amount)
-	# Plays on the other knight
+#@on(hit)
+func _hurt(damage: int) -> void:
+	hp -= damage
+	_play_hit(damage)
 	if rival != null:
-		rival._cheer()
+		rival._cheer()    # plays on the other knight
 ```
 {% endcode %}
 
-The function is local, so its name starts with `_`. Give each parameter a type.
+The function's name starts with `_`, and each parameter has a type.
 {% endtab %}
 {% tab title="Godot C#" %}
-Mark the method `[ViewCall]`, then call it from simulated code:
-
 {% code title="Knight.cs" %}
 ```csharp
+public struct Hit : IEvent
+{
+    public int Damage;
+}
+
 public partial class Knight : SimulatedIdentity
 {
     public int Hp = 10;
@@ -86,61 +90,75 @@ public partial class Knight : SimulatedIdentity
     [Export] public AudioStreamPlayer3D CheerSound;
 
     [ViewCall]
-    void PlayHit(int amount) => Animator.Play(amount > 3 ? "stagger" : "hit");
+    void PlayHit(int damage) => Animator.Play(damage > 3 ? "stagger" : "hit");
 
     [ViewCall]
     public void Cheer() => CheerSound.Play();
 
-    [On<Damage>]
-    void Hurt(Damage d)
+    [On<Hit>]
+    void Hurt(Hit hit)
     {
-        Hp -= d.Amount;
-        PlayHit(d.Amount);
-        // Plays on the other knight
-        if (Rival != null) Rival.Cheer();
+        Hp -= hit.Damage;
+        PlayHit(hit.Damage);
+        if (Rival != null) Rival.Cheer();   // plays on the other knight
     }
 }
 ```
 {% endcode %}
 {% endtab %}
 {% tab title="Three.js" %}
-Mark the method `@viewCall`, then call it from simulated code:
-
 {% code title="knight.ts" %}
 ```ts
-import { MatchEvent, on, Simulated, viewCall, type f32, type i32 } from "@purrnet/cheetah";
+import { MatchEvent, on, Simulated, viewCall } from "@purrnet/cheetah";
+import type { f32, i32 } from "@purrnet/cheetah";
 import { cheerSound, playAnimation } from "./ui.js";
+
+export class Hit extends MatchEvent {
+    damage: i32 = 1;
+}
 
 export class Knight extends Simulated {
     hp: i32 = 10;
     rival: Knight | null = null;
 
-    @viewCall playHit(amount: i32) {
-        playAnimation(this, amount > 3 ? "stagger" : "hit");
+    @viewCall playHit(damage: i32) {
+        playAnimation(this, damage > 3 ? "stagger" : "hit");
     }
 
-    @viewCall cheer(loud: f32) {
-        cheerSound.volume = loud;
+    @viewCall cheer(volume: f32) {
+        cheerSound.volume = volume;
         cheerSound.play();
     }
 
-    @on(Damage) hurt(d: Damage) {
-        this.hp -= d.amount;
-        this.playHit(d.amount);
-        // Plays on the other knight
-        if (this.rival !== null) this.rival.cheer(0.5);
+    @on(Hit) hurt(hit: Hit) {
+        this.hp -= hit.damage;
+        this.playHit(hit.damage);
+        if (this.rival !== null) this.rival.cheer(0.5);   // plays on the other knight
     }
 }
 ```
 {% endcode %}
 
-`ui.js` is your page's own code, and `Damage` is an [event](../events.md) of this game.
+`ui.js` is your page's own code.
 {% endtab %}
 {% tab title="Unreal" %}
-Mark the method `VIEW_CALL() UFUNCTION()`, then call it from simulated code:
-
 {% code title="Knight.h" %}
 ```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/AudioComponent.h"
+#include "Simulated.h"
+#include "Knight.generated.h"
+
+USTRUCT()
+struct FStruck : public FMatchEvent
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Damage = 1;
+};
+
 UCLASS()
 class AKnight : public ASimulatedActor
 {
@@ -152,76 +170,62 @@ public:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UAudioComponent> HitSound;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UAudioComponent> CheerSound;
 
-	ON(Damage) void Hurt(const FDamage& D);
-	VIEW_CALL() UFUNCTION() void PlayHit(int32 Amount);
-	VIEW_CALL() UFUNCTION() void Cheer(float Loud);
+	VIEW_CALL() UFUNCTION() void PlayHit(int32 Damage)
+	{
+		HitSound->SetVolumeMultiplier(Damage * 0.1f);
+		HitSound->Play();
+	}
+
+	VIEW_CALL() UFUNCTION() void Cheer() { CheerSound->Play(); }
+
+	ON(Struck) void Hurt(const FStruck& Struck)
+	{
+		Hp -= Struck.Damage;
+		PlayHit(Struck.Damage);
+		if (Rival) Rival->Cheer();   // plays on the other knight
+	}
 };
 ```
 {% endcode %}
 
-{% code title="Knight.cpp" %}
-```cpp
-void AKnight::Hurt(const FDamage& D)
-{
-	Hp -= D.Amount;
-	PlayHit(D.Amount);
-	// Plays on the other knight
-	if (Rival) Rival->Cheer(0.5f);
-}
-
-void AKnight::PlayHit(int32 Amount)
-{
-	HitSound->SetVolumeMultiplier(Amount * 0.1f);
-	HitSound->Play();
-}
-
-void AKnight::Cheer(float Loud)
-{
-	CheerSound->SetVolumeMultiplier(Loud);
-	CheerSound->Play();
-}
-```
-{% endcode %}
+In a Blueprint, use a Custom Event with a **Match View Call** node right after it.
 {% endtab %}
 {% endtabs %}
 
-The method can use anything the engine has, but it can't change the match and it returns nothing.
+The method can use anything your engine has, but it can't change the match. It can't return a value.
 
 ## Good to know
 
 {% tabs %}
 {% tab title="Unity" %}
-* **Wait for the server** with `[ViewCall, Verified]`.
-* **No object needed?** Make it `static`, in a `static partial` class.
-* **You can pass** numbers, bools, text, enums and vectors. For another simulated object, call the method on that object, as with `rival` above.
+* **To wait until the server confirms it,** write `[ViewCall, Verified]`.
+* **You can pass** numbers, bools, text, enums and vectors. For something about another object, call the method on that object, like `rival.Cheer(0.5f)`.
+* **If it doesn't belong to an object,** make the method `static`, in a `static partial` class.
 {% endtab %}
 {% tab title="Godot" %}
-* **Wait for the server** with `#@view_call @verified`.
-* **No node needed?** Make it a `static func`, and call it by its class: `Knight._flash(...)`.
-* **You can pass** numbers, bools, text, enums, vectors and other simulated nodes. A default value must be a literal, such as `1` or `"hit"`.
+* **To wait until the server confirms it,** write `#@view_call @verified`.
+* **You can pass** numbers, bools, text, enums, vectors and other simulated nodes. A default value must be written out, such as `1` or `"hit"`.
+* **If it doesn't belong to a node,** make it a `static func`, and call it as `Knight._flash()`.
 {% endtab %}
 {% tab title="Godot C#" %}
-* **Wait for the server** with `[ViewCall, Verified]`.
-* **No node needed?** Make it `static`, in a `static partial` class.
-* **You can pass** numbers, bools, text, enums and vectors. For another simulated node, call the method on that node, as with `Rival` above.
+* **To wait until the server confirms it,** write `[ViewCall, Verified]`.
+* **You can pass** numbers, bools, text, enums and vectors. For something about another node, call the method on that node, like `Rival.Cheer()`.
+* **If it doesn't belong to a node,** make the method `static`, in a `static partial` class.
 {% endtab %}
 {% tab title="Three.js" %}
-* **Wait for the server** with `@viewCall({ verified: true })`.
-* **No object needed?** Make it `static`, and call it by its class.
-* **You can pass** numbers, bools, text, enums, vectors and other simulated objects. A default value must be a literal, such as `1` or `"hit"`.
+* **To wait until the server confirms it,** write `@viewCall({ verified: true })`.
+* **You can pass** numbers, bools, text, enums, vectors and other simulated objects. A default value must be written out, such as `1` or `"hit"`.
+* **If it doesn't belong to an object,** make it `static`.
 {% endtab %}
 {% tab title="Unreal" %}
-* **Wait for the server** with `VIEW_CALL(Verified) UFUNCTION()`.
-* **No Actor needed?** Make it `static`.
-* **You can pass** numbers, `bool`, enums, `FString`, `FVector`, `FVector2D`, `FQuat`, `FRotator`, `FPlayerID` and pointers to simulated Actors. You can't pass a `USTRUCT`, a `TArray`, a `TSubclassOf` or a plain pointer.
-* **An override** has no mark, or the same mark. It plays in place of the marked method.
-* **To draw it in a Blueprint**, use `UFUNCTION(BlueprintImplementableEvent)`. C++ then needs no body. A simulated graph can call a C++ `VIEW_CALL() UFUNCTION(BlueprintCallable)`.
+* **To wait until the server confirms it,** write `VIEW_CALL(Verified) UFUNCTION()`.
+* **You can pass** numbers, `bool`, enums, `FString`, vectors, rotations, colors, an `FPlayerID`, pointers to simulated Actors, and a `USTRUCT` of those.
+* **To play it in a Blueprint,** declare it as `VIEW_CALL() UFUNCTION(BlueprintImplementableEvent)`, without a body.
+* **If it doesn't belong to an Actor,** make it `static`.
 {% endtab %}
 {% endtabs %}
-
-* **Called from local code**, it is an ordinary call.
 
 ## Next
 
 * [Effects and sounds](../effects.md): spawn explosions, muzzle flashes and sounds.
-* [When a field changes](field-changes.md): start an effect when a value changes.
+* [When a field changes](field-changes.md): play an effect when a value changes.

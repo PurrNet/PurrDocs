@@ -1,66 +1,69 @@
-# Security Model
+---
+description: >-
+  What a modified client can and can't do in a predicted game, and the checks
+  you still have to write.
+---
 
-Client-side prediction improves responsiveness; it does not grant authority. The server receives player input, sanitizes it, runs the authoritative simulation, and sends verified state back to observers.
+# Security
 
-## What the client controls
+With PurrDiction, the server simulates everything itself. A client sends only input, so a modified client can't set its position, its health or a hit. It can send any input it likes, though, and that is what you have to check.
 
-An owning client can propose input for its predicted identities. It cannot directly declare an authoritative position, health value, spawn, hit, or physics result through the prediction state pipeline.
+## Limit the values
 
-The server accepts input in the context of ownership and simulates the outcome itself. A modified client can still send malicious but correctly shaped input, so serialization and range checks are only the first layer of validation.
-
-## Sanitize input
-
-Override `SanitizeInput` to normalize or reject values before server simulation:
+Override `SanitizeInput`. It runs on the server for every input it receives:
 
 ```csharp
-protected override void SanitizeInput(ref PlayerInput input)
+public struct AimInput : IPredictedData
 {
-    input.move = Vector2.ClampMagnitude(input.move, 1f);
+    public Vector2 move;
+    public float aimAngle;
+    public bool fire;
+    public void Dispose() { }
+}
 
-    if (!float.IsFinite(input.aimRadians))
-        input.aimRadians = 0f;
+public struct AimState : IPredictedData<AimState>
+{
+    public float cooldown;
+    public int ammo;
+    public void Dispose() { }
+}
+
+public class Shooter : PredictedIdentity<AimInput, AimState>
+{
+    protected override void SanitizeInput(ref AimInput input)
+    {
+        input.move = Vector2.ClampMagnitude(input.move, 1f);
+        if (!float.IsFinite(input.aimAngle)) input.aimAngle = 0f;
+    }
+
+    protected override void Simulate(
+        AimInput input, ref AimState state, float delta)
+    {
+        state.cooldown -= delta;
+
+        // The client can ask to fire. The state decides if it may
+        if (!input.fire || state.cooldown > 0f || state.ammo <= 0) return;
+
+        state.cooldown = 0.2f;
+        state.ammo--;
+        // Create the bullet here
+    }
 }
 ```
 
-Then validate intent against authoritative state inside simulation:
+## Check what is allowed
 
-* Enforce cooldowns, ammo, stamina, and movement limits.
-* Confirm the identity is in a state where the action is legal.
-* Derive hits and collisions from server simulation rather than client claims.
-* Rate-limit expensive actions and predicted hierarchy creation.
+Values can be valid and still not allowed. Check these in `Simulate`, against state:
 
-## Missing and repeated input
+* Cooldowns, ammo, stamina and money.
+* Whether the player is alive, near enough, or in the right mode.
+* Hits and damage. Work them out from the simulation, never from something the client sends.
 
-The server can extrapolate missing input depending on the Prediction Manager's Input Queue Settings. Strip edge-triggered actions in `ModifyExtrapolatedInput` so a missing frame cannot repeat jump, fire, interact, or purchase commands.
+## Good to know
 
-Input queue limits are networking safeguards, not gameplay validation. Your simulation still needs domain-specific limits.
-
-## Policies do not change authority
-
-[Prediction policies](prediction-policies.md) change only how a client presents and reconciles an identity:
-
-* `ServerRelay` does not make a client authoritative; it reduces speculative client simulation.
-* `SoftCorrection` does not trust the client's result; verified server state remains the correction target.
-* `PredictedIfOwned` predicts the local owner's copy for responsiveness, while the server still verifies it.
-
-Do not use a smoother correction policy as evidence that a state is secure or valid.
-
-## Side effects and ordinary networking
-
-Prediction simulation can replay. Sending RPCs, granting rewards, writing persistence, or invoking external systems directly from an unguarded simulation callback can execute more than once.
-
-Keep authoritative rewards and persistence on the server, make them idempotent where possible, and trigger presentation with `PredictedEvent` or `predictionManager.isVerifiedView`.
-
-{% version range="<1.4.0" %}
-
-`PredictedIdentitySpawner` is intentionally marked `[PredictionUnsafe]` because it bridges predicted state to ordinary PurrNet hierarchy side effects. Use it narrowly and let PurrNet's network rules, visibility, and ownership checks govern the spawned identities.
-
-{% endversion %}
-
-{% version range=">=1.4.0" %}
-
-`NetworkIdentity` components inside predicted prefabs are spawned manually by the server from the authoritative topology, and only from verified topology on clients, so a client cannot spawn or despawn a networked object by predicting. Their observers and owner come from the predicted world, not from PurrNet's visibility rules, so what a player can see of them is exactly what they can see of the predicted object. RPC ownership checks still apply as usual. See [Network Identities in Predicted Prefabs](built-in-components/predicted-identity-spawner.md).
-
-Lag-compensated hit tests are resolved by the server from its own collider history. The client only reports how far behind it was presenting, and the server clamps that to **Max Lag Compensation Seconds**, so a modified client cannot rewind further than you allow. See [Lag Compensation](lag-compensation.md).
-
-{% endversion %}
+* **The server ignores input for objects a player doesn't own.**
+* **A [prediction policy](prediction-policies.md) changes nothing here.** It only decides what the client shows.
+* **Lag compensation has a limit.** A client can't look back further than **Max Lag Compensation Seconds** on the Prediction Manager. See [lag compensation](lag-compensation.md).
+* **Predicting never spawns a Network Identity.** Only the server spawns one that is [in a predicted prefab](built-in-components/predicted-identity-spawner.md). RPCs on it keep their usual checks.
+* **A client knows everything it receives.** To hide enemies behind a wall, don't send them. See [predicted visibility](predicted-visibility.md).
+* **Give rewards and save progress on the server,** and only once per event. See [best practices](best-practices.md#keep-simulation-replay-safe).

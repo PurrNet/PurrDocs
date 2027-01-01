@@ -1,77 +1,70 @@
+---
+description: The Distance Rule in PurrNet Lion sends players only the objects near something they own. Set its range and its dead zone.
+---
+
 # Distance condition
 
-The Distance Rule is a built-in [visibility rule](visibility-rules.md). A player sees an identity while one of the objects that player owns is within range of it, and stops receiving it once they are too far away.
+The Distance Rule is a built-in [visibility rule](visibility-rules.md). A player sees an object while something they own, usually their character, is within range of it.
 
-## Setting it up
+## Set it up
 
-1. Create the rule through `Create > PurrNet > NetworkVisibility > DistanceRule`.
-2. Add it to a rule-set, and assign that rule-set to the [Network Manager](../) or as an override on the identities that should use it. See [Visibility rules](visibility-rules.md).
-3. Evaluate visibility as things move. See [Evaluating visibility](using-the-visibility.md).
+1. Create the rule with **Create > PurrNet > NetworkVisibility > DistanceRule**.
+2. Add it to a rule set, and give that to the [Network Manager](../README.md) or to the prefabs that should use it. See [Visibility rules](visibility-rules.md).
+3. Add the `VisibilityRefresher` script from [Evaluating visibility](using-the-visibility.md#when-things-move) to your player's prefab, and to anything else that moves.
 
 {% hint style="warning" %}
-The rule is not re-checked on its own when objects or players move. Without step 3, what a player sees is decided once when the object spawns or when the player joins, and then never changes.
+Don't skip step 3. Lion doesn't check distances by itself when something moves, so players would keep the objects they saw when they joined.
 {% endhint %}
 
 ## Settings
 
-| Setting        | What it does                                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Layer Mask** | Which of the player's owned objects count as "where the player is". Only owned identities on these layers are measured from.                                                                                 |
-| **Distance**   | The range, in units. Defaults to 30.                                                                                                                                                                         |
-| **Dead Zone**  | Extra distance an identity that is already visible has to move away before it is hidden again. Defaults to 5. With the defaults an object appears within 30 units and only disappears beyond 35, which keeps it from flickering when a player hovers around the edge. |
+| Setting | What it does |
+| --- | --- |
+| **Layer Mask** | Which of the player's objects to measure from. |
+| **Distance** | The range, in units. Default: 30. |
+| **Dead Zone** | How much farther a visible object has to be before it's hidden. Default: 5, so an object appears within 30 units and disappears beyond 35. This stops flickering at the edge. |
 
-The distance is measured from the identities the player **owns**, typically their character. A player who doesn't own anything on the layer mask can't see any object that relies on this rule. Owned objects that are inactive or disabled are skipped.
+A player who owns nothing on those layers sees none of the objects that use this rule. Owned objects that are inactive don't count.
 
-## How it works
+## Write a variation
 
-This is the logic of the rule. It can also serve as a starting point if you want to write your own variation, for example one that only measures on the horizontal plane.
+To measure differently, for example only on the ground plane, start from this shorter version of the rule:
 
 ```csharp
 using PurrNet;
 using UnityEngine;
 
-namespace YourNamespace
+[CreateAssetMenu(menuName = "PurrNet/NetworkVisibility/Ground Distance")]
+public class GroundDistanceRule : NetworkVisibilityRule
 {
-    [CreateAssetMenu(menuName = "PurrNet/NetworkVisibility/My Distance Rule")]
-    public class MyDistanceRule : NetworkVisibilityRule
+    [SerializeField, Min(0)] private float _distance = 30f;
+    [SerializeField, Min(0)] private float _deadZone = 5f;
+
+    public override int complexity => 100;
+
+    public override bool CanSee(PlayerID player, NetworkIdentity target)
     {
-        [SerializeField] private LayerMask _layerMask = ~0;
-        [SerializeField, Min(0)] private float _distance = 30f;
-        [SerializeField, Min(0)] private float _deadZone = 5f;
+        var range = target.IsObserver(player)
+            ? _distance + _deadZone
+            : _distance;
 
-        public override int complexity => 100;
+        var here = target.transform.position;
 
-        public override bool CanSee(PlayerID player, NetworkIdentity networkIdentity)
+        foreach (var id in manager.EnumerateAllPlayerOwnedIds(player, true))
         {
-            var myPos = networkIdentity.transform.position;
-            bool wasPreviouslyVisible = networkIdentity.IsObserver(player);
+            var offset = id.transform.position - here;
+            offset.y = 0f;
 
-            foreach (var playerIdentity in manager.EnumerateAllPlayerOwnedIds(player, true))
-            {
-                var layer = playerIdentity.layer;
-
-                if ((_layerMask & (1 << layer)) == 0)
-                    continue;
-
-                if (!playerIdentity.isActiveAndEnabled)
-                    continue;
-
-                var playerPos = playerIdentity.transform.position;
-                var distance = Vector3.Distance(myPos, playerPos);
-
-                if (wasPreviouslyVisible)
-                {
-                    if (!(distance <= _distance + _deadZone))
-                        continue;
-                }
-                else if (!(distance <= _distance))
-                    continue;
-
+            if (offset.magnitude <= range)
                 return true;
-            }
-
-            return false;
         }
+
+        return false;
     }
 }
 ```
+
+## Next
+
+* [Evaluating visibility](using-the-visibility.md): ask for a new check when things move
+* [Whitelist and blacklist](whitelist-and-blacklist.md#visible-while-in-range): the same with trigger colliders, which costs less

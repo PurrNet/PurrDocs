@@ -1,101 +1,61 @@
 ---
+description: Sync an AudioSource with PurrNet Lion, so every player hears the same sound.
 icon: megaphone
 ---
 
-# NetworkAudioSource
+# Network Audio Source
 
-Drop-in networked wrapper for Unity's `AudioSource`. Add it to any GameObject with an AudioSource to sync audio across the network.
+Network Audio Source syncs an `AudioSource`. Use it for sounds that start and stop during the game, such as a jukebox, an engine or a siren.
 
-### Setup
+## Add it
 
-1. Add an `AudioSource` component to your GameObject.
-2. Add `NetworkAudioSource` to the same GameObject (it auto-assigns the AudioSource via `Reset()`).
-3. If you plan to change clips at runtime or use `PlayOneShot`, register those `AudioClip` assets in your `NetworkAssets` ScriptableObject.
+1. Add a **Network Audio Source** next to the Audio Source (**Add Component > PurrNet > Network Audio Source**).
+2. Leave **Owner Auth** on if the owner controls the sound. Turn it off if the server does. When nobody owns the object, the server always does.
+3. Add every clip it plays to your [Network Assets](../systems-and-modules/network-manager/network-assets.md), also the one set on the prefab. Other players don't hear a clip that isn't in the list.
 
-> If the clip is baked into the prefab/scene and never changes at runtime, you do **not** need to register it in NetworkAssets.
+## Play a sound
 
-### Authority
+Use it like an Audio Source, on the machine that controls it. On the others, these calls do nothing:
 
-The `_ownerAuth` toggle (Inspector) controls who can drive the audio:
+```csharp
+using PurrNet;
+using UnityEngine;
 
-* **Owner Auth (default):** The owning client controls playback. If no owner is set, the server controls it.
-* **Server Auth:** Only the server can control playback.
+public class Jukebox : NetworkBehaviour
+{
+    [SerializeField] private NetworkAudioSource _audio;
+    [SerializeField] private AudioClip _song;
+    [SerializeField] private AudioClip _coin;
 
-All public setters and methods guard with `IsController(_ownerAuth)` and silently no-op on non-controllers.
+    // Call it on the server, with Owner Auth off
+    public void InsertCoin()
+    {
+        _audio.PlayOneShot(_coin);
+        _audio.volume = 0.8f;
+        _audio.Play(_song);
+    }
+}
+```
 
-### Public API
+| Member | What it does |
+| --- | --- |
+| `Play()`, `Play(clip)` | Plays from the start, with a new clip if you give one |
+| `PlayOneShot(clip, volume)` | Plays a clip once, over what is playing |
+| `Pause()`, `UnPause()`, `Stop()` | Pauses, continues or stops |
+| `clip`, `volume`, `pitch`, `loop`, `mute` | The same as on an Audio Source |
+| `spatialBlend`, `minDistance`, `maxDistance` | The same as on an Audio Source |
+| `time` | Where in the clip it is, in seconds. Set it to jump there |
+| `isPlaying` | Whether it's playing on this machine |
 
-Use `NetworkAudioSource` the same way you would use Unity's `AudioSource`:
+Other settings of the Audio Source aren't synced. Set them on the prefab.
 
-#### Properties
+## Good to know
 
-| Property       | Type        | Description                                                       |
-| -------------- | ----------- | ----------------------------------------------------------------- |
-| `clip`         | `AudioClip` | The clip to play. Must be in NetworkAssets if changed at runtime. |
-| `volume`       | `float`     | Volume (0.0 - 1.0)                                                |
-| `pitch`        | `float`     | Pitch multiplier                                                  |
-| `loop`         | `bool`      | Whether to loop                                                   |
-| `mute`         | `bool`      | Whether muted                                                     |
-| `spatialBlend` | `float`     | 2D (0.0) to 3D (1.0) mix                                          |
-| `minDistance`  | `float`     | Distance where volume stops increasing                            |
-| `maxDistance`  | `float`     | Distance where attenuation stops                                  |
-| `time`         | `float`     | Playback position in seconds                                      |
-| `isPlaying`    | `bool`      | Read-only, current play state                                     |
+* **Players who join later** hear what is playing, from where it is now, if the server controls the sound. If a client controls it, they only hear what is played after they joined.
+* **Fading.** You can change `volume` or `pitch` every frame. It's sent once per tick at most.
+* **For a sound that belongs to an action**, such as a shot, you don't need this component. Play it on a normal Audio Source in the [ObserversRpc](../systems-and-modules/remote-procedure-call-rpc/README.md) that shows the shot.
 
-#### Methods
+## Next
 
-| Method                          | Description                                      |
-| ------------------------------- | ------------------------------------------------ |
-| `Play()`                        | Start playback with the current clip             |
-| `Play(AudioClip)`               | Set clip and start playback                      |
-| `Stop()`                        | Stop playback                                    |
-| `Pause()`                       | Pause playback                                   |
-| `UnPause()`                     | Resume from pause                                |
-| `PlayOneShot(AudioClip, float)` | Fire-and-forget SFX (does not affect play state) |
-
-### How It Works
-
-#### Dirty Flag System
-
-Each property setter and method sets a bit in a `AudioDirtyFlags` bitmask. On the next network tick, only the flagged fields are serialized and sent. If nothing changed since the last tick, nothing is sent.
-
-Example: calling only `volume = 0.5f` sends 2 bytes (flags) + 4 bytes (float) = **6 bytes**, not the full \~35 byte state.
-
-#### Custom Serialization
-
-The `AudioSourceDelta` struct implements `IPacked` for hand-written bit-level serialization. It writes the flags bitmask first, then only the fields whose bits are set. Booleans (`loop`, `mute`) are packed as single bits.
-
-#### Channel Selection
-
-The dirty flags are checked each tick to decide reliable vs unreliable delivery:
-
-| What changed                            | Channel        | Reason                                                               |
-| --------------------------------------- | -------------- | -------------------------------------------------------------------- |
-| `Play`, `Stop`, `Pause`, `UnPause`      | **Reliable**   | Discrete state transition; a dropped packet means permanent desync   |
-| `clip`                                  | **Reliable**   | Discrete change; must arrive                                         |
-| `volume`, `pitch`, `spatialBlend`, etc. | **Unreliable** | Continuous tweaks (fades); next tick resends latest value if dropped |
-| `PlayOneShot`                           | **Reliable**   | Fire-and-forget SFX; must not be missed                              |
-| Late joiner reconcile                   | **Reliable**   | Full state snapshot; must arrive                                     |
-
-If a tick contains both reliable and unreliable changes (e.g. `volume = 0.5f` + `Play()` in the same frame), the entire delta is sent reliably.
-
-#### RPC Routing
-
-Follows the same pattern as `NetworkAnimator`:
-
-* **Server controller** -> `ObserversRpc(excludeSender: true)` directly to clients.
-* **Client controller** -> `ServerRpc` to server -> server applies locally -> `ObserversRpc(excludeSender: true)` to other clients.
-* **Late joiner** -> `OnObserverAdded` sends `TargetRpc` with full state to the new observer.
-
-#### Playback Time
-
-* Time is only sent when explicitly changed (via `Play()`, `UnPause()`, or the `time` setter).
-* It is **not** auto-sent every tick while playing, avoiding constant bandwidth for background music.
-* On receiving end, if a time value arrives while playing and the local playback has drifted more than 0.1s, it snaps to the received time.
-
-#### AudioClip Serialization
-
-AudioClips are serialized via PurrNet's `Packer<T>` for `UnityEngine.Object`, which looks up the clip's index in `NetworkAssets`. This sends a small integer index, not the audio data.
-
-* If the clip **is not** in NetworkAssets, it resolves to `null` on the remote side.
-* If you never change the clip at runtime, it is never serialized (the `Clip` dirty flag is never set), so it doesn't matter whether it's registered.
+* [Network Assets](../systems-and-modules/network-manager/network-assets.md): the list your clips have to be in.
+* [Network Reflection](network-reflection-auto-sync.md): sync a setting that isn't in the table.

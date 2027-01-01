@@ -1,55 +1,54 @@
-# Direct Local Execution of RPCs
+---
+description: Run an RPC on this machine without sending it, with LocalMode or PurrCompilerFlags.
+---
 
-PurrNet allows you to execute RPCs directly in the local context without sending them over the network. This can be useful when you want to bypass network transmission and handle the logic locally instead.
+# Run an RPC locally
 
-## **Scoped Local Execution with Compiler Flags**
+Sometimes you want the body of an RPC without the network, for example to preview an effect in a menu. Lion can turn the RPC calls inside a method into ordinary calls.
 
-To execute an RPC locally within a specific part of the method, use `PurrCompilerFlags.EnterLocalExecution()` and `PurrCompilerFlags.ExitLocalExecution()`.
+## A whole method
+
+Add `[LocalMode]` to the method that makes the calls. Every RPC it calls runs here and isn't sent:
 
 ```csharp
 [ObserversRpc]
-public void PerformAction()
+private void PlayExplosion()
 {
-    PurrCompilerFlags.EnterLocalExecution();
+    explosion.Play();
+}
 
-    // Any RPCs called here will bypass purrnet
-    // They will be called locally without sending it over the network
-
-    PurrCompilerFlags.ExitLocalExecution();
-    
-    // Here we are back to sending RPCs over the network
+[LocalMode]
+private void PreviewExplosion()
+{
+    PlayExplosion(); // Runs here only
 }
 ```
 
-* **What It Does**: Only the code between the `EnterLocalExecution` and `ExitLocalExecution` calls runs locally. The rest of the method behaves as a normal RPC.
+Other methods that call `PlayExplosion()` still send it.
 
-## **Full Method Local Execution with LocalMode**
+## Part of a method
 
-To make the entire method execute locally, use the `LocalMode` attribute.
+Put the calls between `EnterLocalExecution` and `ExitLocalExecution`:
 
 ```csharp
-[ObserversRpc, LocalMode]
-public void PerformAction()
+private void Explode()
 {
-    Debug.Log("This entire method runs locally without sending an RPC.");
+    PurrCompilerFlags.EnterLocalExecution();
+    PlayExplosion(); // Runs here only
+    PurrCompilerFlags.ExitLocalExecution();
+
+    PlayExplosion(); // Sent to every player
 }
 ```
 
-* **What It Does**: The method runs locally and does not send any data over the network.
+## Good to know
 
-## Use Cases
+* **It's decided when your code compiles.** An `if` around `EnterLocalExecution` changes nothing. Every RPC call between the two lines is local.
+* **It counts for this method only.** RPCs that are called by the methods you call are still sent.
+* **Close it in the same method**, and don't put one pair inside another.
+* **To run an RPC here and also send it**, use `runLocally: true` in its attribute instead.
 
-* **Scoped Local Execution**: Use this if only a specific part of the method needs to bypass the network.
-* **Full Method Local Execution**: Use this when the entire method should be local.
+## Next
 
-With these options, you can handle local execution of RPCs efficiently and flexibly.
-
-## Disclaimer
-
-These are compiler hints used by PurrNet to determine how the code should behave. They:
-
-1. Do **not** execute or alter any logic directly.
-2. Are scoped **only to the current function**. They do not propagate to other function calls.
-3. Do **not** track the logical flow of the code. For instance, you can start local execution inside an `if` statement and end it outside the `if` block. In such cases, every instruction between `EnterLocalExecution` and `ExitLocalExecution` will still be processed, even if the `if` condition would not have been met.
-
-Use these tools with care to ensure proper execution and avoid unintended behavior.
+* [Remote Procedure Calls](README.md): the three kinds of RPCs and their options.
+* [More about RPCs](details.md): every option, and methods that only run on the server.

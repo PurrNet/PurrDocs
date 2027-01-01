@@ -1,11 +1,15 @@
+---
+description: Server bandwidth of moving objects in PurrNet Lion, FishNet, Mirror, Netcode for GameObjects and Photon Fusion.
+---
+
 # Network Transform benchmarks
 
-PurrNet averaged 493.4 KiB/s for vertical movement and 1,887.8 KiB/s for combined position and rotation updates.
+In this test, PurrNet Lion used 493.4 KiB/s for objects that only move up and down, and 1,887.8 KiB/s for objects that move and turn.
 
 The [December 12, 2026 run](https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/48948869003) used Unity 6000.5.4f1 with a dedicated server, 100 connections, 100 objects and a 20 Hz tick rate.
 
-* **MoveY** moves each object up and down along the Y axis.
-* **MoveWander** changes each object’s position and rotation as it steers around the scene.
+* **MoveY:** each object moves up and down.
+* **MoveWander:** each object moves around the scene and turns.
 
 ## Server bandwidth
 
@@ -17,7 +21,7 @@ The [December 12, 2026 run](https://github.com/PurrNet/unity-netcode-benchmark/a
 | Netcode for GameObjects 2.13.2 (overloaded) | 3,746.6 KiB/s | 6,867.5 KiB/s |
 | Photon Fusion 2.1.2 Stable 2279 | 2,853.1 KiB/s | 3,818.1 KiB/s |
 
-The server sent data to all clients for 10 seconds per test. Bandwidth includes protocol overhead and retransmissions. Netcode for GameObjects fell below the 60 fps target, so its row shows a saturated server.
+Each test ran for 10 seconds. Bandwidth includes protocol overhead and retransmissions. Netcode for GameObjects fell below the 60 fps target, so its row shows a saturated server.
 
 ## Raw results
 

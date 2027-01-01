@@ -1,16 +1,14 @@
 ---
-description: Send events between simulated objects or to the whole match, hear the built-in ones, and play sounds and effects from them.
+description: Tell other objects that something happened, such as a hit or the end of a round, and play sounds and effects for it.
 ---
 
 # Events
 
-An event tells other objects that something happened: a player gets hit, a round ends, an object is spawned. One object sends the event, and the objects that care about it react.
+An event tells other objects that something happened, such as a hit or the end of a round. One object sends it, and the others decide what to do.
 
-For example, spikes don't need to know how a player loses health. They tell the player "you were hit for 1", and the player decides what that means.
+## Create an event
 
-## React to an event
-
-Here a player has 3 health. A hit takes some away. At zero, the player goes back home with full health.
+Each hit takes some of this player's health. At zero, they go back to where they spawned:
 
 {% tabs %}
 {% tab title="Unity" %}
@@ -18,7 +16,6 @@ Here a player has 3 health. A hit takes some away. At zero, the player goes back
 public struct Hit : IEvent
 {
     public int damage;
-    public Vector3 from;
 }
 
 public class Player : SimulatedIdentity
@@ -29,7 +26,7 @@ public class Player : SimulatedIdentity
     [On<Events.Spawned>]
     void Placed() => home = transform.position;
 
-    [On<Hit>]                                        // in the match: every machine agrees on the health
+    [On<Hit>]
     void Hurt(Hit hit)
     {
         hp -= hit.damage;
@@ -40,18 +37,17 @@ public class Player : SimulatedIdentity
 }
 ```
 
-- `Hit` is the event: a struct that implements `IEvent`. Its fields are the values it carries.
-- `[On<Hit>]` marks the *handler*, the method that runs when the event arrives.
-- `Events.Spawned` is a [built-in event](#built-in-events).
+* `struct Hit : IEvent` is the event. Its fields are the values it carries.
+* `[On<Hit>]` runs the method when this player gets a `Hit`.
+* `[On<Events.Spawned>]` does the same for a [built-in event](#built-in-events).
 {% endtab %}
-
 {% tab title="Godot" %}
 {% code title="player.gd" %}
 ```gdscript
 class_name Player
 extends SimulatedIdentity
 
-signal hit(damage: int, from: Vector3)
+signal hit(damage: int)
 
 var hp := 3
 var home := Vector3.ZERO
@@ -62,8 +58,8 @@ func _placed() -> void:
 	home = position
 
 
-#@on(hit)   # in the match: every machine agrees on the health
-func _hurt(damage: int, _from: Vector3) -> void:
+#@on(hit)
+func _hurt(damage: int) -> void:
 	hp -= damage
 	if hp > 0:
 		return
@@ -72,18 +68,16 @@ func _hurt(damage: int, _from: Vector3) -> void:
 ```
 {% endcode %}
 
-- `hit` is the event: a signal declared on a simulated script. Its parameters are the values it carries.
-- `#@on(hit)` makes the function below it the event's *handler*: it runs when the event arrives.
-- `spawned` is a [built-in event](#built-in-events).
+* `signal hit(damage: int)` is the event. Its parameters are the values it carries.
+* `#@on(hit)` runs the function when this player gets a `hit`.
+* `#@on(spawned)` does the same for a [built-in event](#built-in-events).
 {% endtab %}
-
 {% tab title="Godot C#" %}
 {% code title="Player.cs" %}
 ```csharp
 public struct Hit : IEvent
 {
     public int Damage;
-    public Vector3 From;
 }
 
 public partial class Player : SimulatedIdentity
@@ -94,7 +88,7 @@ public partial class Player : SimulatedIdentity
     [On<Events.Spawned>]
     void Placed() => Home = Position;
 
-    [On<Hit>]                                        // in the match: every machine agrees on the health
+    [On<Hit>]
     void Hurt(Hit hit)
     {
         Hp -= hit.Damage;
@@ -106,11 +100,10 @@ public partial class Player : SimulatedIdentity
 ```
 {% endcode %}
 
-- `Hit` is the event: a struct that implements `IEvent`. Its fields are the values it carries.
-- `[On<Hit>]` marks the *handler*, the method that runs when the event arrives.
-- `Events.Spawned` is a [built-in event](#built-in-events).
+* `struct Hit : IEvent` is the event. Its fields are the values it carries.
+* `[On<Hit>]` runs the method when this player gets a `Hit`.
+* `[On<Events.Spawned>]` does the same for a [built-in event](#built-in-events).
 {% endtab %}
-
 {% tab title="Three.js" %}
 {% code title="player.ts" %}
 ```ts
@@ -118,7 +111,6 @@ import { Events, MatchEvent, on, Simulated, Vec3, type i32 } from "@purrnet/chee
 
 export class Hit extends MatchEvent {
     damage: i32 = 1;
-    from = Vec3.zero;
 }
 
 export class Player extends Simulated {
@@ -129,7 +121,7 @@ export class Player extends Simulated {
         this.home = this.position;
     }
 
-    @on(Hit) hurt(hit: Hit) {                        // in the match: every machine agrees on the health
+    @on(Hit) hurt(hit: Hit) {
         this.hp -= hit.damage;
         if (this.hp > 0) return;
         this.hp = 3;
@@ -139,88 +131,63 @@ export class Player extends Simulated {
 ```
 {% endcode %}
 
-- `Hit` is the event: a class that extends `MatchEvent`. Its fields are the values it carries.
-- `@on(Hit)` marks the *handler*, the method that runs when the event arrives.
-- `Events.Spawned` is a [built-in event](#built-in-events).
+* `class Hit extends MatchEvent` is the event. Its fields are the values it carries.
+* `@on(Hit)` runs the method when this player gets a `Hit`.
+* `@on(Events.Spawned)` does the same for a [built-in event](#built-in-events).
 {% endtab %}
-
 {% tab title="Unreal" %}
-This is the hero of the Unreal sample:
-
-{% code title="ArenaEvents.h" %}
+{% code title="Hero.h" %}
 ```cpp
-/** A bullet hit this Actor. */
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Hero.generated.h"
+
 USTRUCT()
-struct FDamaged : public FMatchEvent
+struct FStruck : public FMatchEvent
 {
 	GENERATED_BODY()
-	UPROPERTY() int32 Amount = 1;
-	UPROPERTY() TObjectPtr<AHero> From;
+
+	UPROPERTY() int32 Damage = 1;
+};
+
+UCLASS()
+class AHero : public ASimulatedActor
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY() int32 Hp = 3;
+	UPROPERTY() FVector Home = FVector::ZeroVector;
+
+	ON(Spawned) void Placed() { Home = GetActorLocation(); }
+
+	ON(Struck) void Hurt(const FStruck& Struck)
+	{
+		Hp -= Struck.Damage;
+		if (Hp > 0) return;
+		Hp = 3;
+		SetActorLocation(Home);
+	}
 };
 ```
 {% endcode %}
 
-{% code title="Hero.h (part)" %}
-```cpp
-	UPROPERTY() int32 Hp = 3;
-	UPROPERTY() FVector Home = FVector::ZeroVector;
+* `struct FStruck : public FMatchEvent` is the event. Its `UPROPERTY`s are the values it carries.
+* `ON(Struck)` runs the method when this hero gets an `FStruck`. Leave out the `F`.
+* `ON(Spawned)` does the same for a [built-in event](#built-in-events).
 
-	ON(Damaged) void Hurt(const FDamaged& D);           // in the match: every machine agrees on the health
-```
-{% endcode %}
-
-{% code title="Hero.cpp (part)" %}
-```cpp
-void AHero::Hurt(const FDamaged& D)
-{
-	Hp -= D.Amount;
-	if (Hp > 0) return;
-	if (D.From) D.From->Send(FScored{.Points = 1});
-	Hp = 3;
-	SetActorLocation(Home);
-}
-```
-{% endcode %}
-
-- `FDamaged` is the event: a `USTRUCT` that derives from `FMatchEvent`. Its `UPROPERTY`s are the values it carries.
-- `ON(Damaged)` marks the *handler*, the method that runs when the event arrives. It uses the struct's name without its `F`.
-
-In a Blueprint, each C++ `USTRUCT(BlueprintType)` that derives from `FMatchEvent` has an event node, such as **On Damaged (Simulated)** (see [Blueprints](../unreal/blueprints.md)).
+In a Blueprint, use a node such as **On Struck (Simulated)**. See [Blueprints](../unreal/blueprints.md).
 {% endtab %}
 {% endtabs %}
 
-The handler is simulated code: it runs in the match, on every machine. So every machine agrees on the player's health.
+## Send it to an object
 
-## Send an event to one object
+These spikes hit every player who comes too close:
 
 {% tabs %}
-{% tab title="Unreal" %}
-In the Unreal sample, a bullet sends `FDamaged` to the hero or target it touches:
-
-{% code title="Bullet.cpp" %}
-```cpp
-void ABullet::Hit(const FTouched& Touch)
-{
-	AHero* Hero = Cast<AHero>(Touch.Other);
-	if (bSpent || (Hero && Hero == Shooter)) return;
-	if (Cast<ABullet>(Touch.Other)) return;
-	if (Hero) Hero->Send(FDamaged{.Amount = 1, .From = Shooter});                    // to that hero
-	if (ATarget* Target = Cast<ATarget>(Touch.Other)) Target->Send(FDamaged{.Amount = 1, .From = Shooter});
-	if (ACrate* Crate = Cast<ACrate>(Touch.Other)) Crate->Body->AddImpulse(GetActorForwardVector() * Push, true);
-	bSpent = true;
-	Destroy();
-}
-```
-{% endcode %}
-
-Name each value where you make the event: `FDamaged{.Amount = 1, .From = Shooter}`.
-
-In a Blueprint, **Match Send To** sends an event to one Actor, with a Make node of the event.
-{% endtab %}
-
 {% tab title="Unity" %}
-These spikes send a `Hit` to each player who is close enough:
-
 ```csharp
 public class Spikes : SimulatedIdentity
 {
@@ -230,18 +197,18 @@ public class Spikes : SimulatedIdentity
     void Prick()
     {
         foreach (var player in FindAll<Player>())
-            if (Vector3.Distance(player.transform.position, transform.position) < reach)
-                player.Send(new Hit { damage = 1, from = transform.position });     // to that player
+        {
+            var offset = player.transform.position - transform.position;
+            if (offset.magnitude < reach)
+                player.Send(new Hit { damage = 1 });
+        }
     }
 }
 ```
 
-`player.Send(...)` sends the event to that player. Only the scripts on that object hear it.
+`player.Send(...)` sends the event to that player only.
 {% endtab %}
-
 {% tab title="Godot" %}
-These spikes send a `hit` to each player who is close enough:
-
 {% code title="spikes.gd" %}
 ```gdscript
 class_name Spikes
@@ -254,16 +221,13 @@ var reach := 1.0
 func _prick(_delta: float) -> void:
 	for player: Player in Simulated.find_all(Player):
 		if player.position.distance_to(position) < reach:
-			player.hit.emit(1, position)               # to that player
+			player.hit.emit(1)
 ```
 {% endcode %}
 
-`player.hit.emit(...)` sends the event to that player. Emit the signal on the node you are sending it to.
+`player.hit.emit(...)` sends the event to that player only.
 {% endtab %}
-
 {% tab title="Godot C#" %}
-These spikes send a `Hit` to each player who is close enough:
-
 {% code title="Spikes.cs" %}
 ```csharp
 public partial class Spikes : SimulatedIdentity
@@ -275,18 +239,16 @@ public partial class Spikes : SimulatedIdentity
     {
         foreach (var player in FindAll<Player>())
             if (player.Position.DistanceTo(Position) < Reach)
-                player.Send(new Hit { Damage = 1, From = Position });       // to that player
+                player.Send(new Hit { Damage = 1 });
     }
 }
 ```
 {% endcode %}
 
-`player.Send(...)` sends the event to that player. Only the scripts on that node hear it.
+`player.Send(...)` sends the event to that player only.
 {% endtab %}
-
 {% tab title="Three.js" %}
-These spikes send a `Hit` to each player who is close enough:
-
+{% code title="spikes.ts" %}
 ```ts
 import { simulate, Simulated } from "@purrnet/cheetah";
 import { Hit, Player } from "./player.js";
@@ -295,28 +257,58 @@ export class Spikes extends Simulated {
     reach = 1;
 
     @simulate prick() {
-        for (const player of Player.findAll()) {
+        for (const player of Player.findAll())
             if (player.position.distance(this.position) < this.reach)
-                player.send(Hit, { damage: 1, from: this.position });       // to that player
-        }
+                player.send(Hit, { damage: 1 });
     }
 }
 ```
+{% endcode %}
 
-`player.send(...)` sends the event to that player.
+`player.send(...)` sends the event to that player only.
+{% endtab %}
+{% tab title="Unreal" %}
+{% code title="Spikes.h" %}
+```cpp
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Hero.h"
+#include "Simulated.h"
+#include "Spikes.generated.h"
+
+UCLASS()
+class ASpikes : public ASimulatedActor
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere) float Reach = 100;
+
+	SIMULATE() void Prick()
+	{
+		for (AHero* Hero : Match::FindAll<AHero>())
+			if (FVector::Dist(Hero->GetActorLocation(), GetActorLocation()) < Reach)
+				Hero->Send(FStruck{.Damage = 1});
+	}
+};
+```
+{% endcode %}
+
+`Hero->Send(...)` sends the event to that hero only. In a Blueprint, use **Match Send To**.
 {% endtab %}
 {% endtabs %}
 
-Handlers don't run on the line that sends the event. They run at the end of the *tick*, a fixed step of the match's time.
+The event doesn't arrive on that line. It arrives at the end of the *tick*, a fixed step of the match's time.
 
-## Send an event to the whole match
+## Send it to everyone
 
-Some events don't belong to one object: a round ends, or the match restarts. Send those to the whole match, and every script with a handler for the event hears them.
+Some events are for the whole match, such as the end of a round. Every object that reacts to the event gets it.
+
+This arena starts a new round every 60 seconds:
 
 {% tabs %}
 {% tab title="Unity" %}
-This arena counts down a 60-second round, then announces that it is over:
-
 ```csharp
 public struct RoundOver : IEvent
 {
@@ -325,7 +317,7 @@ public struct RoundOver : IEvent
 
 public class Arena : SimulatedIdentity
 {
-    public int rounds;
+    public int round = 1;
     public float timeLeft = 60;
 
     [Simulate]
@@ -333,20 +325,15 @@ public class Arena : SimulatedIdentity
     {
         timeLeft -= Match.deltaTime;
         if (timeLeft > 0) return;
+        Match.Send(new RoundOver { number = round });
         timeLeft = 60;
-        Match.Send(new RoundOver { number = rounds + 1 });                  // to the whole match
+        round++;
     }
-
-    [On<RoundOver>]
-    void Begin(RoundOver round) => rounds = round.number;
 }
 ```
-
-`Match.Send(...)` sends the event to the whole match.
 {% endtab %}
-
 {% tab title="Godot" %}
-First, declare the match's signals in one script that extends `SimulatedEvents`:
+First, create a script for the signals of the whole match, and add it as an autoload named `Events`:
 
 {% code title="events.gd" %}
 ```gdscript
@@ -354,21 +341,17 @@ extends SimulatedEvents
 
 @warning_ignore("unused_signal")
 signal round_over(number: int)
-@warning_ignore("unused_signal")
-signal match_restarted
 ```
 {% endcode %}
 
-Add it as an autoload in **Project Settings > Globals > Autoload**. In these examples, the autoload is named `Events`.
-
-This arena counts down a 60-second round, then announces that it is over:
+Then emit the signal:
 
 {% code title="arena.gd" %}
 ```gdscript
 class_name Arena
 extends SimulatedIdentity
 
-var rounds := 0
+var round_number := 1
 var time_left := 60.0
 
 
@@ -377,22 +360,13 @@ func _count(delta: float) -> void:
 	time_left -= delta
 	if time_left > 0.0:
 		return
+	Events.round_over.emit(round_number)
 	time_left = 60.0
-	Events.round_over.emit(rounds + 1)                # to the whole match
-
-
-#@on(Events.round_over)
-func _begin(number: int) -> void:
-	rounds = number
+	round_number += 1
 ```
 {% endcode %}
-
-`Events.round_over.emit(...)` sends the event to the whole match.
 {% endtab %}
-
 {% tab title="Godot C#" %}
-This arena counts down a 60-second round, then announces that it is over:
-
 {% code title="Arena.cs" %}
 ```csharp
 public struct RoundOver : IEvent
@@ -402,7 +376,7 @@ public struct RoundOver : IEvent
 
 public partial class Arena : SimulatedIdentity
 {
-    public int Rounds;
+    public int Round = 1;
     public float TimeLeft = 60f;
 
     [Simulate]
@@ -410,614 +384,234 @@ public partial class Arena : SimulatedIdentity
     {
         TimeLeft -= Match.DeltaTime;
         if (TimeLeft > 0f) return;
+        Match.Send(new RoundOver { Number = Round });
         TimeLeft = 60f;
-        Match.Send(new RoundOver { Number = Rounds + 1 });                  // to the whole match
+        Round++;
     }
-
-    [On<RoundOver>]
-    void Begin(RoundOver round) => Rounds = round.Number;
 }
 ```
 {% endcode %}
-
-`Match.Send(...)` sends the event to the whole match.
 {% endtab %}
-
 {% tab title="Three.js" %}
-This arena counts down a 60-second round, then announces that it is over:
-
+{% code title="arena.ts" %}
 ```ts
-import { Match, MatchEvent, on, simulate, Simulated, type i32 } from "@purrnet/cheetah";
+import { Match, MatchEvent, simulate, Simulated, type i32 } from "@purrnet/cheetah";
 
 export class RoundOver extends MatchEvent {
     number: i32 = 0;
 }
 
 export class Arena extends Simulated {
-    static rounds: i32 = 0;
+    round: i32 = 1;
     timeLeft = 60;
 
     @simulate count() {
         this.timeLeft -= Match.deltaTime;
         if (this.timeLeft > 0) return;
+        Match.send(RoundOver, { number: this.round });
         this.timeLeft = 60;
-        Match.send(RoundOver, { number: Arena.rounds + 1 });              // to the whole match
-    }
-
-    @on(RoundOver) static begin(round: RoundOver) {
-        Arena.rounds = round.number;
+        this.round += 1;
     }
 }
 ```
+{% endcode %}
 
-`Match.send(...)` sends the event to the whole match. Its handler is a `static` method, which runs once.
+To react to it, use a `static` method. It runs once for the whole match.
 {% endtab %}
-
 {% tab title="Unreal" %}
-In the Unreal sample, the arena's `Restart` command sends `FRestarted` to the whole match:
-
-{% code title="Arena.cpp" %}
+{% code title="Arena.h" %}
 ```cpp
-void AArena::Restart(FPlayerID Sender)
-{
-	Match::Send(FRestarted{});                           // to the whole match
-}
-```
-{% endcode %}
+#pragma once
 
-Each hero, target and crate then puts itself back in its `ON(Restarted)` handler:
+#include "CoreMinimal.h"
+#include "Simulated.h"
+#include "Arena.generated.h"
 
-{% code title="Crate.cpp" %}
-```cpp
-void ACrate::Reset()                                     // ON(Restarted) void Reset();
-{
-	SetActorLocationAndRotation(Home, Facing);
-	Body->SetPhysicsLinearVelocity(FVector::ZeroVector);
-	Body->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
-}
-```
-{% endcode %}
-
-`FRestarted` carries nothing: `USTRUCT() struct FRestarted : public FMatchEvent { GENERATED_BODY() };`.
-
-In a Blueprint, the node is **Match Send**.
-{% endtab %}
-{% endtabs %}
-
-## Built-in events
-
-The match sends some events for you. You hear them the same way as your own.
-
-{% tabs %}
-{% tab title="Unity" %}
-| Event | When |
-|---|---|
-| `Events.EarlySpawned` | The object is made, before its first tick |
-| `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
-| `Events.Destroyed` | The object is destroyed |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.rejoined`) |
-| `Events.Enabled`, `Events.Disabled` | The object is turned on or off (see [Turning objects off](../unity/turning-objects-off.md)) |
-| `Events.Touched`, `Events.Parted`, `Events.Hit` | 3D bodies start touching, stop touching, or meet fast (see [Physics](../world/physics/README.md)) |
-| `Events.Touched2D`, `Events.Parted2D`, `Events.Hit2D` | The same for [2D physics](../world/physics-2d/README.md) |
-| `Events.JointBroke` | A joint broke |
-| `Events.Shown`, `Events.Hidden` | Only in `[On<T>, Local]`. This machine starts or stops showing the object (see [Shown and hidden](#shown-and-hidden)) |
-| `Events.Disconnected` | Only in `[On<T>, Local]`. This machine left a match or couldn't join it (see [When a join is refused](../multiplayer/refused-joins.md)) |
-
-Unity's own `Awake`, `Start`, `OnEnable`, `OnDisable` and `OnDestroy` still run, but only on this machine and outside the match. For the match, use the events above on a method with a name of your own. If you mix them up, you get `PCS0584` and a quick fix.
-{% endtab %}
-
-{% tab title="Godot" %}
-| Signal | When |
-|---|---|
-| `tick(delta)` | Every tick of the match |
-| `early_spawned` | The node is made, before its first tick |
-| `spawned` | After every `early_spawned` of what was made with it has run |
-| `destroyed` | The node is destroyed |
-| `Simulated.player_joined`, `Simulated.player_left` | A player (the handler's `int`) joined or left. A join's handler can take a second parameter, `rejoined: bool`: whether they [were here before](#players-who-come-back) |
-| `body_entered`, `body_exited` | On an area: a body comes in or goes out (see [Physics](../world/physics/README.md)) |
-| `shown`, `hidden` | Only with `@local`. This machine starts or stops showing the node (see [Shown and hidden](#shown-and-hidden)) |
-{% endtab %}
-
-{% tab title="Godot C#" %}
-| Event | When |
-|---|---|
-| `Events.EarlySpawned` | The node is made, before its first tick |
-| `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
-| `Events.Destroyed` | The node is destroyed |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | A player (`e.Player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.Rejoined`) |
-| `Events.Touched`, `Events.Parted` | Bodies start or stop touching (`t.Other`, see [Physics](../world/physics/README.md)) |
-| `Events.Touched2D`, `Events.Parted2D` | The same for 2D bodies |
-| `Events.JointBroke` | A joint broke |
-| `Events.Shown`, `Events.Hidden` | Only in `[On<T>, Local]`. This machine starts or stops showing the node (see [Shown and hidden](#shown-and-hidden)) |
-| `Events.Disconnected` | Only in `[On<T>, Local]`. This machine left a match or couldn't join it (see [When a join is refused](../multiplayer/refused-joins.md)) |
-
-Godot's own `_Ready`, `_Process` and `_ExitTree` still run, but only on this machine and outside the match. Marking one of them `[Simulate]` or `[On<T>]` gives an error (`PGC0001`): use a method with a name of your own.
-{% endtab %}
-
-{% tab title="Three.js" %}
-| Event | When |
-|---|---|
-| `Events.Started` | On a `static` method. The match began, before any player joined |
-| `Events.PlayerJoined`, `Events.PlayerLeft` | On a `static` method. A player (`e.player`) joined or left. A join says whether they [were here before](#players-who-come-back) (`e.rejoined`) |
-| `Events.EarlySpawned` | The object is made, before its first tick |
-| `Events.Spawned` | After every `EarlySpawned` of what was made with it has run |
-| `Events.Destroyed` | The object is destroyed |
-| `Physics3D.Touched`, `Physics3D.Parted`, `Physics3D.Hit` | 3D bodies start touching, stop touching, or meet fast (see [Physics](../world/physics/README.md)) |
-| `Physics2D.Touched`, `Physics2D.Parted`, `Physics2D.Hit` | The same for 2D bodies |
-| `Events.Shown`, `Events.Hidden` | Only with `@local`. This machine starts or stops showing the object (see [Shown and hidden](#shown-and-hidden)) |
-{% endtab %}
-
-{% tab title="Unreal" %}
-| Event | When |
-|---|---|
-| `ON(EarlySpawned)` | The Actor is made, before its first tick |
-| `ON(Spawned)` | After every `EarlySpawned` of what was made with it has run |
-| `ON(Destroyed)` | The Actor is destroyed |
-| `ON(PlayerJoined)`, `ON(PlayerLeft)` | A player joined or left. The handler takes an `FPlayerID`. A join's handler can take a second parameter, `bool bRejoined`: whether they [were here before](#players-who-come-back) |
-| `ON(Touched)`, `ON(Parted)` | This Actor's collision starts or stops touching another's, or one that overlaps is entered or left. `FTouched` and `FParted` have `Other` (nothing for scenery) and `bSensor` (one of the two only overlaps) |
-| `ON(Hit)` | This Actor's body meets another's faster than 1 m a second, on each tick they go on meeting that fast. `FHit` has `Other`, `ImpactPoint`, `ImpactNormal` and `Speed` |
-| `ON(Landed)` | Its Purr Character Movement comes to stand after a fall. `FLanded` has `Speed` (see [Physics](../unreal/physics.md)) |
-
-A Blueprint has **On Spawned (Simulated)**, **On Destroyed (Simulated)**, **On Player Joined (Simulated)** and **On Player Left (Simulated)**.
-{% endtab %}
-{% endtabs %}
-
-## Players who come back
-
-A player who loses their connection and comes back joins again, so `PlayerJoined` runs a second time for them. The event tells you whether they were in this match before.
-
-* **For someone new,** set up what you keep for each player, such as a score. They can have the number of a player who left long ago.
-* **For both,** look for the body they may still have before you spawn one.
-
-{% tabs %}
-{% tab title="Unity" %}
-{% code title="Lobby.cs" %}
-```csharp
-using System.Collections.Generic;
-using PurrNet;
-using PurrNet.Cheetah;
-
-public class Lobby : SimulatedIdentity
-{
-    public Player player;                                                       // a prefab
-    public Dictionary<PlayerID, int> scores = new Dictionary<PlayerID, int>();
-    public Dictionary<PlayerID, Player> bodies = new Dictionary<PlayerID, Player>();
-
-    [On<Events.PlayerJoined>]
-    void Joined(Events.PlayerJoined e)
-    {
-        if (!e.rejoined) scores[e.player] = 0;                                  // someone new
-        if (bodies.TryGetValue(e.player, out var body) && body != null) return; // they still have their body
-
-        var made = Instantiate(player);
-        made.GiveOwnership(e.player);
-        bodies[e.player] = made;
-    }
-}
-```
-{% endcode %}
-{% endtab %}
-
-{% tab title="Godot" %}
-{% code title="lobby.gd" %}
-```gdscript
-class_name Lobby
-extends SimulatedIdentity
-
-@export var player_scene: PackedScene
-var scores: Dictionary[int, int] = {}
-
-
-#@on(Simulated.player_joined)
-func _joined(player: int, rejoined: bool) -> void:
-	if not rejoined:
-		scores[player] = 0                     # someone new
-	for body: Runner in Simulated.find_all(Runner):
-		if body.owner_id == player:
-			return                             # they still have their body
-
-	var made := player_scene.instantiate() as Runner
-	made.give_ownership(player)
-	add_sibling(made)
-```
-{% endcode %}
-
-`Runner` is the script on the player scene's root.
-{% endtab %}
-
-{% tab title="Godot C#" %}
-{% code title="Lobby.cs" %}
-```csharp
-using System.Collections.Generic;
-using Godot;
-using PurrNet;
-using PurrNet.Cheetah;
-using static PurrNet.Cheetah.Match;
-
-public partial class Lobby : SimulatedIdentity
-{
-    [Export] public PackedScene PlayerScene;
-    public Dictionary<PlayerID, int> Scores = new Dictionary<PlayerID, int>();
-
-    [On<Events.PlayerJoined>]
-    void Joined(Events.PlayerJoined e)
-    {
-        if (!e.Rejoined) Scores[e.Player] = 0;         // someone new
-        if (Match.TryGetPlayer<Player>(e.Player, out _)) return;   // they still have their body
-
-        var made = PlayerScene.Instantiate<Player>();
-        made.GiveOwnership(e.Player);
-        AddSibling(made);
-    }
-}
-```
-{% endcode %}
-{% endtab %}
-
-{% tab title="Three.js" %}
-{% code title="lobby.ts" %}
-```ts
-import { Events, on, Simulated, type i32, type PlayerID } from "@purrnet/cheetah";
-import { Player } from "./player.js";
-
-export class Lobby extends Simulated {
-    static scores = new Map<PlayerID, i32>();
-
-    @on(Events.PlayerJoined) static joined(e: Events.PlayerJoined) {
-        if (!e.rejoined) Lobby.scores.set(e.player, 0);      // someone new
-        for (const body of Player.findAll())
-            if (body.owner === e.player) return;             // they still have their body
-
-        Player.spawn({ owner: e.player });
-    }
-}
-```
-{% endcode %}
-{% endtab %}
-
-{% tab title="Unreal" %}
-{% code title="Lobby.h" %}
-```cpp
-UCLASS()
-class ALobby : public ASimulatedActor
+USTRUCT()
+struct FRoundOver : public FMatchEvent
 {
 	GENERATED_BODY()
+
+	UPROPERTY() int32 Number = 0;
+};
+
+UCLASS()
+class AArena : public ASimulatedActor
+{
+	GENERATED_BODY()
+
 public:
-	UPROPERTY(EditAnywhere) TSubclassOf<AHero> HeroClass;
-	UPROPERTY() TMap<FPlayerID, int32> Scores;
+	UPROPERTY() int32 Round = 1;
+	UPROPERTY() float TimeLeft = 60;
 
-	ON(PlayerJoined) void Join(FPlayerID Player, bool bRejoined)
+	SIMULATE() void Count()
 	{
-		if (!bRejoined) Scores.Add(Player, 0);                   // someone new
-		for (AHero* Body : Match::FindAll<AHero>())
-		{
-			if (Body->OwnerId == Player) return;                 // they still have their body
-		}
-
-		AHero* Made = Match::Spawn(HeroClass, GetActorLocation());
-		Made->GiveOwnership(Player);
+		TimeLeft -= Match::DeltaTime();
+		if (TimeLeft > 0) return;
+		Match::Send(FRoundOver{.Number = Round});
+		TimeLeft = 60;
+		Round++;
 	}
 };
 ```
 {% endcode %}
+
+In a Blueprint, use **Match Send**.
 {% endtab %}
 {% endtabs %}
-
-Someone who closes the game and starts it again comes back as a new player, unless your game [checks who joins](../multiplayer/who-may-join.md).
-
-{% hint style="info" %}
-After you load a [saved match](saved-data.md), every player who had ever joined it counts as having been here before.
-{% endhint %}
 
 ## Play a sound or an effect
 
-The handlers above decide the rules of the game. For a sound, a flash or a banner, use a handler that is *local*: it runs only on this machine and changes nothing in the match.
-
-There are two kinds of local handler. The difference is when they run, because your machine *predicts* each tick before the server confirms it.
-
-| Handler | Runs | Use it for |
-|---|---|---|
-| In the match | On every machine, in the match | Rules: health, score, spawning |
-| Local | On this machine, as soon as it predicts the tick | Effects that should feel instant |
-| Verified | On this machine, once the server has confirmed the tick | What must never be wrong: a "you won" screen, an achievement |
+The methods above change the match, so they run on every machine. For a sound or an effect, add a method that runs only on this screen.
 
 {% tabs %}
-{% tab title="Unity / Godot C#" %}
-- Local handler: mark the method `[On<T>, Local]`.
-- Verified handler: mark the method `[On<T>, Local, Verified]`.
-{% endtab %}
+{% tab title="Unity" %}
+Add this to `Player`:
 
+```csharp
+public AudioSource hitSound;
+
+[On<Hit>, Local]
+void PlayHit() => hitSound.Play();
+```
+
+| Write | When it runs | Use it for |
+|---|---|---|
+| `[On<Hit>]` | On every machine, as part of the match | Health, score, spawning |
+| `[On<Hit>, Local]` | Only on this screen, instantly | Sounds and effects |
+| `[On<Hit>, Local, Verified]` | Only on this screen, once the server confirms it | What must never be wrong, such as "You won!" |
+{% endtab %}
 {% tab title="Godot" %}
-- Local handler: write `#@on(<signal>) @local` above the function.
-- Verified handler: write `#@on(<signal>) @local @verified` above the function.
-{% endtab %}
+Add this to `player.gd`:
 
+```gdscript
+#@on(hit) @local
+func _play_hit(_damage: int) -> void:
+	($HitSound as AudioStreamPlayer3D).play()
+```
+
+| Write | When it runs | Use it for |
+|---|---|---|
+| `#@on(hit)` | On every machine, as part of the match | Health, score, spawning |
+| `#@on(hit) @local` | Only on this screen, instantly | Sounds and effects |
+| `#@on(hit) @local @verified` | Only on this screen, once the server confirms it | What must never be wrong, such as "You won!" |
+{% endtab %}
+{% tab title="Godot C#" %}
+Add this to `Player`:
+
+```csharp
+[Export] public AudioStreamPlayer3D HitSound;
+
+[On<Hit>, Local]
+void PlayHit() => HitSound.Play();
+```
+
+| Write | When it runs | Use it for |
+|---|---|---|
+| `[On<Hit>]` | On every machine, as part of the match | Health, score, spawning |
+| `[On<Hit>, Local]` | Only on this screen, instantly | Sounds and effects |
+| `[On<Hit>, Local, Verified]` | Only on this screen, once the server confirms it | What must never be wrong, such as "You won!" |
+{% endtab %}
 {% tab title="Three.js" %}
-- Local handler: mark the method `@on(T) @local`.
-- Verified handler: mark the method `@on(T) @local @verified`.
-{% endtab %}
+Add this to `Player`. `playHitSound` is your own function:
 
+```ts
+@on(Hit) @local playHit() {
+    playHitSound();
+}
+```
+
+| Write | When it runs | Use it for |
+|---|---|---|
+| `@on(Hit)` | On every machine, as part of the match | Health, score, spawning |
+| `@on(Hit) @local` | Only on this screen, instantly | Sounds and effects |
+| `@on(Hit) @local @verified` | Only on this screen, once the server confirms it | What must never be wrong, such as "You won!" |
+{% endtab %}
 {% tab title="Unreal" %}
-- Local handler: mark the method `ON(T, Local) UFUNCTION()`.
-- Verified handler: mark the method `ON(T, Local, Verified) UFUNCTION()`.
-- Add `WithOwner` to leave out Actors that no player owns.
+Add this to `AHero`:
 
 ```cpp
-ON(Damage, Local) UFUNCTION() void ShowHit(const FDamage& D);
-ON(Damage, Local, Verified) UFUNCTION() void Score(const FDamage& D);
-ON(PlayerJoined, Local) UFUNCTION() void Greet(FPlayerID Player);
-ON(RoundOver, Local, Verified, WithOwner) UFUNCTION() void EndRound();
-```
+UPROPERTY(EditAnywhere) TObjectPtr<USoundBase> HitSound;
 
-The `ON` mark comes first, and the `UFUNCTION()` is required because Unreal finds the method by its name.
-
-In a Blueprint, the nodes are **On Damage (Local)** and so on. **Verified** and **With Owner** are boxes in the node's Details.
-{% endtab %}
-{% endtabs %}
-
-[Showing the match on screen](views.md) has more on both kinds. To react to a value instead, see [When a field changes](views/field-changes.md).
-
-### From a HUD or other plain code
-
-To hear who joins and leaves from a menu or a HUD, use `Session`: [Show who is in the match](../multiplayer/where-a-match-is-played.md#show-who-is-in-the-match).
-
-{% tabs %}
-{% tab title="Unity" %}
-A plain script, such as a HUD or a sound player, can subscribe to events too:
-
-```csharp
-public class Hud : MonoBehaviour
+ON(Struck, Local) UFUNCTION() void PlayHit(const FStruck& Struck)
 {
-    public Player target;
-
-    void OnEnable()
-    {
-        PurrEvents.Subscribe<RoundOver>(ShowBanner, verified: true);         // the whole match's
-        target.Subscribe<Hit>(Flash);                                        // what is sent to target
-    }
-
-    void OnDisable()
-    {
-        PurrEvents.Unsubscribe<RoundOver>(ShowBanner, verified: true);
-        target.Unsubscribe<Hit>(Flash);
-    }
-
-    void ShowBanner(RoundOver round) { }
-    void Flash(Hit hit) { }
+	UGameplayStatics::PlaySoundAtLocation(this, HitSound, GetActorLocation());
 }
 ```
 
-- `PurrEvents.Subscribe` hears events sent to the whole match.
-- An object's `Subscribe` hears only events sent to that object.
-- `verified: true` waits until the server has confirmed the event.
-- Unsubscribe the same way when the script turns off.
+| Write | When it runs | Use it for |
+|---|---|---|
+| `ON(Struck)` | On every machine, as part of the match | Health, score, spawning |
+| `ON(Struck, Local) UFUNCTION()` | Only on this screen, instantly | Sounds and effects |
+| `ON(Struck, Local, Verified) UFUNCTION()` | Only on this screen, once the server confirms it | What must never be wrong, such as "You won!" |
 {% endtab %}
+{% endtabs %}
 
+To play it instantly, your machine guesses that the hit happens. Now and then it guesses wrong, as [How Cheetah works](../how-it-works.md#3-your-moves-show-instantly) shows.
+
+For a HUD, see [Listen from a HUD](events/details.md#listen-from-a-hud).
+
+## Built-in events
+
+Cheetah sends these for you:
+
+{% tabs %}
+{% tab title="Unity" %}
+| Event | When |
+|---|---|
+| `Events.Spawned` | The object spawned |
+| `Events.Destroyed` | The object was destroyed |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | A player joined or left the match |
+| `Events.Touched`, `Events.Parted` | Two 3D objects started or stopped touching |
+{% endtab %}
 {% tab title="Godot" %}
-A plain script, such as a HUD or a sound player, can hear events too:
-
-{% code title="hud.gd" %}
-```gdscript
-extends Control
-
-@export var target: Player
-
-
-func _ready() -> void:
-	Simulated.local(target.hit, _flash)                         # what is sent to target, at once
-	Simulated.verified(Events.round_over, _banner)              # the whole match's, once confirmed
-	Simulated.local(Simulated.player_joined, _welcome)
-
-
-func _flash(_damage: int, _from: Vector3) -> void:
-	pass
-
-
-func _banner(_number: int) -> void:
-	pass
-
-
-func _welcome(_player: int) -> void:
-	pass
-```
-{% endcode %}
+| Event | When |
+|---|---|
+| `spawned` | The node spawned |
+| `destroyed` | The node was destroyed |
+| `Simulated.player_joined`, `Simulated.player_left` | A player joined or left the match |
+| `body_entered`, `body_exited` | A body entered or left an area |
 {% endtab %}
-
 {% tab title="Godot C#" %}
-A plain script, such as a HUD or a sound player, can subscribe to events too:
-
-{% code title="Hud.cs" %}
-```csharp
-public partial class Hud : Control
-{
-    [Export] public Player Target;
-
-    public override void _EnterTree()
-    {
-        PurrEvents.Subscribe<RoundOver>(ShowBanner, verified: true);         // the whole match's
-        Target.Subscribe<Hit>(Flash);                                        // what is sent to Target
-    }
-
-    public override void _ExitTree()
-    {
-        PurrEvents.Unsubscribe<RoundOver>(ShowBanner, verified: true);
-        Target.Unsubscribe<Hit>(Flash);
-    }
-
-    void ShowBanner(RoundOver round) { }
-    void Flash(Hit hit) { }
-}
-```
-{% endcode %}
-
-- `PurrEvents.Subscribe` hears events sent to the whole match.
-- A node's `Subscribe` hears only events sent to that node.
-- `verified: true` waits until the server has confirmed the event.
-- Unsubscribe the same way when the node leaves the tree.
+| Event | When |
+|---|---|
+| `Events.Spawned` | The node spawned |
+| `Events.Destroyed` | The node was destroyed |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | A player joined or left the match |
+| `Events.Touched`, `Events.Parted` | Two 3D bodies started or stopped touching |
 {% endtab %}
-
 {% tab title="Three.js" %}
-The page hears events through a class's `@on(T) @local` methods. They run on the page.
+| Event | When |
+|---|---|
+| `Events.Spawned` | The object spawned |
+| `Events.Destroyed` | The object was destroyed |
+| `Events.PlayerJoined`, `Events.PlayerLeft` | A player joined or left the match. Use a `static` method |
+| `Physics3D.Touched`, `Physics3D.Parted` | Two 3D bodies started or stopped touching |
 {% endtab %}
-
 {% tab title="Unreal" %}
-Plain code can't subscribe to the match's events. Use a local handler on the simulated Actor. It is ordinary Unreal code, so it can tell a HUD, a widget or a sound player what happened.
+| Event | When |
+|---|---|
+| `ON(Spawned)` | The Actor spawned |
+| `ON(Destroyed)` | The Actor was destroyed |
+| `ON(PlayerJoined)`, `ON(PlayerLeft)` | A player joined or left the match |
+| `ON(Touched)`, `ON(Parted)` | Two Actors started or stopped touching |
 {% endtab %}
 {% endtabs %}
 
-{% tabs %}
-{% tab title="Unity" %}
-## Use C# events, UnityEvents or SendMessage
-
-Simulated scripts can also talk in the ways you know from other Unity projects:
-
-- [C# events, UnityEvents and delegates](events/csharp-events.md)
-- [Messages by name](events/send-message.md): `SendMessage`, `BroadcastMessage` and `SendMessageUpwards`
-{% endtab %}
-{% endtabs %}
-
-## Details
-
-### What an event can carry, and when it is heard
-
-- An event can carry anything a simulated field can hold: numbers, bools, enums, vectors, text and a reference to an entity.
-- An event sent to an object is heard by the handlers of that object's scripts.
-- Handlers run after every per-tick method of that tick, on every machine.
-- What a handler changes is part of the match. It is rolled back and checked like any other field.
-
-### Rules for handlers
-
-{% tabs %}
-{% tab title="Unity / Godot C#" %}
-A handler takes the event as its parameter. Leave the parameter out if you don't read the event's values: `[On<Events.Spawned>] void Placed()`.
-{% endtab %}
-
-{% tab title="Three.js" %}
-- A handler takes the event as its parameter. Leave the parameter out if you don't read the event's values: `@on(Events.Spawned) placed()`.
-- Declare an event class before the classes whose `@on(...)` names it.
-{% endtab %}
-
-{% tab title="Unreal" %}
-- A handler takes the event as `const FDamaged&`. Leave the parameter out if you don't read the event's values: `ON(Spawned) void Setup();`.
-- `FDamaged{1}` gives an error, because C++ would give that first value to `FMatchEvent`. Name the value: `FDamaged{.Amount = 1}`.
-- A local handler can do all that an Unreal method can. It reads the match's fields as the current frame shows them.
-- A frame's local handlers run after every Actor has its fields, and after a new Actor's `BeginPlay`. They run in the order the match sent the events.
-- A local handler of `Spawned`, `EarlySpawned` or `Destroyed` gives an error that names what to override instead. Use Unreal's own `BeginPlay` and `EndPlay` for those.
-{% endtab %}
-
-{% tab title="Godot" %}
-- A handler takes the signal's values as its parameters. Give each one a type.
-- A signal name stands for one event of the match. Two unrelated scripts can't declare a signal with the same name and different parameters: give them different names.
-- Godot warns while the game plays if only another script emits a signal. To silence that, put `@warning_ignore("unused_signal")` above the signal.
-- `early_spawned` exists only in the match. `#@on(early_spawned) @local` gives an error (`PGD0097`).
-- `shown` and `hidden` exist only on this machine. `#@on(shown)` or `#@on(hidden)` without `@local` gives an error too.
-- Simulated code can use the signals of the `Events` autoload and nothing else in it. The autoload's fields and functions are local to this machine.
-{% endtab %}
-{% endtabs %}
-
-### Who hears an event sent to the whole match
-
-{% tabs %}
-{% tab title="Unity / Godot C#" %}
-In the match, at the end of the tick:
-
-- An ordinary handler runs once for every object that has it. `Begin` runs once for each `Arena`.
-- A `static` handler whose only parameters are the event or singletons runs once per send, even if there are no arenas.
-
-On this machine:
-
-- An `[On<RoundOver>, Local]` method runs once for each object that is shown. Add `Verified` to wait until the server has confirmed the event.
-- For one banner per event, no matter how many arenas are shown, subscribe once with `PurrEvents.Subscribe<RoundOver>`.
-- An object's own `Subscribe<RoundOver>` doesn't hear events sent to the whole match.
-
-Use different event types for the whole match and for one object. For example, send `RoundOver` to the match and `Hit` to one player. To wait inside a handler, send a separate event to that object.
-{% endtab %}
-
-{% tab title="Three.js" %}
-An event sent to the whole match is heard by `static` `@on(...)` methods, once.
-{% endtab %}
-
-{% tab title="Unreal" %}
-- In the match, the handler runs once for each Actor of every class that has one.
-- A local handler runs on every Actor of the class that this machine shows.
-{% endtab %}
-
-{% tab title="Godot" %}
-A handler of `Simulated.player_joined`, `Simulated.player_left` or one of your `Events` signals runs once for every node of the script it is in. Each time, it can:
-
-- read and change that node: its fields (also inherited ones), position, rotation, body and parent
-- read and change other nodes
-- spawn nodes and give them owners
-- free its node
-
-It can't use `await` and then change its node (`PGD0054`). Emit one of the node's own signals after the wait, and make the change in that signal's handler. Or set a field, and act on it in the node's tick.
-
-Here every ball hears the restart, waits a second, then tells itself to go home:
-
-{% code title="ball.gd" %}
-```gdscript
-class_name Ball
-extends SimulatedIdentity
-
-signal sent_home
-
-var home := Vector3.ZERO
-
-
-# For every ball. It may move itself here, but it waits first, so it tells itself
-#@on(Events.match_restarted)
-func _on_match_restarted() -> void:
-	await get_tree().create_timer(1.0).timeout
-	sent_home.emit()
-
-
-# One ball's own handler, a second later
-#@on(sent_home)
-func _on_sent_home() -> void:
-	position = home
-	Simulated.snap(self)
-```
-{% endcode %}
-
-A `static var` watched in the match with `#@on_changed(...)` also belongs to the whole match. Its function runs once for every node of the script, and the same rules apply.
-{% endtab %}
-{% endtabs %}
-
-{% tabs %}
-{% tab title="Unity / Godot / Godot C# / Three.js" %}
-### Shown and hidden
-
-- *Shown*: this machine starts showing the object. It was made, or it was already there when this machine joined.
-- *Hidden*: this machine stops showing the object, but the object wasn't destroyed. For example, a rollback took back the tick that made it.
-{% endtab %}
-{% endtabs %}
-
-### Sounds made by other players
-
-A confirmed event can arrive without a predicted one. For example, your machine predicts that a remote musician pressed no keys. It hears their chord only when the server confirms the tick.
-
-For instant feedback on your own notes, and one sound for each remote chord:
-
-1. Put the player in the event.
-2. Play your own notes in the local handler.
-3. Play other players' notes in the verified handler.
-
-{% tabs %}
-{% tab title="Three.js" %}
-### Looking at a tick again can repeat its effects
-
-`sim.showTick(tick)` selects an earlier tick. When `sim.frame()` displays it, the page can hear that tick's local and verified events again, and `Events.Shown` too. Holding the same tick for another frame doesn't repeat its events.
-
-To skip a sound or a notification while paused or replaying, read `const travel = sim.travel;` in the page code that plays it. Then return early with `if (travel.paused || travel.replaying) return;`. This also mutes manual steps while paused.
-
-For a permanent reward, have the service that grants it remember a unique award ID and ignore duplicates. For example, if each winner can earn one trophy per race, build the ID from the match, race and winner. When the same winner finishes again after a history cut, both verified events then use the same ID.
-
-Keep the trophy in the match's state too. A player who joins late can then see it without hearing the original event. [Testing](../testing/README.md) has a two-page check that continues from an earlier tick.
-{% endtab %}
-{% endtabs %}
+See [all built-in events](events/built-in-events.md).
 
 ## Next
 
-- [Showing the match on screen](views.md): local and verified handlers.
-- [Effects and sounds](effects.md): particles and sounds made on each machine.
-- [Commands](commands.md): how a player's button press reaches the match.
+* [Commands](commands.md): change the match from a button.
+* [Showing the match on screen](views.md): update your UI, animations and effects.
+* [Built-in events](events/built-in-events.md): the full list, and players who come back after losing their connection.
+* [More about events](events/details.md): listen from a HUD, and the rules for events.
+
+{% tabs %}
+{% tab title="Unity" %}
+* [C# events, UnityEvents and delegates](../unity/csharp-events.md): use them between simulated scripts.
+{% endtab %}
+{% tab title="Godot C#" %}
+* [C# events](../godot-csharp/csharp-events.md): use them between simulated scripts.
+{% endtab %}
+{% endtabs %}
