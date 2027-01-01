@@ -12,7 +12,7 @@ To learn how to use this, read [Navigation](../../world/navigation.md), [Behavio
 
 Finds paths, nearest points and what stops a straight walk with the same result on every machine: over the `NavigationRegion3D`s baked in the match's scenes and the ground code gives a node (`set_ground`), by `find_path`, or over one navigation mesh simulated code makes (`NavMesh`).
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static set_ground(node: Node3D, mesh: NavMesh, radius: float = 0.5) -> void` | Gives `node` ground that simulated code made, which [`PurrNavigationAgent3D`](#purrnavigationagent3d)s and `find_path` walk as they do a baked `NavigationRegion3D`, from the next tick on: `Navigation.set_ground(self, Navigation.NavMesh.from_mesh(floor))`. It moves and turns with the node, and goes with it. A mesh with no triangles takes away what the node had. `radius`: how wide those are who walk it, from their middle, by which the hole that a `NavigationObstacle3D` cuts is wider than it. |
@@ -29,7 +29,7 @@ Finds paths, nearest points and what stops a straight walk with the same result 
 | `static nearest(point: Vector3, mask: int = -1) -> NearestPoint` | The walkable point nearest `point`. `NearestPoint.found` is false where the match has no baked ground to walk. |
 {% endversion %}
 
-{% version range="[0.58.0]" %}
+{% version range="[0.58.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `static set_ground(node: Node3D, mesh: NavMesh) -> void` | Gives `node` ground that simulated code made, which [`PurrNavigationAgent3D`](#purrnavigationagent3d)s and `find_path` walk as they do a baked `NavigationRegion3D`, from the next tick on: `Navigation.set_ground(self, Navigation.NavMesh.from_mesh(floor))`. It moves and turns with the node, and goes with it. A mesh with no triangles takes away what the node had. |
@@ -46,7 +46,7 @@ Result of `NavMesh.raycast`.
 | `hit: bool = false` | True when the ray left the walkable surface before reaching the target. |
 | `point: Vector3 = Vector3.ZERO` | Where the ray hit the walkable boundary (or the target if clear). |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Navigation.Link
 
 `class Navigation.Link extends RefCounted`
@@ -106,7 +106,7 @@ Result of `NavMesh.nearest`.
 | `triangle: int = -1` | Triangle index on the NavMesh, or -1 if none. [`Navigation.nearest`](#navigation) finds a point over every region, and has none. |
 | `point: Vector3 = Vector3.ZERO` | Closest point on the walkable surface. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Navigation.Obstacle
 
 `class Navigation.Obstacle extends RefCounted`
@@ -187,7 +187,7 @@ This machine's own code (`_process`, a view) reads what the match shows this fra
 | `path_max_distance = 5.0` | This far off its path it looks for another. |
 | `navigation_layers = 1` | The navigation layers it walks: those of the `NavigationRegion3D`s. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `avoidance_enabled = false` | Whether it goes around other agents and `NavigationObstacle3D`s, and other agents around it. Off, `velocity_computed` has the velocity as it was wanted. |
@@ -210,7 +210,7 @@ This machine's own code (`_process`, a view) reads what the match shows this fra
 |---|---|
 | `target_position: Vector3` | Where it's going. Simulated code sets it, and the path there is found as it's next asked. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `set_target_position(position: Vector3) -> void` | Sets `target_position`, in simulated code. |
@@ -239,7 +239,7 @@ This machine's own code (`_process`, a view) reads what the match shows this fra
 |---|---|
 | `path_changed()` | Its path changed: it was given somewhere to go, or strayed from the way there. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Signal | When it happens |
 |---|---|
 | `waypoint_reached(details: Dictionary)` | It came near enough to a corner of its path to go for the next. `details` has where that is, as [`position`](attributes.md#position), and its `type`: `NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK` where a link begins. Then it has what `link_reached`'s has too. |
@@ -251,13 +251,13 @@ This machine's own code (`_process`, a view) reads what the match shows this fra
 | `target_reached()` | It came as near to its target as `target_desired_distance`. |
 | `navigation_finished()` | It came to the target, or as near as can be walked. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Signal | When it happens |
 |---|---|
 | `velocity_computed(safe_velocity: Vector3)` | How to go this tick to hit no other agent and no obstacle, once simulated code has set `velocity`. What the match runs for it (`#@on(agent.velocity_computed)`) moves the node, in the same tick. This machine's own code hears it each frame. |
 {% endversion %}
 
-{% version range="<=0.58.0" %}
+{% version range="<0.59.0" %}
 | Signal | When it happens |
 |---|---|
 | `waypoint_reached(position: Vector3)` | It came near enough to a corner of its path to go for the next. |

@@ -12,7 +12,6 @@ To learn how to use this, read [Events](../../simulated-code/events.md).
 
 What an event of the match derives from.
 
-{% version range=">=0.37.0" %}
 ## FConstraintBroken
 
 `struct FConstraintBroken : FMatchEvent`
@@ -24,7 +23,6 @@ ON(ConstraintBroken): a Physics Constraint that held this Actor broke, as its Li
 | `TObjectPtr<ASimulatedActor> Other` | What it was held to. Nothing where that is the level's own, or is gone. |
 | `FVector Force` | What the constraint held this Actor by in the step it broke in, in the units of its Linear Break Threshold. |
 | `FVector Torque` | What the constraint held this Actor by in the step it broke in, in the units of its Angular Break Threshold. |
-{% endversion %}
 
 ## FHit
 

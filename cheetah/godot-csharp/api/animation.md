@@ -101,15 +101,7 @@ An active transition on a [`PurrAnimator`](#purranimator).
 |---|---|
 | `int userNameHash` | The hash of the transition's name. |
 | `float normalizedTime` | How far the transition is, from 0 to 1. |
-
-{% version range=">=0.47.0" %}
-| Property | What it is |
-|---|---|
 | `float duration` | How long it takes, in seconds. |
-{% endversion %}
-
-| Property | What it is |
-|---|---|
 | `bool anyState` | Whether it can start from any state. |
 
 | Method | What it does |

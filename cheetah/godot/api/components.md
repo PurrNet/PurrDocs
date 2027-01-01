@@ -19,12 +19,7 @@ Runs the game's simulation, as the `Purr` autoload. It loads the built game, run
 | `build_folder = ""` | The folder with the built game. Empty uses the project's (res://.godot/purr). |
 | `godot_network = false` | Off (the default): matches use Purr's rooms. Open gives a room code to join with. On: matches use Godot's own UDP. Open listens on a port, Join takes "&lt;address>:&lt;port>" and find_hosts finds matches on the LAN. A change applies to the next match opened or joined. |
 | `bind_address = "*"` | The address Godot's UDP listens on: "\*" for every address, "127.0.0.1" for this machine only. |
-
-{% version range=">=0.44.0" %}
-| Property | What it is |
-|---|---|
 | `correction_smoothing = float(ProjectSettings.get_setting(CORRECTION_SMOOTHING_SETTING, 1.0))` | How softly objects move to their right place after a wrong prediction. 1 adapts to the player's ping, 2 takes twice as long, 0 jumps at once. Changes only what this machine shows. Starts as Project Settings > Cheetah > Correction Smoothing. |
-{% endversion %}
 
 {% version range=">=0.58.0" %}
 | Property | What it is |
@@ -38,15 +33,7 @@ Runs the game's simulation, as the `Purr` autoload. It loads the built game, run
 |---|---|
 | `hosts_found: Array[String]` | The matches find_hosts can see now, each as "&lt;address>:&lt;port>". |
 | `error = ""` | Why the game isn't running, or "" while it is. |
-
-{% version range=">=0.47.0" %}
-| Property | What it is |
-|---|---|
 | `clock = {"time_scale": 1.0, "lost": 0.0, "missed": 0, "level_at": 0.0}` | What the match last said of its clock, which Match reads: its time scale, the ticks and the fixed steps it has lost to it (Purr's Time.Scale, in a game that sets Match.time_scale), and `level_at`, the match's time at its last scene change (SceneLoads.Scenes.loadedAt, of a game whose simulated code changes the scene or reads which the match has) |
-{% endversion %}
-
-| Property | What it is |
-|---|---|
 | `held_folder = ""` | Where a match whose edits its editors share has its build (purr_edits_game.gd), "" for the project's |
 
 {% version range=">=0.53.0" %}
@@ -55,17 +42,11 @@ Runs the game's simulation, as the `Purr` autoload. It loads the built game, run
 | `players: Array[int]` | Everyone in the match this machine is in, lowest number first, as player_joined and player_left tell of them. |
 {% endversion %}
 
-{% version range="<0.47.0" %}
-| Property | What it is |
-|---|---|
-| `clock = {"scaled": false, "time_scale": 1.0, "delta_time": 0.0, "time": 0.0, "fixed_time": 0.0, "level_at": 0.0}` | The match's clock as the game last said it (Godot.MatchTime), which Match reads: scaled is whether the game set Match.time_scale, and so says its times itself; `level_at`, the match's time at its last scene change (GodotLevelsStatics.loadedAt, where simulated code reads Match.time_since_level_load) |
-{% endversion %}
-
 | Method | What it does |
 |---|---|
 | `static project_key() -> String` | The linked project's public key, or "" when none is linked. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static console_key() -> int` | The key that opens the dev console, KEY_NONE for none and in a release export, which has no console |
@@ -81,11 +62,21 @@ Runs the game's simulation, as the `Purr` autoload. It loads the built game, run
 |---|---|
 | `find_hosts(listen = true) -> bool` | Looks for matches of this game on the LAN that use Godot's UDP. host_found and host_gone report changes, and hosts_found lists them all. Returns false if it can't listen. find_hosts(false) stops. |
 | `game_folder() -> String` | Where the game's files are: `build_folder` where it's set; `--purr-folder <path>` after Godot's `--` on the command line; an exported game's `purr` folder beside its executable (PurrExport); else the editor's build of the project |
+
+{% version range=">=0.59.0" %}
+| Method | What it does |
+|---|---|
+| `static map_file(folder: String) -> String` | Where the godot.json of the game in `folder` is: in there, but an exported game's is in its pack (PurrExport.BUNDLED), where no player comes across it. One beside a player is of an export before this one, which wrote it there |
+| `static views_source(views: Dictionary) -> String` | The script the views of a game are compiled in, a function for each |
+{% endversion %}
+
+| Method | What it does |
+|---|---|
 | `static wheel_frame(b: Basis) -> Basis` | The turn a VehicleWheel3D's basis stands for, as Godot reads one: it hangs along its y and turns about its x, whatever its scale is and whichever side is mirrored |
 | `set_input(input: SimulatedInput) -> bool` | Sets what this player's input is from now on: an object of the script that extends [`SimulatedInput`](input.md#simulatedinput). Call it in a plain script's `_process`, as often as it changes. The last one set is every tick's, and a bool that was true for one frame is in the next tick. Its fields are copied, so you can keep one object and set it again. A field with `#@accumulate` is added to what was set of it since the last tick, and is 0 (or false) in your object after this. A game with several sets each on its own, and the others stay as they are.<br>`Purr.set_input(aim)`<br>False, said once, where it isn't an input of the game's. |
 | `command(node: Node, method: StringName, values: Array = []) -> bool` | Sends a simulated command to a node, with `values` as its parameters in order. Prefer [`Simulated.send_command`](match.md#simulated). |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `shared_command(space: Script, method: StringName, values: Array = []) -> bool` | Sends a command of a .purr file that no entity is sent, `Duel.restart`, by its namespace's class |

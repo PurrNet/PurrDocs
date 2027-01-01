@@ -168,12 +168,7 @@ Sent to the match when a player joins.
 | Property | What it is |
 |---|---|
 | `PlayerID player` | Who joined. |
-
-{% version range=">=0.47.0" %}
-| Property | What it is |
-|---|---|
 | `bool rejoined` | Whether they were in this match before. False for somebody new, even one given the number of a player who left. |
-{% endversion %}
 
 ### Events.PlayerLeft
 

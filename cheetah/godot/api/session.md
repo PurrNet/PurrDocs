@@ -49,7 +49,7 @@ This machine is in no match until one starts: from Project Settings > Cheetah > 
 |---|---|
 | `static room: String` | What others join with: a room code, or "&lt;address>:&lt;port>" on Godot's UDP. A guest can read the joined code once connected. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `static region: String` | Where the match's Consensus room is, like "france", for everyone in it. "" in any other match, and in none. After a join it can take a moment to be known. |
@@ -61,7 +61,7 @@ This machine is in no match until one starts: from Project Settings > Cheetah > 
 | `static join_progress: float` | How far this machine is on its way into the match, from 0 to 1, for a loading bar: 1 once it's in, and 0 outside a match. It never goes back during a join.<br>`bar.value = Session.join_progress` |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static start(scene = "") -> bool` | Starts a match of this machine's own, leaving any current one. `open` lets others join it. |
@@ -73,7 +73,7 @@ This machine is in no match until one starts: from Project Settings > Cheetah > 
 |---|---|
 | `static close() -> bool` | Stops new players from joining. Players already in the match stay. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static join(code: String, scene = "") -> bool` | Joins the room with `code` (the host's `Session.room`), leaving any current match. |
@@ -91,7 +91,7 @@ This machine is in no match until one starts: from Project Settings > Cheetah > 
 | `static ban(player: int, message: String = "") -> bool` | Removes a player and keeps them out for the rest of the match. |
 | `static unban(player: int) -> bool` | Lets a banned player join again. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static send_packet(packet: MatchPacket, to: Variant = &"everyone") -> bool` | Sends a packet, an object of your own class that extends MatchPacket, to other players' machines: to everyone else, to one player, or to an array of them (an empty one is nobody). Returns false, with a warning, if it couldn't be sent.<br>`Session.send_packet(frame)`<br>`Session.send_packet(frame, teammates)`<br>Packets aren't part of the match: one can be lost, arrive twice or arrive late, and nothing sends it again. You can send 60 of each class a second, of 512 bytes each. This machine doesn't hear its own. |
@@ -114,38 +114,38 @@ This machine is in no match until one starts: from Project Settings > Cheetah > 
 | `static travel() -> Dictionary` | The time travel state: `first`, `kept`, `last`, `shown`, `hash`, `paused` and more. |
 | `static inspect_packet() -> PackedByteArray` | The full state at the shown tick. |
 
-{% version range="<=0.58.0" %}
+{% version range="<0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static start() -> bool` | Starts a match of this machine's own, leaving any current one. `open` lets others join it. |
 {% endversion %}
 
-{% version range="[0.57.0,0.58.0]" %}
+{% version range="[0.57.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `static open(port: int = 0, code: String = "") -> bool` | Lets others join this match, and starts one first if this machine is in none. With `port > 0`, also listens on that UDP port. `code` is a room code of your own instead of a random one: 6 letters and digits, without I, O, 0 and 1. If another room has it, the room doesn't open and `disconnected` says so.<br>`Session.open(0, "K7QF2M")` |
 | `static open_async(port: int = 0, code: String = "") -> _Result` | Lets others join this match, like `open`, and returns once they can, with the code in `result.room`.<br>`var result := await Session.open_async()`<br>`code_label.text = result.room if result.ok else result.message` |
 {% endversion %}
 
-{% version range="<=0.58.0" %}
+{% version range="<0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static join(code: String) -> bool` | Joins the room with `code` (the host's `Session.room`), leaving any current match. |
 {% endversion %}
 
-{% version range="[0.53.0,0.58.0]" %}
+{% version range="[0.53.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `static join_async(code: String) -> _Result` | Joins the room with `code`, like `join`, and tells you how it went. A join that fails returns a result with `ok` false and why in `message`. `disconnected` is emitted for it too.<br>`var result := await Session.join_async(code)`<br>`if not result.ok: label.text = result.message` |
 {% endversion %}
 
-{% version range="<=0.58.0" %}
+{% version range="<0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static connect_to(address: String, port: int = 7777) -> bool` | Connects directly to a match at `address` and `port`. Add "/0" to the address to create one on a dedicated server. |
 {% endversion %}
 
-{% version range="[0.53.0,0.58.0]" %}
+{% version range="[0.53.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `static connect_to_async(address: String, port: int = 7777) -> _Result` | Connects directly to a match, like `connect_to`, and tells you how it went, like `join_async`. |
@@ -250,7 +250,7 @@ return AuthenticationResult.deny("Steam didn't recognise you.")   # not let in, 
 | `static accept(who: String) -> AuthenticationResult` | Lets the player in. `who` must be unique to the player and never change, like a Steam ID. A player who joins again with the same account gets their place back while the slot is still theirs. |
 | `static deny(why: String) -> AuthenticationResult` | Refuses the player and shows them `why`, up to 255 bytes. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## MatchPacket
 
 `class MatchPacket extends RefCounted`

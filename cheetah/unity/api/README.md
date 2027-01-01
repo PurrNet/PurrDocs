@@ -4,7 +4,7 @@ description: "Every public type of Cheetah for Unity, and what each of its membe
 
 # API reference
 
-These pages are made from the comments in the code of Cheetah. Your editor shows the same text when you hover over a name.
+These pages are made from the comments in the code of Cheetah 0.59.0. Your editor shows the same text when you hover over a name.
 
 ## [Attributes](attributes.md)
 
@@ -33,15 +33,7 @@ What marks a method or a field for the match.
 | [`DontExtrapolate`](attributes.md#dontextrapolate) | On an input's field: goes back to its default as soon as another player's input is late, so a jump isn't held down for them. |
 | [`Length`](attributes.md#length) | Gives an array field a fixed size: `[Length(8)] public int[] lanes;` always has 8 elements. |
 | [`Local`](attributes.md#local) | Only on this machine. |
-
-{% version range=">=0.47.0" %}
-| Name | What it is |
-|---|---|
 | [`MatchResult`](attributes.md#matchresult) | What the match came to, like `[MatchResult] static RaceResult result;`: a static of a struct of yours, one for the game. |
-{% endversion %}
-
-| Name | What it is |
-|---|---|
 | [`Max`](attributes.md#max) | Keeps an input's field or a `[Command]`'s parameter at `max` or less. |
 | [`Min`](attributes.md#min) | Keeps an input's field or a `[Command]`'s parameter at `min` or more. |
 | [`Name`](attributes.md#name) | The exact name in the model file, where the field's name differs: `[Name("Right Hand")] public Bone hand;`. |
@@ -178,7 +170,7 @@ Host, join and leave a match, choose who may join, and send packets.
 | [`MatchAuthenticator`](session.md#matchauthenticator) | Checks who can join. |
 | [`AuthenticationResult`](session.md#authenticationresult) | The result of checking a joining player: [`AuthenticationResult.Accept`](session.md#authenticationresult) or [`AuthenticationResult.Deny`](session.md#authenticationresult). |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Name | What it is |
 |---|---|
 | [`IPacket`](session.md#ipacket) | A struct players' machines send each other outside the match, like a voice chat's sound or a cursor. |
@@ -394,3 +386,13 @@ Pause a match, go back in time, and log.
 |---|---|
 | [`Debug`](testing.md#debug) | Logging and assertions. |
 | [`PurrTimeTravel`](testing.md#purrtimetravel) | Where the runner records a match, so you can pause, rewind and replay it. |
+
+## [More](more.md)
+
+The rest of the public API.
+
+{% version range=">=0.59.0" %}
+| Name | What it is |
+|---|---|
+| [`PurrCharacterController2D`](more.md#purrcharactercontroller2d) | Runs a character along 2D ground: over slopes, up walls and around loops. |
+{% endversion %}

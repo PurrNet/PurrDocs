@@ -16,7 +16,7 @@ This machine's connection to a match: start or join one, and see who is in it.
 |---|---|
 | `string Room` | The code others join this match with, or "". |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `string Region` | Where the match's Consensus room is, like "france", for everyone in it. "" in any other match, and in none. After a join it can take a moment to be known. |
@@ -28,11 +28,9 @@ This machine's connection to a match: start or join one, and see who is in it.
 | `IReadOnlyList<PlayerID> Players` | Every player in the match, this machine's included. Empty when this machine is in no match. |
 {% endversion %}
 
-{% version range=">=0.44.0" %}
 | Property | What it is |
 |---|---|
 | `float CorrectionSmoothing` | How softly objects move to their right place after a wrong prediction. 1 adapts to the player's ping, 2 takes twice as long, 0 jumps at once. Changes only what this machine shows. Starts as Project Settings > Cheetah > Correction Smoothing. |
-{% endversion %}
 
 {% version range=">=0.58.0" %}
 | Property | What it is |
@@ -47,7 +45,7 @@ This machine's connection to a match: start or join one, and see who is in it.
 |---|---|
 | `bool Start()` | Starts a match of this machine's own, leaving any current one. `Open` lets others join it. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `bool Start(string scene)` | Starts a match of this machine's own in this scene, like "res://arena.tscn". A menu without simulated nodes stays on screen until the match is there. |
@@ -57,7 +55,7 @@ This machine's connection to a match: start or join one, and see who is in it.
 |---|---|
 | `bool Join(string code)` | Leaves the current match and joins the one with this code (the host's `Room`). |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `bool Join(string code, string scene)` | Joins the match with this code from a menu without simulated nodes, which stays on screen until this machine is in it. The host's level is the one that opens. |
@@ -68,7 +66,7 @@ This machine's connection to a match: start or join one, and see who is in it.
 |---|---|
 | `bool Leave()` | Leaves this match. This machine is then in none, until `Start`, `Open` or a join. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `bool Open(int port = 0, string code = "", string scene = "")` | Lets others join this match, and starts one first if this machine is in none. `code` is a room code of your own instead of a random one: 6 letters and digits, without I, O, 0 and 1. If another room has it, the room doesn't open and `Disconnected` says so. `scene` is the level to play, from a menu without simulated nodes.<br>`Session.Open(code: "K7QF2M");` |
@@ -89,7 +87,7 @@ This machine's connection to a match: start or join one, and see who is in it.
 | `Task<SessionResult> JoinAsync(string code)` | Joins the room with this code, like `Join`, and tells you how it went. A join that fails returns a result with `Ok` false and why in `Message`: it never throws. `Disconnected` is raised for it too.<br>`var result = await Session.JoinAsync(code);`<br>`if (!result.Ok) status.Text = result.Message;` |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `Task<SessionResult> JoinAsync(string code, string scene)` | Joins from a menu without simulated nodes, which stays on screen until this machine is in the match. The host's level is the one that opens. |
@@ -121,20 +119,20 @@ This machine's connection to a match: start or join one, and see who is in it.
 | `TravelInfo Travel()` | Where time travel is: the tick shown, the ticks you can show, and whether the match is paused. |
 | `byte[] InspectPacket()` | Every entity, component and singleton of the tick shown, as bytes for tools. |
 
-{% version range="<=0.58.0" %}
+{% version range="<0.59.0" %}
 | Method | What it does |
 |---|---|
 | `bool ConnectTo(string address, int port = 7777)` | Leaves the current match and joins the one at this address, like "192.168.1.5". `scene` is for a menu, as in `Join`. |
 {% endversion %}
 
-{% version range="[0.57.0,0.58.0]" %}
+{% version range="[0.57.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `bool Open(int port = 0, string code = "")` | Lets others join this match, and starts one first if this machine is in none. `code` is a room code of your own instead of a random one: 6 letters and digits, without I, O, 0 and 1. If another room has it, the room doesn't open and `Disconnected` says so.<br>`Session.Open(code: "K7QF2M");` |
 | `Task<SessionResult> OpenAsync(int port = 0, string code = "")` | Lets others join this match, like `Open`, and returns once they can, with the code in `Room`. |
 {% endversion %}
 
-{% version range="[0.53.0,0.58.0]" %}
+{% version range="[0.53.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `Task<SessionResult> ConnectToAsync(string address, int port = 7777)` | Connects directly to a match, like `ConnectTo`, and tells you how it went, like `JoinAsync`. |
@@ -254,7 +252,7 @@ The result of checking a joining player: `AuthenticationResult.Accept` or `Authe
 | `static AuthenticationResult Accept(string account)` | Lets the player in. `account` must be unique to the player and never change, like a Steam ID. A player who joins again with the same account gets their place back while the slot is still theirs. |
 | `static AuthenticationResult Deny(string message)` | Refuses the player and shows them `message`, up to 255 bytes. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## IPacket
 
 `interface IPacket`

@@ -24,13 +24,11 @@ Runs the game and shows its entities with Three.js models.
 |---|---|
 | `scene: Object3D` | Where the game's models go. |
 
-{% version range=">=0.38.0" %}
 | Method | What it does |
 |---|---|
 | `instances<D extends EntityDefinition>(def: DefinedEntity<D>, geometry: BufferGeometry, material: Material \| Material[]): InstancedMesh`<br>`instances<V>(component: Component<V>, geometry: BufferGeometry, material: Material \| Material[]): InstancedMesh` | Shows every entity of `component` with one geometry and material, all in one draw call: for hundreds or thousands that look the same, where `models` makes a Mesh of each. The match places them, and instance `i` is `sim.entities(component)[i]`: color it by that number (`setColorAt`), and a ray's hit names it (`hit.instanceId`). There's no model of each, so a [`@view`](attributes.md#view) that takes one is refused, and `modelOf` gives none. If an entity matches two calls of this or of `models`, the first one shows it. |
-{% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `instances<T extends Simulated>(type: abstract new (...args: never[]) => T, geometry: BufferGeometry, material: Material \| Material[]): InstancedMesh` | Shows every entity of `component` with one geometry and material, all in one draw call: for hundreds or thousands that look the same, where `models` makes a Mesh of each. The match places them, and instance `i` is `sim.entities(component)[i]`: color it by that number (`setColorAt`), and a ray's hit names it (`hit.instanceId`). There's no model of each, so a [`@view`](attributes.md#view) that takes one is refused, and `modelOf` gives none. If an entity matches two calls of this or of `models`, the first one shows it. |
@@ -40,7 +38,7 @@ Runs the game and shows its entities with Three.js models.
 |---|---|
 | `frame(): void` | Runs a frame: reads the page's devices, runs the ticks that are due and updates the models. The camera the scene was last drawn with (`renderer.render(scene, camera)`) is what `devices.camera` asks in an input's sample, unless the page named one (`Simulation.load(game, { scene, camera })`, `sim.camera(camera)`). |
 
-{% version range="[0.38.0,0.58.0]" %}
+{% version range="<0.59.0" %}
 | Method | What it does |
 |---|---|
 | `instances<T extends Simulated>(type: abstract new () => T, geometry: BufferGeometry, material: Material \| Material[]): InstancedMesh` | Shows every entity of `component` with one geometry and material, all in one draw call: for hundreds or thousands that look the same, where `models` makes a Mesh of each. The match places them, and instance `i` is `sim.entities(component)[i]`: color it by that number (`setColorAt`), and a ray's hit names it (`hit.instanceId`). There's no model of each, so a [`@view`](attributes.md#view) that takes one is refused, and `modelOf` gives none. If an entity matches two calls of this or of `models`, the first one shows it. |
@@ -147,13 +145,11 @@ Runs the game and shows its entities with Babylon.js meshes. A model is disposed
 |---|---|
 | `scene: Scene` | The scene that shows the match. |
 
-{% version range=">=0.38.0" %}
 | Method | What it does |
 |---|---|
 | `instances<D extends EntityDefinition>(def: DefinedEntity<D>, mesh: Mesh): Mesh`<br>`instances<V>(component: Component<V>, mesh: Mesh): Mesh` | Shows every entity of `component` with one mesh, all in one draw call: for hundreds or thousands that look the same, where `models` has a mesh of each. They're Babylon.js's thin instances, which the match places: instance `i` is `sim.entities(component)[i]`, for a color (`thinInstanceSetAttributeAt`) and for a pick (`pick.thinInstanceIndex`). There's no model of each, so a [`@view`](attributes.md#view) that takes one is refused, and `modelOf` gives none. If an entity matches two calls of this or of `models`, the first one shows it. The mesh is disposed as the match closes. |
-{% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `instances<T extends Simulated>(type: abstract new (...args: never[]) => T, mesh: Mesh): Mesh` | Shows every entity of `component` with one mesh, all in one draw call: for hundreds or thousands that look the same, where `models` has a mesh of each. They're Babylon.js's thin instances, which the match places: instance `i` is `sim.entities(component)[i]`, for a color (`thinInstanceSetAttributeAt`) and for a pick (`pick.thinInstanceIndex`). There's no model of each, so a [`@view`](attributes.md#view) that takes one is refused, and `modelOf` gives none. If an entity matches two calls of this or of `models`, the first one shows it. The mesh is disposed as the match closes. |
@@ -163,7 +159,7 @@ Runs the game and shows its entities with Babylon.js meshes. A model is disposed
 |---|---|
 | `frame(): void` | Runs a frame. Call it before `scene.render()`. Once the scene has been disposed it does nothing. |
 
-{% version range="[0.38.0,0.58.0]" %}
+{% version range="<0.59.0" %}
 | Method | What it does |
 |---|---|
 | `instances<T extends Simulated>(type: abstract new () => T, mesh: Mesh): Mesh` | Shows every entity of `component` with one mesh, all in one draw call: for hundreds or thousands that look the same, where `models` has a mesh of each. They're Babylon.js's thin instances, which the match places: instance `i` is `sim.entities(component)[i]`, for a color (`thinInstanceSetAttributeAt`) and for a pick (`pick.thinInstanceIndex`). There's no model of each, so a [`@view`](attributes.md#view) that takes one is refused, and `modelOf` gives none. If an entity matches two calls of this or of `models`, the first one shows it. The mesh is disposed as the match closes. |
@@ -194,13 +190,13 @@ It has everything [`LoadOptions`](session.md#loadoptions) has, and:
 | Property | What it is |
 |---|---|
 | `scene: Phaser.Scene` | The scene that shows the match: `this`, in its `create()`. The match closes when the scene shuts down. |
-| `pixelsPerUnit?: number` | How many of the scene's pixels one unit of the match is. Default: 100. |
+| `pixelsPerUnit?: number` | How many of the scene's pixels one unit of the match is. Default: 100. Leave it out with `purr({ pixels: true })`, where the match counts in pixels itself. |
 
 ### Simulation
 
 `class Simulation extends ModelSimulation<Model>`
 
-Runs the game and shows its entities with Phaser's game objects. The match has y up and counts in units, and Phaser has y down and counts in pixels: places are turned over and multiplied here, so a sprite stays upright and is drawn in pixels. Phaser frees nothing by itself, so a model is destroyed with its entity.
+Runs the game and shows its entities with Phaser's game objects. The match has y up and counts in units, and Phaser has y down and counts in pixels: places are turned over and multiplied here, so a sprite stays upright and is drawn in pixels. With `purr({ pixels: true })` the match counts as Phaser does, and they go as they are. Phaser frees nothing by itself, so a model is destroyed with its entity.
 
 | Property | What it is |
 |---|---|
@@ -230,13 +226,13 @@ It has everything [`LoadOptions`](session.md#loadoptions) has, and:
 | Property | What it is |
 |---|---|
 | `scene: Container` | Where the game's models go. Move, turn and scale it (evenly) to look elsewhere: it's the game's camera. |
-| `pixelsPerUnit?: number` | How many of the scene's pixels one unit of the match is. Default: 100. |
+| `pixelsPerUnit?: number` | How many of the scene's pixels one unit of the match is. Default: 100. Leave it out with `purr({ pixels: true })`, where the match counts in pixels itself. |
 
 ### Simulation
 
 `class Simulation extends ModelSimulation<Container>`
 
-Runs the game and shows its entities with PixiJS. The match has y up and counts in units, and PixiJS has y down and counts in pixels: places are turned over and multiplied here, so a sprite stays upright and is drawn in pixels.
+Runs the game and shows its entities with PixiJS. The match has y up and counts in units, and PixiJS has y down and counts in pixels: places are turned over and multiplied here, so a sprite stays upright and is drawn in pixels. With `purr({ pixels: true })` the match counts as PixiJS does, and they go as they are.
 
 | Property | What it is |
 |---|---|

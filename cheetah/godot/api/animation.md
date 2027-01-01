@@ -19,22 +19,9 @@ The match's animator, the same on every machine. Add it as a child of a simulate
 | `speed = 1.0` | How fast the animator plays. 1 is normal, 0 stops it. |
 | `triggers: PackedStringArray = []` | Parameters to treat as triggers, which reset when a transition uses them. Parameters passed to `set_trigger("...")` in simulated code are added automatically. |
 | `blend_parameters: Dictionary = {}` | Maps BlendSpace1D/2D state names to parameter names, e.g. `{"Move": "Speed"}`. A 2D one has two, across then up: `{"Strafe": "x,y"}`. |
-
-{% version range=">=0.47.0" %}
-| Property | What it is |
-|---|---|
 | `layer_count: int` | How many layers it has. |
 | `parameter_count: int` | How many parameters it has. |
 | `is_initialized: bool` | Whether the match shows this node, with its animator |
-{% endversion %}
-
-{% version range="<0.47.0" %}
-| Property | What it is |
-|---|---|
-| `layer_count: int = 0` | How many layers it has. |
-| `parameter_count: int = 0` | How many parameters it has. |
-| `is_initialized: bool = true` | Whether the match shows this node, with its animator |
-{% endversion %}
 
 | Method | What it does |
 |---|---|
@@ -49,15 +36,7 @@ The match's animator, the same on every machine. Add it as a child of a simulate
 | `get_integer(param: Variant) -> int` | An int parameter's value, or 0 if there is none by that name. |
 | `get_layer_weight(layer: int) -> float` | How much a layer shows, from 0 to 1. |
 | `set_layer_weight(layer: int, weight: float) -> void` | Sets how much a layer shows, from 0 to 1. Simulated code only. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `get_layer_index(layer_name: String) -> int` | A layer's index, or -1 if there is none by that name. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `get_layer_name(layer: int) -> String` | A layer's name. |
 | `get_current_state_info(layer = 0) -> StateInfo` | The state a layer is in. |
 | `get_next_state_info(layer = 0) -> StateInfo` | The state a layer is changing to. Empty when it isn't changing. |
@@ -81,12 +60,6 @@ The match's animator, the same on every machine. Add it as a child of a simulate
 | `set_look_at_position(position: Vector3) -> void` | Has the head look at a place in the world. Give it a weight too, with `set_look_at_weight`. |
 | `set_look_at_weight(weight: float, body_weight = 0.0, head_weight := 1.0, eyes_weight := 0.0, clamp_weight := 0.5) -> void` | How far the head turns to look, and how much of it the body, the head and the eyes take, each from 0 to 1. `clamp_weight` is how much of a half turn it never makes. |
 | `set_look_at_head(bone: String) -> void` | The bone that looks, on a skeleton whose head isn't named `Head`. It looks along its skeleton's +Z. |
-{% endversion %}
-
-{% version range="<0.47.0" %}
-| Method | What it does |
-|---|---|
-| `get_layer_index(name: String) -> int` | A layer's index, or -1 if there is none by that name. |
 {% endversion %}
 
 ### PurrAnimator.StateInfo

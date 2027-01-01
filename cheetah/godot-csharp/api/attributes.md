@@ -102,13 +102,11 @@ On a field, component, singleton or event: it is never sent or rolled back, and 
 
 On an `[On<T>]` or `[OnChanged]` method: it runs on this machine as plain C#, for sounds, effects and UI. It can use the engine's objects, but can't change the match.
 
-{% version range=">=0.47.0" %}
 ## MatchResult
 
 `[MatchResult]`
 
 What the match came to, like `[MatchResult] static RaceResult result;`: a static of a struct of yours, one for the game. Set it or change it in any tick. A finished match's result is what it was when the match ended, and a replay of the match reads the same one back.
-{% endversion %}
 
 ## Max
 

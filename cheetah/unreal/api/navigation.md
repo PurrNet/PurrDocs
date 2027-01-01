@@ -21,7 +21,7 @@ Paths over the ground that the level's Nav Mesh Bounds Volumes have made in the 
 | `static FMatchNavAgent For(FName Agent)` | The ground made for another of the project's agents, by its name in Project Settings > Navigation System. Without it, it's the first's. |
 | `static int32 MaskOf(TSubclassOf<UNavAreaBase> Area)` | The bit an AreaMask has for an area: MaskOf(UNavArea_Road::StaticClass()) for its ground alone, and ~MaskOf(...) for all the rest. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static void SetGround(ASimulatedActor* Actor, const FMatchNavMesh& Ground, float Radius = 50)` | Gives an Actor ground made in simulated code, in the Actor's own space, from the next tick on: FMatchNavigation::SetGround(this, FMatchNavMesh::FromMesh(Floor)). It goes where the Actor does and with it, and a Purr Path Following and the calls above walk it as they do the level's. An empty one takes away what it had. Radius is of those who walk it: what blocks the ground there is passed by that far. |
@@ -30,14 +30,14 @@ Paths over the ground that the level's Nav Mesh Bounds Volumes have made in the 
 | `static void SetLinks(ASimulatedActor* Actor, const TArray<FNavigationLink>& Links)` | Gives an Actor links that paths go over from the next tick on, as a Nav Link Proxy's simple ones, in the Actor's own space: FMatchNavigation::SetLinks(this, { FNavigationLink(FVector(0, 0, 0), FVector(400, 0, -300)) }). They go where the Actor does and with it. Others take the place of those it was given, and an empty list takes them away. |
 {% endversion %}
 
-{% version range="[0.58.0]" %}
+{% version range="[0.58.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `static void SetGround(ASimulatedActor* Actor, const FMatchNavMesh& Ground)` | Gives an Actor ground made in simulated code, in the Actor's own space, from the next tick on: FMatchNavigation::SetGround(this, FMatchNavMesh::FromMesh(Floor)). It goes where the Actor does and with it, and a Purr Path Following and the calls above walk it as they do the level's. An empty one takes away what it had. |
 {% endversion %}
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## EMatchNavShape
 
 `enum EMatchNavShape`
@@ -95,7 +95,7 @@ What the match's AI walks over: Nav = FMatchNavMesh::FromMesh(Ground), then Nav.
 | `int32 Nearest(const FVector& Point, FVector& OnSurface, int32 AreaMask = -1) const` | The point of the ground nearest Point, and the triangle it's on, -1 for no ground. |
 | `bool Raycast(const FVector& From, const FVector& To, FVector& Hit, int32 AreaMask = -1) const` | Whether the ground ends on the way from From straight to To. Hit is where, or To. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## FMatchNavObstacle
 
 `struct FMatchNavObstacle`
@@ -125,7 +125,7 @@ The way a Purr Path Following goes, as the match has it: that component's alone.
 |---|---|
 | `void WalksFor(FName Agent, float Radius, float Height)` | None is the agent whose ground fits one of this size. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `void SetsOff(bool bAnew, bool bStands)` | bStands: it's on the ground, and so not on its way over a link. |
@@ -142,7 +142,7 @@ The way a Purr Path Following goes, as the match has it: that component's alone.
 | `float LeftPastNext() const` | How long its path is past the next point. |
 | `TArray<FVector> Points(bool bGoes) const` | Its corners in the world, or none: in simulated code and in this machine's own. |
 
-{% version range="<=0.58.0" %}
+{% version range="<0.59.0" %}
 | Method | What it does |
 |---|---|
 | `bool Heads(const FVector& Feet, float Height, float Near)` | Takes it on from where its Actor's feet are: false where there's no ground under it, or no way. |

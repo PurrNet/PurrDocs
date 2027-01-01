@@ -28,15 +28,7 @@ Runs the match on this machine and shows its entities as GameObjects. Play adds 
 |---|---|
 | `PhysicsMirror physicsMirror` | What Unity's own physics sees of the match's objects. |
 | `int tickRate` | Ticks per second of the matches this machine starts: the PurrNet NetworkManager's Tick Rate where there is one, else this runner's. Setting it overrides the NetworkManager's for the match, and leaves PurrNet's own as it is. Setting it during a match applies from the next match on, and joining a match runs at that match's rate. |
-
-{% version range=">=0.48.0" %}
-| Property | What it is |
-|---|---|
 | `int timeout` | How many seconds a silent player stays in the match before they're dropped, and how long this machine waits for a silent host. 0: the game's `timeout` setting. Setting it applies at once. On PurrNet's transports it isn't used, as their own timeout decides. |
-{% endversion %}
-
-| Property | What it is |
-|---|---|
 | `PurrStartFlags startServerFlags` | Where this game starts the match's server by itself. With `PurrRunner.startClientFlags` too, it hosts and plays. A NetworkManager in the scene has its own flags, and these aren't used. |
 | `PurrStartFlags startClientFlags` | Where this game joins the match by itself. In Single Player and Consensus nobody hosts, so either flag starts the match. |
 | `string address` | The address a game that joins by itself connects to. `127.0.0.1` is this computer. |
@@ -51,12 +43,7 @@ Runs the match on this machine and shows its entities as GameObjects. Play adds 
 | `bool readEverything` | Reads every component, singleton and event from the match each frame, not only the ones your scripts use. |
 | `PurrTimeTravel timeTravel` | Where matches this machine runs are recorded, so you can pause, rewind and replay them. |
 | `float keepSeconds` | How many seconds of recent ticks to keep ready. Older ticks are replayed from the recording. |
-
-{% version range=">=0.44.0" %}
-| Property | What it is |
-|---|---|
 | `float correctionSmoothing` | How softly objects move to their right place after a wrong prediction. 1 adapts to the player's ping, 0 jumps right away. Changes only what this machine shows. |
-{% endversion %}
 
 {% version range=">=0.58.0" %}
 | Property | What it is |
@@ -75,19 +62,11 @@ Runs the match on this machine and shows its entities as GameObjects. Play adds 
 | `PurrEmbedStatus status` | Everything the game says about its session this frame. |
 | `bool running` | Whether a game is running. |
 | `PurrSessionState state` | Whether this machine is in a match. |
-
-{% version range=">=0.39.0" %}
-| Property | What it is |
-|---|---|
 | `int ping` | Round trip to the machine that runs the match, in milliseconds. In a Consensus room, to its relay. 0 on the host, in a match played alone and outside a match. |
-{% endversion %}
-
-| Property | What it is |
-|---|---|
 | `string effectiveProjectKey` | The PurrLay project key the running game uses, or `""` for none. |
 | `string room` | The code others join the match with, or `""`. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `string roomRegion` | Where the match's Consensus room is, like "france", for everyone in it. "" in any other match, and in none. After a join it can take a moment to be known. `PurrRunner.region` is the setting for where new rooms open. |

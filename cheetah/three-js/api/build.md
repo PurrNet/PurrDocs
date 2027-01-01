@@ -25,17 +25,18 @@ Simulation settings override the production build's purr(...) options in vite.co
 | `root: string` | Project folder with `tsconfig.json`. |
 | `outDir?: string` | Folder for the server executable and generated source. Default: `<root>/dist/server`. |
 | `title?: string` | The game's name. Default: the name in `package.json`, or `"game"`. |
-| `tickRate?: number` | Match ticks per second. Default: 60. |
-| `maxPlayers?: number` | Most players in a match. Default: 16. |
 
-{% version range=">=0.48.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
-| `timeout?: number` | Seconds a silent player stays in the match before the server drops them. Default: 5. |
+| `pixels?: boolean` | The match counts in the page's pixels, y down. Default: false, which is in meters, y up. |
 {% endversion %}
 
 | Property | What it is |
 |---|---|
+| `tickRate?: number` | Match ticks per second. Default: 60. |
+| `maxPlayers?: number` | Most players in a match. Default: 16. |
+| `timeout?: number` | Seconds a silent player stays in the match before the server drops them. Default: 5. |
 | `maxRewind?: number` | Seconds of collider history for lag compensation. `0` turns it off. |
 
 {% version range=">=0.57.0" %}
@@ -45,7 +46,7 @@ Simulation settings override the production build's purr(...) options in vite.co
 | `predictionRange?: number` | With `"rollback"`, how far from their own entities clients predict, in world units. Default: everything. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `earlyInputs?: boolean` | With `"rollback"`, players hear each other's inputs a little before the tick they're for. Default: true. |
@@ -100,14 +101,18 @@ What the `purr(...)` plugin takes in vite.config.
 | `mode?: "debug" \| "release" \| "distribution"` | Build mode: "debug" (the dev server's default), "release" (optimized, keeps names) or "distribution" (`vite build`'s default, optimized and smallest). |
 | `purr?: string` | Path to purr, to use one other than the version this package downloads. |
 | `title?: string` | The game's name. Default: the name in package.json. |
-| `tickRate?: number` | Match ticks per second. Default: 60. |
-| `maxPlayers?: number` | Most players in a match. Default: 16. |
 
-{% version range=">=0.48.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
-| `timeout?: number` | Seconds a silent player stays in the match before they're dropped, and that players wait for a silent host. Default: 5. |
+| `pixels?: boolean` | The match counts in the page's pixels, y down, as Phaser and PixiJS do: a sprite's place on the page is its place in the match, and a meter is 100 pixels to [`Physics2D`](physics-2d.md#physics2d). For 2D games. Default: false, which is in meters, y up. |
 {% endversion %}
+
+| Property | What it is |
+|---|---|
+| `tickRate?: number` | Match ticks per second. Default: 60. |
+| `maxPlayers?: number` | Most players in a match. Default: 16. |
+| `timeout?: number` | Seconds a silent player stays in the match before they're dropped, and that players wait for a silent host. Default: 5. |
 
 {% version range=">=0.58.0" %}
 | Property | What it is |
@@ -127,7 +132,7 @@ What the `purr(...)` plugin takes in vite.config.
 | `predictionRange?: number` | With `prediction: "rollback"`, how far from this player's entities a client predicts, in world units. Entities farther away show their last confirmed state. Default: everything is predicted. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `earlyInputs?: boolean` | With `prediction: "rollback"`, players hear each other's inputs a little before the tick they're for, as they reach the host or the relay. Clients then guess less and other players look more up to date. `false` turns it off, for a game where a changed client that sees an input a moment early would be unfair. Default: true. |
@@ -147,7 +152,7 @@ What the `purr(...)` plugin takes in vite.config.
 |---|---|
 | `authenticator?: string` | The module that checks who joins, like "./src/auth.ts". It exports a class that extends [`MatchAuthenticator`](session.md#matchauthenticator). Without it, anyone can join. Dedicated servers built with purr-server use the same one. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `telemetry?: boolean` | Sends PurrNet anonymous usage data, such as Cheetah's version and how many players a match has. Never names, room codes or anything a player types. The built game sends it too. Default: true. |

@@ -30,12 +30,7 @@ The match's clock, waits and match-wide events. Only in simulated code.
 | `send<E extends MatchEvent>(event: abstract new () => E, values?: EventValues<E>): void` | Sends `event` to the whole match, heard by static `@on(...)` methods. |
 | `wait(seconds: f32): Promise<void>` | Waits `seconds` of match time, rounded to whole ticks. Use it in `async` simulated methods. |
 | `nextTick(): Promise<void>` | Waits one tick. Use it in `async` simulated methods. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `finish(): void` | Ends the match for everyone, once this tick is over. Its result is what the [`@matchResult`](attributes.md#matchresult) static holds then. |
-{% endversion %}
 
 ## Simulated
 
@@ -191,17 +186,9 @@ What `entities`, `get` and a binding's `models` take: one of the module's compon
 
 A batch of blended values. No entity array, models or per-row records.
 
-{% version range=">=0.47.0" %}
 | Constructor | What it does |
 |---|---|
 | `new ComponentRows(packet: FramePacket, type: number, layout: SchemaType, shapes: readonly SchemaShape[], refresh: () => void)` | @internal |
-{% endversion %}
-
-{% version range="<0.47.0" %}
-| Constructor | What it does |
-|---|---|
-| `new ComponentRows(packet: FramePacket, type: number, layout: SchemaType, refresh: () => void)` | @internal |
-{% endversion %}
 
 | Property | What it is |
 |---|---|
@@ -271,7 +258,6 @@ What `EntityDef.spawn(...)` takes: fields for each component, plus position, rot
 
 Anything that names an entity in simulated code, for joints, a query's `ignore` and `inside(sensor)`.
 
-{% version range=">=0.38.0" %}
 ## FieldOf
 
 ```ts
@@ -279,7 +265,6 @@ type FieldOf<V> = V extends Simulated ? OwnFields<V, Simulated> : V extends Shar
 ```
 
 The names `get` takes for one field of `V`: a component's fields, or a simulated class's own and those of the classes above it. Not its methods, nor what every object has ([`position`](attributes.md#position), `owner`), which are read from the object itself.
-{% endversion %}
 
 ## FieldsOf
 
@@ -304,7 +289,7 @@ The built game: `import { game } from "./game/game.js"`.
 | `pack: GameFile \| null` | The game's assets, or `null` for a game with none. |
 | `flags: readonly string[]` | Names of flags enums, whose values are numbers. Other enums use their members' names. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## GameEvent
 
 `interface GameEvent<Values>`
@@ -348,7 +333,7 @@ A quaternion. Reads as a Quat. Send anything with x, y, z and w.
 | `z: number` | The z of the quaternion, not an angle. |
 | `w: number` | The w of the quaternion. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## SharedComponent
 
 `class SharedComponent`

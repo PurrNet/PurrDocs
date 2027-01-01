@@ -20,7 +20,7 @@ To learn how to use this, read [Physics](../../world/physics/README.md).
 | `bounceSpeed: f32` | Minimum closing speed (m/s) for restitution bounce (default `1`). Read or write in simulated code. |
 | `sleeping: boolean` | Whether resting bodies fall asleep (default `true`). Read or write in simulated code. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `maxAngularVelocity: f32` | The fastest a body with no `maxAngularVelocity` of its own spins, in radians/second. Below 0 for no limit (default `-1`). Read or write in simulated code. |
@@ -96,7 +96,7 @@ A 3D rigid body (`Box3D.Body`).
 | `rewind: boolean` | Keeps where it was, so a query with `rewind` can hit it where a player saw it. Needs `purr({ maxRewind })`. |
 | `mass: f32` | Its mass in kilograms. 0 is what its colliders' sizes and densities make it. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `maxAngularVelocity: f32` | The fastest it spins, in radians/second. Below 0 for [`Physics3D.maxAngularVelocity`](#physics3d) (default `-1`). |
@@ -140,7 +140,7 @@ What `new Physics3D.Body()` takes.
 | `rewind?: boolean` | Keeps where it was, so a query with `rewind` can hit it where a player saw it (default `false`). Needs `purr({ maxRewind })`. |
 | `mass?: f32` | Its mass in kilograms (default `0`): 0 is what its colliders' sizes and densities make it. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `maxAngularVelocity?: f32` | The fastest it spins, in radians/second. Below 0 for [`Physics3D.maxAngularVelocity`](#physics3d) (default `-1`). |
@@ -176,12 +176,7 @@ A 3D box collider (`Box3D.Box`).
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics3D.BoxColliderOptions
 
@@ -198,12 +193,7 @@ What `new Physics3D.BoxCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics3D.CapsuleCollider
 
@@ -221,12 +211,7 @@ A 3D capsule collider (`Box3D.Capsule`), standing along local Y.
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics3D.CapsuleColliderOptions
 
@@ -244,12 +229,7 @@ What `new Physics3D.CapsuleCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 {% version range=">=0.52.0" %}
 ### Physics3D.Car
@@ -453,12 +433,7 @@ A 3D convex hull collider (`Box3D.HullCollider`).
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics3D.HullColliderOptions
 
@@ -476,12 +451,7 @@ What `new Physics3D.HullCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics3D.IgnoreCollisionOptions
 
@@ -536,12 +506,7 @@ A 3D static triangle mesh collider (`Box3D.MeshCollider`).
 | `rotation: Quat` | How it is turned on the entity. |
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics3D.MeshColliderOptions
 
@@ -558,12 +523,7 @@ What `new Physics3D.MeshCollider()` takes.
 | `rotation?: Quat` | How it is turned on the entity (default [`Quat.identity`](math.md#quat)). |
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics3D.OverlapOptions
 
@@ -653,12 +613,7 @@ A 3D sphere collider (`Box3D.Sphere`).
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics3D.SphereColliderOptions
 
@@ -674,12 +629,7 @@ What `new Physics3D.SphereCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 {% version range=">=0.51.0" %}
 ### Physics3D.SweepOptions

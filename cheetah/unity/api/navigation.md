@@ -23,7 +23,7 @@ Finds paths for AI in simulated code, the same on every machine.
 | `bool Raycast(Vector3 from, Vector3 to, int mask, out Vector3 hit)` | Whether something stops a straight walk along the ground, in the areas in `mask` alone, and where. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `void SetGround(SimulatedIdentity on, Navigation.NavMesh mesh, float radius = 0.5, float step = 0.4)` | Gives an object a NavMesh as its ground, for agents and `Navigation.FindPath` to walk beside those baked in the editor: `Navigation.SetGround(this, Navigation.NavMesh.FromMesh(floor))`. The mesh is in the object's own space, so the ground moves with the object, and it's gone when the object is. An empty NavMesh takes it away. It's walked from the next tick on. |
@@ -42,7 +42,7 @@ Finds paths for AI in simulated code, the same on every machine.
 | `Navigation.AgentType For(string agentType)` | The NavMeshes baked for another agent type, by its name in the Navigation window: `Navigation.For("Large")`. Without it, they are those of the window's first, Humanoid. |
 {% endversion %}
 
-{% version range="[0.58.0]" %}
+{% version range="[0.58.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `void SetGround(SimulatedIdentity on, Navigation.NavMesh mesh)` | Gives an object a NavMesh as its ground, for agents and `Navigation.FindPath` to walk beside those baked in the editor: `Navigation.SetGround(this, Navigation.NavMesh.FromMesh(floor))`. The mesh is in the object's own space, so the ground moves with the object, and it's gone when the object is. An empty NavMesh takes it away. It's walked from the next tick on. |
@@ -66,7 +66,7 @@ The NavMeshes baked for one agent type ([`Navigation.For`](#navigation)).
 | `bool Raycast(Vector3 from, Vector3 to, int mask, out Vector3 hit)` | Whether something stops a straight walk along the ground, in the areas in `mask` alone, and where. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Navigation.Link
 
 `struct Navigation.Link`
@@ -115,7 +115,7 @@ Ground made in code for AI to walk on, usually with `FromMesh`. Its triangles fa
 | `bool Raycast(Vector3 from, Vector3 to, out Vector3 hit)` | Whether something stops a straight walk along the ground, and where. |
 | `static Navigation.NavMesh FromMesh(Geometry.Mesh mesh)` | Makes ground from a mesh, ready for paths. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Navigation.Obstacle
 
 `struct Navigation.Obstacle`
@@ -136,7 +136,7 @@ What agents go around, with the members of Unity's NavMeshObstacle: a box of one
 | `float carvingTimeToStationary` | How long it stands still, in seconds, before it carves again. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Navigation.OffMeshLinkData
 
 `struct Navigation.OffMeshLinkData`
@@ -184,7 +184,7 @@ Walks its object over the match's NavMesh to where a \[Simulate\] method sends i
 | `float radius` | How wide it is to other agents, from its middle, and how near a corner of its path it comes before it turns to the next. |
 | `float height` | How tall it is: agents one above the other don't go around each other. It's put on ground up to four times as far off as this, and 8 meters at least. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `ObstacleAvoidanceType obstacleAvoidanceType` | How well it goes around other agents and obstacles. A lower quality minds fewer of those near it. With NoObstacleAvoidance it goes straight on, and is only kept from standing in them. |
@@ -197,7 +197,7 @@ Walks its object over the match's NavMesh to where a \[Simulate\] method sends i
 | `int areaMask` | The areas it walks, a bit each: `1 << 3` is the fourth of the Navigation window's. |
 | `string agentType` | Whose NavMeshes it walks, by the agent type's name in the Navigation window. Empty is the window's first, Humanoid. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `bool autoTraverseOffMeshLink` | Whether it goes over NavMesh Links by itself, in a straight line at its own speed. Off, it stops where a link begins, and simulated code takes it over: move the object, then call `PurrNavMeshAgent.CompleteOffMeshLink`. |
@@ -212,7 +212,7 @@ Walks its object over the match's NavMesh to where a \[Simulate\] method sends i
 | `bool hasPath` | Whether it has a path to walk. |
 | `bool pathPending` | Always false: a path is found in the tick that asks for it. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `bool isPathStale` | Whether what's cut in the ground has changed since its path was found, so that something is on the path, or there may be a way where there was none. With `PurrNavMeshAgent.autoRepath` a new one is found by itself, most often in the same tick. |
@@ -230,7 +230,7 @@ Walks its object over the match's NavMesh to where a \[Simulate\] method sends i
 | `Vector3 nextPosition` | Where it moves the object: on the ground, and its base offset above it. Set, it's put on the ground nearest that and goes on from there. |
 | `Vector3 pathEndPosition` | Where its path ends. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `bool isOnOffMeshLink` | Whether it's on a NavMesh Link, going over it or waiting to be taken over. |
@@ -245,7 +245,7 @@ Walks its object over the match's NavMesh to where a \[Simulate\] method sends i
 | `bool Warp(Vector3 newPosition)` | Puts it on the ground nearest `newPosition` at once, with no path. False where there's none. |
 | `void Move(Vector3 offset)` | Moves it by `offset` along the ground, as far as that goes. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `void CompleteOffMeshLink()` | Takes it off the link it's on, onto the ground at the link's end, and it walks on. For one with `PurrNavMeshAgent.autoTraverseOffMeshLink` off, once the code has brought it over. |

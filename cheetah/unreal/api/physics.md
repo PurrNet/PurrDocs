@@ -27,38 +27,23 @@ Makes a simulated Actor a body of the match's physics, the same on every machine
 |---|---|
 | `EPurrBodyType Type` | Whether physics moves it, or code does. |
 | `float Mass` | In kilograms. 0 is what its shapes' size and their physical materials' density make it. |
-
-{% version range=">=0.42.0" %}
-| Property | What it is |
-|---|---|
 | `FVector CenterOfMassOffset` | How far from where its shapes put it its weight is centered, in the Actor's own axes. Lower, and a car tips over less. |
-{% endversion %}
-
-| Property | What it is |
-|---|---|
 | `float GravityScale` | How much of the project's gravity pulls it: 0 is none. |
 | `float LinearDamping` | How quickly it slows down by itself. 0 is not at all. |
 | `float AngularDamping` | How quickly its turning slows down by itself. 0 is not at all. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `float MaxAngularVelocity` | The fastest it spins. Unticked, it's Project Settings > Engine > Physics > Max Angular Velocity. |
+| `bool bStartAwake` | Unticked, it stays where it's put until something touches it or code pushes it. |
 {% endversion %}
 
 | Property | What it is |
 |---|---|
 | `bool bUseCCD` | For what is small and fast: it doesn't pass through another moving body between two ticks. |
 | `bool bRewind` | Keeps where it was, for Match::Rewind: a shot is held against it where the player who fired saw it. For what can be shot, and Max Rewind in Project Settings > Plugins > PurrNet Cheetah says how far back. |
-
-{% version range=">=0.42.0" %}
-| Property | What it is |
-|---|---|
 | `EPurrPlane Plane` | For a 2D game: it never leaves this plane, and turns only within it. The locks below hold it besides. |
-{% endversion %}
-
-| Property | What it is |
-|---|---|
 | `bool bLockXTranslation` | It never moves along the world's X. |
 | `bool bLockYTranslation` | It never moves along the world's Y. |
 | `bool bLockZTranslation` | It never moves along the world's Z. |
@@ -75,7 +60,7 @@ Makes a simulated Actor a body of the match's physics, the same on every machine
 | `float GetLinearDamping() const` | How quickly it slows down by itself. |
 | `float GetAngularDamping() const` | How quickly its turning slows down by itself. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `float GetMaxAngularVelocityInRadians() const` | The fastest it spins, in radians a second: its own Max Angular Velocity, or else the project's. |
@@ -92,10 +77,6 @@ Makes a simulated Actor a body of the match's physics, the same on every machine
 | `void SetPhysicsAngularVelocityInDegrees(FVector NewVelocity, bool bAddToCurrent = false)` | How fast it turns around each axis from now on, in degrees a second. bAddToCurrent adds that to its turning. |
 | `void AddImpulse(FVector Impulse, bool bVelChange = false)` | In kilogram centimeters a second, or a change of its speed whatever it weighs. |
 | `void AddAngularImpulseInRadians(FVector Impulse, bool bVelChange = false)` | A push that turns it, once. bVelChange: a change of how fast it turns, in radians a second, whatever it weighs. |
-
-{% version range=">=0.42.0" %}
-| Method | What it does |
-|---|---|
 | `void AddAngularImpulseInDegrees(FVector Impulse, bool bVelChange = false)` | A push that turns it, once. bVelChange: a change of how fast it turns, in degrees a second, whatever it weighs. |
 | `void AddForce(FVector Force, bool bAccelChange = false)` | For this tick: call it each tick it pushes. bAccelChange: whatever it weighs. |
 | `void AddTorqueInRadians(FVector Torque, bool bAccelChange = false)` | Turns it for this tick: call it each tick it pushes. bAccelChange: in radians a second squared, whatever it weighs. |
@@ -109,17 +90,13 @@ Makes a simulated Actor a body of the match's physics, the same on every machine
 | `void SetCenterOfMass(FVector Offset)` | Centers its weight that far from where its shapes put it, in the Actor's own axes: Center Of Mass Offset in its Details. |
 | `void SetMassOverrideInKg(float MassInKg, bool bOverrideMass = true)` | What it weighs from now on, in kilograms, or as its shapes make it where bOverrideMass is false. |
 | `void SetUseCCD(bool bInUseCCD)` | Whether it stops at another moving body it would pass through between two ticks (Use CCD in its Details). |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `void SetEnableGravity(bool bGravityEnabled)` | Whether gravity pulls it from now on. |
 | `void SetEnableRewind(bool bKeepsPast)` | Whether it keeps where it was from now on, for Match::Rewind (Rewind in its Details). |
 | `void SetSimulatePhysics(bool bSimulate)` | Dynamic, or else Kinematic. |
 | `void SetLinearDamping(float InDamping)` | How quickly it slows down by itself from now on. 0 is not at all. |
 | `void SetAngularDamping(float InDamping)` | How quickly its turning slows down by itself from now on. 0 is not at all. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `void SetPhysicsMaxAngularVelocityInDegrees(float NewMaxAngVel, bool bAddToCurrent = false)` | The fastest it spins from now on, in degrees a second, whatever the project says (Max Angular Velocity in its Details). |
@@ -130,28 +107,13 @@ Makes a simulated Actor a body of the match's physics, the same on every machine
 |---|---|
 | `void SetMesh(const FMatchMesh& Mesh)` | What it meets from now on is the mesh's triangles, by their front: the ground of a level made in the match. A body of triangles stands still, so it's Static from then on. Give it again after a change to the mesh. |
 | `void SetMesh(const TArray<FVector>& Vertices, const TArray<int32>& Indices)` | The same by the mesh's own points and triangles, in the order FMatchMesh's Indices are. |
-
-{% version range=">=0.37.0" %}
-| Method | What it does |
-|---|---|
 | `void SetCollisionResponseToChannel(ECollisionChannel Channel, ECollisionResponse NewResponse)` | What each collision component of the Actor does from now on with what is of that channel: ECR_Block, ECR_Overlap or ECR_Ignore. |
 | `void SetCollisionResponseToAllChannels(ECollisionResponse NewResponse)` | What each collision component of the Actor does from now on with everything: with ECR_Ignore it goes through the level. |
 | `void SetCollisionObjectType(ECollisionChannel Channel)` | The kind of object the Actor is from now on, to what it meets and to traces: ECC_Pawn, or one of the project's own. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `void ClearMesh()` | Takes away what SetMesh gave it. |
 | `void WakeAllRigidBodies()` | Wakes it, where it fell asleep at rest. |
 | `void PutAllRigidBodiesToSleep()` | Puts it to sleep: it stays where it is until something touches or pushes it. |
 
-{% version range="<0.42.0" %}
-| Method | What it does |
-|---|---|
-| `void AddForce(FVector Force)` | For this tick: call it each tick it pushes. |
-{% endversion %}
-
-{% version range=">=0.42.0" %}
 ## EPurrPlane
 
 `enum EPurrPlane`
@@ -164,7 +126,6 @@ The plane a Purr Body is held to, for a 2D game.
 | `None` | Moves and turns every way. |
 
 And: `YZPlane`, `XZPlane`, `XYPlane`
-{% endversion %}
 
 ## FCapsuleMove
 
@@ -177,20 +138,13 @@ What Match::MoveCapsule met.
 | `bool bFloor` | It ended on ground it can stand on, going down. |
 | `bool bCeiling` | Something over it stopped it, going up. |
 | `bool bSide` | Something beside it stopped it or turned it, or ground too steep to stand on. |
-
-{% version range=">=0.42.0" %}
-| Property | What it is |
-|---|---|
 | `bool bSimulatingPhysics` | ...and that is a body the physics moves, which a push would move. |
-{% endversion %}
 
-{% version range=">=0.37.0" %}
 ## FActorsToIgnore
 
 `struct FActorsToIgnore`
 
 Who a trace or an overlap of the match's passes by: an Actor, {this, Mate}, a TArray of Actors, or nullptr.
-{% endversion %}
 
 ## FMatchRewind
 

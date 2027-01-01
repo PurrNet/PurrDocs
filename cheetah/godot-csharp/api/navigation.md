@@ -23,7 +23,7 @@ Finds paths for AI in simulated code, the same on every machine.
 | `bool Raycast(Vector3 from, Vector3 to, int mask, out Vector3 hit)` | Whether something stops a straight walk along the ground, in the areas in `mask` alone, and where. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `void SetGround(Node on, Navigation.NavMesh mesh, float radius = 0.5, float step = 0.4)` | Gives an object a NavMesh as its ground, for agents and `Navigation.FindPath` to walk beside those baked in the editor: `Navigation.SetGround(this, Navigation.NavMesh.FromMesh(floor))`. The mesh is in the object's own space, so the ground moves with the object, and it's gone when the object is. An empty NavMesh takes it away. It's walked from the next tick on. |
@@ -36,14 +36,14 @@ Finds paths for AI in simulated code, the same on every machine.
 | `void SetLinks(Entity on, List<Navigation.Link> links)` | Gives an entity links that the match's agents go over, in place of those it was given before. |
 {% endversion %}
 
-{% version range="[0.58.0]" %}
+{% version range="[0.58.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `void SetGround(Node on, Navigation.NavMesh mesh)` | Gives an object a NavMesh as its ground, for agents and `Navigation.FindPath` to walk beside those baked in the editor: `Navigation.SetGround(this, Navigation.NavMesh.FromMesh(floor))`. The mesh is in the object's own space, so the ground moves with the object, and it's gone when the object is. An empty NavMesh takes it away. It's walked from the next tick on. |
 | `void SetGround(Entity on, Navigation.NavMesh mesh)` | Gives an entity a NavMesh as its ground, as the one for an object does. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Navigation.Link
 
 `struct Navigation.Link`
@@ -87,7 +87,7 @@ Ground made in code for AI to walk on, usually with `FromMesh`. Its triangles fa
 | `bool Raycast(Vector3 from, Vector3 to, out Vector3 hit)` | Whether something stops a straight walk along the ground, and where. |
 | `static Navigation.NavMesh FromMesh(Geometry.Mesh mesh)` | Makes ground from a mesh, ready for paths. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Navigation.Obstacle
 
 `struct Navigation.Obstacle`
@@ -134,7 +134,7 @@ Tells a node of the match the way over the scene's `NavigationRegion3D`s, the sa
 | `float PathMaxDistance` | This far off its path it looks for another. |
 | `uint NavigationLayers` | The navigation layers it walks: those of the `NavigationRegion3D`s. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `bool AvoidanceEnabled` | Whether it goes around other agents, and they around it. Off, `VelocityComputed` has the velocity as it was wanted. |
@@ -162,7 +162,7 @@ Tells a node of the match the way over the scene's `NavigationRegion3D`s, the sa
 | `bool GetNavigationLayerValue(int layerNumber)` | Whether it walks a navigation layer, from 1 to 32. |
 | `void SetNavigationLayerValue(int layerNumber, bool value)` | Has it walk a navigation layer, from 1 to 32, or not. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `void SetVelocityForced(Vector3 velocity)` | Tells the others how it goes already, which they go around in this tick: after a teleport, or where other code moves the node. For simulated code. |

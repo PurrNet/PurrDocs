@@ -35,11 +35,9 @@ Match.finish()                  # ends the match for everyone after this tick (s
 | `static dt: float` | The length of a tick in seconds. |
 | `static t: float` | Seconds since the match started. |
 
-{% version range=">=0.47.0" %}
 | Method | What it does |
 |---|---|
 | `static finish() -> void` | Ends the match for everyone: this tick is its last, and what is left of the tick still runs. Only simulated code can call it. Say what the match came to in static variables with `#@match_result` above them. |
-{% endversion %}
 
 ## Simulated
 
@@ -97,7 +95,7 @@ for scene: PackedScene in Simulated.scenes(Item):    # every scene of the projec
 | `static view_verified(fn: Callable) -> void` | Runs a lambda once on this machine after the server confirms the tick. Simulated code only. |
 | `static find_all(type: Script) -> Array` | Every node of a simulated class in the match. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static scenes(type: Script) -> Array[PackedScene]` | Every scene of the project whose root is of a simulated class, or of one that extends it, by their paths' order. The build finds them where simulated code calls this, or loads a scene by a path worked out as the game runs. |
@@ -127,17 +125,7 @@ for scene: PackedScene in Simulated.scenes(Item):    # every scene of the projec
 | Method | What it does |
 |---|---|
 | `static rotation(field: Variant) -> void` | Smooths corrections of a Quaternion or an angle in radians along the shortest turn. Call it at the top of `_ready()`. |
-{% endversion %}
-
-{% version range="[0.47.0,0.57.0)" %}
-| Method | What it does |
-|---|---|
 | `static match_result(value: Variant, ...more: Array) -> void` | What the match came to: static variables of this script, named at the top of `_ready()` in one call for the whole game, like `Simulated.match_result(winner, scores)`. Simulated code sets them in any tick. A finished match's result is what they were when it ended, `{"winner": ..., "scores": {...}}`, and a replay reads the same one back. |
-{% endversion %}
-
-{% version range="<0.57.0" %}
-| Method | What it does |
-|---|---|
 | `static changed(field: Variant, fn: Callable) -> _Order` | Runs a function in the match when a simulated field changes. Call it at the top of `_ready()`. The function takes `()`, `(new_value)` or `(old_value, new_value)`. |
 | `static changed_local(field_name: String, fn: Callable) -> void` | Runs a function on this machine when a simulated field changes, as predicted. Pass the field's name: `Simulated.changed_local("heat", _on_heat_local)`. |
 | `static changed_verified(field_name: String, fn: Callable) -> void` | Runs a function on this machine when a simulated field changes, once the server confirms it. Pass the field's name: `Simulated.changed_verified("heat", _on_heat_verified)`. |

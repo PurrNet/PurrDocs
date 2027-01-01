@@ -36,11 +36,9 @@ This machine stopped showing the entity, which wasn't destroyed: a rollback took
 
 A player joined the match.
 
-{% version range=">=0.47.0" %}
 | Property | What it is |
 |---|---|
 | `rejoined: boolean` | Whether they were in this match before. False for somebody new, even one given the number of a player who left. |
-{% endversion %}
 
 ### Events.PlayerLeft
 

@@ -1,6 +1,5 @@
 ---
 description: "API reference of Cheetah for Unreal. What runs a match in your project, and the ready-made parts."
-version: ">=0.42.0"
 ---
 
 # Runner and components

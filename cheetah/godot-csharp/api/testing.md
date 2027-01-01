@@ -15,12 +15,7 @@ Logging and assertions. They don't affect the match.
 | Method | What it does |
 |---|---|
 | `void Log(object message)` | Writes to the Output panel, in the match and in plain C#. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `void Assert(bool condition, string message = "")` | Reports an error with `message` if `condition` is false. The match goes on. |
-{% endversion %}
 
 ## TravelInfo
 

@@ -4,7 +4,7 @@ description: "Every public type of Cheetah for the web, and what each of its mem
 
 # API reference
 
-These pages are made from the comments in the code of Cheetah. Your editor shows the same text when you hover over a name.
+These pages are made from the comments in the code of Cheetah 0.59.0. Your editor shows the same text when you hover over a name.
 
 ## [Decorators and helpers](attributes.md)
 
@@ -28,15 +28,7 @@ What marks a method or a field for the match.
 | [`dev`](attributes.md#dev) | Include this command in development builds and list it in the console. |
 | [`dontExtrapolate`](attributes.md#dontextrapolate) | On an input's field: while another player's input is late and guessed, the guess has this field at its default from the first tick, so a jump isn't held down for others: `@dontExtrapolate jump = false`. |
 | [`local`](attributes.md#local) | Only on this machine. |
-
-{% version range=">=0.47.0" %}
-| Name | What it is |
-|---|---|
 | [`matchResult`](attributes.md#matchresult) | What the match came to, on one static of a type of your own: who won, the scores, the places. |
-{% endversion %}
-
-| Name | What it is |
-|---|---|
 | [`native`](attributes.md#native) | Compile a synchronous static method, callable without starting a simulation. |
 | [`on`](attributes.md#on) | Runs when the match hears `event`. |
 | [`onChanged`](attributes.md#onchanged) | Runs when `field` changes. |
@@ -98,19 +90,11 @@ The match, what lives in it, and how it runs.
 | [`EntitySlot`](match.md#entityslot) | One component in `defineEntity({ ... })`: a [`Simulated`](match.md#simulated) class or a built-in component. |
 | [`EntitySpawnValues`](match.md#entityspawnvalues) | What `EntityDef.spawn(...)` takes: fields for each component, plus position, rotation and owner. |
 | [`EntityTarget`](match.md#entitytarget) | Anything that names an entity in simulated code, for joints, a query's `ignore` and `inside(sensor)`. |
-
-{% version range=">=0.38.0" %}
-| Name | What it is |
-|---|---|
 | [`FieldOf`](match.md#fieldof) | The names `get` takes for one field of `V`: a component's fields, or a simulated class's own and those of the classes above it. |
-{% endversion %}
-
-| Name | What it is |
-|---|---|
 | [`FieldsOf`](match.md#fieldsof) | A simulated class's own fields, without its methods. |
 | [`Game`](match.md#game) | The built game: `import { game } from "./game/game.js"`. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Name | What it is |
 |---|---|
 | [`GameEvent`](match.md#gameevent) | One of the game's events, heard with `sim.on(Hit, (hit, target) => ...)`. |
@@ -122,7 +106,7 @@ The match, what lives in it, and how it runs.
 | [`PhysicsComponent`](match.md#physicscomponent) | A built-in component, like `new Physics3D.Body(...)`, used in [`defineEntity`](attributes.md#defineentity). |
 | [`Rotation`](match.md#rotation) | A quaternion. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Name | What it is |
 |---|---|
 | [`SharedComponent`](match.md#sharedcomponent) | A component of the project's .purr files, like `Duel.Player`. |
@@ -166,7 +150,7 @@ Host, join and leave a match, choose who may join, and send packets.
 |---|---|
 | [`Simulation`](session.md#simulation) | A running game: reads what the match shows this frame, hears its events and sends it commands. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Name | What it is |
 |---|---|
 | [`ListenOptions`](session.md#listenoptions) | How `sim.on` hears an event. |
@@ -196,7 +180,7 @@ Host, join and leave a match, choose who may join, and send packets.
 | [`MatchAuthenticator`](session.md#matchauthenticator) | Checks who can join a match, like with a login token or a password. |
 | [`AuthenticationResult`](session.md#authenticationresult) | The result of checking a joining player: `AuthenticationResult.accept(account)` or `.deny("why")`. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Name | What it is |
 |---|---|
 | [`MatchPacket`](session.md#matchpacket) | A packet that goes from one player's page to others' outside the match, as soon as it can and with no promise that it arrives: voice, a cursor, a ping on a map. |
@@ -231,7 +215,7 @@ A player's keys, buttons, pointer and camera, as the match has them.
 | [`Input`](input.md#input) | A player's input. |
 | [`Button`](input.md#button) | A button or key, as of this tick. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Name | What it is |
 |---|---|
 | [`ConsoleKey`](input.md#consolekey) | A key that can open the dev console (`Simulation.load({ consoleKey })`), as `KeyboardEvent.code` names it. |
@@ -300,7 +284,7 @@ Paths, agents and behavior trees that are part of the match.
 | [`PurrNavMeshAgentOptions`](navigation.md#purrnavmeshagentoptions) | What `new PurrNavMeshAgent()` takes. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Name | What it is |
 |---|---|
 | [`PurrNavMeshLink`](navigation.md#purrnavmeshlink) | A way from one place on the match's ground to another: paths lead over it, and agents cross it by themselves. |

@@ -4,7 +4,7 @@ description: "Every public type of Cheetah for Godot, and what each of its membe
 
 # API reference
 
-These pages are made from the comments in the code of Cheetah. Your editor shows the same text when you hover over a name.
+These pages are made from the comments in the code of Cheetah 0.59.0. Your editor shows the same text when you hover over a name.
 
 ## [Attributes](attributes.md)
 
@@ -86,7 +86,7 @@ Host, join and leave a match, choose who may join, and send packets.
 | [`MatchAuthenticator`](session.md#matchauthenticator) | Checks who can join a match, like with a Steam ticket, a login token or a password. |
 | [`AuthenticationResult`](session.md#authenticationresult) | The result of checking a joining player, from MatchAuthenticator.validate_client_payload: |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Name | What it is |
 |---|---|
 | [`MatchPacket`](session.md#matchpacket) | What one player's machine sends other players' outside the match, like a voice chat's sound or a cursor. |
@@ -181,4 +181,14 @@ What runs a match in your project, and the ready-made parts.
 |---|---|
 | [`PurrPlayerSpawner2D`](components.md#purrplayerspawner2d) | Spawns a scene for each player who joins the match, and gives it to them. |
 | [`PurrPlayerSpawner3D`](components.md#purrplayerspawner3d) | Spawns a scene for each player who joins the match, and gives it to them. |
+{% endversion %}
+
+## [More](more.md)
+
+The rest of the public API.
+
+{% version range=">=0.59.0" %}
+| Name | What it is |
+|---|---|
+| [`CheetahMultiplayerPeer`](more.md#cheetahmultiplayerpeer) | Runs the code a game has for Godot's own multiplayer (`@rpc`, MultiplayerSpawner, MultiplayerSynchronizer) between the players of a match: set it where the game set an ENetMultiplayerPeer. |
 {% endversion %}

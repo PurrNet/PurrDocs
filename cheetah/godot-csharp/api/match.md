@@ -28,7 +28,7 @@ The match: spawn entities, send events, find objects and read its clock. With `u
 | `float Dt` | The length of a tick in seconds. |
 | `float T` | Seconds since the match started. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `List<PackedScene> Scenes<T>()` | Every scene of the project whose root is a `T`, in the order of their paths, the same on every machine: `foreach (var scene in Match.Scenes<Item>())`. The build finds them. Plain C# can call it too, where simulated code calls it or loads a scene by a path worked out as the game runs. |
@@ -36,16 +36,7 @@ The match: spawn entities, send events, find objects and read its clock. With `u
 
 | Method | What it does |
 |---|---|
-| `Entity Spawn<T1>(T1 a)`<br>`Entity Spawn<T1, T2>(T1 a, T2 b)`<br>`Entity Spawn<T1, T2, T3>(T1 a, T2 b, T3 c)`<br>`Entity Spawn<T1, T2, T3, T4>(T1 a, T2 b, T3 c, T4 d)`<br>`Entity Spawn<T1, T2, T3, T4, T5>(T1 a, T2 b, T3 c, T4 d, T5 e)`<br>`Entity Spawn<T1, T2, T3, T4, T5, T6>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f)` | Spawns an entity with these components at the end of the tick: `Spawn(new Body { radius = 2 }, new Ball())`. Simulated code only. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
-| `Entity Spawn<T1, T2, T3, T4, T5, T6, T7>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g)`<br>`Entity Spawn<T1, T2, T3, T4, T5, T6, T7, T8>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g, T8 h)` | Spawns an entity with these components at the end of the tick: `Spawn(new Body { radius = 2 }, new Ball())`. Simulated code only. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
+| `Entity Spawn<T1>(T1 a)`<br>`Entity Spawn<T1, T2>(T1 a, T2 b)`<br>`Entity Spawn<T1, T2, T3>(T1 a, T2 b, T3 c)`<br>`Entity Spawn<T1, T2, T3, T4>(T1 a, T2 b, T3 c, T4 d)`<br>`Entity Spawn<T1, T2, T3, T4, T5>(T1 a, T2 b, T3 c, T4 d, T5 e)`<br>`Entity Spawn<T1, T2, T3, T4, T5, T6>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f)`<br>`Entity Spawn<T1, T2, T3, T4, T5, T6, T7>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g)`<br>`Entity Spawn<T1, T2, T3, T4, T5, T6, T7, T8>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g, T8 h)` | Spawns an entity with these components at the end of the tick: `Spawn(new Body { radius = 2 }, new Ball())`. Simulated code only. |
 | `Entity Spawn<T1>(T1 a, Chunk inChunk)`<br>`Entity Spawn<T1, T2>(T1 a, T2 b, Chunk inChunk)`<br>`Entity Spawn<T1, T2, T3>(T1 a, T2 b, T3 c, Chunk inChunk)`<br>`Entity Spawn<T1, T2, T3, T4>(T1 a, T2 b, T3 c, T4 d, Chunk inChunk)` | Spawns an entity with these components at the end of the tick, and sends it only to players who can see `inChunk`. Simulated code only. |
 | `void Send<T>(T value)` | Sends an event to the whole match, handled at the end of the tick. To send it to one entity, use `entity.Send(value)`. Simulated code only. |
 | `void Finish()` | Mark this simulation tick as the last one. The rest of the tick runs, and a prediction can still roll back. Keep the outcome in game state. |
@@ -100,7 +91,6 @@ A `Node` that adds a script to the simulated node above it. Its fields are the s
 
 It has everything [`ISimulatedNode`](#isimulatednode) has, and:
 
-{% version range=">=0.47.0" %}
 | Method | What it does |
 |---|---|
 | `bool HasComponent<T>()` | Whether the entity has the component. Start a simulated method with `if (!HasComponent<T>()) return;` to run it only for entities that have it. |
@@ -110,23 +100,11 @@ It has everything [`ISimulatedNode`](#isimulatednode) has, and:
 | `void AddComponent<T>(T component)` | Adds the component with these values. The code that adds it can use it at once, and the rest of the match has it from the end of the tick. |
 | `void RemoveComponent<T>()` | Removes the component at the end of the tick. Does nothing if the entity doesn't have it. |
 | `static void Destroy(Entity entity)` | Destroys an entity at the end of the tick. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `void View(Action view)` | Runs plain C# once on each machine from simulated code, like `View(() => hitSound.Play());`. It can use the engine's objects but can't change the match. It runs as predicted and isn't undone if the prediction was wrong. |
 | `void View(bool verified, Action view)` | Same as `View(() => ...)`, but with `verified: true` it waits until the server confirms the tick. |
 | `static Found<T> FindAll<T>()` | Every entity with `T`, for a `foreach`: `foreach (var enemy in FindAll<Enemy>())`. Add `.Parallel()` to run the loop on several threads. In plain C# it finds this frame's component structs, read-only. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `static Entity Spawn<T1>(T1 a)`<br>`static Entity Spawn<T1, T2>(T1 a, T2 b)`<br>`static Entity Spawn<T1, T2, T3>(T1 a, T2 b, T3 c)`<br>`static Entity Spawn<T1, T2, T3, T4>(T1 a, T2 b, T3 c, T4 d)`<br>`static Entity Spawn<T1, T2, T3, T4, T5>(T1 a, T2 b, T3 c, T4 d, T5 e)`<br>`static Entity Spawn<T1, T2, T3, T4, T5, T6>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f)`<br>`static Entity Spawn<T1, T2, T3, T4, T5, T6, T7>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g)`<br>`static Entity Spawn<T1, T2, T3, T4, T5, T6, T7, T8>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g, T8 h)` | Spawns an entity with these components at the end of the tick: `Spawn(new Body { radius = 2 }, new Ball())`. |
 | `static Entity Spawn<T1>(T1 a, Chunk inChunk)`<br>`static Entity Spawn<T1, T2>(T1 a, T2 b, Chunk inChunk)`<br>`static Entity Spawn<T1, T2, T3>(T1 a, T2 b, T3 c, Chunk inChunk)`<br>`static Entity Spawn<T1, T2, T3, T4>(T1 a, T2 b, T3 c, T4 d, Chunk inChunk)` | Spawns an entity with these components at the end of the tick, and sends it only to players who can see `inChunk`. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `void Subscribe<T>(Action<T> handler, bool verified = false)` | Calls `handler` on this machine each time this entity is sent a `T`. With `verified: true` it waits until the server confirms the tick. Remove it with `Unsubscribe`. |
 | `void Subscribe<T>(Action handler, bool verified = false)` | Calls `handler` on this machine each time this entity is sent a `T`, without the event's values. Remove it with `Unsubscribe`. |
 | `void Unsubscribe<T>(Action<T> handler, bool verified = false)`<br>`void Unsubscribe<T>(Action handler, bool verified = false)` | Stops calling `handler` for this entity's `T`. Give `verified` as you gave it to `Subscribe`. |
@@ -209,12 +187,7 @@ The game's settings: `[assembly: Settings(title = "Asteroids", maxPlayers = 8)]`
 | `string title` | The game's title, also in `Application.title`. `--title` and CMake's `TITLE` override it. Default: the game's name. |
 | `int tickRate` | Ticks per second, from 1 to 1000. The host's value is used for every player. A change takes effect in the next match. Default: 60. |
 | `int maxPlayers` | The most players in a match, from 1 to 65536. Network traffic grows with the square of it. Players need builds with the same value to play together. Default: 16. |
-
-{% version range=">=0.48.0" %}
-| Property | What it is |
-|---|---|
 | `int timeout` | How many seconds a player's machine can go silent before it's dropped from the match, and how long players wait for a silent host, from 2 to 3600. Doesn't apply on a network that reports lost connections itself, like PurrNet's transports: their own timeout does. Each machine uses its own value. Default: 5. |
-{% endversion %}
 
 {% version range=">=0.58.0" %}
 | Property | What it is |
@@ -240,7 +213,7 @@ The game's settings: `[assembly: Settings(title = "Asteroids", maxPlayers = 8)]`
 | `Prediction prediction` | How clients keep up with the match. [`Prediction.Rollback`](#prediction) has little or no input delay: clients guess other players' inputs and run ticks again when a guess was wrong. [`Prediction.Delay`](#prediction) never guesses, but delays input until it can reach the server in time. Default: Prediction.Rollback. |
 | `float predictionRange` | With [`Prediction.Rollback`](#prediction), how far from this player's entities a client predicts, in world units. Entities farther away show their last confirmed state. Needs a `[Position]` field or a [`Transform`](#transform). Without it, everything is predicted. Default: none. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `bool earlyInputs` | With [`Prediction.Rollback`](#prediction), players hear each other's inputs as they reach the host or the relay, a little before the tick they're for. Clients then guess less and other players look more up to date. Set it to false in a game where a changed client that sees an input a moment early would be unfair. Default: true. |
@@ -264,20 +237,13 @@ How clients keep up with the match: the `prediction` setting.
 |---|---|
 | `Rollback` | Little or no input delay: clients guess other players' inputs, and run ticks again when a guess was wrong. |
 | `Delay` | Never guesses, but delays input until it can reach the server in time. |
-
-{% version range=">=0.47.0" %}
-| Value | What it means |
-|---|---|
 | `Owned` | Predicts only what this machine's player owns. Everything else shows the host's confirmed ticks. |
-{% endversion %}
 
-{% version range=">=0.47.0" %}
 ## EditBlock
 
 `delegate void EditBlock<T>(ref T value)`
 
 The code that `world.Edit` runs on the component.
-{% endversion %}
 
 ## EntityOperations
 
@@ -303,14 +269,9 @@ What `FindAll<T>()` gives: every node or entity that has a `T`. In plain C# it h
 | `int Count` | How many there are. |
 | `T this[int i]` | The `T` of row `i`. |
 
-{% version range=">=0.47.0" %}
 | Method | What it does |
 |---|---|
 | `Entity Entity(int i)` | The entity of row `i`. Ask in the frame `FindAll` ran in. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `Found<T> Indexed()` | Requires the loop to use an index: a `foreach` over it is an error where it can't. |
 | `IEnumerable<T> Parallel()` | Runs the `foreach` on several threads. It's an error if one row's code changes something another row's could use. Simulated code only. |
 | `void Read(Found<T>.ReadAction visit)` | Gives `visit` every row in one block of memory, without copying. Use it only inside the call. |
@@ -370,7 +331,6 @@ A step of a parallel loop that can change its row, like its `[Local]` fields in 
 
 Reads components of any entity. With `ref World world` it can also change them.
 
-{% version range=">=0.47.0" %}
 | Method | What it does |
 |---|---|
 | `bool Exists(Entity entity)` | Whether the entity exists: false for the null handle and for a destroyed entity, true for one spawned this tick. It never makes the system wait. |
@@ -379,31 +339,14 @@ Reads components of any entity. With `ref World world` it can also change them.
 | `Entity Child(Entity entity, int index)` | The entity's child at `index`, or the null handle if there is none. Children are in the order they were added. |
 | `Entity FirstChild(Entity entity)` | The entity's first child, or the null handle if it has none. |
 | `Entity NextSibling(Entity entity)` | The next child of the same parent, or the null handle for the last one. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `T Get<T>(Entity entity)` | A copy of the entity's component, or default if it has none. A system that calls it waits for every system that writes that component. |
 | `bool Has<T>(Entity entity)` | Whether the entity has the component. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `bool TryGet<T>(Entity entity, out T value)` | Whether the entity has the component, with a copy of it in the `out` parameter. |
 | `T GetPrevious<T>(Entity entity)` | A copy of the entity's component from the start of this tick. It doesn't make a system wait. |
 | `bool HasPrevious<T>(Entity entity)` | Whether the entity had the component at the start of this tick. |
 | `bool TryGetPrevious<T>(Entity entity, out T value)` | Whether the entity had the component at the start of this tick, with a copy of it in the `out` parameter. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `void Set<T>(Entity entity, T value)` | Changes the entity's component at once. It needs `ref World` and keeps the system on one thread. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `void Edit<T>(Entity entity, EditBlock<T> block)` | Changes the entity's component in place: `world.Edit(target, (ref Health health) => { ... })`. Skips the block if the entity doesn't have it. Needs `ref World`. |
-{% endversion %}
 
 ## SimulatedAnimatableBody2D
 
@@ -519,13 +462,7 @@ Spawns entities that exist only on this machine, like particles. They are never 
 
 | Method | What it does |
 |---|---|
-| `LocalEntity Spawn<T1>(T1 a)`<br>`LocalEntity Spawn<T1, T2>(T1 a, T2 b)` | Spawns an entity with these components on this machine only. Local code only. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
-| `LocalEntity Spawn<T1, T2, T3>(T1 a, T2 b, T3 c)`<br>`LocalEntity Spawn<T1, T2, T3, T4>(T1 a, T2 b, T3 c, T4 d)`<br>`LocalEntity Spawn<T1, T2, T3, T4, T5>(T1 a, T2 b, T3 c, T4 d, T5 e)`<br>`LocalEntity Spawn<T1, T2, T3, T4, T5, T6>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f)`<br>`LocalEntity Spawn<T1, T2, T3, T4, T5, T6, T7>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g)`<br>`LocalEntity Spawn<T1, T2, T3, T4, T5, T6, T7, T8>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g, T8 h)` | Spawns an entity with these components on this machine only. Local code only. |
-{% endversion %}
+| `LocalEntity Spawn<T1>(T1 a)`<br>`LocalEntity Spawn<T1, T2>(T1 a, T2 b)`<br>`LocalEntity Spawn<T1, T2, T3>(T1 a, T2 b, T3 c)`<br>`LocalEntity Spawn<T1, T2, T3, T4>(T1 a, T2 b, T3 c, T4 d)`<br>`LocalEntity Spawn<T1, T2, T3, T4, T5>(T1 a, T2 b, T3 c, T4 d, T5 e)`<br>`LocalEntity Spawn<T1, T2, T3, T4, T5, T6>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f)`<br>`LocalEntity Spawn<T1, T2, T3, T4, T5, T6, T7>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g)`<br>`LocalEntity Spawn<T1, T2, T3, T4, T5, T6, T7, T8>(T1 a, T2 b, T3 c, T4 d, T5 e, T6 f, T7 g, T8 h)` | Spawns an entity with these components on this machine only. Local code only. |
 
 ## LocalEntity
 
@@ -544,15 +481,10 @@ An entity that exists only on this machine, made with [`Local.Spawn`](attributes
 | `ulong birth` | Half of what tells it from every other one. Compare the whole with `==`. |
 | `ulong lineage` | The other half of what tells it from every other one. Compare the whole with `==`. |
 
-{% version range=">=0.47.0" %}
 | Method | What it does |
 |---|---|
 | `void Destroy()` | Destroys the entity and its children at the end of the frame. |
 | `void Send<T>(T value)` | Sends an event to the entity. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `bool Equals(LocalEntity other)` | Whether both are the same entity. |
 
 ## SnapOperations
@@ -642,15 +574,7 @@ Waits for ticks, frames or seconds in async code, with `await`.
 | Method | What it does |
 |---|---|
 | `PurrTask Ticks(int ticks)` | Waits `ticks` ticks. Match code only. |
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `PurrTask Frames(int frames)` | Waits `frames` frames. Local code only. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `PurrTask Seconds(float seconds)` | Waits `seconds`. In match code it rounds to whole ticks; in local code it uses this machine's time. |
 | `PurrTask NextTick()` | Waits until the next tick. |
 

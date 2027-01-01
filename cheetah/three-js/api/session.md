@@ -16,7 +16,7 @@ Opens, joins, leaves and manages the page's match. Call `await Simulation.load(g
 |---|---|
 | `room: string` | The code others join this match with, or "" when it isn't open. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `region: string` | Where the match's Consensus room is, like "france", for everyone in it. "" in any other match, and in none. After a join it can take a moment to be known. |
@@ -65,7 +65,7 @@ Opens, joins, leaves and manages the page's match. Call `await Simulation.load(g
 |---|---|
 | `onDisconnected(listener: (gone: Disconnected) => void): () => void` | Calls `listener` when this machine leaves a match, is removed from it, or can't join it. You can call this before the game loads. Returns a function that removes the listener.<br>`Session.onDisconnected(({ reason, message }) => { if (reason === "denied") login.showError(message); });` |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `sendPacket(packet: MatchPacket): boolean`<br>`sendPacket(packet: MatchPacket, to: PlayerID \| Iterable<PlayerID>): boolean` | Sends `packet` to other players' pages at once, outside the match: voice, a cursor, a ping on a map. It may not arrive, or arrive after a later one. Give a player or a list of them, or leave it out for everyone else. An empty list is nobody. A page only gets the classes it hears with `onPacket`.<br>`Session.sendPacket(frame);`<br>`Session.sendPacket(frame, teammates);`<br>False when it can't go, with a warning in the console: this page is in no match, the packet is larger than 512 bytes, or more than 60 of its class went out in a second. |
@@ -109,12 +109,7 @@ A running game: reads what the match shows this frame, hears its events and send
 | Property | What it is |
 |---|---|
 | `game: Game` | The game it runs. |
-
-{% version range=">=0.44.0" %}
-| Property | What it is |
-|---|---|
 | `correctionSmoothing: number` | How softly objects move to their right place after a wrong prediction. 1 adapts to the player's ping, 2 takes twice as long, 0 jumps at once. Changes only what this page shows. |
-{% endversion %}
 
 {% version range=">=0.58.0" %}
 | Property | What it is |
@@ -150,7 +145,7 @@ A running game: reads what the match shows this frame, hears its events and send
 | `camera(camera: { readonly matrixWorld: { readonly elements: ArrayLike<number> }; readonly projectionMatrixInverse: { readonly elements: ArrayLike<number> } }): void` | Names the camera the page draws the game with, like the `THREE.PerspectiveCamera` it gives `renderer.render(scene, camera)`: what `devices.camera` asks in an input's `sample` from the next frame on. Call it again to switch cameras. With `@purrnet/three` the camera the scene is drawn with is heard by itself; one named here is asked instead. |
 | `setInput(input: Input): void` | Sets this player's input: `input` is an object of the game's [`Input`](input.md#input) class, which simulated code reads as `controls: Controls`. Each call copies the fields. The next local sample takes the latest values and keeps any boolean set true since the previous sample. For a tap that may end before the next frame, call setInput on press and release. An [`@accumulate`](attributes.md#accumulate) field is added to what was set since the previous tick, and is zero (or false) in `input` afterwards. Changing the object alone sends nothing. In a game with several input classes, set each on its own: the others stay as they are. Throws if `input` isn't an input of this game. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `on<E extends MatchEvent>(event: abstract new () => E, hear: (event: E, target: Entity \| null) => void, options?: ListenOptions): () => void`<br>`on<V>(event: GameEvent<V>, hear: (event: V, target: Entity \| null) => void, options?: ListenOptions): () => void` | Calls `hear` with each `event` of the match, and the entity it was sent to, or null for one sent to the match. This machine's prediction sends them; `{ verified: true }` waits until the server confirmed their tick. Returns a function that stops it. |
@@ -160,7 +155,7 @@ A running game: reads what the match shows this frame, hears its events and send
 |---|---|
 | `entities<D extends EntityDefinition>(def: DefinedEntity<D>): EntityInstance<D>[]`<br>`entities<V>(component: Component<V>): Entity[]` | Entities with `component` in the last frame, as a new array. For a simulated class (`sim.entities(Runner)`), a .purr component (`sim.entities(Duel.Player)`) or a defined entity (`sim.entities(Crate)`), gives its live objects, the same one per entity each frame. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `entities<T extends Simulated \| SharedComponent>(type: abstract new (...args: never[]) => T): T[]` | Entities with `component` in the last frame, as a new array. For a simulated class (`sim.entities(Runner)`), a .purr component (`sim.entities(Duel.Player)`) or a defined entity (`sim.entities(Crate)`), gives its live objects, the same one per entity each frame. |
@@ -169,27 +164,18 @@ A running game: reads what the match shows this frame, hears its events and send
 | Method | What it does |
 |---|---|
 | `findAll<V>(component: ComponentOf<V>): ComponentRows<V>` | This frame's component rows, including entities without a model. |
-| `get<V>(entity: Entity, component: ComponentOf<V>): V \| undefined` | `entity`'s `component` as of the last frame, blended between ticks, or undefined if it has none. Each call makes a new object of all its fields. To read one of them, every frame or of many entities, name it: `sim.get(entity, Runner, "speed")` reads that field alone, and a number or a boolean makes no object. |
-
-{% version range=">=0.38.0" %}
-| Method | What it does |
-|---|---|
-| `get<V, K extends FieldOf<V> & keyof V>(entity: Entity, component: ComponentOf<V>, field: K): V[K] \| undefined` | `entity`'s `component` as of the last frame, blended between ticks, or undefined if it has none. Each call makes a new object of all its fields. To read one of them, every frame or of many entities, name it: `sim.get(entity, Runner, "speed")` reads that field alone, and a number or a boolean makes no object. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
+| `get<V>(entity: Entity, component: ComponentOf<V>): V \| undefined`<br>`get<V, K extends FieldOf<V> & keyof V>(entity: Entity, component: ComponentOf<V>, field: K): V[K] \| undefined` | `entity`'s `component` as of the last frame, blended between ticks, or undefined if it has none. Each call makes a new object of all its fields. To read one of them, every frame or of many entities, name it: `sim.get(entity, Runner, "speed")` reads that field alone, and a number or a boolean makes no object. |
 | `single<V>(singleton: Singleton<V>): V \| undefined` | The match's `singleton` as of the last frame, or undefined before the first frame. |
 | `send<V>(command: Command<V>, ...[values, target]: SendArguments<V>): void` | Sends [`command`](attributes.md#command) as this machine's player. Values left out get their defaults. Pass `target` if the command runs on an entity. Throws if the values or target are wrong, or if the page isn't in a match. |
 | `close(): void` | Stops the game. The page can then load another. |
 
-{% version range="<=0.58.0" %}
+{% version range="<0.59.0" %}
 | Method | What it does |
 |---|---|
 | `entities<T extends Simulated>(type: abstract new () => T): T[]` | Entities with `component` in the last frame, as a new array. For a simulated class (`sim.entities(Runner)`) or defined entity (`sim.entities(Crate)`), gives its live objects, the same one per entity each frame. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## ListenOptions
 
 `interface ListenOptions`
@@ -241,18 +227,10 @@ Options for [`Simulation.load`](#simulation). Use [`Session`](#session) to start
 | `printErr?: (line: string) => void` | Where the game's errors go. Default: `console.error`. |
 | `canvas?: HTMLElement` | The element the game is played on, like `renderer.domElement`. The mouse, touches and screen size are measured on it. Default: the whole window. |
 | `camera?: { readonly matrixWorld: { readonly elements: ArrayLike<number> }; readonly projectionMatrixInverse: { readonly elements: ArrayLike<number> } }` | The camera the page draws the game with, like the `THREE.PerspectiveCamera` it gives `renderer.render(scene, camera)`: every input carries it, for [`PlayerCamera.of`](input.md#playercamera) and for a replay seen through the player's eyes, and `devices.camera` asks it in an input's `sample`. A page with its own renderer names it here or with `sim.camera(camera)`; `@purrnet/three` hears the camera its scene is drawn with and needs neither. Anything with Three.js's `matrixWorld` and `projectionMatrixInverse` will do. |
-
-{% version range=">=0.44.0" %}
-| Property | What it is |
-|---|---|
 | `correctionSmoothing?: number` | How softly objects move to their right place after a wrong prediction. 1 adapts to the player's ping, 2 takes twice as long, 0 jumps at once. Changes only what this page shows. Default: 1. |
-{% endversion %}
-
-| Property | What it is |
-|---|---|
 | `desyncCheck?: boolean` | Runs every tick twice and reports fields that differ, to find nondeterministic code. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `consoleKey?: ConsoleKey \| null` | The key that opens the dev console, as `KeyboardEvent.code` names it, like "F10". null for no key. A release build has no console. Default: "Backquote". |
@@ -281,7 +259,7 @@ The session as of the last frame.
 | `player: number` | This machine's player, from 1, or 0 for none. |
 | `room: string` | Code for others to join with [`Session.join`](#session), or "". |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `region: string` | Where the match's Consensus room is, like "france", for everyone in it. "" in any other match, and in none. After a join it can take a moment to be known. |
@@ -366,7 +344,7 @@ The result of checking a joining player: `AuthenticationResult.accept(account)` 
 | `static accept(account: string): AuthenticationResult` | Lets the player in. `account` must be unique to the player and never change, like a login ID. A player who joins again with the same account gets their place back while the slot is still theirs. |
 | `static deny(message: string): AuthenticationResult` | Refuses the player and shows them `message`, up to 255 bytes. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## MatchPacket
 
 `class MatchPacket`
@@ -383,7 +361,7 @@ export class VoiceFrame extends MatchPacket {
 Send one with `Session.sendPacket(frame)` and hear it with `Session.onPacket(VoiceFrame, (sender, frame) => { ... })`.
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## PacketClass
 
 `type PacketClass<T> = new (...args: never[]) => T`

@@ -71,16 +71,8 @@ The match this game instance runs: started from the build purr made of the proje
 |---|---|
 | `bool Close()` | No more machines can join. Those in it stay. |
 | `bool Join(const FString& Code)` | Leaves this match for the one in the room with this code. OnDisconnected says if that fails. In a menu, it waits for a level as Open does: the one the room was opened from. |
-
-{% version range=">=0.42.0" %}
-| Method | What it does |
-|---|---|
 | `static bool HasTestRoom()` | Whether Project Settings' start flags name this game, which then has a room of this computer's to meet others in: Open's, and JoinTestRoom's. |
 | `bool JoinTestRoom()` | Leaves this match for the one in that room, as Start Client Flags do: with Player Hosted, straight from a game on this computer that hosts. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `bool ConnectTo(const FString& Address, int32 Port = 7777)` | Leaves this match for the one at an address. With "/0" after the address, a dedicated server there makes a match, and with "/" and a match's number this machine joins that one. OnDisconnected says if that fails. |
 
 {% version range=">=0.57.0" %}
@@ -92,22 +84,14 @@ The match this game instance runs: started from the build purr made of the proje
 | Method | What it does |
 |---|---|
 | `bool Leave()` | Leaves the match this machine is in, for none until Start, Open or a join, and takes back one of those that waits for a level. |
-
-{% version range=">=0.37.0" %}
-| Method | What it does |
-|---|---|
 | `bool KickPlayer(FPlayerID Player, const FString& Reason)` | Sends a player out of the match this machine runs: their OnDisconnected hears Kicked and the reason. They can join again. |
 | `bool KickAll(const FString& Reason)` | Sends every player on another machine out of the match this one runs. |
 | `bool BanPlayer(FPlayerID Player, const FString& Reason)` | Sends a player out of the match this machine runs and keeps them out of it: their OnDisconnected hears Banned and the reason. |
 | `bool UnbanPlayer(FPlayerID Player)` | Lets a player BanPlayer sent out join again. |
 | `bool EndMatch()` | Ends the match this machine runs, for everyone in it: their OnDisconnected hears Ended. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `FString GetRoom() const` | What others join this match by, empty until there is a room. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `FString GetRegion() const` | Where this match's Consensus room is, like "france", for everyone in it. Empty in any other match, and in none. After a join it can take a moment to be known. |
@@ -123,11 +107,9 @@ The match this game instance runs: started from the build purr made of the proje
 | `TArray<FPlayerID> GetPlayers() const` | Who is in the match, the lowest number first. Nobody in no match. |
 {% endversion %}
 
-{% version range=">=0.42.0" %}
 | Method | What it does |
 |---|---|
 | `int32 GetPing() const` | Round trip to the host in milliseconds. 0 on the host and alone. |
-{% endversion %}
 
 {% version range=">=0.58.0" %}
 | Method | What it does |
@@ -148,12 +130,10 @@ The match this game instance runs: started from the build purr made of the proje
 | `int32 GetLateJoinLimit() const` | How many seconds this machine may take to play the match from its start: SetLateJoinLimit changes it. |
 {% endversion %}
 
-{% version range=">=0.44.0" %}
 | Method | What it does |
 |---|---|
 | `void SetCorrectionSmoothing(float Smoothing)` | How softly Actors move to their right place after a wrong prediction. 1 adapts to the player's ping, 2 takes twice as long, 0 jumps at once. Changes only what this machine shows. Starts as Project Settings > Plugins > PurrNet Cheetah > Correction Smoothing. |
 | `float GetCorrectionSmoothing() const` | How softly Actors move to their right place after a wrong prediction: SetCorrectionSmoothing changes it. |
-{% endversion %}
 
 {% version range=">=0.58.0" %}
 | Method | What it does |
@@ -165,21 +145,11 @@ The match this game instance runs: started from the build purr made of the proje
 | Method | What it does |
 |---|---|
 | `void SetDesyncCheck(bool bOn)` | Turns the desync check on or off for this match: Project Settings > Plugins > PurrNet Cheetah > Desync Check says what it does, and starts every match with it. Does nothing in a Shipping game. |
-
-{% version range=">=0.37.0" %}
-| Method | What it does |
-|---|---|
 | `bool SaveCheckpoint(TArray<uint8>& Bytes, FString& Message)` | Saves the match to bytes that LoadCheckpoint goes on from: a Continue button's, kept in a USaveGame. Only the machine that runs the match's server can. False where it can't be, and Message has why. |
 | `bool LoadCheckpoint(const TArray<uint8>& Bytes, FString& Message)` | Ends this match for the saved one, on this machine, with this player as the one who saved it. Fields are matched by name where the game changed since, and Message has what was dropped. False where it isn't a checkpoint of this game's, Message has why, and the match goes on. |
-{% endversion %}
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `bool LoadCheckpoint(const TArray<uint8>& Bytes, FString& Message, FString& Lost)` | Lost: what changed code couldn't keep of it, empty for nothing. |
-{% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `void Subscribe(TObject* Object, THeard Heard)` | Calls Heard for each packet of a type that another player's machine sends this one: Subscribe&lt;FVoiceFrame>(this, &UVoice::Heard), with void Heard(FPlayerID Sender, const FVoiceFrame& Frame). It goes on from match to match, until Unsubscribe or until Object is gone. Heard may be a lambda that takes the same, too. |
@@ -200,22 +170,9 @@ The match this game instance runs: started from the build purr made of the proje
 | `bool Read(const FPurrEntity& Entity, const ANSICHAR* Component, const ANSICHAR* Field, T& Out) const` | A component's field of an entity, as plain bytes of T's size. False where it isn't there or isn't T's size. |
 | `bool Read(const ANSICHAR* Component, const ANSICHAR* Field, Visitor&& Visit) const` | Visit a field once for all matching entities, including those without Actors. Use the rows only inside Visit. |
 | `int32 CopyTo(const ANSICHAR* Component, const ANSICHAR* Field, TArray<T>& Out) const` | Reuse the array's capacity. Return the number of values, or INDEX_NONE for an invalid field or size. |
-
-{% version range=">=0.42.0" %}
-| Method | What it does |
-|---|---|
 | `int32 CopyField(const UClass& Class, const UClass* Component, FName Field, const FArrayProperty& Into, void* To, FString& Why) const` | What the Blueprint node Copy Match Field does, for a UPROPERTY of a class or of its Actors' component, or their place. INDEX_NONE where it can't: Why. |
-{% endversion %}
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `void* Result(const UScriptStruct& Struct)` | Match::Result's, for this game instance's match: as its last frame shows it, or as one starts where there's none. |
 | `bool CopyResult(const UScriptStruct& Struct, void* Into, FString& Why) const` | Copies the match's result into a struct of its type. False where the match has none of it, as one starts, and Why where it never will. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `void UseInputOf(APlayerController* Player)` | Whose devices the match reads: null for the game instance's first local player. |
 | `bool SetInput(const UScriptStruct& Struct, const void* Value)` | Session::SetInput's, for this game instance's match, or its next where none runs. |
 | `void Advance(float DeltaSeconds)` | Steps the match by hand, for a test or a program with no world to tick it. |
@@ -235,29 +192,11 @@ The match this game instance runs: started from the build purr made of the proje
 | `bool SetPaused(bool bPaused)` | Stops at the latest tick, or goes on from it. Others in the match play on. |
 | `bool ContinueFromHere()` | The match goes on from the tick shown, for every player. |
 | `bool SaveRecording(const FString& File)` | Writes the match from its start to a .purrrec. |
-
-{% version range=">=0.42.0" %}
-| Method | What it does |
-|---|---|
 | `bool Change(UObject& Of, const FProperty& Property, FString& Why)` | Gives the match what a UPROPERTY of a simulated Actor or its component holds now, or where its root is. False, and Why says what's wrong: empty for what isn't the match's. |
-{% endversion %}
-
-{% version range=">=0.47.0" %}
-| Method | What it does |
-|---|---|
 | `bool ReadProfile(float Seconds, FPurrProfile& Out) const` | What was timed in the last Seconds, or since ClearProfile for 0. Whether Out has other numbers than it had. |
 | `FVector2D ProfiledFrame() const` | Milliseconds of Unreal's frame spent in the match, and then on the Actors that show it: the average of the last frames timed. |
 | `FString Words(EPurrWords Of) const` | Empty for nothing to say. |
-{% endversion %}
-
-{% version range=">=0.42.0" %}
-| Method | What it does |
-|---|---|
 | `const FString& GetBuildFolder() const` | The folder of the build the match runs, or ran last. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `static FString StagedFolder()` | The folder of a packaged game that has a folder for each level's build, by StagedName. |
 | `static FString StagedName(const FString& Level)` | A level's folder there. Level: its package, as /Game/Maps/Arena. |
 
@@ -277,25 +216,6 @@ The match this game instance runs: started from the build purr made of the proje
 | Method | What it does |
 |---|---|
 | `bool Start(const FString& Folder)` | Starts the match from the build in Folder (empty: the project's own), and after Leave or a refused join, a new one of this machine's own. False where it can't, which the Output Log explains. Play calls it. |
-{% endversion %}
-
-{% version range="[0.41.0,0.47.0)" %}
-| Method | What it does |
-|---|---|
-| `bool ReadProfile(FPurrProfile& Out) const` | What was timed since the match started. False where nothing was. |
-{% endversion %}
-
-{% version range="[0.42.0,0.47.0)" %}
-| Method | What it does |
-|---|---|
-| `bool SayOfEdits(uint32 Word, TConstArrayView<uint8> Bytes)` | False where the word doesn't fit what is going on. |
-| `void TakeBuildsFrom(const FString& Folder)` | The folder newer builds are taken from. Empty: the one the match began from. |
-{% endversion %}
-
-{% version range="<0.42.0" %}
-| Method | What it does |
-|---|---|
-| `bool Change(const UObject& Of, const FProperty& Property, FString& Why)` | Gives the match what a UPROPERTY of a simulated Actor or its component holds now, or where its root is. False, and Why says what's wrong: empty for what isn't the match's. |
 {% endversion %}
 
 | Event | When it happens |
@@ -332,7 +252,7 @@ Why a machine left a match, with the values of purr's DisconnectReason.
 | `Closed` | The match takes no new players. |
 | `Denied` | Who this player is wasn't accepted. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## FPurrConnected
 
 `FPurrConnected()`
@@ -340,7 +260,7 @@ Why a machine left a match, with the values of purr's DisconnectReason.
 This machine is in a match.
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## FPurrDisconnected
 
 `FPurrDisconnected(EPurrDisconnectReason Reason, const FString& Message)`
@@ -348,7 +268,7 @@ This machine is in a match.
 This machine left a match, was sent out of it, or failed to join one: why, and a message in words to show the player.
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## FPurrHostChanged
 
 `FPurrHostChanged(bool bServer)`
@@ -356,7 +276,7 @@ This machine left a match, was sent out of it, or failed to join one: why, and a
 Another machine hosts the match now: bServer says if that is this one.
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## FPurrPlayerChanged
 
 `FPurrPlayerChanged(FPlayerID Player)`
@@ -364,7 +284,7 @@ Another machine hosts the match now: bServer says if that is this one.
 A player came or left.
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## FPurrRoomChanged
 
 `FPurrRoomChanged(const FString& Room)`
@@ -425,7 +345,7 @@ Who may join a match. The machine that joins sends what proves who its player is
 
 A player waiting to be let into the match: give it back to Accept or Deny.
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## FMatchPacket
 
 `struct FMatchPacket`
@@ -441,7 +361,6 @@ Match->SendPacket(Frame);                                // To everyone else, or
 Match is this machine's own: GetGameInstance()->GetSubsystem&lt;UPurrMatch>() (PurrMatch.h). Simulated code sends events.
 {% endversion %}
 
-{% version range=">=0.42.0" %}
 ## EPurrStartFlags
 
 `enum EPurrStartFlags`
@@ -454,4 +373,3 @@ The games that the start flags name. A game neither names is in no match until i
 | `StandaloneGame` | Another game of this project beside the editor: Play as Standalone Game, a further player with a process of its own, or the editor's program run with -game. |
 | `ClientBuild` | A packaged game with a window. |
 | `ServerBuild` | A packaged game that draws nothing: a server's, or one run with -nullrhi. |
-{% endversion %}

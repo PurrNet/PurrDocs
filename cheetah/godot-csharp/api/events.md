@@ -41,7 +41,6 @@ Sent to each entity when it is spawned or its scene loads, before `Spawned`.
 
 Sent when an entity is no longer visible to this machine.
 
-{% version range=">=0.47.0" %}
 ### Events.Hit
 
 `struct Events.Hit`
@@ -54,9 +53,7 @@ Two bodies hit each other faster than 1 meter per second. Sent to both every tic
 | `Vector3 Point` | Where they hit, in the world. |
 | `Vector3 Normal` | The direction this body was pushed. |
 | `float Speed` | How fast they approached each other, in meters per second. |
-{% endversion %}
 
-{% version range=">=0.47.0" %}
 ### Events.Hit2D
 
 `struct Events.Hit2D`
@@ -69,7 +66,6 @@ Two bodies hit each other faster than 100 pixels per second. Sent to both every 
 | `Vector2 Point` | Where they hit, in the world. |
 | `Vector2 Normal` | The direction from this body to the other. |
 | `float Speed` | How fast they approached each other, in pixels per second. |
-{% endversion %}
 
 ### Events.JointBroke
 
@@ -84,7 +80,7 @@ A joint broke, because it was pulled or turned too hard. Sent to both bodies it 
 | `Vector3 Force` | The force it held this body with when it broke. |
 | `Vector3 Torque` | The torque it held this body with when it broke. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Events.LinkReached
 
 `struct Events.LinkReached`
@@ -147,12 +143,7 @@ Sent to the match when a player joins.
 | Property | What it is |
 |---|---|
 | `PlayerID Player` | Who joined. |
-
-{% version range=">=0.47.0" %}
-| Property | What it is |
-|---|---|
 | `bool Rejoined` | Whether they were in this match before. False for somebody new, even one given the number of a player who left. |
-{% endversion %}
 
 ### Events.PlayerLeft
 
@@ -202,7 +193,7 @@ Two bodies started touching, or one entered an area. Sent to both, once for each
 | `Node2D Other` | The other body or area. |
 | `bool Trigger` | Whether one of the two is an area. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Events.VelocityComputed
 
 `struct Events.VelocityComputed`
@@ -225,7 +216,7 @@ This node's [`PurrNavigationAgent3D`](navigation.md#purrnavigationagent3d) came 
 |---|---|
 | `Vector3 Position` | The corner, on the ground. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `NavigationPathQueryResult3D.PathSegmentType Type` | Whether a `NavigationLink3D` begins there. |

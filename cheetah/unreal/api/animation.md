@@ -1,6 +1,5 @@
 ---
 description: "API reference of Cheetah for Unreal. Animations that are part of the match."
-version: ">=0.37.0"
 ---
 
 # Animation

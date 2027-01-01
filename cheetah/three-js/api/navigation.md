@@ -16,13 +16,13 @@ Finds ways over the ground of the match, the same on every machine.
 |---|---|
 | `PathStatus: typeof PathStatus` | Whether a path leads all the way. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `ObstacleAvoidanceType: typeof ObstacleAvoidanceType` | How well an agent goes around the others and what's in the way. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `setGround(entity: Simulated \| EntityHandle, navMesh: NavMesh, radius?: f32, step?: f32): void` | Gives an entity the ground that's walked on it, from the next tick on: `navMesh`, in the entity's own space. It moves and turns with the entity and goes when the entity does. Agents ([`PurrNavMeshAgent`](#purrnavmeshagent)) and the queries below walk it. A new one replaces it, and an empty one (`new Navigation.NavMesh()`) takes it away. `radius` is that of those who walk it (default `0.5`): by so much the hole of an obstacle is wider than the obstacle, and so far beside the ground a link may end. `step` is how high they step up (default `0.4`), and how far above or below the ground a link may end. Only in simulated code. |
@@ -39,7 +39,7 @@ Finds ways over the ground of the match, the same on every machine.
 | `raycast(from: Vec3, to: Vec3, mask?: i32): Hit` | Casts a ray along the ground nearest `from`, toward `to`. Only in simulated code. |
 {% endversion %}
 
-{% version range="[0.58.0]" %}
+{% version range="[0.58.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `setGround(entity: Simulated \| EntityHandle, navMesh: NavMesh): void` | Gives an entity the ground that's walked on it, from the next tick on: `navMesh`, in the entity's own space. It moves and turns with the entity and goes when the entity does. Agents ([`PurrNavMeshAgent`](#purrnavmeshagent)) and the queries below walk it. A new one replaces it, and an empty one (`new Navigation.NavMesh()`) takes it away. Only in simulated code. |
@@ -104,7 +104,7 @@ Result of `NavMesh.nearest(point, mask?)`.
 | `triangle: i32` | Triangle index on the NavMesh, or -1 if none. |
 | `point: Vec3` | Closest point on the walkable surface. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ### Navigation.ObstacleAvoidanceType
 
 `enum Navigation.ObstacleAvoidanceType`
@@ -154,7 +154,7 @@ Walks its entity over the ground of the match, which [`Navigation.setGround`](#n
 | `stoppingDistance: f32` | With this much of its path left it begins to stop, so it comes to stand within it. |
 | `autoBraking: boolean` | Whether it slows down as it comes to the destination. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `autoRepath: boolean` | Whether it looks for another path by itself where an obstacle is on the one it has. Off, `isPathStale` says when to. |
@@ -168,7 +168,7 @@ Walks its entity over the ground of the match, which [`Navigation.setGround`](#n
 | `height: f32` | How tall it is. It's put on ground up to four times as far off as this, and 8 meters at least. |
 | `areaMask: i32` | The areas it walks, a bit each: `1 << 3` is area 3. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `obstacleAvoidanceType: ObstacleAvoidanceType` | How well it goes around other agents and obstacles. |
@@ -188,7 +188,7 @@ Walks its entity over the ground of the match, which [`Navigation.setGround`](#n
 | `hasPath: boolean` | Whether it has a path to walk. |
 | `pathPending: boolean` | Whether its path is still to be found. One it's asked for is found at once: this is true where an obstacle is on its path until it has another, a few ticks at most where many look for one, and of one that `spawn` gives a destination until the tick ends. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `isPathStale: boolean` | Whether obstacles have changed the ground since its path was found, so that the path is blocked or there may be a better one. |
@@ -203,7 +203,7 @@ Walks its entity over the ground of the match, which [`Navigation.setGround`](#n
 | `steeringTarget: Vec3` | The corner of its path it walks to now. |
 | `pathEndPosition: Vec3` | Where its path ends. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `isOnOffMeshLink: boolean` | Whether it's on a link. |
@@ -218,7 +218,7 @@ Walks its entity over the ground of the match, which [`Navigation.setGround`](#n
 | `warp(newPosition: Vec3): boolean` | Puts it on the ground nearest `newPosition` at once, with no path. False where there's none. |
 | `move(offset: Vec3): void` | Moves it by `offset` along the ground, as far as that goes. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `completeOffMeshLink(): void` | Says that it's over the link it's on: it stands at the other end and goes on from there. |
@@ -241,7 +241,7 @@ What `new PurrNavMeshAgent()` takes.
 | `stoppingDistance?: f32` | With this much of its path left it begins to stop, so it comes to stand within it (default `0`). |
 | `autoBraking?: boolean` | Whether it slows down as it comes to the destination (default `true`). |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `autoRepath?: boolean` | Whether it looks for another path by itself where an obstacle is on the one it has (default `true`). |
@@ -255,7 +255,7 @@ What `new PurrNavMeshAgent()` takes.
 | `height?: f32` | How tall it is. It's put on ground up to four times as far off as this, and 8 meters at least (default `2`). |
 | `areaMask?: i32` | The areas it walks, a bit each: `1 << 3` is area 3 (default `-1`, all of them). |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `obstacleAvoidanceType?: ObstacleAvoidanceType` | How well it goes around other agents and obstacles (default `ObstacleAvoidanceType.HighQualityObstacleAvoidance`). |
@@ -271,7 +271,7 @@ What `new PurrNavMeshAgent()` takes.
 | `destination?: Vec3` | Where it goes as it's spawned, as `setDestination` sends it (default: nowhere). |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## PurrNavMeshLink
 
 `class PurrNavMeshLink`
@@ -293,7 +293,7 @@ A way from one place on the match's ground to another: paths lead over it, and a
 | `occupied: boolean` | Whether an agent is on it now. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## PurrNavMeshLinkOptions
 
 `interface PurrNavMeshLinkOptions`
@@ -314,7 +314,7 @@ What `new PurrNavMeshLink()` takes, and [`Navigation.setLinks`](#navigation) for
 | `enabled?: boolean` | Whether it's there (default `true`). |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## PurrNavMeshObstacle
 
 `class PurrNavMeshObstacle`
@@ -336,7 +336,7 @@ Something in the way on the match's ground, which agents go around: a crate, or 
 | `velocity: Vec3` | How fast it moves and where to, which the match works out from where its entity goes. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## PurrNavMeshObstacleOptions
 
 `interface PurrNavMeshObstacleOptions`
@@ -357,7 +357,7 @@ What `new PurrNavMeshObstacle()` takes.
 | `enabled?: boolean` | Whether it's in the way (default `true`). |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## NavMeshObstacleShape
 
 `enum NavMeshObstacleShape`
@@ -370,7 +370,7 @@ What a [`PurrNavMeshObstacle`](#purrnavmeshobstacle) is like, by the names of Un
 | `Capsule` | Round, of a `radius` and a `height`. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## OffMeshLinkData
 
 `interface OffMeshLinkData`

@@ -26,7 +26,7 @@ A body the match's physics moves, the same on every machine. It has the members 
 | `bool automaticCenterOfMass` | Whether its colliders decide its center of mass. |
 | `Vector3 centerOfMass` | Its center of mass, in the object's own space. Setting it turns `automaticCenterOfMass` off. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `float maxAngularVelocity` | The fastest it spins, in radians per second: its own, where simulated code set one, or else the project's. As Unity's, it isn't in the Inspector. |

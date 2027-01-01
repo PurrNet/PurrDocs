@@ -34,16 +34,8 @@ The devices, camera and screen of the player whose Actor this is, for simulated 
 | `FVector2D Axis2D(const FKey& Key)` | EKeys::Gamepad_Left2D, EKeys::Gamepad_Right2D, EKeys::Mouse2D. |
 | `bool DeprojectMousePositionToWorld(FVector& WorldLocation, FVector& WorldDirection)` | Where the pointer is in the world: a place at the camera, and the way from there. |
 | `bool GetHitResultUnderCursor(ECollisionChannel Channel, bool bTraceComplex, FHitResult& Hit)` | The first of the match's collision under the pointer that blocks Channel. The match has one collision for each Actor, so bTraceComplex is false. |
-
-{% version range=">=0.37.0" %}
-| Method | What it does |
-|---|---|
 | `void GetInputTouchState(ETouchIndex::Type FingerIndex, float& LocationX, float& LocationY, bool& bIsCurrentlyPressed)` | Where a finger is on the screen, or last was, and whether it's down. Pressed and let go are the keys EKeys::TouchKeys\[ETouchIndex::Touch1\]. |
 | `bool GetHitResultUnderFinger(ETouchIndex::Type FingerIndex, ECollisionChannel Channel, bool bTraceComplex, FHitResult& Hit)` | The first of the match's collision under a finger that's down. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `void GetPlayerViewPoint(FVector& Location, FRotator& Rotation)` | Where the camera is, and the way it looks. |
 | `FRotator GetControlRotation()` | The Player Controller's: the way the player aims, whatever the camera does. |
 

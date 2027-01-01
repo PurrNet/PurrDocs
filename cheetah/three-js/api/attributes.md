@@ -56,7 +56,6 @@ On an input's field: while another player's input is late and guessed, the guess
 
 Only on this machine. A `@local` field is never sent, rolled back or hashed. With `@on(...)`, the method runs on this machine when it hears the event: `@on(Hit) @local flash(hit: Hit)`.
 
-{% version range=">=0.47.0" %}
 ## matchResult
 
 `@matchResult`
@@ -64,7 +63,6 @@ Only on this machine. A `@local` field is never sent, rolled back or hashed. Wit
 What the match came to, on one static of a type of your own: who won, the scores, the places. `@matchResult static result: RaceResult = { winner: noPlayer, placements: [] }`
 
 Set or change it on any tick. What it holds when the match finishes is the result, and a replay of the match gives the same one.
-{% endversion %}
 
 ## native
 

@@ -6,7 +6,7 @@ description: "API reference of Cheetah for Unreal. Pause a match, go back in tim
 
 To learn how to use this, read [Test your game](../../testing/README.md) or [Record, replay and go back in time](../../testing/time-travel.md).
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## FPurrTelemetry
 
 `struct FPurrTelemetry`

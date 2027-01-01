@@ -34,7 +34,7 @@ A button or key, as of this tick.
 | `down: boolean` | Pressed this tick. |
 | `up: boolean` | Released this tick. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## ConsoleKey
 
 `type ConsoleKey = (typeof KEYS)[number]`

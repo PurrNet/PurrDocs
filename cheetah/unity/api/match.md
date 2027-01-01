@@ -163,12 +163,7 @@ The game's settings: `[assembly: Settings(title = "Asteroids", maxPlayers = 8)]`
 | `string title` | The game's title, also in [`Application.title`](#application). `--title` and CMake's `TITLE` override it. Default: the game's name. |
 | `int tickRate` | Ticks per second, from 1 to 1000. The host's value is used for every player. A change takes effect in the next match. Default: 60. |
 | `int maxPlayers` | The most players in a match, from 1 to 65536. Network traffic grows with the square of it. Players need builds with the same value to play together. Default: 16. |
-
-{% version range=">=0.48.0" %}
-| Property | What it is |
-|---|---|
 | `int timeout` | How many seconds a player's machine can go silent before it's dropped from the match, and how long players wait for a silent host, from 2 to 3600. Doesn't apply on a network that reports lost connections itself, like PurrNet's transports: their own timeout does. Each machine uses its own value. Default: 5. |
-{% endversion %}
 
 {% version range=">=0.58.0" %}
 | Property | What it is |
@@ -194,7 +189,7 @@ The game's settings: `[assembly: Settings(title = "Asteroids", maxPlayers = 8)]`
 | `Prediction prediction` | How clients keep up with the match. [`Prediction.Rollback`](#prediction) has little or no input delay: clients guess other players' inputs and run ticks again when a guess was wrong. [`Prediction.Delay`](#prediction) never guesses, but delays input until it can reach the server in time. Default: Prediction.Rollback. |
 | `float predictionRange` | With [`Prediction.Rollback`](#prediction), how far from this player's entities a client predicts, in world units. Entities farther away show their last confirmed state. Needs a `[Position]` field or a [`Transform`](#transform). Without it, everything is predicted. Default: none. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `bool earlyInputs` | With [`Prediction.Rollback`](#prediction), players hear each other's inputs as they reach the host or the relay, a little before the tick they're for. Clients then guess less and other players look more up to date. Set it to false in a game where a changed client that sees an input a moment early would be unfair. Default: true. |

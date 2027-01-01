@@ -21,7 +21,7 @@ This machine's connection to a match. Read it in views and local handlers, and c
 | `bool open` | Whether others can join the match this machine runs. |
 | `string room` | The code others use to join the match. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `string region` | Where the match's Consensus room is, like "france", for everyone in it. "" in any other match, and in none. After a join it can take a moment to be known. |
@@ -84,7 +84,7 @@ This machine's connection to a match. Read it in views and local handlers, and c
 | `static void Leave()` | Leaves the match. `Disconnected` is sent when it is done. |
 | `static void End()` | Ends this machine's match for everyone. Players get `Disconnected` with the reason `Ended`. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static bool SendPacket<T>(T packet)` | Sends a packet to every other player's machine that subscribes to `T`. Packets aren't part of the match and can get lost: use a command for anything the match must know. A packet holds up to 512 bytes, and a machine sends each type up to 60 times a second. Returns false if it can't be sent, with a warning that says why. |
@@ -249,7 +249,7 @@ The result of checking a joining player: `AuthenticationResult.Accept` or `Authe
 | `static AuthenticationResult Accept(string account)` | Lets the player in. `account` must be unique to the player and never change, like a Steam ID. A player who joins again with the same account gets their place back while the slot is still theirs. |
 | `static AuthenticationResult Deny(string message)` | Refuses the player and shows them `message`, up to 255 bytes. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## IPacket
 
 `interface IPacket`

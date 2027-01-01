@@ -35,16 +35,8 @@ The devices of the player whose Actor this is.
 | `static bool MatchGetHitResultUnderCursor(FHitResult& HitResult, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision under the player's pointer that blocks Channel. |
 | `static bool MatchGetHitResultAtScreenPosition(FVector2D ScreenPosition, FHitResult& HitResult, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision at a pixel of the player's screen that blocks Channel. |
 | `static bool MatchGetMousePosition(float& LocationX, float& LocationY)` | Where the player's pointer is on their screen, in pixels. False with no pointer over the game. |
-
-{% version range=">=0.37.0" %}
-| Method | What it does |
-|---|---|
 | `static void MatchGetInputTouchState(ETouchIndex::Type FingerIndex, float& LocationX, float& LocationY, bool& bIsCurrentlyPressed)` | Where a finger is on the player's screen, or last was, and whether it's down. |
 | `static bool MatchGetHitResultUnderFinger(ETouchIndex::Type FingerIndex, FHitResult& HitResult, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision under a finger that's down, that blocks Channel. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `static void MatchGetViewportSize(int32& SizeX, int32& SizeY)` | How big the player's screen is, in pixels. |
 
 ## UPurrMatchNodes
@@ -64,28 +56,15 @@ The match, as nodes for graphs that begin at a simulated event.
 | `static float MatchFixedTime()` | Seconds the physics has gone through. |
 | `static float MatchUnscaledDeltaTime()` | A tick's length, in seconds, whatever the time scale: for a menu's timer in a paused match. |
 | `static float MatchUnscaledTime()` | Seconds since the match began, whatever the time scale was. |
-
-{% version range=">=0.37.0" %}
-| Method | What it does |
-|---|---|
 | `static float MatchTimeSinceLevelLoad()` | Seconds of Match Time since simulated code last opened a level, or since the match began. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `static void MatchFinish()` | Ends the match for everyone, at this tick's end. |
 | `static int32 MatchRandomInteger(int32 Min, int32 Max)` | A whole number from Min to Max, both included, the same on every machine. |
 | `static float MatchRandomFloat(float Min = 0, float Max = 1)` | The same on every machine. |
 | `static bool MatchRewind(FMatchRewind& Past)` | The match's collision as the player who owns this Actor saw it, so a shot is fair to who fired it. Wire Past to the Past of a trace or an overlap (its arrow opens it). False where that's further back than Max Rewind (Project Settings > Plugins > PurrNet Cheetah). What can be shot has Rewind ticked on its Purr Body. |
-
-{% version range=">=0.37.0" %}
-| Method | What it does |
-|---|---|
 | `static bool MatchLineTrace(FVector Start, FVector End, AActor* Ignore, const TArray<AActor*>& ActorsToIgnore, FHitResult& Hit, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision from Start to End that blocks Channel. Break Hit for where, and whose it is. It passes by Ignore, and by each Actor of an array wired to Actors To Ignore (its arrow opens it). |
 | `static bool MatchSphereTrace(FVector Start, FVector End, float Radius, AActor* Ignore, const TArray<AActor*>& ActorsToIgnore, FHitResult& Hit, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision that a ball going from Start to End meets, by what blocks Channel. |
 | `static bool MatchBoxTrace(FVector Start, FVector End, FVector HalfSize, FRotator Orientation, AActor* Ignore, const TArray<AActor*>& ActorsToIgnore, FHitResult& Hit, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision that a box going from Start to End, turned by Orientation, meets, by what blocks Channel. Half Size is half its size. |
 | `static bool MatchCapsuleTrace(FVector Start, FVector End, float Radius, float HalfHeight, AActor* Ignore, const TArray<AActor*>& ActorsToIgnore, FHitResult& Hit, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision that an upright capsule going from Start to End meets, by what blocks Channel. Half Height is with its round ends. |
-{% endversion %}
 
 {% version range=">=0.51.0" %}
 | Method | What it does |
@@ -94,7 +73,6 @@ The match, as nodes for graphs that begin at a simulated event.
 | `static bool MatchActorSweepMulti(AActor* Actor, FVector Start, FVector End, TArray<FHitResult>& Hits)` | Everything it would stop at on the way, nearest first: what two of its shapes meet is there twice. |
 {% endversion %}
 
-{% version range=">=0.37.0" %}
 | Method | What it does |
 |---|---|
 | `static bool MatchLineTraceMulti(FVector Start, FVector End, AActor* Ignore, const TArray<AActor*>& ActorsToIgnore, TArray<FHitResult>& Hits, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | What overlaps Channel from Start to End, nearest first, up to the first that blocks it, which is last. Return Value is whether something blocked it. |
@@ -112,10 +90,6 @@ The match, as nodes for graphs that begin at a simulated event.
 | `static bool MatchSphereOverlapActors(FVector Location, float Radius, TSubclassOf<ASimulatedActor> Class, AActor* Ignore, const TArray<AActor*>& ActorsToIgnore, TArray<ASimulatedActor*>& Found, FMatchRewind Past)` | The match's Actors of a class whose collision a ball there meets, one that only overlaps too, and whether there's any. |
 | `static bool MatchBoxOverlapActors(FVector Location, FVector Extent, TSubclassOf<ASimulatedActor> Class, AActor* Ignore, const TArray<AActor*>& ActorsToIgnore, TArray<ASimulatedActor*>& Found, FMatchRewind Past)` | The match's Actors of a class whose collision a box along the world's axes meets, one that only overlaps too, and whether there's any. Extent is half its size. |
 | `static bool MatchCapsuleOverlapActors(FVector Location, float Radius, float HalfHeight, TSubclassOf<ASimulatedActor> Class, AActor* Ignore, const TArray<AActor*>& ActorsToIgnore, TArray<ASimulatedActor*>& Found, FMatchRewind Past)` | The match's Actors of a class whose collision an upright capsule meets, one that only overlaps too, and whether there's any. Half Height is with its round ends. |
-{% endversion %}
-
-| Method | What it does |
-|---|---|
 | `static ASimulatedActor* MatchSpawn(TSubclassOf<ASimulatedActor> Class, FVector Location, FRotator Rotation)` | Puts an Actor in the match, at this tick's end. The nodes right after it can use it as any other Actor. |
 | `static void MatchSend(const int32& Event)` | Says an event to every Actor that hears it. Wire a Make node of a structure made in the editor, or of a USTRUCT that derives from FMatchEvent. |
 | `static void MatchSendTo(ASimulatedActor* Target, const int32& Event)` | Says an event to one Actor alone. |
@@ -169,7 +143,7 @@ The match, as nodes for graphs that begin at a simulated event.
 | `static int32 MatchNavigationAreaMask(TSubclassOf<UNavAreaBase> Area)` | The bit an Area Mask has for an area: Bitwise OR a few for those alone, and Bitwise NOT for all the others. |
 {% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `static void MatchNavigationSetGround(ASimulatedActor* Actor, const FMatchNavMesh& Ground, float Radius = 50)` | Gives an Actor ground made in the match, in the Actor's own space, from the next tick on (Match Nav Mesh From Mesh). It goes where the Actor does and with it, and a Purr Path Following and the nodes above walk it as they do the level's. An empty one takes away what it had. Radius is of those who walk it: what blocks the ground there is passed by that far. |
@@ -188,37 +162,13 @@ The match, as nodes for graphs that begin at a simulated event.
 | `static void RestartStateMachine(FName Machine)` | Enters this Actor's state again at its State Machine node's next run, though it hasn't changed: Exit, then Enter. Machine is the node's Machine Name, None for the Blueprint's only one. |
 | `static int32 TicksInState(FName Machine)` | Ticks since this Actor's machine entered its state: 0 in the tick it did. Machine is the node's Machine Name, None for the Blueprint's only one. |
 
-{% version range="[0.58.0]" %}
+{% version range="[0.58.0,0.59.0)" %}
 | Method | What it does |
 |---|---|
 | `static void MatchNavigationSetGround(ASimulatedActor* Actor, const FMatchNavMesh& Ground)` | Gives an Actor ground made in the match, in the Actor's own space, from the next tick on (Match Nav Mesh From Mesh). It goes where the Actor does and with it, and a Purr Path Following and the nodes above walk it as they do the level's. An empty one takes away what it had. |
 {% endversion %}
 
-{% version range="<0.37.0" %}
-| Method | What it does |
-|---|---|
-| `static bool MatchLineTrace(FVector Start, FVector End, AActor* Ignore, FHitResult& Hit, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision from Start to End that blocks Channel. Break Hit for where, and whose it is. |
-| `static bool MatchSphereTrace(FVector Start, FVector End, float Radius, AActor* Ignore, FHitResult& Hit, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision that a ball going from Start to End meets, by what blocks Channel. |
-| `static bool MatchBoxTrace(FVector Start, FVector End, FVector HalfSize, FRotator Orientation, AActor* Ignore, FHitResult& Hit, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision that a box going from Start to End, turned by Orientation, meets, by what blocks Channel. Half Size is half its size. |
-| `static bool MatchCapsuleTrace(FVector Start, FVector End, float Radius, float HalfHeight, AActor* Ignore, FHitResult& Hit, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | The first of the match's collision that an upright capsule going from Start to End meets, by what blocks Channel. Half Height is with its round ends. |
-| `static bool MatchLineTraceMulti(FVector Start, FVector End, AActor* Ignore, TArray<FHitResult>& Hits, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | What overlaps Channel from Start to End, nearest first, up to the first that blocks it, which is last. Return Value is whether something blocked it. |
-| `static bool MatchSphereTraceMulti(FVector Start, FVector End, float Radius, AActor* Ignore, TArray<FHitResult>& Hits, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | What overlaps Channel on the way of a ball going from Start to End, nearest first, up to the first that blocks it, which is last. |
-| `static bool MatchBoxTraceMulti(FVector Start, FVector End, FVector HalfSize, FRotator Orientation, AActor* Ignore, TArray<FHitResult>& Hits, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | What overlaps Channel on the way of a box going from Start to End, turned by Orientation, nearest first, up to the first that blocks it, which is last. Half Size is half its size. |
-| `static bool MatchCapsuleTraceMulti(FVector Start, FVector End, float Radius, float HalfHeight, AActor* Ignore, TArray<FHitResult>& Hits, FMatchRewind Past, TEnumAsByte<ECollisionChannel> Channel = ECC_Visibility)` | What overlaps Channel on the way of an upright capsule going from Start to End, nearest first, up to the first that blocks it, which is last. Half Height is with its round ends. |
-| `static bool MatchLineTraceForObjects(FVector Start, FVector End, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, AActor* Ignore, FHitResult& Hit, FMatchRewind Past)` | The first of these kinds of object from Start to End, whatever it answers to a channel. Wire a Make Array to Object Types and choose them there. |
-| `static bool MatchSphereTraceForObjects(FVector Start, FVector End, float Radius, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, AActor* Ignore, FHitResult& Hit, FMatchRewind Past)` | The first of these kinds of object that a ball going from Start to End meets, whatever it answers to a channel. Wire a Make Array to Object Types and choose them there. |
-| `static bool MatchBoxTraceForObjects(FVector Start, FVector End, FVector HalfSize, FRotator Orientation, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, AActor* Ignore, FHitResult& Hit, FMatchRewind Past)` | The first of these kinds of object that a box going from Start to End, turned by Orientation, meets, whatever it answers to a channel. Half Size is half its size. Wire a Make Array to Object Types and choose them there. |
-| `static bool MatchCapsuleTraceForObjects(FVector Start, FVector End, float Radius, float HalfHeight, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, AActor* Ignore, FHitResult& Hit, FMatchRewind Past)` | The first of these kinds of object that an upright capsule going from Start to End meets, whatever it answers to a channel. Half Height is with its round ends. Wire a Make Array to Object Types and choose them there. |
-| `static bool MatchLineTraceMultiForObjects(FVector Start, FVector End, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, AActor* Ignore, TArray<FHitResult>& Hits, FMatchRewind Past)` | Each of these kinds of object from Start to End, nearest first. Wire a Make Array to Object Types and choose them there. |
-| `static bool MatchSphereTraceMultiForObjects(FVector Start, FVector End, float Radius, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, AActor* Ignore, TArray<FHitResult>& Hits, FMatchRewind Past)` | Each of these kinds of object that a ball going from Start to End meets, nearest first. Wire a Make Array to Object Types and choose them there. |
-| `static bool MatchBoxTraceMultiForObjects(FVector Start, FVector End, FVector HalfSize, FRotator Orientation, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, AActor* Ignore, TArray<FHitResult>& Hits, FMatchRewind Past)` | Each of these kinds of object that a box going from Start to End, turned by Orientation, meets, nearest first. Half Size is half its size. Wire a Make Array to Object Types and choose them there. |
-| `static bool MatchCapsuleTraceMultiForObjects(FVector Start, FVector End, float Radius, float HalfHeight, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, AActor* Ignore, TArray<FHitResult>& Hits, FMatchRewind Past)` | Each of these kinds of object that an upright capsule going from Start to End meets, nearest first. Half Height is with its round ends. Wire a Make Array to Object Types and choose them there. |
-| `static bool MatchSphereOverlapActors(FVector Location, float Radius, TSubclassOf<ASimulatedActor> Class, AActor* Ignore, TArray<ASimulatedActor*>& Found, FMatchRewind Past)` | The match's Actors of a class whose collision a ball there meets, one that only overlaps too, and whether there's any. |
-| `static bool MatchBoxOverlapActors(FVector Location, FVector Extent, TSubclassOf<ASimulatedActor> Class, AActor* Ignore, TArray<ASimulatedActor*>& Found, FMatchRewind Past)` | The match's Actors of a class whose collision a box along the world's axes meets, one that only overlaps too, and whether there's any. Extent is half its size. |
-| `static bool MatchCapsuleOverlapActors(FVector Location, float Radius, float HalfHeight, TSubclassOf<ASimulatedActor> Class, AActor* Ignore, TArray<ASimulatedActor*>& Found, FMatchRewind Past)` | The match's Actors of a class whose collision an upright capsule meets, one that only overlaps too, and whether there's any. Half Height is with its round ends. |
-{% endversion %}
-
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 ## UPurrPacketNodes
 
 `class UPurrPacketNodes : UBlueprintFunctionLibrary`

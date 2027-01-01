@@ -230,15 +230,7 @@ Snapshot of an active transition on a [`PurrAnimator`](#purranimator) (`Animator
 |---|---|
 | `userNameHash: i32` | The hash of the transition's name. |
 | `normalizedTime: f32` | How far the transition is, from 0 to 1. |
-
-{% version range=">=0.47.0" %}
-| Property | What it is |
-|---|---|
 | `duration: f32` | How long it takes, in seconds. |
-{% endversion %}
-
-| Property | What it is |
-|---|---|
 | `anyState: boolean` | Whether it can start from any state. |
 
 | Method | What it does |

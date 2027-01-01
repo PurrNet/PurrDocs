@@ -10,17 +10,17 @@ To learn how to use this, read [2D physics](../../world/physics-2d/README.md).
 
 `namespace Physics2D`
 
-2D deterministic physics (Box2D).
+2D deterministic physics (Box2D). Lengths are meters, y up. With `purr({ pixels: true })` they are the page's pixels, y down: 100 of them are a meter, and what you leave out is as large and as heavy as it is in meters.
 
 | Property | What it is |
 |---|---|
-| `gravity: Vec2` | World gravity in meters/second² (default `(0, -10)`). Read or write in simulated code. |
+| `gravity: Vec2` | World gravity in meters/second² (default `(0, -10)`, and `(0, 1000)` in pixels). Read or write in simulated code. |
 | `substeps: i32` | Solver substeps per tick (default `4`). Read or write in simulated code. |
-| `hitSpeed: f32` | Minimum closing speed (m/s) that emits [`Physics2D.Hit`](#physics2dhit) (default `1`). Read or write in simulated code. |
-| `bounceSpeed: f32` | Minimum closing speed (m/s) for restitution bounce (default `1`). Read or write in simulated code. |
+| `hitSpeed: f32` | Minimum closing speed (m/s) that emits [`Physics2D.Hit`](#physics2dhit) (default `1`, and `100` in pixels). Read or write in simulated code. |
+| `bounceSpeed: f32` | Minimum closing speed (m/s) for restitution bounce (default `1`, and `100` in pixels). Read or write in simulated code. |
 | `sleeping: boolean` | Whether resting bodies fall asleep (default `true`). Read or write in simulated code. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `maxSpin: f32` | The fastest any body spins, in radians/second. Below 0 for no limit (default `-1`). Read or write in simulated code. |
@@ -125,12 +125,7 @@ A 2D box collider (`Box2D.Box`).
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics2D.BoxColliderOptions
 
@@ -146,12 +141,7 @@ What `new Physics2D.BoxCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics2D.CapsuleCollider
 
@@ -168,12 +158,7 @@ A 2D capsule collider (`Box2D.Capsule`).
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics2D.CapsuleColliderOptions
 
@@ -190,12 +175,7 @@ What `new Physics2D.CapsuleCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics2D.CastOptions
 
@@ -222,16 +202,11 @@ A 2D one-sided chain collider (`Box2D.Chain`).
 
 | Property | What it is |
 |---|---|
-| `points: Vec2[]` | The points it goes through, from the entity's position. It stops only what comes from the right of its way. |
+| `points: Vec2[]` | The points it goes through, from the entity's position. It stops only what comes from the right of its way, which in pixels, y down, is its left on the page. |
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `loop: boolean` | Whether the last point leads back to the first. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics2D.ChainColliderOptions
 
@@ -241,16 +216,11 @@ What `new Physics2D.ChainCollider()` takes.
 
 | Property | What it is |
 |---|---|
-| `points?: readonly Vec2[]` | The points it goes through, from the entity's position. It stops only what comes from the right of its way. |
+| `points?: readonly Vec2[]` | The points it goes through, from the entity's position. It stops only what comes from the right of its way, which in pixels, y down, is its left on the page. |
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `loop?: boolean` | Whether the last point leads back to the first (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics2D.CircleCollider
 
@@ -266,12 +236,7 @@ A 2D circle collider (`Box2D.Circle`).
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics2D.CircleColliderOptions
 
@@ -287,12 +252,7 @@ What `new Physics2D.CircleCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics2D.DistanceJointOptions
 
@@ -464,12 +424,7 @@ A 2D convex polygon collider (`Box2D.Polygon`, up to 8 vertices).
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics2D.PolygonColliderOptions
 
@@ -485,12 +440,7 @@ What `new Physics2D.PolygonCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics2D.QueryOptions
 
@@ -533,12 +483,7 @@ A 2D line segment collider (`Box2D.Segment`).
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight. |
-{% endversion %}
 
 ### Physics2D.SegmentColliderOptions
 
@@ -553,12 +498,7 @@ What `new Physics2D.SegmentCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.45.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | False: nothing collides with it, no query finds it and it adds nothing to its body's weight (default `true`). |
-{% endversion %}
 
 ### Physics2D.SliderJointOptions
 
@@ -612,14 +552,9 @@ A grid of solid tiles, merged at build time: a body slides over them with no sea
 | `friction: f32` | How much it holds what slides on it: 0 is ice. |
 | `bounce: f32` | How much it bounces: 0 is not at all, 1 is as high as it fell from. |
 | `trigger: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it. |
-
-{% version range=">=0.47.0" %}
-| Property | What it is |
-|---|---|
 | `enabled: boolean` | Off, nothing of the match meets the tiles, and no query finds them. |
-{% endversion %}
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Method | What it does |
 |---|---|
 | `isSolid(col: i32, row: i32): boolean` | Whether the tile at a cell is solid now: in simulated code, a [`@view`](attributes.md#view) or the page. False outside the grid. |
@@ -638,7 +573,7 @@ What `new Physics2D.TilemapCollider()` takes.
 | `rows: i32` | How many tiles there are along y. |
 | `tileSize: Vec2` | The size of a tile in meters. |
 
-{% version range=">0.58.0" %}
+{% version range=">=0.59.0" %}
 | Property | What it is |
 |---|---|
 | `solid?: readonly (boolean \| number)[]` | Left out where the match's own code builds every tile, with `setSolid`. |
@@ -650,14 +585,9 @@ What `new Physics2D.TilemapCollider()` takes.
 | `friction?: f32` | How much it holds what slides on it (default `0.6`): 0 is ice. |
 | `bounce?: f32` | How much it bounces (default `0`): 0 is not at all, 1 is as high as it fell from. |
 | `trigger?: boolean` | Bodies pass through it, and `Touched` and `Parted` say which are in it (default `false`). |
-
-{% version range=">=0.47.0" %}
-| Property | What it is |
-|---|---|
 | `enabled?: boolean` | Off, nothing of the match meets the tiles, and no query finds them (default `true`). |
-{% endversion %}
 
-{% version range="<=0.58.0" %}
+{% version range="<0.59.0" %}
 | Property | What it is |
 |---|---|
 | `solid: readonly (boolean \| number)[]` | Left out where the match's own code builds every tile, with `setSolid`. |
