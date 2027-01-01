@@ -29,6 +29,11 @@ These only work with `[On<T>, Local]`:
 | `Events.Disconnected` | This machine left the match or couldn't join it. See [When a join is refused](../../multiplayer/refused-joins.md) |
 
 Unity's own `Awake`, `Start`, `OnEnable`, `OnDisable` and `OnDestroy` still run, but they aren't part of the match. Use the events above for anything that changes the match, on a method with a name of your own. If you mix them up, you get `PCS0584` and a quick fix.
+
+`EarlySpawned`, `Spawned` and `Destroyed` are about the whole object, not one script:
+
+* **A script you add later with `AddComponent` doesn't get `Spawned`,** because its object already spawned. Set the script up in the lines after `AddComponent`.
+* **A script you remove with `Destroy(this)` doesn't get `Destroyed`,** because its object is still there. Clean up in the line before.
 {% endtab %}
 {% tab title="Godot" %}
 | Event | When |

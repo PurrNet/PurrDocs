@@ -22,7 +22,7 @@ Put your game's scripts in `Assets/Game`, with this file:
 ```json
 {
   "name": "Game",
-  "references": ["PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime"]
+  "references": ["PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime", "Unity.Mathematics"]
 }
 ```
 {% endcode %}
@@ -33,11 +33,13 @@ Put your tests in `Assets/Tests`, with this file:
 ```json
 {
   "name": "Tests",
-  "references": ["Game", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime"],
+  "references": ["Game", "PurrNet.Cheetah.Api", "PurrNet.Cheetah.Runtime", "Unity.Mathematics"],
   "optionalUnityReferences": ["TestAssemblies"]
 }
 ```
 {% endcode %}
+
+`Unity.Mathematics` is installed with Cheetah. It has `float2` and `float3`, which `devices.mouse.position` and others are.
 
 Add more to `references` in both files if your scripts need it:
 

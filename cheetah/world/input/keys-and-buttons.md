@@ -214,6 +214,7 @@ See [Input in Unreal](../../unreal/input.md) for keys, axes and Enhanced Input.
 {% tabs %}
 {% tab title="Unity" %}
 * **To let a designer pick the key,** use a `KeyCode` field. See [More about keys and buttons](keys-and-buttons/details.md).
+* **Typing in a chat box also presses the game's keys.** See [Typing in a chat box](keys-and-buttons/details.md#typing-in-a-chat-box).
 * **Without the Input System package,** gamepads still work. Commit `ProjectSettings/InputManager.asset`, because Cheetah adds the entries it needs there.
 {% endtab %}
 {% tab title="Three.js" %}
@@ -226,4 +227,4 @@ See [Input in Unreal](../../unreal/input.md) for keys, axes and Enhanced Input.
 
 * [Camera, pointer and touch](camera-and-pointer.md): aim through the owner's camera.
 * [Your own input type](your-own-input.md): send values that your own script calculates.
-* [More about keys and buttons](keys-and-buttons/details.md): errors and special cases.
+* [More about keys and buttons](keys-and-buttons/details.md): chat boxes, errors and special cases.

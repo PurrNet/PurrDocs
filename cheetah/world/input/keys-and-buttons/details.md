@@ -1,5 +1,5 @@
 ---
-description: Errors and special cases of keys, buttons, axes and gamepads in simulated code.
+description: Chat boxes, keys chosen in the Inspector, gamepads and errors, for keys and buttons in simulated code.
 ---
 
 # More about keys and buttons
@@ -36,6 +36,45 @@ The build collects every key that your code, your prefabs and your scenes give t
 **For a key the player can rebind,** read it in a `MonoBehaviour` and send a [command](../../../simulated-code/commands.md) or [your own input](../your-own-input.md).
 
 **A tag field** also works in `GameObject.FindWithTag(letIn)` and `FindGameObjectsWithTag(letIn)`. It can hold any tag that your code names somewhere. A HUD reads the Inspector's value, not one the match changed.
+
+## Typing in a chat box
+
+The match also reads the keyboard while a player types, so a "w" in a chat message makes them walk. This script lets go of all keys while the text field is selected. Put it on an object in the match's scene:
+
+{% code title="ChatFocus.cs" %}
+```csharp
+using PurrNet.Cheetah.Unity;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class ChatFocus : MonoBehaviour
+{
+    public InputField field; // or a TMP_InputField
+    PurrRunner runner;
+
+    void Start() // in OnEnable, the runner may not be there yet
+    {
+        runner = PurrRunner.current;
+        if (runner != null) runner.editInput += LetGo;
+    }
+
+    void OnDestroy()
+    {
+        if (runner != null) runner.editInput -= LetGo;
+    }
+
+    void LetGo(ref PurrEmbedInput input)
+    {
+        if (!field.isFocused) return;
+        foreach (string key in PurrInputReader.Keys) input.Hold(key, false);
+    }
+}
+```
+{% endcode %}
+
+The mouse and the gamepad still work.
+
+**With the Input System's actions,** turn their map off instead: call `InputSystem.actions.FindActionMap("Player").Disable()` when the field is selected, and `Enable()` when it isn't any more.
 
 ## Gamepads without the Input System package
 

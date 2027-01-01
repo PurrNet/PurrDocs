@@ -134,7 +134,13 @@ export class Arena extends Simulated {
 
 {% endtab %}
 {% tab title="Unreal" %}
-**Without code**, put a **Purr Player Spawner** in the level and set its **Player Class**. Players appear at its **Spawn Points**, one after another. If it has none, they appear at the level's Player Starts.
+**Without code**, drag a **Purr Player Spawner** into the level from **Place Actors > PurrNet Cheetah**:
+
+| In its Details | What it does |
+|---|---|
+| **Player Class** | The simulated class, or a Blueprint of one, that each player gets and owns |
+| **Spawn Points** | Where players appear, one after another. Drag the marks in the level. Without any, players appear at the level's Player Starts, or else at the spawner |
+| **Despawn On Leave** | Destroys a player's Actor when they leave. Turn it off to keep it until they come back |
 
 **With code**, write your own spawner. This is the arena of the Unreal sample:
 

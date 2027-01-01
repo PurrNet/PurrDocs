@@ -36,6 +36,7 @@ Three.js has no physics engine, so there is nothing to compare. The other pages 
 |---|---|---|
 | `AddForce` with `Acceleration` or `VelocityChange` | Changes the velocity in the step | Changes the velocity right away. For a speed limit, clamp the velocity before the push |
 | `linearVelocity` of a kinematic body | Does nothing | Moves the body |
+| **Freeze Rotation** | Locks the object's own axes | Locks the world's axes. For a barrel that lies on its side, pick the axes by how it lies in the world |
 | Friction of two materials (0.3 and 0.6) | The average (0.45) | The square root of both multiplied (0.42) |
 | Bounce of two materials (0.8 and 0) | The average (0.4) | The higher of the two (0.8). For Unity's bounce, halve the ball's **Bounciness** |
 | Resting on a mesh or a terrain | | 5 millimeters higher |
