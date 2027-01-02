@@ -11,6 +11,7 @@ People who make games with PurrNet Lion wrote these guides. Each one names its a
 * [Knockback for the character controller](character-controller-knockback-client-side-prediction.md)
 * [Events for the character controller](character-controller-client-side-prediction-events.md)
 * [Unity Multiplayer Services with PurrNet](unity-multiplayer-services-with-purrnet.md)
+* [PurrTanks: a Cheetah example project](cheetah-guide-purrtanks.md)
 * [Connect with Steam](../guides/steam-setup/connect-with-steam.md)
 
 ## Add your own guide

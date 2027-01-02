@@ -323,6 +323,7 @@
   * [Purrdicted Character Controller Knockback](community-guides/character-controller-knockback-client-side-prediction.md)
   * [Purrdicted Character Controller Events](community-guides/character-controller-client-side-prediction-events.md)
   * [Unity Multiplayer Services with PurrNet](community-guides/unity-multiplayer-services-with-purrnet.md)
+  * [PurrTanks: a Cheetah example project](community-guides/cheetah-guide-purrtanks.md)
 * [☁️ Game Server Hosting](game-server-hosting/README.md)
   * [Edgegap](game-server-hosting/edgegap.md)
     * [Servers for lobbies and matches](game-server-hosting/edgegap/lobbies-and-matches.md)
