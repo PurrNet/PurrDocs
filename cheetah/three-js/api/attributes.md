@@ -158,6 +158,8 @@ export const Crate = defineEntity({
 });
 ```
 
+`Crate.spawn({ ... })`, `new CrateBehavior()` and `CrateBehavior.spawn({ ... })` make one in simulated code. Where two or more entities have the class, spawn the one you mean by its name.
+
 ## noPlayer
 
 `constant noPlayer`

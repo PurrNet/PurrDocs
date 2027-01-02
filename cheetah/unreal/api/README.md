@@ -4,7 +4,7 @@ description: "Every public type of Cheetah for Unreal, and what each of its memb
 
 # API reference
 
-These pages are made from the comments in the code of Cheetah 0.59.0. Your editor shows the same text when you hover over a name.
+These pages are made from the comments in the code of Cheetah 0.60.0. Your editor shows the same text when you hover over a name.
 
 ## [Macros](attributes.md)
 

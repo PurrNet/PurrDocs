@@ -48,7 +48,7 @@ Base class for the match's entities. Its fields are match state: the same on eve
 
 | Method | What it does |
 |---|---|
-| `static spawn<T extends Simulated>(values?: SpawnValues<T>): T` | Spawns one at the end of the tick with these fields. Only in simulated code. |
+| `static spawn<T extends Simulated>(values?: SpawnValues<T>): T` | Spawns one at the end of the tick with these fields: the whole entity, where a [`defineEntity`](attributes.md#defineentity) has the class. Only in simulated code. |
 | `static findAll<T extends Simulated>(): T[]` | Every entity of this class. Only in simulated code. The page uses `sim.entities(Runner)`. |
 | `send<E extends MatchEvent>(event: abstract new () => E, values?: EventValues<E>): void` | Sends it `event`. Its class's `@on(...)` methods run at the end of the tick. Only in simulated code. |
 | `giveOwnership(player: PlayerID): void` | Makes `player` the owner, and of its children too. The code that gives it reads the new owner at once, and the rest of the match from the end of the tick. Only in simulated code. |
