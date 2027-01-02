@@ -119,10 +119,110 @@ Use a `PurrDistanceJoint2D` with **Max Distance Only** on, and set its **Break F
 
 Test the limit with real pulls. A short push can be over before the check, which happens at the end of the physics step.
 {% endtab %}
-{% tab title="Godot / Godot C#" %}
+{% tab title="Godot" %}
+{% version range="<=0.60.0" %}
 ## Add a joint during play
 
 Put the joint and its bodies in a scene whose root has a simulated script, and instantiate that scene. Your code can't add or change a joint between bodies that already exist.
+{% endversion %}
+{% version range=">0.60.0" %}
+## Grab and let go
+
+This player presses a key to grab the crate in front of them, where they hit it, and presses it again to let go. Add a `grab` action to your Input Map first.
+
+{% code title="grabber_2d.gd" %}
+```gdscript
+class_name Grabber2D
+extends SimulatedCharacterBody2D
+
+var held: PinJoint2D
+
+
+#@simulate
+func _grab(_delta: float) -> void:
+	if not Input.is_action_just_pressed("grab"):
+		return
+	if held != null:   # Let go
+		held.queue_free()
+		held = null
+		return
+	var query := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2.from_angle(global_rotation) * 100.0)
+	query.exclude = [get_rid()]
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	if hit and hit.collider is RigidBody2D:
+		held = PinJoint2D.new()
+		add_child(held)
+		held.global_position = hit.position
+		held.node_a = get_path()
+		held.node_b = hit.collider.get_path()
+```
+{% endcode %}
+
+* **Place the joint, then join it.** It holds the two bodies as they are at that moment.
+* **To hold another body,** set `node_b` again. `NodePath()` holds to the world.
+* **To let go,** call `queue_free()` on the joint. Both bodies stay.
+* **To make it break,** call `held.set_meta("purr_break_force", 400.0)`.
+* **Joints are part of the match.** Everyone sees the same grab, also players who join later.
+
+The same works on a joint in your scene: export a field for it, such as `@export var pin: PinJoint2D`, drop the joint there in the Inspector, and set `pin.motor_enabled = true`.
+
+Both bodies can react to a break with `#@on(joint_broke)`.
+{% endversion %}
+{% endtab %}
+{% tab title="Godot C#" %}
+{% version range="<=0.60.0" %}
+## Add a joint during play
+
+Put the joint and its bodies in a scene whose root has a simulated script, and instantiate that scene. Your code can't add or change a joint between bodies that already exist.
+{% endversion %}
+{% version range=">0.60.0" %}
+## Grab and let go
+
+This player presses a key to grab the crate in front of them, where they hit it, and presses it again to let go. Add a `grab` action to your Input Map first.
+
+{% code title="Grabber2D.cs" %}
+```csharp
+public partial class Grabber2D : SimulatedCharacterBody2D
+{
+    public PinJoint2D Held;
+
+    [Simulate]
+    void Grab()
+    {
+        if (!Input.IsActionJustPressed("grab"))
+            return;
+        if (Held != null) // Let go
+        {
+            Held.QueueFree();
+            Held = null;
+            return;
+        }
+        var query = PhysicsRayQueryParameters2D.Create(GlobalPosition, GlobalPosition + Vector2.FromAngle(GlobalRotation) * 100f);
+        query.Exclude = new Godot.Collections.Array<Rid> { GetRid() };
+        var hit = GetWorld2D().DirectSpaceState.IntersectRay(query);
+        if (hit.Count > 0 && (Node)hit["collider"] is RigidBody2D body)
+        {
+            Held = new PinJoint2D();
+            AddChild(Held);
+            Held.GlobalPosition = (Vector2)hit["position"];
+            Held.NodeA = GetPath();
+            Held.NodeB = body.GetPath();
+        }
+    }
+}
+```
+{% endcode %}
+
+* **Place the joint, then join it.** It holds the two bodies as they are at that moment.
+* **To hold another body,** set `NodeB` again. `new NodePath()` holds to the world.
+* **To let go,** call `QueueFree()` on the joint. Both bodies stay.
+* **To make it break,** call `Held.SetMeta("purr_break_force", 400f)`.
+* **Joints are part of the match.** Everyone sees the same grab, also players who join later.
+
+The same works on a joint in your scene: export a field for it, such as `[Export] public PinJoint2D Pin;`, drop the joint there in the Inspector, and set `Pin.MotorEnabled = true`.
+
+Both bodies can react to a break with `[On<Events.JointBroke2D>]`. In a game with `shards`, your code can't add or change joints yet.
+{% endversion %}
 {% endtab %}
 {% endtabs %}
 

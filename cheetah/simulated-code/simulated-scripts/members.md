@@ -33,7 +33,7 @@ It also has these signals:
 | `spawned` | Everything spawned with it is ready |
 | `destroyed` | The node was destroyed |
 | `shown`, `hidden` | This machine starts or stops showing it ([Hiding state from players](../../multiplayer/hiding-state.md)) |
-| `joint_broke` | A joint on it broke. Only on `SimulatedRigidBody3D`, `SimulatedAnimatableBody3D` and `SimulatedVehicleBody3D` ([Joints](../../world/physics/joints.md)) |
+| `joint_broke` | A joint on it broke. Only on `SimulatedRigidBody3D`, `SimulatedAnimatableBody3D` and `SimulatedVehicleBody3D`, and after 0.60.0 on `SimulatedRigidBody2D` and `SimulatedAnimatableBody2D` ([Joints](../../world/physics/joints.md)) |
 
 A `SimulatedComponent` has `owner_id`, `is_owner`, `alive` and `entity` too.
 

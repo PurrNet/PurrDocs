@@ -65,7 +65,7 @@ These only work with `@local`:
 | `Events.Touched`, `Events.Parted` | Two 3D bodies started or stopped touching. See [Physics](../../world/physics/README.md) |
 | `Events.Hit` | Two 3D bodies hit each other at speed |
 | `Events.Touched2D`, `Events.Parted2D`, `Events.Hit2D` | The same for 2D bodies |
-| `Events.JointBroke` | A joint broke |
+| `Events.JointBroke` | A joint broke. After 0.60.0, `Events.JointBroke2D` is the same for a 2D joint |
 | `Events.TargetReached`, `Events.NavigationFinished` | A navigation agent reached its target, or the end of its path |
 
 These only work with `[On<T>, Local]`:

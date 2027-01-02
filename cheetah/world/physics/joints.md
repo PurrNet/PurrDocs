@@ -248,10 +248,123 @@ Set the joint in the lines right after `AddComponent`. The rest of your code fin
 The code that adds a joint can use it right away.
 {% endversion %}
 {% endtab %}
-{% tab title="Godot / Godot C#" %}
+{% tab title="Godot" %}
+{% version range="<=0.60.0" %}
 ## Add a joint during play
 
 Put the joint and its bodies in a scene whose root has a simulated script, and instantiate that scene. Your code can't add a joint between bodies that already exist, or change its motor.
+{% endversion %}
+{% version range=">0.60.0" %}
+## Grab and let go
+
+This player presses a key to grab the crate in front of them, where they hit it, and presses it again to let go. Add a `grab` action to your Input Map first.
+
+{% code title="grabber.gd" %}
+```gdscript
+class_name Grabber
+extends SimulatedCharacterBody3D
+
+var held: PinJoint3D
+
+
+#@simulate
+func _grab(_delta: float) -> void:
+	if not Input.is_action_just_pressed("grab"):
+		return
+	if held != null:   # Let go
+		held.queue_free()
+		held = null
+		return
+	var query := PhysicsRayQueryParameters3D.create(global_position, global_position - global_basis.z * 3.0)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit and hit.collider is RigidBody3D:
+		held = PinJoint3D.new()
+		add_child(held)
+		held.global_position = hit.position
+		held.node_a = get_path()
+		held.node_b = hit.collider.get_path()
+```
+{% endcode %}
+
+* **Place the joint, then join it.** It holds the two bodies as they are at that moment.
+* **To hold another body,** set `node_b` again. `NodePath()` holds to the world.
+* **To let go,** call `queue_free()` on the joint. Both bodies stay.
+* **To make it break,** call `held.set_meta("purr_break_force", 400.0)`, and `set_meta("purr_fixed", true)` makes it a weld.
+* **Joints are part of the match.** Everyone sees the same grab, also players who join later.
+
+The same works on a joint in your scene. Export a field for it, and drop the joint there in the Inspector:
+
+```gdscript
+@export var hinge: HingeJoint3D
+
+#@on(body_entered)
+func _open(_body: Node3D) -> void:
+	hinge.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, true)
+```
+{% endversion %}
+{% endtab %}
+{% tab title="Godot C#" %}
+{% version range="<=0.60.0" %}
+## Add a joint during play
+
+Put the joint and its bodies in a scene whose root has a simulated script, and instantiate that scene. Your code can't add a joint between bodies that already exist, or change its motor.
+{% endversion %}
+{% version range=">0.60.0" %}
+## Grab and let go
+
+This player presses a key to grab the crate in front of them, where they hit it, and presses it again to let go. Add a `grab` action to your Input Map first.
+
+{% code title="Grabber.cs" %}
+```csharp
+public partial class Grabber : SimulatedCharacterBody3D
+{
+    public PinJoint3D Held;
+
+    [Simulate]
+    void Grab()
+    {
+        if (!Input.IsActionJustPressed("grab"))
+            return;
+        if (Held != null) // Let go
+        {
+            Held.QueueFree();
+            Held = null;
+            return;
+        }
+        var query = PhysicsRayQueryParameters3D.Create(GlobalPosition, GlobalPosition - GlobalBasis.Z * 3f);
+        query.Exclude = new Godot.Collections.Array<Rid> { GetRid() };
+        var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        if (hit.Count > 0 && (Node)hit["collider"] is RigidBody3D body)
+        {
+            Held = new PinJoint3D();
+            AddChild(Held);
+            Held.GlobalPosition = (Vector3)hit["position"];
+            Held.NodeA = GetPath();
+            Held.NodeB = body.GetPath();
+        }
+    }
+}
+```
+{% endcode %}
+
+* **Place the joint, then join it.** It holds the two bodies as they are at that moment.
+* **To hold another body,** set `NodeB` again. `new NodePath()` holds to the world.
+* **To let go,** call `QueueFree()` on the joint. Both bodies stay.
+* **To make it break,** call `Held.SetMeta("purr_break_force", 400f)`, and `SetMeta("purr_fixed", true)` makes it a weld.
+* **Joints are part of the match.** Everyone sees the same grab, also players who join later.
+
+The same works on a joint in your scene. Export a field for it, and drop the joint there in the Inspector:
+
+```csharp
+[Export] public HingeJoint3D Hinge;
+
+[On<Events.Touched>]
+void Open() => Hinge.SetFlag(HingeJoint3D.Flag.EnableMotor, true);
+```
+
+In a game with `shards`, your code can't add or change joints yet.
+{% endversion %}
 {% endtab %}
 {% tab title="Unreal" %}
 ## Drive a joint with a motor
