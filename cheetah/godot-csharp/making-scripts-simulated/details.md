@@ -15,6 +15,7 @@ Start with [Convert scripts you already have](../making-scripts-simulated.md). T
 | `_Ready()`, to set fields of the match | A method with `[On<Events.Spawned>]` |
 | `_Input`, `_UnhandledInput` | Read `Input` in a `[Simulate]` method. See [Player input](../../world/input/README.md) |
 | `BodyEntered += Hit` | A method with a touch event. See [React to touches](../../world/physics/touches.md) |
+| A script on a `CollisionShape3D` or `CollisionShape2D` that moves it | Make the node an `AnimatableBody3D` or `AnimatableBody2D` with the shape as its child, and move it from a script that extends `SimulatedAnimatableBody3D` or `SimulatedAnimatableBody2D` |
 | `scene.Instantiate<Enemy>()` | The same. See [Spawning](../../simulated-code/spawning.md) |
 | `GetTree().GetNodesInGroup("enemies")` | `FindAll<Enemy>()` |
 | `await ToSignal(GetTree().CreateTimer(1), ...)` | The same, in an `async PurrTask` method. See [Waiting and timers](../../simulated-code/waiting-and-timers.md) |

@@ -16,6 +16,7 @@ Start with [Convert scripts you already have](../making-scripts-simulated.md). T
 | `_input(event)`, `_unhandled_input(event)` | Read `Input` in a `#@simulate` function. See [Player input](../../world/input/README.md) |
 | `body_entered.connect(_hit)` | `#@on(body_entered)` above `_hit`. If you connected it in the Node dock, disconnect it there |
 | `$HitBox.body_entered.connect(...)` | A script on `HitBox` that extends `SimulatedArea3D` and calls its parent |
+| A script on a `CollisionShape3D` or `CollisionShape2D` that moves it | Make the node an `AnimatableBody3D` or `AnimatableBody2D` with the shape as its child, and move it from a script that extends `SimulatedAnimatableBody3D` or `SimulatedAnimatableBody2D` |
 | `scene.instantiate()` | `scene.instantiate() as Enemy`. See [Spawning](../../simulated-code/spawning.md) |
 | `get_tree().get_nodes_in_group("enemies")` | `Simulated.find_all(Enemy)` |
 | `await get_tree().create_timer(1.0).timeout` | The same |

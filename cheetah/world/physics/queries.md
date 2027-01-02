@@ -330,6 +330,7 @@ A shape is a box, sphere or capsule collider. The last argument is for options: 
 * **Ask in simulated code.** Elsewhere, Godot answers with its own physics, which doesn't know the match's bodies.
 * **A ray doesn't hit areas,** or what it starts in. The ray's **Collide With Areas** and **Hit From Inside** change that.
 * **To skip a body,** put it on a layer that the ray's mask leaves out. `add_exception()` and `ShapeCast3D` aren't available.
+* **Make a query in the function that uses it,** not in a field. It costs nothing extra. To set a ray up once, use a `RayCast3D`.
 {% endtab %}
 {% tab title="Three.js" %}
 * **A query passes through triggers.** To hit them too, add `includeSensors: true`.

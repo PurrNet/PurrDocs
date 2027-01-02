@@ -146,6 +146,9 @@ Take a reference to change the caller's collection, as in C++: `void Bump(TMap<F
 | You wrote | Write instead |
 |---|---|
 | `var items := []` (PGD0005), `var bag: Dictionary = {}` (PGD0008) | `var items: Array[int] = []`, `var bag: Dictionary[int, String] = {}` |
+| `var cells := [[1, 2], [3, 4]]` or `Array[Array]` with numbers (PGD0005) | `var cells: Array[PackedInt32Array] = [[1, 2], [3, 4]]`. You still read it with `cells[y][x]` |
+| The same with nodes or text (PGD0005) | `class Row:` with `var items: Array[Block] = []`, and `var rows: Array[Row] = []`. Read it with `rows[y].items[x]` |
+| `const MAP := [[1, 2], [3, 4]]` (PGD0031) | `const MAP: Array[int] = [1, 2, 3, 4]` and `MAP[y * WIDTH + x]`, or a field as above |
 | A method that isn't in the table (PGD0022) | A `for` loop, or the same call in `_process` |
 | `speed in [1, 2]` for a `float` (PGD0014) | `speed in [1.0, 2.0]` |
 | `last = hand`, and then `hand.append(3)` (PGD0124) | `last = hand.duplicate()` for a copy |
